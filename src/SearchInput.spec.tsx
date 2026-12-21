@@ -29,6 +29,7 @@ test('shows an endAdornment after the clear button', () => {
 
   const hint = screen.getByText('⌘K');
   const clear = screen.getByRole('button', { name: 'Clear search' });
+
   expect(clear.compareDocumentPosition(hint)).toBe(
     Node.DOCUMENT_POSITION_FOLLOWING,
   );
@@ -56,10 +57,13 @@ test('the clear button empties the field', async () => {
   ).not.toBeInTheDocument();
 
   await user.type(input, 'kiwi');
+
   expect(input).toHaveValue('kiwi');
+
   const clear = screen.getByRole('button', { name: 'Clear search' });
 
   await user.click(clear);
+
   expect(input).toHaveValue('');
   // Focus goes back to the field, so the user can type a new query.
   expect(input).toHaveFocus();
@@ -72,17 +76,22 @@ test('the clear button can be reached with Tab and has hidden icons', async () =
 
   // Without a value, Tab skips the hidden clear button.
   await user.tab();
+
   expect(input).toHaveFocus();
+
   await user.tab();
+
   expect(document.body).toHaveFocus();
 
   await user.click(input);
   await user.keyboard('kiwi');
   await user.tab();
   const clear = screen.getByRole('button', { name: 'Clear search' });
+
   expect(clear).toHaveFocus();
 
   await user.keyboard('{Enter}');
+
   expect(input).toHaveValue('');
   expect(input).toHaveFocus();
 
@@ -106,10 +115,12 @@ test('Escape empties the field and calls onKeyDown', async () => {
 
   // Other keys than Escape do not empty the field.
   await user.type(input, 'kiwi');
+
   expect(input).toHaveValue('kiwi');
   expect(onKeyDown).toHaveBeenCalledTimes(4);
 
   await user.keyboard('{Escape}');
+
   expect(input).toHaveValue('');
   expect(onKeyDown).toHaveBeenCalledTimes(5);
   expect(ref.current).toBe(input);
@@ -135,6 +146,7 @@ test('Escape does not empty the field when onKeyDown prevents it', async () => {
 
   await user.type(input, 'kiwi');
   await user.keyboard('{Escape}');
+
   expect(input).toHaveValue('kiwi');
   expect(onKeyDown).toHaveBeenCalledTimes(5);
   // The user's handler runs before the field is cleared.
@@ -154,8 +166,10 @@ test('a read-only field can not be cleared', async () => {
   );
 
   expect(screen.queryByRole('button')).not.toBeInTheDocument();
+
   await user.click(screen.getByRole('searchbox'));
   await user.keyboard('{Escape}');
+
   expect(onChange).not.toHaveBeenCalled();
 });
 
@@ -165,11 +179,15 @@ describe('without value', () => {
     const onChange = vi.fn();
     render(<SearchInput aria-label="Search" onChange={onChange} />);
     const input = screen.getByRole('searchbox');
+
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
 
     await user.type(input, 'kiwi');
+
     expect(onChange).toHaveBeenCalledTimes(4);
+
     await user.click(screen.getByRole('button', { name: 'Clear search' }));
+
     expect(input).toHaveValue('');
     expect(input).toHaveFocus();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
@@ -194,13 +212,16 @@ describe('without value', () => {
     const input = screen.getByRole('searchbox');
 
     await user.type(input, 'kiwi');
+
     expect(screen.getByRole('button', { name: 'Clear search' })).toBeVisible();
+
     await user.click(screen.getByRole('button', { name: 'Reset' }));
     await waitFor(() =>
       expect(
         screen.queryByRole('button', { name: 'Clear search' }),
       ).not.toBeInTheDocument(),
     );
+
     expect(input).toHaveValue('');
   });
 
@@ -220,6 +241,7 @@ describe('without value', () => {
     await user.type(screen.getByRole('searchbox'), 'kiwi');
     await user.click(screen.getByRole('button', { name: 'Reset' }));
     await new Promise((resolve) => setTimeout(resolve));
+
     expect(
       screen.getByRole('button', { name: 'Clear search' }),
     ).toBeInTheDocument();
@@ -237,6 +259,7 @@ describe('without value', () => {
     await user.type(screen.getByRole('searchbox'), 'kiwi');
     await user.click(screen.getByRole('button', { name: 'Reset' }));
     await new Promise((resolve) => setTimeout(resolve));
+
     expect(
       screen.getByRole('button', { name: 'Clear search' }),
     ).toBeInTheDocument();
@@ -251,11 +274,13 @@ test('value null counts as no value', async () => {
   );
 
   await user.type(screen.getByRole('searchbox'), 'kiwi');
+
   expect(
     screen.getByRole('button', { name: 'Clear search' }),
   ).toBeInTheDocument();
   // No React warning about `null` on the input.
   expect(consoleError).not.toHaveBeenCalled();
+
   consoleError.mockRestore();
 });
 
@@ -271,9 +296,11 @@ test('in a Modal, Escape first clears the text, then closes the Modal', async ()
 
   await user.type(input, 'kiwi');
   await user.keyboard('{Escape}');
+
   expect(input).toHaveValue('');
   expect(onDismiss).not.toHaveBeenCalled();
 
   await user.keyboard('{Escape}');
+
   expect(onDismiss).toHaveBeenCalledTimes(1);
 });

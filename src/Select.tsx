@@ -56,6 +56,7 @@ export function Select({
       return;
     }
     const current = value ?? '';
+
     for (const option of selectRef.current!.options) {
       const selected = option.value === current;
       if (option.defaultSelected !== selected) {

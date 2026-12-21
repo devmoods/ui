@@ -138,6 +138,7 @@ function blockOutsideMenu(
       ...getToastRegions(panel),
     ]);
     const parents = new Set<Element>();
+
     for (const element of keep) {
       for (
         let parent = element.parentElement;
@@ -148,6 +149,7 @@ function blockOutsideMenu(
       }
     }
     const outside = new Set<Element>();
+
     for (const parent of parents) {
       observer.observe(parent, { childList: true });
       for (const child of parent.children) {
@@ -179,6 +181,7 @@ function blockOutsideMenu(
       }
     }
   }
+
   // React can autofocus a new sibling before MutationObserver runs.
   const onFocus = (event: FocusEvent) => {
     if (!observer.takeRecords().length) {
@@ -340,6 +343,7 @@ export function ResponsiveSidebarAppLayout({
         still += 1;
       } else {
         const wasVisible = top.hasAttribute('data-visible');
+
         for (const bar of [top, bottom]) {
           bar.style.setProperty('--safari-bar-progress', `${progress}%`);
           bar.toggleAttribute('data-visible', visible);
@@ -357,6 +361,7 @@ export function ResponsiveSidebarAppLayout({
       const running = overlay.getAnimations?.().length > 0;
       frame = running || still < 10 ? requestAnimationFrame(tick) : 0;
     };
+
     const start = (records: MutationRecord[] = []) => {
       // The header can have its own background, from `style` or
       // `className`, and can change while the menu is open. Safari shows

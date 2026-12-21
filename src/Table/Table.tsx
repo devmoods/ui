@@ -114,15 +114,18 @@ function countColumns(thead: HTMLTableSectionElement) {
   const rows = thead.rows;
   const fromAbove: number[] = new Array(rows.length).fill(0);
   let max = 0;
+
   for (let index = 0; index < rows.length; index++) {
     const cells = rows[index].cells;
     let count = fromAbove[index];
+
     for (let c = 0; c < cells.length; c++) {
       const { colSpan, rowSpan } = cells[c];
       count += colSpan;
       // rowSpan 0 means the cell goes down to the last row.
       const end =
         rowSpan === 0 ? rows.length : Math.min(rows.length, index + rowSpan);
+
       for (let below = index + 1; below < end; below++) {
         fromAbove[below] += colSpan;
       }
@@ -424,6 +427,7 @@ function rowSearchValues<T extends object>(
   columns: SmartTableDefinition<T>[],
 ) {
   const values: string[] = [];
+
   for (const column of columns) {
     if (column.search === false) {
       continue;

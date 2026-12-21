@@ -26,6 +26,7 @@ afterEach(() => {
 
 test('getToastRegions finds the regions in the page', () => {
   document.body.innerHTML = '<div data-dmk-toasts></div><div></div>';
+
   expect(getToastRegions(null)).toEqual([]);
   expect(getToastRegions(document.body)).toHaveLength(1);
 });
@@ -37,8 +38,11 @@ test('topModalDialog is the modal dialog with focus, or the last one', () => {
     <dialog open data-modal id="second"></dialog>
     <dialog open id="plain"></dialog>
   `;
+
   expect(topModalDialog(document)?.id).toBe('second');
+
   document.querySelector('button')!.focus();
+
   expect(topModalDialog(document)?.id).toBe('first');
 });
 
@@ -49,6 +53,7 @@ test('topModalDialog finds a modal dialog in a shadow root from focus', () => {
   const shadow = host.attachShadow({ mode: 'open' });
   shadow.innerHTML = '<dialog open data-modal><button>In</button></dialog>';
   shadow.querySelector('button')!.focus();
+
   expect(topModalDialog(document)).toBe(shadow.querySelector('dialog'));
 });
 
@@ -57,6 +62,7 @@ test('topModalDialog is null in a browser that does not know :modal', () => {
     throw new SyntaxError('Unknown pseudo-class');
   });
   document.body.innerHTML = '<dialog open></dialog>';
+
   expect(topModalDialog(document)).toBeNull();
 });
 
@@ -68,6 +74,7 @@ describe('showOnTop', () => {
 
   test('does nothing without popovers', () => {
     const element = document.createElement('div');
+
     expect(() => showOnTop(element)).not.toThrow();
   });
 
@@ -78,6 +85,7 @@ describe('showOnTop', () => {
     HTMLElement.prototype.showPopover = () => calls.push('show');
     HTMLElement.prototype.hidePopover = () => calls.push('hide');
     showOnTop(element);
+
     expect(calls).toEqual(['show']);
 
     const matches = Element.prototype.matches;
@@ -88,6 +96,7 @@ describe('showOnTop', () => {
       return selector === ':popover-open' || matches.call(this, selector);
     });
     showOnTop(element);
+
     expect(calls).toEqual(['show', 'hide', 'show']);
   });
 
@@ -109,6 +118,7 @@ describe('showOnTop', () => {
     });
 
     showOnTop(element);
+
     // Not hidden, so focus does not move away and back.
     expect(calls).toEqual([]);
     expect(button).toHaveFocus();
@@ -126,6 +136,7 @@ describe('showOnTop', () => {
     HTMLElement.prototype.showPopover = showPopover;
 
     showOnTop(element);
+
     expect(showPopover).not.toHaveBeenCalled();
   });
 
@@ -138,6 +149,7 @@ describe('showOnTop', () => {
     const showPopover = vi.fn();
     HTMLElement.prototype.showPopover = showPopover;
     showOnTop(element);
+
     expect(showPopover).toHaveBeenCalledTimes(1);
     expect(outside).toHaveFocus();
   });
@@ -146,6 +158,7 @@ describe('showOnTop', () => {
     HTMLElement.prototype.showPopover = () => {
       throw new DOMException('Not in the page', 'InvalidStateError');
     };
+
     expect(() => showOnTop(document.createElement('div'))).not.toThrow();
   });
 });

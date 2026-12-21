@@ -362,6 +362,7 @@ function Commands({
     return searchable.get(item)!.includes(searchQuery);
   };
   const shown: (CommandPaletteItem | CommandPaletteGroup)[] = [];
+
   for (const entry of items) {
     if (isGroup(entry)) {
       const groupItems = entry.items.filter(matches);

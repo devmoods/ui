@@ -20,6 +20,7 @@ test('the toast region is open without a backdrop', async ({ page }) => {
   // iOS Safari takes a backdrop over the page for a dimmed page, and then
   // keeps the old color behind the notch when the theme changes.
   const region = page.locator('[data-dmk-toasts]');
+
   expect(await region.evaluate((el) => el.matches(':popover-open'))).toBe(true);
   expect(
     await region.evaluate((el) => getComputedStyle(el, '::backdrop').display),
@@ -34,6 +35,7 @@ test('a toast shown while a Modal is open can be clicked', async ({ page }) => {
   await toast(page, 'Saved in modal')
     .getByRole('button', { name: 'Undo' })
     .click();
+
   await expect(page.getByLabel('Undone')).toHaveText('modal');
   // A click on the toast is not a click outside the modal.
   await expect(modal).toBeVisible();
@@ -49,12 +51,15 @@ test('a toast shown in a native modal <dialog> can be clicked', async ({
   await toast(page, 'Saved in dialog')
     .getByRole('button', { name: 'Undo' })
     .click();
+
   await expect(page.getByLabel('Undone')).toHaveText('dialog');
   await expect(dialog).toBeVisible();
 
   // After the dialog closes, the toast is back on the page, and still works.
   await page.keyboard.press('Escape');
+
   await expect(dialog).toBeHidden();
+
   await page.getByRole('button', { name: 'Open modal' }).click();
   await page
     .getByRole('dialog', { name: 'Edit' })
@@ -63,6 +68,7 @@ test('a toast shown in a native modal <dialog> can be clicked', async ({
   await toast(page, 'Saved in modal')
     .getByRole('button', { name: 'Undo' })
     .click();
+
   await expect(page.getByLabel('Undone')).toHaveText('modal');
 });
 
@@ -71,11 +77,13 @@ test('a toast shown while ImageLightbox is open can be clicked', async ({
 }) => {
   await page.getByRole('button', { name: 'Show photos' }).click();
   const lightbox = page.getByRole('dialog');
+
   await expect(lightbox).toBeVisible();
 
   await toast(page, 'Saved in photos')
     .getByRole('button', { name: 'Undo' })
     .click();
+
   await expect(page.getByLabel('Undone')).toHaveText('photos');
   await expect(lightbox).toBeVisible();
 });
@@ -88,6 +96,7 @@ test('a new toast keeps focus on the button of another toast', async ({
     name: 'Undo',
   });
   await undo.focus();
+
   await expect(toast(page, 'Second toast')).toBeVisible();
   await expect(undo).toBeFocused();
 });
@@ -96,6 +105,7 @@ test('a popup opened from a toast can be clicked', async ({ page }) => {
   await page.getByRole('button', { name: 'Share' }).click();
   await toast(page, 'Shared').getByRole('button', { name: 'Details' }).click();
   await page.getByRole('button', { name: 'Copy link' }).click();
+
   await expect(page.getByLabel('Undone')).toHaveText('copied');
 });
 
@@ -105,9 +115,12 @@ test('useConfirm asked from a native [popover] with the mouse shows on top of it
   await page.getByRole('button', { name: 'Open popover' }).click();
   await page.getByRole('button', { name: 'Delete in popover' }).click();
   const question = page.getByRole('dialog', { name: 'Delete the file?' });
+
   await expect(question).toBeVisible();
+
   // A click reaches it: it is on top, and in the popover.
   await question.getByRole('button', { name: 'Confirm' }).click();
+
   await expect(page.getByLabel('Answer')).toHaveText('yes');
 });
 
@@ -123,6 +136,7 @@ test('a toast that fades out lets clicks through at once', async ({ page }) => {
       document.elementFromPoint(x, y)?.closest('[data-dmk-toasts]') != null,
     [box.x + box.width / 2, box.y + box.height / 2],
   );
+
   expect(hit).toBe(false);
 });
 
@@ -132,7 +146,10 @@ test('useConfirm asked after its dialog closed shows on the page', async ({
   await page.getByRole('button', { name: 'Open dialog' }).click();
   await page.getByRole('button', { name: 'Close and delete' }).click();
   const question = page.getByRole('dialog', { name: 'Delete the draft?' });
+
   await expect(question).toBeVisible();
+
   await question.getByRole('button', { name: 'Confirm' }).click();
+
   await expect(page.getByLabel('Answer')).toHaveText('yes');
 });

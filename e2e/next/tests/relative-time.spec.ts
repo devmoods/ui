@@ -20,6 +20,7 @@ test('a prerendered RelativeTime is corrected after hydration', async ({
   await expectCleanHydration(page, '/relative-time-static');
 
   const time = page.locator('#built');
+
   await expect(time).toHaveText('for 3 timer siden');
   // The full date is only added in the browser, so it does not differ from
   // the server.
@@ -35,7 +36,9 @@ test.describe('in Pacific/Pago_Pago', () => {
     await expectCleanHydration(page, '/relative-time-static');
 
     const time = page.locator('#built');
+
     await expect(time).toHaveText('nå');
+
     // The full date is in the time zone of the browser. The server is 25
     // hours ahead, so its date would be another day.
     const expected = await page.evaluate(
@@ -47,6 +50,7 @@ test.describe('in Pacific/Pago_Pago', () => {
         }).format(instant),
       built,
     );
+
     await expect(time).toHaveAttribute('title', expected);
   });
 
@@ -54,6 +58,7 @@ test.describe('in Pacific/Pago_Pago', () => {
     page,
   }) => {
     await expectCleanHydration(page, '/relative-time-static');
+
     await expect(page.locator('#local')).toHaveAttribute(
       'datetime',
       '2026-11-30T12:00:00.000',

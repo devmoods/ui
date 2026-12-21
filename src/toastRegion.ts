@@ -42,6 +42,7 @@ export function topModalDialog(doc: Document) {
   // Only the top modal dialog is not inert, so focus is in it, when it is
   // in a dialog. Also through the shadow roots of web components.
   let focused = doc.activeElement;
+
   while (focused?.shadowRoot?.activeElement) {
     focused = focused.shadowRoot.activeElement;
   }

@@ -19,6 +19,7 @@ const OPTIONS = [
 ];
 
 const radio = (name: string | RegExp) => screen.getByRole('radio', { name });
+
 const checkedValue = () =>
   screen
     .queryAllByRole('radio')
@@ -111,7 +112,9 @@ test('value null checks no option, and Tab goes to the first one', async () => {
   render(<SegmentedControl aria-label="Show" options={OPTIONS} value={null} />);
 
   expect(checkedValue()).toEqual([]);
+
   await user.tab();
+
   expect(radio('All 7')).toHaveFocus();
 });
 
@@ -134,6 +137,7 @@ test('without value it keeps its own value from defaultValue', async () => {
       onChange={onChange}
     />,
   );
+
   expect(checkedValue()).toEqual(['open']);
 
   await user.click(screen.getByText('Done'));
@@ -145,6 +149,7 @@ test('without value it keeps its own value from defaultValue', async () => {
 test('without value or defaultValue no option is checked until one is picked', async () => {
   const user = userEvent.setup();
   render(<SegmentedControl aria-label="Show" options={OPTIONS} />);
+
   expect(checkedValue()).toEqual([]);
 
   await user.click(screen.getByText('All'));
@@ -164,6 +169,7 @@ test('an empty value is an option like the others', async () => {
       defaultValue=""
     />,
   );
+
   expect(radio('All')).toBeChecked();
 
   await user.click(screen.getByText('New'));
@@ -187,15 +193,18 @@ test('Tab goes to the checked option, and the arrow keys pick another', async ()
   );
 
   await user.tab();
+
   expect(radio('Open 3')).toHaveFocus();
 
   await user.keyboard('{ArrowRight}');
+
   expect(radio('Done 0')).toHaveFocus();
   expect(radio('Done 0')).toBeChecked();
   expect(onChange).toHaveBeenLastCalledWith('done', expect.anything());
 
   // One tab stop for the whole group.
   await user.tab();
+
   expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
 });
 
@@ -222,6 +231,7 @@ test('preventDefault() in onChange keeps the value, and the next change goes thr
   );
   const sent = () =>
     new FormData(screen.getByTestId<HTMLFormElement>('form')).get('show');
+
   const shown = () =>
     screen
       .getAllByRole('radio')
@@ -232,6 +242,7 @@ test('preventDefault() in onChange keeps the value, and the next change goes thr
   await user.click(screen.getByText('Open'));
 
   expect(onChange).toHaveBeenCalledWith('open', expect.anything());
+
   rerender(
     <form data-testid="form">
       <SegmentedControl
@@ -243,6 +254,7 @@ test('preventDefault() in onChange keeps the value, and the next change goes thr
       />
     </form>,
   );
+
   expect(shown()).toEqual(['All 7']);
   expect(checkedValue()).toEqual(['all']);
   expect(sent()).toBe('all');
@@ -271,6 +283,7 @@ test('a disabled control can not be changed', async () => {
     'aria-disabled',
     'true',
   );
+
   for (const input of screen.getAllByRole('radio')) {
     expect(input).toBeDisabled();
   }
@@ -356,6 +369,7 @@ test('a Segment keeps its own class, style, ref and props', () => {
   );
 
   const label = radio('A').closest('label')!;
+
   expect(label).toHaveClass('mine');
   expect(label.classList.length).toBeGreaterThan(1);
   expect(label.style.marginTop).toBe('7px');
@@ -446,6 +460,7 @@ test('an intent goes to the segment, from options and from a Segment', () => {
   );
 
   const segment = (name: string) => radio(name).closest('label');
+
   expect(segment('A 2')).toHaveAttribute('data-intent', 'warning');
   expect(segment('B')).not.toHaveAttribute('data-intent');
   expect(segment('C')).toHaveAttribute('data-intent', 'danger');
@@ -455,9 +470,11 @@ test('an intent goes to the segment, from options and from a Segment', () => {
 
 test('a Segment outside a SegmentedControl says what is wrong', () => {
   const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+
   expect(() => render(<Segment value="a">A</Segment>)).toThrow(
     'Segment must be inside a SegmentedControl.',
   );
+
   consoleError.mockRestore();
 });
 
@@ -476,6 +493,7 @@ test('the root keeps its own class, style and props', () => {
   );
 
   const group = screen.getByRole('radiogroup');
+
   expect(ref.current).toBe(group);
   expect(group).toHaveClass('mine');
   expect(group.classList.length).toBeGreaterThan(1);
@@ -488,6 +506,7 @@ test('size and fullWidth go to the root, also responsive', () => {
     <SegmentedControl aria-label="Show" options={OPTIONS} value="all" />,
   );
   const group = screen.getByRole('radiogroup');
+
   expect(group).toHaveAttribute('data-size', 'm');
   expect(group.style.getPropertyValue('--SegmentedControl-display')).toBe(
     'inline-flex',
@@ -505,6 +524,7 @@ test('size and fullWidth go to the root, also responsive', () => {
       fullWidth
     />,
   );
+
   expect(group).toHaveAttribute('data-size', 's');
   expect(group.style.getPropertyValue('--SegmentedControl-display')).toBe(
     'flex',
@@ -526,6 +546,7 @@ test('size and fullWidth go to the root, also responsive', () => {
       fullWidth={[true, false, false]}
     />,
   );
+
   // One value per screen size, from the breakpoint variables.
   expect(group.style.getPropertyValue('--SegmentedControl-display')).toMatch(
     /--dmk-bp-0/,
@@ -546,6 +567,7 @@ test('two controls without a name are separate groups', async () => {
   );
   const first = within(screen.getByTestId('first'));
   const second = within(screen.getByTestId('second'));
+
   expect(first.getAllByRole('radio')[0].getAttribute('name')).not.toBe(
     second.getAllByRole('radio')[0].getAttribute('name'),
   );
@@ -554,8 +576,10 @@ test('two controls without a name are separate groups', async () => {
 
   expect(first.getByRole('radio', { name: 'All 7' })).toBeChecked();
   expect(second.getByRole('radio', { name: 'Done 0' })).toBeChecked();
+
   // Both are sent with the form, each under a key of its own.
   const sent = [...new FormData(screen.getByTestId<HTMLFormElement>('form'))];
+
   expect(sent.map(([, value]) => value)).toEqual(['all', 'done']);
   expect(new Set(sent.map(([key]) => key)).size).toBe(2);
 });
@@ -578,6 +602,7 @@ describe('in a form', () => {
         />
       </form>,
     );
+
     expect(sent()).toEqual(['show=all']);
 
     await user.click(screen.getByText('Open'));
@@ -612,7 +637,9 @@ describe('in a form', () => {
     act(() => screen.getByTestId<HTMLFormElement>('form').reset());
 
     expect(sent()).toEqual(['show=done']);
+
     await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+
     expect(checkedValue()).toEqual(['done']);
 
     // The control holds the default too, so a new render keeps it.
@@ -626,6 +653,7 @@ describe('in a form', () => {
         />
       </form>,
     );
+
     expect(checkedValue()).toEqual(['done']);
   });
 
@@ -733,6 +761,7 @@ describe('in a form', () => {
     );
     const { rerender } = render(ui(1));
     await user.click(screen.getByText('B'));
+
     expect(sent()).toEqual(['show=b']);
 
     act(() => screen.getByTestId<HTMLFormElement>('form').reset());
@@ -814,6 +843,7 @@ test('the value is typed from the options', () => {
       options={[{ value: 'open', label: 'Open' }]}
     />
   );
+
   expect(wrong).toBeTruthy();
 });
 
@@ -864,6 +894,7 @@ test('with Segment children, onChange gets a string, as a child can have any val
       onChange={(status) => onStatus(status)}
     />
   );
+
   expect([children, typed, mixed, fromDefault, inferred]).toHaveLength(5);
 });
 
@@ -874,25 +905,37 @@ describe('stories', () => {
     const group = screen.getByRole('radiogroup', { name: 'Period' });
 
     await user.click(within(group).getByText('Month'));
+
     expect(
       within(group).getByRole('radio', { name: 'Month 73' }),
     ).toBeChecked();
 
     await user.click(screen.getByText('Small'));
+
     expect(group).toHaveAttribute('data-size', 's');
+
     await user.click(screen.getByRole('switch', { name: 'Full width' }));
+
     expect(group.style.getPropertyValue('--SegmentedControl-display')).toBe(
       'flex',
     );
+
     await user.click(screen.getByRole('switch', { name: 'Year disabled' }));
+
     expect(
       within(group).getByRole('radio', { name: 'Year 912' }),
     ).toBeDisabled();
+
     await user.click(screen.getByRole('switch', { name: 'Counts' }));
+
     expect(within(group).getByRole('radio', { name: 'Year' })).toBeDisabled();
+
     await user.click(screen.getByRole('switch', { name: 'Disabled' }));
+
     expect(within(group).getByRole('radio', { name: 'Day' })).toBeDisabled();
+
     const code = document.querySelector('pre')!.textContent;
+
     expect(code).toMatch(/size="s"/);
     expect(code).toMatch(/disabled: true/);
   });
@@ -902,16 +945,22 @@ describe('stories', () => {
     render(<FilterBar />);
 
     expect(screen.getAllByRole('listitem')).toHaveLength(3);
+
     await user.click(screen.getByText('Done'));
+
     expect(screen.getAllByRole('listitem')).toHaveLength(4);
+
     await user.click(screen.getByText('All'));
+
     expect(screen.getAllByRole('listitem')).toHaveLength(7);
 
     await user.type(screen.getByRole('searchbox'), 'bill');
+
     expect(radio('All 1')).toBeChecked();
     expect(radio('Open 0')).toBeInTheDocument();
 
     await user.click(screen.getByText('Open'));
+
     expect(screen.getByText('No tasks here.')).toBeInTheDocument();
   });
 
@@ -924,9 +973,11 @@ describe('stories', () => {
       '--segmented-control-background': '#e7eaef',
       '--segmented-control-flex': 'auto',
     });
+
     await user.click(within(light).getByText('Working'));
     for (const name of ['Show work', 'Show work, light', 'Show work, dark']) {
       const group = screen.getByRole('radiogroup', { name });
+
       expect(
         within(group).getByRole('radio', { name: 'Working 5' }),
       ).toBeChecked();
@@ -942,7 +993,9 @@ describe('stories', () => {
       'data-intent',
       'warning',
     );
+
     await user.click(screen.getByText('Passing'));
+
     expect(radio('Passing 12')).toBeChecked();
   });
 
@@ -952,6 +1005,7 @@ describe('stories', () => {
 
     await user.click(screen.getByText('Satellite'));
     await user.click(screen.getByText('Parks'));
+
     expect(radio('Satellite')).toBeChecked();
     expect(radio('Parks')).toBeChecked();
   });
@@ -962,10 +1016,12 @@ describe('stories', () => {
 
     await user.click(radio('Map'));
     await user.click(screen.getByRole('button', { name: 'Save' }));
+
     expect(screen.getByText('Sent: view=map')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Reset' }));
     await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+
     expect(radio('List')).toBeChecked();
   });
 });

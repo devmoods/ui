@@ -177,6 +177,7 @@ function sortByGroup(options: readonly PickerOption[]) {
     return options;
   }
   const groups = new Map<string | undefined, PickerOption[]>();
+
   for (const option of options) {
     const list = groups.get(option.group);
     if (list) {
@@ -471,7 +472,9 @@ export function Picker(props: PickerProps) {
   const onListPointerMove = (e: PointerEvent<HTMLDivElement>) => {
     byTouch.current = e.pointerType === 'touch';
   };
+
   const focusOnHover = () => !byTouch.current;
+
   // Focus that comes to an option goes back to where it was.
   const onOptionFocus = (e: FocusEvent<HTMLDivElement>) => {
     if (!byTouch.current) {
@@ -484,6 +487,7 @@ export function Picker(props: PickerProps) {
       from.focus({ preventScroll: true });
     }
   };
+
   const onListPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     byTouch.current = e.pointerType === 'touch';
     const { time, ended } = listScroll.current;
@@ -495,6 +499,7 @@ export function Picker(props: PickerProps) {
           }
         : null;
   };
+
   // A tap leaves focus where it is, also in the search field. Safari would
   // focus the option, and onOptionFocus would give focus back to the search
   // field. That blur and focus could move the sheet with the keyboard, and
@@ -504,9 +509,11 @@ export function Picker(props: PickerProps) {
       e.preventDefault();
     }
   };
+
   const onListScrollEnd = () => {
     listScroll.current.ended = true;
   };
+
   const onListClick = (e: MouseEvent<HTMLDivElement>) => {
     const touch = listTouch.current;
     listTouch.current = null;
@@ -598,6 +605,7 @@ export function Picker(props: PickerProps) {
       Math.floor(listRef.current!.clientHeight / 44) - 1,
     );
     const enabled = (option: PickerOption) => !option.disabled;
+
     const findLast = (test: (option: PickerOption, i: number) => boolean) => {
       for (let i = total - 1; i >= 0; i--) {
         if (test(shownOptions[i]!, i)) {
@@ -606,6 +614,7 @@ export function Picker(props: PickerProps) {
       }
       return -1;
     };
+
     // A page down goes to the last enabled option in the next page. When
     // all of them are disabled, it goes on to the next enabled option.
     // Without an active option it starts above the first one.
@@ -620,6 +629,7 @@ export function Picker(props: PickerProps) {
             (option, i) => enabled(option) && i > activeIndex,
           );
     };
+
     const pageUp = () => {
       if (activeIndex < 0) {
         return shownOptions.findIndex(enabled);
@@ -794,6 +804,7 @@ export function Picker(props: PickerProps) {
       resetList.length ? resetList : multiple ? [] : [''],
     );
     const chosen = new Set(selectedList.length ? selectedList : ['']);
+
     for (const option of select.options) {
       option.defaultSelected = resetTo.has(option.value);
       // Setting the default can select an option the user has not touched.

@@ -58,6 +58,7 @@ for (const file of files) {
 
 const seen = new Set();
 const queue = [...serverEntries];
+
 while (queue.length > 0) {
   const file = queue.shift();
   if (seen.has(file)) {

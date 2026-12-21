@@ -24,6 +24,7 @@ async function drag(
     });
   await touch('touchStart', from.x, from.y);
   const steps = 10;
+
   for (let step = 1; step <= steps; step++) {
     await touch(
       'touchMove',
@@ -40,7 +41,9 @@ async function openLightbox(page: Page) {
   await expectCleanHydration(page, '/lightbox');
   await page.getByRole('button', { name: 'Show photos' }).tap();
   const dialog = page.getByRole('dialog');
+
   await expect(dialog).toBeVisible();
+
   return dialog;
 }
 
@@ -50,18 +53,23 @@ test('the thumbnail strip scrolls with a swipe, and a tap shows that photo', asy
   const dialog = await openLightbox(page);
   const strip = dialog.getByRole('toolbar', { name: 'Images' });
   const scrollLeft = () => strip.evaluate((element) => element.scrollLeft);
+
   expect(await scrollLeft()).toBe(0);
 
   const box = (await strip.boundingBox())!;
   const y = box.y + box.height / 2;
   await drag(page, { x: 340, y }, { x: 40, y });
+
   await expect.poll(scrollLeft).toBeGreaterThan(200);
   // The swipe scrolls the strip, and does not change the photo.
   await expect(dialog.getByRole('img', { name: 'Photo 1' })).toBeVisible();
 
   const thumbnail = strip.getByRole('button', { name: 'Photo 8' });
+
   await expect(thumbnail).toBeInViewport();
+
   await thumbnail.tap();
+
   await expect(dialog.getByRole('img', { name: 'Photo 8' })).toBeVisible();
   await expect(thumbnail).toHaveAttribute('aria-current', 'true');
 });
@@ -76,12 +84,14 @@ test('dragging the photo down closes the lightbox', async ({ page }) => {
   const down = (distance: number) => ({ x: start.x, y: start.y + distance });
 
   await drag(page, start, down(40));
+
   // A pull that will close sets this at once on pointerup.
   await expect(dialog).not.toHaveAttribute('data-dismissing');
   await expect(dialog).not.toHaveAttribute('data-pulling');
   await expect(dialog).toBeVisible();
 
   await drag(page, start, down(250));
+
   await expect(dialog).toBeHidden();
 });
 
@@ -96,16 +106,21 @@ test.describe('deleting photos while the lightbox is open', () => {
     await opener.focus();
     await page.keyboard.press('Enter');
     const dialog = page.getByRole('dialog');
+
     await expect(dialog).toBeVisible();
 
     // Go to the last photo, then delete it. The app keeps the index.
     await page.keyboard.press('End');
+
     await expect(dialog.getByRole('img', { name: 'Photo 3' })).toBeVisible();
+
     await dialog.getByRole('button', { name: 'Delete Photo 3' }).click();
+
     await expect(dialog.getByRole('img', { name: 'Photo 2' })).toBeVisible();
 
     await dialog.getByRole('button', { name: 'Delete Photo 2' }).click();
     await dialog.getByRole('button', { name: 'Delete Photo 1' }).click();
+
     await expect(dialog).toBeHidden();
     await expect(opener).toBeFocused();
   });
@@ -116,8 +131,11 @@ test.describe('zoom', () => {
     await expectCleanHydration(page, '/lightbox-zoom');
     await page.getByRole('button', { name: 'Show screenshots' }).tap();
     const dialog = page.getByRole('dialog');
+
     await expect(dialog).toBeVisible();
+
     const image = dialog.getByRole('img', { name: 'Terminal' });
+
     await expect(image).toBeVisible();
     // Wait for the dialog to finish opening, so the image stands still.
     await expect
@@ -125,6 +143,7 @@ test.describe('zoom', () => {
         dialog.evaluate((element) => getComputedStyle(element).opacity),
       )
       .toBe('1');
+
     return { dialog, image };
   }
 
@@ -160,6 +179,7 @@ test.describe('zoom', () => {
     await send('touchStart', points(from).slice(0, 1));
     await send('touchStart', points(from));
     const steps = 10;
+
     for (let step = 1; step <= steps; step++) {
       await send('touchMove', points(from + ((to - from) * step) / steps));
     }
@@ -185,6 +205,7 @@ test.describe('zoom', () => {
     await pinch(page, spot, 50, 150);
 
     const zoomed = (await image.boundingBox())!;
+
     expect(zoomed.width).toBeGreaterThan(fit.width * 2.5);
     // The same spot of the image is still between the fingers.
     expect(zoomed.x + zoomed.width * ratio.x).toBeCloseTo(spot.x, -1);
@@ -219,6 +240,7 @@ test.describe('zoom', () => {
     // touchEnd lists the fingers that are lifted.
     await send('touchEnd', [[280, y, 2]]);
     const before = (await image.boundingBox())!;
+
     for (let step = 1; step <= 10; step++) {
       await send('touchMove', [[110 - step * 25, y, 1]]);
     }
@@ -226,9 +248,12 @@ test.describe('zoom', () => {
     await cdp.detach();
 
     const after = (await image.boundingBox())!;
+
     expect(after.x).toBeLessThan(before.x);
+
     // It stays inside its edges.
     const width = page.viewportSize()!.width;
+
     expect(after.x + after.width).toBeGreaterThanOrEqual(width - 1);
     await expect(image).toBeVisible();
     await expect(dialog).toBeVisible();
@@ -237,6 +262,7 @@ test.describe('zoom', () => {
     // A double-tap goes back to fit size, and a swipe changes image again.
     await page.touchscreen.tap(195, 400);
     await page.touchscreen.tap(195, 400);
+
     await expect
       .poll(async () => (await image.boundingBox())!.width)
       .toBeLessThan(width);
@@ -244,7 +270,9 @@ test.describe('zoom', () => {
       // English words, with the numbers of nb-NO (the layout).
       dialog.getByRole('button', { name: /^Reset zoom \(100\s%\)$/ }),
     ).toBeVisible();
+
     await drag(page, { x: 300, y: 400 }, { x: 60, y: 400 });
+
     await expect(dialog.getByRole('img', { name: 'Landscape' })).toBeVisible();
   });
 
@@ -252,6 +280,7 @@ test.describe('zoom', () => {
     const { image } = await openZoom(page);
     const fit = (await image.boundingBox())!;
     const { cdp, send } = await fingers(page);
+
     for (const dx of [-15, 15]) {
       await send('touchStart', [[150, 300, 1]]);
       await send('touchStart', [
@@ -268,6 +297,7 @@ test.describe('zoom', () => {
         [150 + dx * 4, 300, 1],
         [250 + dx * 4, 300, 2],
       ]);
+
       expect((await image.boundingBox())!.width).toBeCloseTo(fit.width, 0);
     }
     await cdp.detach();
@@ -309,6 +339,7 @@ test.describe('zoom', () => {
       element.setAttribute('data-state', 'loading');
       return getComputedStyle(element).transitionDuration;
     });
+
     expect(durations.split(', ').every((value) => value === '0s')).toBe(true);
   });
 
@@ -317,6 +348,7 @@ test.describe('zoom', () => {
   }) => {
     await expectCleanHydration(page, '/lightbox-zoom');
     await pinch(page, { x: 195, y: 200 }, 50, 200);
+
     await expect.poll(() => visualScale(page)).toBeGreaterThan(1.5);
   });
 });

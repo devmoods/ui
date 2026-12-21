@@ -63,14 +63,17 @@ test('useMedia updates when a query starts to match', () => {
     renders++;
     return useMedia('(min-width: 600px)');
   });
+
   expect(result.current).toBe(false);
 
   // A change event where the value is still the same does not render.
   act(() => listeners.forEach((listener) => listener()));
+
   expect(renders).toBe(1);
 
   matches = true;
   act(() => listeners.forEach((listener) => listener()));
+
   expect(result.current).toBe(true);
   expect(renders).toBe(2);
 

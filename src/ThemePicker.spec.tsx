@@ -23,6 +23,7 @@ test('<ThemeScope /> sets the theme variables on its element', () => {
   );
 
   const scope = screen.getByText('Inside');
+
   expect(scope).toHaveClass('custom');
   expect(scope.style.getPropertyValue('--colors-primary')).toBe('#00aa00');
   expect(scope.style.padding).toBe('4px');
@@ -43,17 +44,20 @@ test('<ThemePicker /> picks a theme like radio buttons', async () => {
   );
 
   const group = screen.getByRole('group', { name: 'Theme' });
+
   expect(group).toHaveClass('custom');
   expect(screen.getByRole('radio', { name: 'Green' })).toBeChecked();
   expect(screen.getByRole('radio', { name: 'Blue' })).not.toBeChecked();
 
   await user.click(screen.getByRole('radio', { name: 'Blue' }));
+
   expect(onChange).toHaveBeenCalledWith('blue');
 
   // Each preview is in its own theme, and is hidden from screen readers.
   const previews = group.querySelectorAll<HTMLElement>(
     '[aria-hidden="true"][inert]',
   );
+
   expect(previews).toHaveLength(2);
   expect(group.querySelector('label div')).toBeNull();
   expect(previews[0].style.getPropertyValue('--colors-primary')).toBe(
@@ -77,8 +81,11 @@ test('<ThemePicker /> shows dark previews in dark mode', () => {
     );
 
     const radios = screen.getAllByRole('radio');
+
     expect(radios[0]).toHaveAttribute('name', 'theme');
+
     const previews = document.querySelectorAll<HTMLElement>('[inert]');
+
     // Made from the light theme, so it is not the light color.
     expect(previews[0].style.getPropertyValue('--colors-primary')).not.toBe(
       '#00aa00',
@@ -111,6 +118,7 @@ test('<ThemePicker /> makes each dark preview once', () => {
     const { rerender } = render(picker('counted'));
     rerender(picker('other'));
     rerender(picker('counted'));
+
     expect(copies).toHaveBeenCalledTimes(1);
   } finally {
     localStorage.clear();
@@ -136,6 +144,7 @@ test('<ThemePicker /> takes the props of its fieldset', () => {
   );
 
   const group = screen.getByRole('group', { name: 'Theme' });
+
   expect(ref.current).toBe(group);
   expect(group).toHaveClass('custom');
   expect(group.className.split(' ').length).toBeGreaterThan(1);

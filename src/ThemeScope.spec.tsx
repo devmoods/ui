@@ -54,6 +54,7 @@ test('<ThemeScope /> keeps theme tokens when a style variable is undefined', () 
   );
 
   const scope = screen.getByText('Scope');
+
   expect(scope.style.getPropertyValue('--colors-primary')).toBe('#ff0000');
   expect(scope.style.getPropertyValue('--colors-surface')).toBe('#00ff00');
   expect(scope.style.getPropertyValue('--theme-color')).toBe(
@@ -100,6 +101,7 @@ test('a nested theme without decorations resets the outer hero and button styles
 
   const decorated = screen.getByText('Outer').style;
   const nested = screen.getByText('Plain').style;
+
   for (const [name, value, fallback] of [
     ['--theme-hero-background', 'linear-gradient(red, blue)', 'initial'],
     ['--theme-hero-title-weight', '400', 'initial'],
@@ -129,6 +131,7 @@ test('segmentedControl tokens are variables, and a nested theme without them get
 
   const decorated = screen.getByText('Outer').style;
   const nested = screen.getByText('Plain').style;
+
   for (const [name, value] of [
     ['--segmented-control-background', '#e7eaef'],
     ['--segmented-control-height-s', '44px'],
@@ -139,6 +142,7 @@ test('segmentedControl tokens are variables, and a nested theme without them get
     // `initial` makes var() in SegmentedControl.module.scss use its default.
     expect(nested.getPropertyValue(name)).toBe('initial');
   }
+
   expect(decorated.getPropertyValue('--segmented-control-text')).toBe(
     'initial',
   );
@@ -264,7 +268,9 @@ test('old themes use their own text color and normal type scale', () => {
       </ThemeScope>
     </ThemeScope>,
   );
+
   expect(getComputedStyle(screen.getByText('Scale')).opacity).toBe('0.5');
+
   for (const name of ['link', 'info', 'danger', 'warning', 'success']) {
     expect(getComputedStyle(screen.getByText(name)).color).toBe(
       'rgb(17, 34, 51)',

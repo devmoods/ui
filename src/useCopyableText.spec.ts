@@ -32,6 +32,7 @@ test('copies with the clipboard API and shows copied for a moment', async () => 
   const writeText = vi.fn(async () => {});
   setClipboard({ writeText });
   const { result } = renderHook(() => useCopyableText('test'));
+
   expect(result.current.isCopied).toBe(false);
 
   await act(() => result.current.onCopy());
@@ -42,6 +43,7 @@ test('copies with the clipboard API and shows copied for a moment', async () => 
   act(() => {
     vi.advanceTimersByTime(1000);
   });
+
   expect(result.current.isCopied).toBe(false);
 });
 
@@ -106,11 +108,13 @@ test('shows copied for the full time again after a second copy', async () => {
   act(() => {
     vi.advanceTimersByTime(400);
   });
+
   expect(result.current.isCopied).toBe(true);
 
   act(() => {
     vi.advanceTimersByTime(600);
   });
+
   expect(result.current.isCopied).toBe(false);
 });
 
@@ -120,11 +124,13 @@ test('hides copied at once when a second copy fails', async () => {
   const { result } = renderHook(() => useCopyableText('test'));
 
   await act(() => result.current.onCopy());
+
   expect(result.current.isCopied).toBe(true);
 
   writeText.mockRejectedValueOnce(new Error('Not allowed'));
   document.execCommand = vi.fn(() => false);
   await act(() => result.current.onCopy());
+
   expect(result.current.isCopied).toBe(false);
 });
 
@@ -148,6 +154,7 @@ test('fallback copy restores focus and mounts textarea inside an open dialog', a
 
   expect(textareaParent).toBe(dialog);
   expect(document.activeElement).toBe(button);
+
   dialog.remove();
 });
 
@@ -167,6 +174,7 @@ test('restores focus to a button adopted from another window', async () => {
     await act(async () => {
       await result.current.onCopy();
     });
+
     expect(document.activeElement).toBe(button);
   } finally {
     button.remove();

@@ -25,9 +25,11 @@ test('<Text as variant weight /> sets the element and the look', () => {
 test('<Text muted danger /> sets the color', () => {
   const { rerender } = render(<Text muted>Hello</Text>);
   const text = screen.getByText('Hello');
+
   expect(text.className).toBe('dmk-text-muted');
 
   rerender(<Text danger>Hello</Text>);
+
   expect(text.className).toBe('dmk-text-danger');
 
   rerender(
@@ -35,6 +37,7 @@ test('<Text muted danger /> sets the color', () => {
       Hello
     </Text>,
   );
+
   expect(text.className).toBe('dmk-text-danger');
 });
 
@@ -66,6 +69,7 @@ test('every variant, weight and color has a class in text.scss', () => {
   for (const name of [...TEXT_VARIANTS, ...TEXT_WEIGHTS, 'muted', 'danger']) {
     expect(css).toMatch(new RegExp(`\\.dmk-text-${name}\\b(?!-)`));
   }
+
   // The color that themes.spec.ts checks the contrast of.
   expect(css).toMatch(
     /\.dmk-text-danger {\s+color: var\(--colors-danger-text\)/,

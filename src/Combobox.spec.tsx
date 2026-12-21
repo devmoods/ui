@@ -47,6 +47,7 @@ test('<Combobox /> places the list fixed, so a Card does not clip it', async () 
   await user.click(screen.getByRole('combobox'));
 
   const listbox = await screen.findByRole('listbox');
+
   // Fixed, so `overflow: hidden` on the Card does not cut it off.
   expect(listbox.parentElement).toHaveStyle({ position: 'fixed' });
   // Still inside the parent, so it keeps the colors of a ThemeScope and
@@ -59,6 +60,7 @@ test('<Combobox /> shows a new list of suggestions at once', async () => {
     <Combobox suggestions={['apple']} onChange={() => {}} value="a" />,
   );
   await userEvent.click(screen.getByRole('combobox'));
+
   expect(screen.getAllByRole('option').map((o) => o.textContent)).toContain(
     'apple',
   );
@@ -74,6 +76,7 @@ test('<Combobox /> shows a new list of suggestions at once', async () => {
   expect(screen.getAllByRole('option').map((o) => o.textContent)).toContain(
     'avocado',
   );
+
   // Let Ariakit finish the update it starts after the new list.
   await act(async () => {});
 });
@@ -93,6 +96,7 @@ test.each([
     />,
   );
   await userEvent.click(screen.getByRole('combobox'));
+
   expect(screen.getByRole('option', { name: found })).toBeInTheDocument();
   expect(screen.queryByRole('option', { name: 'Oslo' })).toBeNull();
 });
@@ -102,6 +106,7 @@ test('<Combobox /> ø is a letter of its own, not an o', async () => {
     <Combobox suggestions={['Tromsø']} onChange={() => {}} value="Tromso" />,
   );
   await userEvent.click(screen.getByRole('combobox'));
+
   expect(screen.queryByRole('option', { name: 'Tromsø' })).toBeNull();
 });
 
@@ -130,6 +135,7 @@ test.each([
     await userEvent.click(screen.getByRole('combobox'));
 
     await screen.findByRole('option', { name: 'Bergen' });
+
     expect(
       screen.getAllByRole('option').map((option) => option.textContent),
     ).toEqual(['Oslo', 'Bergen']);
@@ -142,6 +148,7 @@ test('<Combobox /> a function gets the text with its accents', async () => {
   const suggestions = vi.fn(async () => ['Café']);
   render(<Combobox suggestions={suggestions} onChange={() => {}} value="Ca" />);
   await userEvent.click(screen.getByRole('combobox'));
+
   expect(
     await screen.findByRole('option', { name: 'Café' }),
   ).toBeInTheDocument();
@@ -166,15 +173,18 @@ test('<Combobox /> shows at most 50 suggestions', async () => {
       <button type="button">Elsewhere</button>
     </>,
   );
+
   // Nothing next to the field before it has focus.
   expect(screen.queryByRole('status')).toBeNull();
 
   // With focus, the status is there, empty, before the list opens. Screen
   // readers read a live region when its text changes, not when it shows up.
   await user.tab();
+
   expect(screen.getByRole('status')).toHaveTextContent('');
 
   await user.click(screen.getByRole('combobox'));
+
   expect(screen.getAllByRole('option')).toHaveLength(50);
   // Shown in the list, and read by screen readers from the status.
   expect(
@@ -185,9 +195,11 @@ test('<Combobox /> shows at most 50 suggestions', async () => {
   );
 
   await user.keyboard('{Escape}');
+
   expect(screen.getByRole('status')).toHaveTextContent('');
 
   await user.click(screen.getByRole('button', { name: 'Elsewhere' }));
+
   expect(screen.queryByRole('status')).toBeNull();
 });
 
@@ -204,6 +216,7 @@ test('<Combobox /> takes a label, hint and error like other fields', async () =>
   );
 
   const combobox = await screen.findByRole('combobox', { name: 'City' });
+
   expect(combobox).toHaveAccessibleDescription('Where you live Choose a city');
   expect(combobox).toBeInvalid();
 });
@@ -246,18 +259,22 @@ test('<Combobox /> passes form and HTML props to the default input', async () =>
   );
 
   const combobox = screen.getByRole('combobox', { name: 'City' });
+
   expect(combobox).toBe(ref.current);
   expect(combobox).toHaveAttribute('id', 'city');
   expect(combobox).toHaveAttribute('name', 'city');
   expect(combobox).toBeRequired();
   expect(combobox).toHaveAccessibleDescription('Where you live');
+
   // Like on Input, className and style go on the field's outer box.
   const box = document.getElementById('city-container');
+
   expect(box).toHaveClass('custom');
   expect(box).toHaveStyle({ minWidth: '100px' });
 
   await user.click(combobox);
   await user.tab();
+
   expect(onBlur).toHaveBeenCalledTimes(1);
 });
 
@@ -275,8 +292,11 @@ test('<Combobox disabled /> does not open the list', async () => {
   );
 
   const combobox = screen.getByRole('combobox', { name: 'City' });
+
   expect(combobox).toBeDisabled();
+
   await user.click(combobox);
+
   expect(screen.queryByRole('listbox')).toBeNull();
   expect(combobox).toHaveAttribute('aria-expanded', 'false');
 });
@@ -304,6 +324,7 @@ test.each([
 
     await user.click(combobox);
     await user.keyboard('{ArrowDown}{Enter}');
+
     expect(screen.queryByRole('listbox')).toBeNull();
     expect(combobox).toHaveValue('Oslo');
     expect(onChange).not.toHaveBeenCalled();
@@ -347,7 +368,9 @@ test('<Combobox /> Escape first closes the list, then clears the text', async ()
   const input = screen.getByRole('combobox', { name: 'Fruit' });
 
   await user.type(input, 'k');
+
   expect(await screen.findByRole('listbox')).toBeInTheDocument();
+
   // Browsers clear a search field on Escape unless the default is prevented.
   // Seen first, and read after the key press, as the list stops it.
   const presses: KeyboardEvent[] = [];
@@ -357,21 +380,27 @@ test('<Combobox /> Escape first closes the list, then clears the text', async ()
   const prevented = () => presses.map((e) => e.defaultPrevented);
 
   await user.keyboard('{Escape}');
+
   expect(prevented()).toEqual([true]);
+
   await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+
   expect(input).toHaveValue('k');
 
   // The second Escape clears the text, and nothing above acts on it too.
   await user.keyboard('{Escape}');
   await waitFor(() => expect(input).toHaveValue(''));
+
   expect(prevented()).toEqual([true, true]);
 
   // With nothing to close or clear, Escape is left to others.
   await user.keyboard('{Escape}');
+
   expect(prevented()).toEqual([true, true, false]);
 
   // Typing after the clear opens the list again.
   await user.keyboard('k');
+
   expect(await screen.findByRole('listbox')).toBeInTheDocument();
 });
 
@@ -399,7 +428,9 @@ test('<Combobox /> onKeyDown can keep the list and the text on Escape', async ()
   const input = screen.getByRole('combobox', { name: 'Fruit' });
 
   await user.type(input, 'k');
+
   expect(await screen.findByRole('listbox')).toBeInTheDocument();
+
   await user.keyboard('{Escape}');
   await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
 
@@ -445,7 +476,9 @@ test.each([
     const input = screen.getByRole('combobox', { name: 'Fruit' });
 
     await user.type(input, 'k');
+
     expect(await screen.findByRole('listbox')).toBeInTheDocument();
+
     await user.keyboard('{Escape}');
     await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
 
@@ -499,9 +532,13 @@ test.each([
     input.checkVisibility = () => true;
 
     await user.type(input, 'k');
+
     expect(await screen.findByRole('listbox')).toBeInTheDocument();
+
     await user.keyboard('{ArrowDown}');
+
     expect(input).toHaveFocus();
+
     await waitFor(() => expect(input).toHaveAttribute('aria-activedescendant'));
     await user.keyboard('{Escape}');
     await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
@@ -529,7 +566,9 @@ test('<Combobox /> keeps the list open on Escape during IME composition', async 
   const input = screen.getByRole('combobox', { name: 'Fruit' });
 
   await user.type(input, 'k');
+
   expect(await screen.findByRole('listbox')).toBeInTheDocument();
+
   fireEvent.keyDown(input, { key: 'Escape', isComposing: true });
   await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
 
@@ -557,22 +596,28 @@ test('<Combobox /> in a Modal: Escape closes the list, clears the text, then clo
   const input = await screen.findByRole('combobox', { name: 'City' });
 
   await user.type(input, 'o');
+
   expect(await screen.findByRole('listbox')).toBeInTheDocument();
 
   await user.keyboard('{Escape}');
   await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+
   expect(input).toHaveValue('o');
   expect(onDismiss).not.toHaveBeenCalled();
 
   // Clearing the text does not open the list again.
   await user.keyboard('{Escape}');
+
   expect(input).toHaveValue('');
+
   await act(() => new Promise((resolve) => setTimeout(resolve, 150)));
+
   expect(screen.queryByRole('listbox')).toBeNull();
   expect(input).toHaveAttribute('aria-expanded', 'false');
   expect(onDismiss).not.toHaveBeenCalled();
 
   await user.keyboard('{Escape}');
+
   expect(onDismiss).toHaveBeenCalledTimes(1);
 });
 
@@ -585,6 +630,7 @@ describe('<Combobox /> keeps focus in the default input', () => {
       () => [new DOMRect(0, 0, 100, 20)] as unknown as DOMRectList,
     );
   });
+
   afterEach(() => {
     vi.restoreAllMocks();
   });
@@ -614,6 +660,7 @@ describe('<Combobox /> keeps focus in the default input', () => {
     await user.keyboard('{ArrowDown}');
 
     expect(input).toHaveFocus();
+
     await waitFor(() =>
       expect(input).toHaveAttribute(
         'aria-activedescendant',
@@ -622,6 +669,7 @@ describe('<Combobox /> keeps focus in the default input', () => {
     );
 
     await user.keyboard('r');
+
     expect(input).toHaveValue('apr');
   });
 
@@ -659,6 +707,7 @@ test('<Combobox /> opens the list when suggestions arrive while focused', async 
     <Combobox label="Fruit" suggestions={[]} onChange={() => {}} value="" />,
   );
   await user.click(screen.getByRole('combobox', { name: 'Fruit' }));
+
   expect(screen.queryByRole('listbox')).toBeNull();
 
   rerender(
@@ -695,11 +744,13 @@ test('<Combobox /> leaves out the create option when the text is a suggestion', 
       value="ap"
     />,
   );
+
   expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
     'Apple',
     'Apricot',
     'Use ap',
   ]);
+
   await act(async () => {});
 });
 
@@ -713,6 +764,7 @@ test('<Combobox /> does not open when suggestions arrive after the user left', a
   );
   await user.click(screen.getByRole('combobox', { name: 'Fruit' }));
   await user.tab();
+
   expect(onBlur).toHaveBeenCalled();
 
   rerender(
@@ -743,6 +795,7 @@ test('<Combobox /> closes the list when the user leaves', async () => {
     </>,
   );
   await user.click(screen.getByRole('combobox', { name: 'Fruit' }));
+
   expect(await screen.findByRole('listbox')).toBeInTheDocument();
 
   await user.click(screen.getByRole('button', { name: 'Next' }));
@@ -819,6 +872,7 @@ describe('<Combobox /> in a fieldset that is disabled while it is open', () => {
       fireEvent.click(banana);
     });
     await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+
     expect(onChange).not.toHaveBeenCalled();
   });
 });

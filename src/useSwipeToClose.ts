@@ -588,6 +588,7 @@ export function useSwipeToClose({
       }
       return latestClose.current();
     };
+
     const restore = async () => {
       if (!slide) {
         return;
@@ -602,6 +603,7 @@ export function useSwipeToClose({
         await transformTransition(panel)?.finished;
       }
     };
+
     const finish = () => {
       if (releasing.current === held) {
         stopRelease();

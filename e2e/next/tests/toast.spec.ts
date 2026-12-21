@@ -14,7 +14,9 @@ async function pressAndLetGoOutside(page: Page) {
   const toast = page
     .locator('[style*="touch-action"]', { hasText: 'Changes saved' })
     .last();
+
   await expect(toast).toBeVisible();
+
   // Wait for it to slide into place, so the press lands on it.
   await page.waitForTimeout(500);
   const box = (await toast.boundingBox())!;
@@ -42,5 +44,6 @@ test('a toast does not follow the mouse after a press let go outside it', async 
 
   // Back over the toast with no button held.
   await page.mouse.move(x - 150, y, { steps: 5 });
+
   await expect(toast).toHaveCSS('transform', 'none');
 });

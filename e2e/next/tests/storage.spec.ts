@@ -11,6 +11,7 @@ test('a saved dark mode choice hydrates (#19)', async ({ browser }) => {
     await page.addInitScript((value) => {
       window.localStorage.setItem('dmk-dark-mode', value);
     }, saved);
+
     await test.step(`saved ${saved}`, async () => {
       await expectCleanHydration(page, '/storage');
       // The saved choice is used after hydration, in the theme colors too.
@@ -20,6 +21,7 @@ test('a saved dark mode choice hydrates (#19)', async ({ browser }) => {
         await expect.poll(() => pageLuminance(page)).toBeGreaterThan(0.5);
       }
     });
+
     await page.close();
   }
 });
@@ -36,6 +38,7 @@ test('a saved dark mode choice shows before hydration (#38)', async ({
     { saved: null, colorScheme: 'light', dark: false },
     { saved: null, colorScheme: 'dark', dark: true },
   ] as const;
+
   for (const { saved, colorScheme, dark } of cases) {
     const page = await browser.newPage({ colorScheme });
     await page.addInitScript((value) => {
@@ -46,6 +49,7 @@ test('a saved dark mode choice shows before hydration (#38)', async ({
     await page.route(/\/_next\/static\/.*\.js(\?.*)?$/, (route) =>
       route.abort(),
     );
+
     await test.step(`saved ${saved}, system ${colorScheme}`, async () => {
       await page.goto('/storage');
       if (dark) {
@@ -53,10 +57,12 @@ test('a saved dark mode choice shows before hydration (#38)', async ({
       } else {
         expect(await pageLuminance(page)).toBeGreaterThan(0.5);
       }
+
       expect(
         await page.evaluate(() => document.documentElement.dataset.hydrated),
       ).toBeUndefined();
     });
+
     await page.close();
   }
 });
@@ -66,5 +72,6 @@ test('a saved useStorageState value hydrates (#19)', async ({ page }) => {
     window.localStorage.setItem('ssr-count', '5');
   });
   await expectCleanHydration(page, '/storage');
+
   await expect(page.locator('#count')).toHaveText('5');
 });

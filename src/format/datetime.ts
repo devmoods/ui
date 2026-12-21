@@ -324,6 +324,7 @@ export function formatRelativeTime(
   const diff = days != null ? days * DAY : value.getTime() - from;
   const size = Math.abs(diff);
   const formatter = relativeTimeFormat(locale, { style, numeric: 'always' });
+
   for (const [index, [unit, unitSize]] of relativeUnits.entries()) {
     if (size < unitSize) {
       continue;

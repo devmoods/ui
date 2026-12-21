@@ -11,6 +11,7 @@ test('<Loader /> is a polite status named Loading', () => {
   render(<Loader />);
 
   const loader = screen.getByRole('status', { name: 'Loading' });
+
   expect(loader).toHaveTextContent('Loading');
   expect(screen.queryByRole('alert')).toBeNull();
   // aria-busy would tell screen readers to wait with the news.
@@ -21,6 +22,7 @@ test('<Loader /> is a polite status named Loading', () => {
 test('<Loader /> gets its text after it is on the page, so it is read', () => {
   // The server HTML has the name, but not yet the text.
   const html = renderToString(<Loader />);
+
   expect(html).toContain('aria-label="Loading"');
   expect(html).not.toContain('>Loading<');
 
@@ -38,6 +40,7 @@ test('<Loader /> gets its text after it is on the page, so it is read', () => {
       <ReadOnMount />
     </Loader>,
   );
+
   expect(firstText).toBe('');
   expect(screen.getByRole('status')).toHaveTextContent(/^Loading$/);
 });
@@ -55,6 +58,7 @@ test('<Loader /> with a spinner says Loading once', () => {
   );
 
   const [loader, orders] = screen.getAllByRole('status');
+
   expect(loader).toHaveAccessibleName('Loading');
   expect(orders).toHaveAccessibleName('Loading orders');
   // A status reads its content, not its name, so the words are in it.
@@ -63,8 +67,10 @@ test('<Loader /> with a spinner says Loading once', () => {
   // The spinner without its own name is hidden, as the Loader names it.
   expect(screen.getAllByRole('progressbar')).toHaveLength(1);
   expect(screen.getByRole('progressbar', { name: 'Orders' })).toBeVisible();
+
   // Outside a Loader it still has a name.
   render(<CircularProgress />);
+
   expect(screen.getByRole('progressbar', { name: 'Loading' })).toBeVisible();
 });
 
@@ -74,6 +80,7 @@ test('<Loader delay inline /> keeps style and className', () => {
   );
 
   const loader = screen.getByRole('status');
+
   expect(loader).toHaveClass('custom');
   expect(loader.style.color).toBe('red');
   expect(loader.style.getPropertyValue('--loader-delay')).toBe('200ms');
@@ -90,6 +97,7 @@ test('AddressCheck story keeps the loader inside its status, as valid HTML', () 
   container.innerHTML = html;
 
   const status = container.querySelector('[role="status"]');
+
   expect(status?.querySelector('[role="progressbar"]')).not.toBeNull();
   expect(error).not.toHaveBeenCalled();
 });

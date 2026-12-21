@@ -60,12 +60,15 @@ class MockQuery {
   constructor(public media: string) {
     MockQuery.all.push(this);
   }
+
   addEventListener(_type: string, listener: () => void) {
     this.listeners.add(listener);
   }
+
   removeEventListener(_type: string, listener: () => void) {
     this.listeners.delete(listener);
   }
+
   change() {
     act(() => this.listeners.forEach((listener) => listener()));
   }
@@ -148,6 +151,7 @@ afterEach(() => {
 describe('useElementSize', () => {
   it('follows the size of the content box', () => {
     render(<Probe />);
+
     expect(size()).toBe('0x0');
     expect(live()).toHaveLength(1);
     expect(last().observed).toEqual([
@@ -155,8 +159,11 @@ describe('useElementSize', () => {
     ]);
 
     last().fireSize(320.5, 200);
+
     expect(size()).toBe('320.5x200');
+
     last().fireSize(100, 50);
+
     expect(size()).toBe('100x50');
   });
 
@@ -166,8 +173,11 @@ describe('useElementSize', () => {
         <Probe />
       </StrictMode>,
     );
+
     expect(live()).toHaveLength(1);
+
     last().fireSize(100, 50);
+
     expect(size()).toBe('100x50');
   });
 
@@ -176,8 +186,11 @@ describe('useElementSize', () => {
     last().fireSize(100, 50);
     const before = renders;
     last().fireSize(100, 50);
+
     expect(renders).toBe(before);
+
     last().fireSize(100, 51);
+
     expect(renders).toBe(before + 1);
   });
 
@@ -187,8 +200,11 @@ describe('useElementSize', () => {
       { contentRect: { width: 1, height: 1 } as DOMRectReadOnly },
       { contentRect: { width: 2, height: 3 } as DOMRectReadOnly },
     );
+
     expect(size()).toBe('2x3');
+
     last().fire();
+
     expect(size()).toBe('2x3');
   });
 
@@ -196,18 +212,24 @@ describe('useElementSize', () => {
     render(<Probe />);
     last().fireSize(100, 50);
     last().fireSize(0, 0);
+
     expect(size()).toBe('0x0');
+
     last().fireSize(100, 50);
+
     expect(size()).toBe('100x50');
   });
 
   it('measures the border box', () => {
     render(<Probe box="border-box" />);
+
     expect(last().observed[0].box).toBe('border-box');
+
     last().fire({
       contentRect: { width: 80, height: 30 } as DOMRectReadOnly,
       borderBoxSize: boxSize(100, 50),
     });
+
     expect(size()).toBe('100x50');
   });
 
@@ -215,6 +237,7 @@ describe('useElementSize', () => {
     render(<Probe box="border-box" />);
     screen.getByTestId('a').style.writingMode = 'vertical-rl';
     last().fire({ borderBoxSize: boxSize(100, 50) });
+
     expect(size()).toBe('50x100');
   });
 
@@ -223,12 +246,14 @@ describe('useElementSize', () => {
     last().fire({
       borderBoxSize: { inlineSize: 100, blockSize: 50 } as never,
     });
+
     expect(size()).toBe('100x50');
   });
 
   it('uses the content box when the browser gives no border box', () => {
     render(<Probe box="border-box" />);
     last().fireSize(80, 30);
+
     expect(size()).toBe('80x30');
   });
 
@@ -240,6 +265,7 @@ describe('useElementSize', () => {
       contentRect: { width: 80, height: 40 } as DOMRectReadOnly,
       borderBoxSize: boxSize(80, 40),
     });
+
     expect(size()).toBe('80x40');
   });
 
@@ -249,6 +275,7 @@ describe('useElementSize', () => {
       contentRect: { width: 80, height: 40 } as DOMRectReadOnly,
       borderBoxSize: boxSize(40, 80),
     });
+
     expect(size()).toBe('80x40');
   });
 
@@ -262,16 +289,20 @@ describe('useElementSize', () => {
       contentRect: { width: 80, height: 40 } as DOMRectReadOnly,
       devicePixelContentBoxSize: pixels,
     });
+
     expect(size()).toBe('160x80');
   });
 
   it('measures screen pixels', () => {
     render(<Probe box="device-pixel-content-box" />);
+
     expect(last().observed[0].box).toBe('device-pixel-content-box');
+
     last().fire({
       contentRect: { width: 100, height: 50 } as DOMRectReadOnly,
       devicePixelContentBoxSize: boxSize(300, 150),
     });
+
     expect(size()).toBe('300x150');
   });
 
@@ -279,8 +310,11 @@ describe('useElementSize', () => {
     vi.stubGlobal('devicePixelRatio', 1.5);
     MockObserver.unknownBoxes = ['device-pixel-content-box'];
     render(<Probe box="device-pixel-content-box" />);
+
     expect(last().observed[0].box).toBe('content-box');
+
     last().fireSize(100.5, 50);
+
     expect(size()).toBe('151x75');
   });
 
@@ -290,20 +324,24 @@ describe('useElementSize', () => {
     render(<Probe box="device-pixel-content-box" />);
     // No entry yet: a change has nothing to scale.
     watched()[0].change();
+
     expect(size()).toBe('0x0');
 
     last().fireSize(100, 50);
+
     expect(size()).toBe('200x100');
     expect(watched().map((q) => q.media)).toEqual(['(resolution: 2dppx)']);
 
     // The window moves to another screen. The CSS box stays the same.
     vi.stubGlobal('devicePixelRatio', 1);
     watched()[0].change();
+
     expect(size()).toBe('100x50');
     expect(watched().map((q) => q.media)).toEqual(['(resolution: 1dppx)']);
 
     vi.stubGlobal('devicePixelRatio', 3);
     watched()[0].change();
+
     expect(size()).toBe('300x150');
   });
 
@@ -317,16 +355,22 @@ describe('useElementSize', () => {
     const query = watched()[0];
 
     rerender(<Probe box="device-pixel-content-box" enabled={false} />);
+
     expect(watched()).toHaveLength(0);
+
     // A change that was already on its way when the hook stopped.
     vi.stubGlobal('devicePixelRatio', 1);
     query.listeners.add(() => {});
     query.change();
+
     expect(size()).toBe('200x100');
 
     rerender(<Probe box="device-pixel-content-box" />);
+
     expect(watched().filter((q) => q !== query)).toHaveLength(1);
+
     unmount();
+
     expect(watched().filter((q) => q !== query)).toHaveLength(0);
   });
 
@@ -337,11 +381,13 @@ describe('useElementSize', () => {
     const [listener] = query.listeners;
     unmount();
     act(() => listener());
+
     expect(watched()).toHaveLength(0);
   });
 
   it('does not watch devicePixelRatio when the browser has screen pixels', () => {
     render(<Probe box="device-pixel-content-box" />);
+
     expect(MockQuery.all).toHaveLength(0);
   });
 
@@ -351,6 +397,7 @@ describe('useElementSize', () => {
     MockObserver.unknownBoxes = ['device-pixel-content-box'];
     render(<Probe box="device-pixel-content-box" />);
     last().fireSize(100, 50);
+
     expect(size()).toBe('200x100');
   });
 
@@ -358,8 +405,11 @@ describe('useElementSize', () => {
     vi.stubGlobal('devicePixelRatio', 0);
     MockObserver.unknownBoxes = ['device-pixel-content-box'];
     render(<Probe box="device-pixel-content-box" />);
+
     expect(watched()[0].media).toBe('(resolution: 1dppx)');
+
     last().fireSize(100.4, 50);
+
     expect(size()).toBe('100x50');
   });
 
@@ -368,11 +418,14 @@ describe('useElementSize', () => {
     last().fireSize(100, 50);
     const first = last();
     rerender(<Probe box="border-box" />);
+
     expect(first.disconnected).toBe(true);
     expect(last().observed[0].box).toBe('border-box');
     // The last size stays until the new box is measured.
     expect(size()).toBe('100x50');
+
     last().fire({ borderBoxSize: boxSize(110, 60) });
+
     expect(size()).toBe('110x60');
   });
 
@@ -382,10 +435,13 @@ describe('useElementSize', () => {
     const first = last();
 
     rerender(<Probe id="b" />);
+
     expect(first.disconnected).toBe(true);
     expect(size()).toBe('0x0');
     expect(last().observed[0].element).toBe(screen.getByTestId('b'));
+
     last().fireSize(200, 80);
+
     expect(size()).toBe('200x80');
   });
 
@@ -393,6 +449,7 @@ describe('useElementSize', () => {
     const { rerender } = render(<Probe inlineRef />);
     last().fireSize(100, 50);
     rerender(<Probe inlineRef />);
+
     expect(size()).toBe('100x50');
     expect(MockObserver.instances).toHaveLength(1);
   });
@@ -403,6 +460,7 @@ describe('useElementSize', () => {
     );
     last().fireSize(100, 50);
     rerender(<Probe show={false} initialSize={{ width: 1, height: 2 }} />);
+
     expect(live()).toHaveLength(0);
     expect(size()).toBe('1x2');
   });
@@ -411,10 +469,15 @@ describe('useElementSize', () => {
     const { rerender } = render(<Probe id="a" />);
     last().fireSize(100, 50);
     rerender(<Probe id="b" enabled={false} />);
+
     expect(size()).toBe('0x0');
+
     rerender(<Probe id="b" />);
+
     expect(size()).toBe('0x0');
+
     last().fireSize(200, 80);
+
     expect(size()).toBe('200x80');
   });
 
@@ -425,8 +488,11 @@ describe('useElementSize', () => {
     rerender(<Probe />);
     const before = renders;
     last().fireSize(100, 50);
+
     expect(renders).toBe(before);
+
     last().fireSize(120, 50);
+
     expect(renders).toBe(before + 1);
     expect(size()).toBe('120x50');
   });
@@ -437,6 +503,7 @@ describe('useElementSize', () => {
     rerender(<Probe box="border-box" />);
     const before = renders;
     last().fire({ borderBoxSize: boxSize(100, 50) });
+
     expect(renders).toBe(before);
   });
 
@@ -445,6 +512,7 @@ describe('useElementSize', () => {
     const first = last();
     rerender(<Probe enabled={false} />);
     first.fireSize(100, 50);
+
     expect(size()).toBe('0x0');
   });
 
@@ -452,12 +520,16 @@ describe('useElementSize', () => {
     const { rerender } = render(<Probe />);
     last().fireSize(100, 50);
     rerender(<Probe enabled={false} />);
+
     expect(live()).toHaveLength(0);
     expect(size()).toBe('100x50');
 
     rerender(<Probe />);
+
     expect(live()).toHaveLength(1);
+
     last().fireSize(120, 50);
+
     expect(size()).toBe('120x50');
   });
 
@@ -466,18 +538,21 @@ describe('useElementSize', () => {
       <Probe initialSize={{ width: 1, height: 2 }} />,
     );
     rerender(<Probe initialSize={{ width: 1, height: 2 }} />);
+
     expect(MockObserver.instances).toHaveLength(1);
   });
 
   it('disconnects on unmount', () => {
     const { unmount } = render(<Probe />);
     unmount();
+
     expect(live()).toHaveLength(0);
   });
 
   it('uses initialSize where ResizeObserver is missing', () => {
     vi.stubGlobal('ResizeObserver', undefined);
     render(<Probe initialSize={{ width: 300, height: 150 }} />);
+
     expect(size()).toBe('300x150');
   });
 

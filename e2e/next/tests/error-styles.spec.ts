@@ -62,6 +62,7 @@ const rangeDays = {
 for (const [name, selector] of Object.entries(rangeDays)) {
   test(`${name} has readable text`, async ({ page }) => {
     const day = page.locator(selector).first();
+
     await expect(day).toBeVisible();
     expect(
       await dayContrast(page, `${selector} >> nth=0`),
@@ -76,6 +77,7 @@ for (const prefix of ['', 'no-border-']) {
     for (const state of ['on', 'off']) {
       const valid = await boxLook(page, `${prefix}${state}`);
       const invalid = await boxLook(page, `${prefix}${state}-error`);
+
       expect(invalid.border).not.toBe(valid.border);
       expect(invalid.background).not.toBe(valid.background);
       expect(invalid.outline).toMatch(/^solid 1px /);
@@ -93,12 +95,14 @@ for (const prefix of ['', 'no-border-']) {
     for (const name of ['checkbox', 'radio']) {
       const valid = await boxLook(page, `${prefix}${name}`);
       const invalid = await boxLook(page, `${prefix}${name}-error`);
+
       expect(invalid.background).not.toBe(valid.background);
       expect(invalid.outline).toMatch(/^solid 1px /);
       expect(valid.outline).toMatch(/^none /);
     }
     // A checked box keeps its color, and shows the error with the outline.
     const checked = await boxLook(page, `${prefix}checkbox-on-error`);
+
     expect(checked.outline).toMatch(/^solid 1px /);
   });
 }
@@ -131,6 +135,7 @@ for (const prefix of ['', 'no-border-']) {
       page,
       `${prefix}toggle-error`,
     );
+
     // Checked uses a tinted fill and inset stroke, not a bottom-border gradient.
     expect(checked.background).not.toBe(unchecked.background);
     expect(checked.shadow).not.toBe('none');
@@ -151,6 +156,7 @@ test.describe('forced colors', () => {
     page,
   }) => {
     const [checked, unchecked] = await optionLook(page, 'toggle');
+
     expect(checked.background).not.toBe(unchecked.background);
   });
 });
@@ -170,6 +176,7 @@ for (const prefix of ['', 'no-border-']) {
   }) => {
     const valid = await fieldLooks(page, `${prefix}fields`);
     const invalid = await fieldLooks(page, `${prefix}fields-error`);
+
     expect(valid).toHaveLength(2);
     expect(invalid).toHaveLength(2);
     // With no border width, only the background can show the error.
@@ -204,14 +211,18 @@ for (const prefix of ['', 'no-border-']) {
     const slotError = await look(slot);
 
     await select.focus();
+
     expect(await look(select)).toEqual(selectError);
 
     await picker.click();
+
     await expect(picker).toHaveAttribute('aria-expanded', 'true');
     expect(await look(picker)).toEqual(pickerError);
+
     await page.keyboard.press('Escape');
 
     await code.focus();
+
     await expect(slot).toHaveAttribute('data-active');
     expect(await look(slot)).toEqual(slotError);
   });
@@ -234,8 +245,11 @@ test('a NumberInput with unreadable text shows error styling on blur', async ({
   const invalid = page.locator('#number-invalid');
   await invalid.fill('12abc');
   await invalid.blur();
+
   await expect(invalid).toHaveAttribute('aria-invalid', 'true');
+
   const invalidBg = await containerBg('number-invalid');
+
   expect(invalidBg).not.toBe(validBg);
 });
 

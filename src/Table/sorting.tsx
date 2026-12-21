@@ -232,6 +232,7 @@ function rankTexts<T>(
   const { ranks, texts, numbers, slots, present } = prepared;
 
   let textRanks = known;
+
   for (let p = 0; textRanks && p < present.length; p++) {
     const at = present[p] * slots;
     if (ranks[at] === TEXT && !textRanks.has(texts[at]!)) {
@@ -241,6 +242,7 @@ function rankTexts<T>(
 
   if (!textRanks) {
     const distinct = new Set<string>();
+
     for (let p = 0; p < present.length; p++) {
       const at = present[p] * slots;
       if (ranks[at] === TEXT) {
@@ -253,6 +255,7 @@ function rankTexts<T>(
     const sortedTexts = Array.from(distinct).sort(compareText);
     textRanks = new Map<string, number>();
     let rank = 0;
+
     for (let i = 0; i < sortedTexts.length; i++) {
       // Texts the collator sees as equal get the same number.
       if (i > 0 && compareText(sortedTexts[i - 1], sortedTexts[i]) !== 0) {
@@ -287,6 +290,7 @@ function compareRawValues(
     listA ? (valueA as unknown[]).length : 1,
     listB ? (valueB as unknown[]).length : 1,
   );
+
   for (let i = 0; i < length; i++) {
     const a = listA ? (valueA as unknown[])[i] : i === 0 ? valueA : null;
     const b = listB ? (valueB as unknown[])[i] : i === 0 ? valueB : null;
@@ -350,6 +354,7 @@ function createPreparedSorter<T>(
     const n = items.length;
     const slots = keys.length;
     const present: number[] = [];
+
     for (let i = 0; i < n; i++) {
       if (i in items) {
         present.push(i);
@@ -360,8 +365,10 @@ function createPreparedSorter<T>(
     // Only the item goes to a sort function, not the index of a loop.
     const values = Array<unknown>(n * slots);
     let lists = false;
+
     for (let k = 0; k < slots; k++) {
       const read = readers[k];
+
       for (let p = 0; p < present.length; p++) {
         const value = read(items[present[p]]);
         values[present[p] * slots + k] = value;
@@ -390,6 +397,7 @@ function createPreparedSorter<T>(
     }
     for (let p = 0; p < present.length; p++) {
       const at = present[p] * slots;
+
       for (let k = 0; k < slots; k++) {
         prepareValue(prepared, at + k, values[at + k]);
       }
@@ -420,6 +428,7 @@ function createPreparedSorter<T>(
     indexes.sort((a, b) => {
       const offsetA = a * slots;
       const offsetB = b * slots;
+
       for (let s = 0; s < slots; s++) {
         if (raw) {
           const result = compareRawValues(
@@ -473,6 +482,7 @@ function createPreparedSorter<T>(
     });
 
     const result = Array<T>(items.length);
+
     for (let i = 0; i < indexes.length; i++) {
       result[i] = items[indexes[i]];
     }

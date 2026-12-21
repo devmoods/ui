@@ -17,6 +17,7 @@ test('<Counter /> can type decimals and negative numbers', async () => {
   render(<Counter aria-label="Amount" onChange={onChange} />);
 
   await userEvent.type(input(), '-1.5');
+
   expect(input()).toHaveValue('-1.5');
   expect(onChange).toHaveBeenLastCalledWith(
     expect.objectContaining({
@@ -26,6 +27,7 @@ test('<Counter /> can type decimals and negative numbers', async () => {
 
   await userEvent.clear(input());
   await userEvent.type(input(), '1.05');
+
   expect(input()).toHaveValue('1.05');
 });
 
@@ -33,12 +35,16 @@ test('<Counter /> keeps unfinished numbers when controlled', async () => {
   render(<Controlled />);
 
   await userEvent.type(input(), '2.');
+
   expect(input()).toHaveValue('2.');
+
   await userEvent.type(input(), '5');
+
   expect(input()).toHaveValue('2.5');
 
   await userEvent.clear(input());
   await userEvent.type(input(), '.');
+
   expect(input()).toHaveValue('.');
 });
 
@@ -64,6 +70,7 @@ test.each([
     );
 
     await userEvent.type(input(), typed);
+
     expect(input()).toHaveValue(shown);
     expect(input()).toHaveAttribute('aria-valuenow', String(number));
     expect(onChange).toHaveBeenLastCalledWith(
@@ -78,12 +85,16 @@ test('<Counter /> ignores letters and clamps to min and max on blur', async () =
   render(<Controlled min={0} max={10} />);
 
   await userEvent.type(input(), '5a');
+
   expect(input()).toHaveValue('5');
 
   await userEvent.clear(input());
   await userEvent.type(input(), '15');
+
   expect(input()).toHaveValue('15');
+
   await userEvent.tab();
+
   expect(input()).toHaveValue('10');
 });
 
@@ -91,10 +102,12 @@ test('<Counter /> steps without float errors', async () => {
   render(<Counter aria-label="Amount" defaultValue={0.1} step={0.2} />);
 
   await userEvent.click(screen.getByRole('button', { name: 'Increase' }));
+
   expect(input()).toHaveValue('0.3');
 
   await userEvent.click(input());
   await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+
   expect(input()).toHaveValue('-0.1');
 });
 
@@ -104,12 +117,16 @@ test('<Counter /> Home and End go to min and max, only when they are set', async
 
   await user.click(input());
   await user.keyboard('{Home}{End}');
+
   expect(input()).toHaveValue('3');
 
   rerender(<Counter aria-label="Amount" defaultValue={3} min={1} max={9} />);
   await user.keyboard('{Home}');
+
   expect(input()).toHaveValue('1');
+
   await user.keyboard('{End}');
+
   expect(input()).toHaveValue('9');
 });
 
@@ -139,6 +156,7 @@ test('<Counter /> lets onKeyDown stop the default handling', async () => {
 
   await user.click(input());
   await user.keyboard('{ArrowUp}');
+
   expect(input()).toHaveValue('1');
 });
 
@@ -158,8 +176,10 @@ test('<Counter readOnly /> can not be changed with buttons or keys', async () =>
 
   expect(screen.getByRole('button', { name: 'Increase' })).toBeDisabled();
   expect(screen.getByRole('button', { name: 'Decrease' })).toBeDisabled();
+
   await user.click(input());
   await user.keyboard('{ArrowUp}{ArrowDown}{Home}{End}');
+
   expect(input()).toHaveValue('5');
   expect(onChange).not.toHaveBeenCalled();
 });
@@ -173,10 +193,12 @@ test('<Counter ref /> gets the input', () => {
 
 test('<Counter /> uses a decimal keyboard only when needed', () => {
   const { rerender } = render(<Counter aria-label="Amount" min={0} />);
+
   expect(input()).toHaveAttribute('inputmode', 'numeric');
   expect(input()).toHaveAttribute('pattern', '[0-9]*');
 
   rerender(<Counter aria-label="Amount" step={0.5} min={0} />);
+
   expect(input()).toHaveAttribute('inputmode', 'decimal');
   expect(input()).not.toHaveAttribute('pattern');
 });
@@ -188,6 +210,7 @@ test.each([
   ['a min below 0 and a decimal step', { min: -10, step: 0.5 }],
 ])('<Counter /> with %s shows a keyboard with a minus key', (_, props) => {
   render(<Counter aria-label="Amount" {...props} />);
+
   expect(input()).toHaveAttribute('inputmode', 'text');
   expect(input()).not.toHaveAttribute('pattern');
 });
@@ -197,9 +220,11 @@ test('<Counter /> syncs a new value from the parent', () => {
     <Counter aria-label="Amount" value={1} onChange={() => {}} />,
   );
   rerender(<Counter aria-label="Amount" value={7} onChange={() => {}} />);
+
   expect(input()).toHaveValue('7');
 
   rerender(<Counter aria-label="Amount" value="" onChange={() => {}} />);
+
   expect(input()).toHaveValue('');
 });
 
@@ -213,6 +238,7 @@ test('<Counter /> buttons move focus to the input on devices without touch', asy
 
   expect(input()).toHaveValue('1');
   expect(input()).toHaveFocus();
+
   spy.mockRestore();
 });
 
@@ -250,9 +276,11 @@ test('<Counter /> tells screen readers the number, the limits and errors', async
   expect(input()).toBeInvalid();
 
   await user.click(screen.getByRole('button', { name: 'Increase' }));
+
   expect(input()).toHaveAttribute('aria-valuenow', '3');
 
   await user.clear(input());
+
   expect(input()).not.toHaveAttribute('aria-valuenow');
 });
 
@@ -268,6 +296,7 @@ test('<Counter /> leaves out min and max when they are not set', () => {
   render(<Counter aria-label="Guests" defaultValue={1} />);
 
   const field = screen.getByRole('spinbutton', { name: 'Guests' });
+
   expect(field).not.toHaveAttribute('min');
   expect(field).not.toHaveAttribute('max');
 });
@@ -295,21 +324,28 @@ test('<Counter /> lets you type a number below min, and clamps it on blur', asyn
   render(<Field />);
 
   await user.type(input(), '25');
+
   expect(input()).toHaveValue('25');
   expect(onChange).toHaveBeenLastCalledWith(25);
 
   await user.clear(input());
   await user.type(input(), '5');
+
   expect(input()).toHaveValue('5');
+
   await user.tab();
+
   expect(input()).toHaveValue('18');
   expect(onChange).toHaveBeenLastCalledWith(18);
   expect(onBlur).toHaveBeenCalledTimes(1);
 
   await user.clear(input());
   await user.type(input(), '150');
+
   expect(input()).toHaveValue('150');
+
   await user.tab();
+
   expect(input()).toHaveValue('99');
   expect(onChange).toHaveBeenLastCalledWith(99);
 });
@@ -321,6 +357,7 @@ test('<Counter /> leaves a number within the limits alone on blur', async () => 
 
   await user.type(input(), '5');
   await user.tab();
+
   expect(input()).toHaveValue('5');
   expect(onChange).toHaveBeenCalledTimes(1);
 
@@ -328,6 +365,7 @@ test('<Counter /> leaves a number within the limits alone on blur', async () => 
   await user.clear(input());
   await user.type(input(), '-');
   await user.tab();
+
   expect(input()).toHaveValue('');
 });
 
@@ -336,14 +374,20 @@ test('<Counter /> arrow keys move a typed number into the limits', async () => {
   render(<Controlled min={18} max={99} />);
 
   await user.type(input(), '2');
+
   expect(screen.getByRole('button', { name: 'Decrease' })).toBeDisabled();
+
   await user.keyboard('{ArrowUp}');
+
   expect(input()).toHaveValue('18');
 
   await user.clear(input());
   await user.type(input(), '150');
+
   expect(screen.getByRole('button', { name: 'Increase' })).toBeDisabled();
+
   await user.keyboard('{ArrowDown}');
+
   expect(input()).toHaveValue('99');
 });
 
@@ -362,6 +406,7 @@ test('<Counter /> leaves a value from the app alone on blur', async () => {
 
   await user.click(input());
   await user.tab();
+
   expect(input()).toHaveValue('50');
   expect(onChange).not.toHaveBeenCalled();
 });
@@ -379,6 +424,7 @@ test.each([
     );
     await userEvent.type(input(), typed);
     await userEvent.click(screen.getByRole('button', { name: increase }));
+
     expect(input()).toHaveValue(shown);
     expect(input()).toHaveAttribute('aria-valuenow', '2.5');
   },
@@ -394,9 +440,12 @@ test('<Counter /> goes back to defaultValue on a form reset', async () => {
   );
 
   await user.click(screen.getByRole('button', { name: 'Increase' }));
+
   expect(input()).toHaveValue('3');
+
   await user.click(screen.getByRole('button', { name: 'Reset' }));
   await waitFor(() => expect(input()).toHaveValue('2'));
+
   expect(input()).toHaveAttribute('aria-valuenow', '2');
 });
 
@@ -416,6 +465,7 @@ test('<Counter /> keeps its value when another form is reset', async () => {
   await user.click(screen.getByRole('button', { name: 'Increase' }));
   await user.click(screen.getByRole('button', { name: 'Reset' }));
   await new Promise((resolve) => setTimeout(resolve));
+
   expect(input()).toHaveValue('3');
 });
 
@@ -456,6 +506,7 @@ describe('<Counter /> in a form', () => {
     render(<Order min={1} max={10} onChange={onChange} />);
 
     await user.type(input(), '50{Enter}');
+
     expect(sent).toHaveBeenLastCalledWith({ amount: '10' });
     expect(input()).toHaveValue('10');
     expect(onChange).toHaveBeenLastCalledWith(
@@ -473,12 +524,14 @@ describe('<Counter /> in a form', () => {
       render(<Order onChange={onChange} />);
 
       await user.type(input(), `-${key}`);
+
       expect(input()).toHaveValue('');
       expect(onChange).toHaveBeenLastCalledWith(
         expect.objectContaining({
           target: expect.objectContaining({ value: '' }),
         }),
       );
+
       if (key === '{Enter}') {
         expect(sent).toHaveBeenLastCalledWith({ amount: '' });
       }
@@ -491,6 +544,7 @@ describe('<Counter /> in a form', () => {
     const { rerender } = render(<Order min={1} max={10} onChange={onChange} />);
 
     await user.type(input(), '5{Enter}');
+
     expect(sent).toHaveBeenLastCalledWith({ amount: '5' });
     expect(onChange).toHaveBeenCalledTimes(1);
 
@@ -504,6 +558,7 @@ describe('<Counter /> in a form', () => {
     );
     await user.clear(input());
     await user.type(input(), '50{Enter}');
+
     expect(input()).toHaveValue('50');
   });
 });
@@ -523,22 +578,30 @@ test('<Counter /> does not call onChange when a key at a limit keeps the number'
 
   await user.click(input());
   await user.keyboard('{ArrowUp}{End}');
+
   expect(onChange).not.toHaveBeenCalled();
 
   await user.keyboard('{Home}');
+
   expect(onChange).toHaveBeenCalledTimes(1);
+
   await user.keyboard('{ArrowDown}{Home}');
+
   expect(onChange).toHaveBeenCalledTimes(1);
   expect(input()).toHaveValue('0');
 });
 
 test('the label names the input unless an accessible name was supplied', () => {
   const { rerender } = render(<Counter label="Count" />);
+
   expect(input()).toHaveAccessibleName('Count');
   expect(input()).not.toHaveAttribute('label');
+
   rerender(<Counter label="Count" aria-label="Guests" />);
+
   expect(input()).toHaveAccessibleName('Guests');
 });
+
 test('the default counter icons are decorative', () => {
   render(<Counter aria-label="People" />);
   for (const button of screen.getAllByRole('button')) {
@@ -553,6 +616,7 @@ test('accepts the input props used by existing counter wrappers', () => {
     return <Counter {...props} />;
   }
   render(<WrappedCounter label="Count" defaultValue={3} />);
+
   expect(input()).toHaveAccessibleName('Count');
   expect(input()).toHaveValue('3');
 });

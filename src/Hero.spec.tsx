@@ -40,6 +40,7 @@ test('<Hero centered tinted /> centers the text when there is no media', () => {
   expect(hero).not.toHaveAttribute('data-media');
 
   rerender(<Hero title="Hi" centered media={<img alt="" />} />);
+
   expect(container.firstChild).not.toHaveAttribute('data-centered');
   expect(container.firstChild).not.toHaveAttribute('data-tinted');
 });

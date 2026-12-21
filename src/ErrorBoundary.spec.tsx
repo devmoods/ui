@@ -140,10 +140,12 @@ test('another FallbackComponent starts with its own state', async () => {
       </button>
     );
   }
+
   function Second() {
     const [text] = useState('fresh');
     return <p>Second {text}</p>;
   }
+
   function App() {
     const [second, setSecond] = useState(false);
     return (
@@ -177,6 +179,7 @@ test('FallbackComponent keeps its state when the page renders again', async () =
       </button>
     );
   }
+
   function App() {
     const [renders, setRenders] = useState(0);
     return (
@@ -243,6 +246,7 @@ test('an inline fallback keeps what the user typed when the page renders again',
 
   // Without moving focus, like an update from the server.
   act(() => screen.getByRole('button', { name: 'Render again' }).click());
+
   expect(screen.getByLabelText('Boom')).toBe(input);
   expect(input).toHaveValue('draft');
   expect(input).toHaveFocus();
@@ -338,6 +342,7 @@ test('the error is logged once, by React, not again by default', () => {
   const callsWithError = consoleError.mock.calls.filter((args) =>
     args.includes(error),
   );
+
   expect(callsWithError).toHaveLength(1);
 });
 
@@ -440,6 +445,7 @@ describe('useErrorHandler', () => {
       useErrorHandler(thrown as never);
       return <p>All good</p>;
     }
+
     function Later() {
       const handleError = useErrorHandler();
       return (
@@ -458,9 +464,11 @@ describe('useErrorHandler', () => {
         </ErrorBoundary>
       </>,
     );
+
     expect(screen.getByText('Given broke')).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Fail' }));
+
     expect(screen.getByText('Later broke')).toBeInTheDocument();
   });
 
@@ -480,6 +488,7 @@ describe('useErrorHandler', () => {
     );
 
     await userEvent.click(screen.getByRole('button', { name: 'Nothing' }));
+
     expect(screen.getByRole('button', { name: 'Nothing' })).toBeInTheDocument();
   });
 });

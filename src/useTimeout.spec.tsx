@@ -15,9 +15,11 @@ test('calls the callback once after the delay', () => {
   renderHook(() => useTimeout(callback, 100));
 
   vi.advanceTimersByTime(99);
+
   expect(callback).not.toHaveBeenCalled();
 
   vi.advanceTimersByTime(500);
+
   expect(callback).toHaveBeenCalledTimes(1);
 });
 
@@ -78,9 +80,11 @@ test('a delay longer than setTimeout allows runs after the full delay', () => {
   renderHook(() => useTimeout(callback, delay));
 
   vi.advanceTimersByTime(delay - 1);
+
   expect(callback).not.toHaveBeenCalled();
 
   vi.advanceTimersByTime(1);
+
   expect(callback).toHaveBeenCalledTimes(1);
 });
 

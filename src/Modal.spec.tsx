@@ -67,6 +67,7 @@ describe('<Modal />', () => {
     );
     // Above the content, so it scrolls with it and leaves the header short.
     const text = screen.getByText('People you add can edit it.');
+
     expect(
       text.compareDocumentPosition(screen.getByRole('textbox')) &
         Node.DOCUMENT_POSITION_FOLLOWING,
@@ -81,6 +82,7 @@ describe('<Modal />', () => {
       await waitFor(() =>
         expect(dialog).not.toHaveAttribute('aria-describedby'),
       );
+
       expect(dialog.querySelector(`.${styles.description}`)).toBeNull();
     }
   });
@@ -137,6 +139,7 @@ describe('<Modal />', () => {
       </Modal>,
     );
     const dialog = await screen.findByRole('dialog', { name: 'Share' });
+
     expect(dialog).toHaveAttribute('data-testid', 'modal');
     expect(ref.current).toBe(dialog);
 
@@ -145,6 +148,7 @@ describe('<Modal />', () => {
         <h2 id="modal-heading">Share the file</h2>
       </Modal>,
     );
+
     expect(
       await screen.findByRole('dialog', { name: 'Share the file' }),
     ).toBeInTheDocument();
@@ -204,8 +208,11 @@ describe('<Modal />', () => {
     );
 
     await screen.findByRole('dialog');
+
     expect(screen.queryByRole('button', { name: 'Close' })).toBeNull();
+
     await user.keyboard('{Escape}');
+
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 
@@ -237,6 +244,7 @@ describe('<Modal />', () => {
     render(<Modal title="Title" className="custom" style={{ color: 'red' }} />);
 
     const dialog = screen.getByRole('dialog');
+
     expect(dialog).toHaveClass('custom');
     expect(dialog.style.color).toBe('red');
   });
@@ -277,6 +285,7 @@ describe('<Modal />', () => {
     );
 
     await userEvent.click(screen.getByText('Open Modal'));
+
     expect(screen.getByRole('dialog')).toBeInTheDocument();
 
     await userEvent.click(screen.getByText('Cancel'));
@@ -309,6 +318,7 @@ describe('<Modal />', () => {
     );
 
     await userEvent.click(screen.getByText('Open Modal'));
+
     expect(screen.getByRole('dialog')).toBeInTheDocument();
 
     await userEvent.keyboard('{Escape}');
@@ -332,9 +342,12 @@ describe('<Modal />', () => {
     name.addEventListener('blur', onBlur);
 
     await user.keyboard('{Escape}');
+
     expect(onDismiss).toHaveBeenCalledTimes(1);
+
     // Closing and opening again would move the focus.
     await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+
     expect(dialog).toBeVisible();
     expect(name).toHaveFocus();
     expect(onBlur).not.toHaveBeenCalled();
@@ -353,9 +366,11 @@ describe('<Modal />', () => {
       'ResizeObserver',
       class {
         constructor(private callback: () => void) {}
+
         observe(el: Element) {
           observers.set(el, this.callback);
         }
+
         disconnect() {
           for (const [el, callback] of observers) {
             if (callback === this.callback) {
@@ -379,7 +394,9 @@ describe('<Modal />', () => {
       </Modal>,
     );
     const sheet = await screen.findByRole('dialog');
+
     expect(sheet).toHaveClass(styles.compact);
+
     const field = screen.getByRole('textbox');
     const body = field.closest('section')!;
     const save = screen.getByRole('button', { name: 'Save' });
@@ -390,22 +407,31 @@ describe('<Modal />', () => {
     const resize = observers.get(body)!;
     resize();
     await user.click(field);
+
     // 14px under the footer, plus room for the focus ring.
     expect(body.scrollTop).toBe(18);
+
     field.getBoundingClientRect = () => new DOMRect(0, 90, 390, 44);
     resize();
+
     expect(body.scrollTop).toBe(8);
+
     field.getBoundingClientRect = () => new DOMRect(0, 120, 390, 44);
     resize();
     await user.click(save);
     resize();
+
     expect(body.scrollTop).toBe(8);
+
     viewport.height = 320;
     act(() => {
       viewport.dispatchEvent(new Event('resize'));
     });
+
     expect(sheet).not.toHaveClass(styles.compact);
+
     unmount();
+
     expect(observers.has(body)).toBe(false);
   });
 
@@ -431,18 +457,23 @@ describe('<Modal />', () => {
       ),
     );
     const sheet = win.document.querySelector('[role="dialog"]')!;
+
     expect(sheet).not.toHaveClass(styles.compact);
+
     viewport.height = 240;
     act(() => {
       viewport.dispatchEvent(new Event('resize'));
     });
+
     expect(sheet).toHaveClass(styles.compact);
+
     // Without a footer the whole body is available to the field.
     const field = sheet.querySelector('input')!;
     const body = field.closest('section')!;
     body.getBoundingClientRect = () => new DOMRect(0, 60, 390, 180);
     field.getBoundingClientRect = () => new DOMRect(0, 210, 390, 44);
     act(() => field.focus());
+
     expect(body.scrollTop).toBe(18);
   });
 
@@ -467,7 +498,9 @@ describe('<Modal />', () => {
 
     const dialog = await screen.findByRole('dialog');
     const header = screen.getByText('Filters').closest('header')!;
+
     expect(header.querySelector('[aria-hidden="true"]')).toBeInTheDocument();
+
     // The swipe finds the sheet in its portal on the next frame, before a
     // user can touch it.
     await act(() => new Promise(requestAnimationFrame));
@@ -479,11 +512,13 @@ describe('<Modal />', () => {
       clientY: 100,
     });
     fireEvent.pointerMove(header, { pointerId: 1, clientX: 100, clientY: 250 });
+
     expect(dialog.style.transform).toBe('translateY(150px)');
     // The browser does not scroll the page while the sheet follows.
     expect(fireEvent.touchMove(header, { cancelable: true })).toBe(false);
 
     fireEvent.pointerUp(header, { pointerId: 1 });
+
     expect(onDismiss).toHaveBeenCalledTimes(1);
     // It slides on out from where it was let go, to where the closed sheet
     // is, so the CSS can take over without a jump.
@@ -508,9 +543,11 @@ describe('<Modal />', () => {
     const touch = { pointerId: 1, isPrimary: true, pointerType: 'touch' };
     fireEvent.pointerDown(content, { ...touch, clientX: 100, clientY: 100 });
     fireEvent.pointerMove(content, { ...touch, clientX: 100, clientY: 250 });
+
     expect(fireEvent.touchMove(content, { cancelable: true })).toBe(false);
     // Not outside the sheet, also during the gesture.
     expect(fireEvent.touchMove(document.body, { cancelable: true })).toBe(true);
+
     fireEvent.pointerUp(content, touch);
   });
 
@@ -543,9 +580,11 @@ describe('<Modal />', () => {
 
     // A mouse selects text.
     drag('mouse');
+
     expect(dialog.style.transform).toBe('');
 
     drag('touch');
+
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 
@@ -565,6 +604,7 @@ describe('<Modal />', () => {
       clientY: 200,
     });
     fireEvent.pointerMove(header, { pointerId: 1, clientX: 100, clientY: 100 });
+
     expect(dialog.style.transform).toMatch(/^translateY\(-28\./);
   });
 
@@ -577,6 +617,7 @@ describe('<Modal />', () => {
 
     const dialog = await screen.findByRole('dialog');
     const header = screen.getByText('Filters').closest('header')!;
+
     expect(header.querySelector('[aria-hidden="true"]')).toBeNull();
 
     fireEvent.pointerDown(header, {
@@ -586,6 +627,7 @@ describe('<Modal />', () => {
       clientY: 100,
     });
     fireEvent.pointerMove(header, { pointerId: 1, clientX: 100, clientY: 250 });
+
     expect(dialog.style.transform).toBe('');
   });
 
@@ -598,6 +640,7 @@ describe('<Modal />', () => {
 
     await screen.findByRole('dialog');
     const header = screen.getByText('Filters').closest('header')!;
+
     expect(header.querySelector('[aria-hidden="true"]')).toBeNull();
   });
 
@@ -609,6 +652,7 @@ describe('<Modal />', () => {
         </Modal>
       </LocaleProvider>,
     );
+
     expect(
       await screen.findByRole('button', { name: 'Lukk' }),
     ).toBeInTheDocument();
@@ -678,6 +722,7 @@ describe('placement', () => {
     );
 
     const dialog = await screen.findByRole('dialog');
+
     expect(dialog).toHaveClass(styles.drawer, styles.right);
     expect(dialog).not.toHaveClass(styles.sheet);
     expect(document.querySelector('[data-backdrop]')).toHaveClass(
@@ -685,20 +730,27 @@ describe('placement', () => {
     );
     // It stays above the keyboard.
     expect(dialog.style.getPropertyValue('--sheet-inset')).toBe('300px');
+
     const header = screen.getByText('Ingrid').closest('header')!;
+
     // The handle is for sheets.
     expect(header.querySelector('[aria-hidden="true"]')).toBeNull();
+
     await act(() => new Promise(requestAnimationFrame));
 
     // Down is not a swipe.
     swipe(header, [100, 100], [100, 250]);
     fireEvent.pointerUp(header, { pointerId: 1 });
+
     expect(dialog.style.transform).toBe('');
 
     swipe(header, [100, 100], [250, 100]);
+
     expect(dialog.style.transform).toBe('translateX(150px)');
     expect(fireEvent.touchMove(header, { cancelable: true })).toBe(false);
+
     fireEvent.pointerUp(header, { pointerId: 1 });
+
     expect(onDismiss).toHaveBeenCalledTimes(1);
     // Sideways, the keyboard is not in the way.
     expect(dialog.style.transform).toBe('translateX(100%)');
@@ -713,24 +765,34 @@ describe('placement', () => {
     );
 
     const dialog = await screen.findByRole('dialog');
+
     expect(dialog).toHaveClass(styles.drawer, styles.left);
+
     const content = screen.getByText('Content');
 
     // A mouse selects text in the content.
     swipe(content, [300, 100], [100, 100], 'mouse');
     fireEvent.pointerUp(content, { pointerId: 1 });
+
     expect(dialog.style.transform).toBe('');
 
     swipe(content, [200, 100], [300, 100]);
+
     expect(dialog.style.transform).toMatch(/^translateX\(28\./);
+
     fireEvent.pointerUp(content, { pointerId: 1 });
+
     expect(onDismiss).not.toHaveBeenCalled();
+
     // It springs back, and the CSS takes over.
     await waitFor(() => expect(dialog.style.transform).toBe(''));
 
     swipe(content, [300, 100], [100, 100]);
+
     expect(dialog.style.transform).toBe('translateX(-200px)');
+
     fireEvent.pointerUp(content, { pointerId: 1 });
+
     expect(onDismiss).toHaveBeenCalledTimes(1);
     expect(dialog.style.transform).toBe('translateX(-100%)');
   });
@@ -753,12 +815,14 @@ describe('placement', () => {
 
     swipe(strip, [100, 100], [250, 100]);
     fireEvent.pointerUp(strip, { pointerId: 1 });
+
     expect(dialog.style.transform).toBe('');
     expect(onDismiss).not.toHaveBeenCalled();
 
     strip.scrollLeft = 0;
     swipe(strip, [100, 100], [250, 100]);
     fireEvent.pointerUp(strip, { pointerId: 1 });
+
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 
@@ -779,6 +843,7 @@ describe('placement', () => {
     const outer = screen
       .getByText('Outer')
       .closest<HTMLElement>('[role="dialog"]')!;
+
     for (const target of [
       screen.getByText('Inner'),
       screen.getByText('Team').closest('header')!,
@@ -786,6 +851,7 @@ describe('placement', () => {
       swipe(target, [100, 100], [250, 100]);
       fireEvent.pointerUp(target, { pointerId: 1 });
     }
+
     expect(closeInner).toHaveBeenCalledTimes(2);
     expect(closeOuter).not.toHaveBeenCalled();
     expect(outer.style.transform).toBe('');
@@ -800,6 +866,7 @@ describe('placement', () => {
       observe(el: Element) {
         observed.push(el);
       }
+
       disconnect() {}
     } as unknown as typeof ResizeObserver;
     onTestFinished(() => {
@@ -812,6 +879,7 @@ describe('placement', () => {
     );
     const { rerender } = render(drawer('Kari'));
     const heading = await screen.findByRole('heading', { name: 'Kari' });
+
     expect(observed).toContain(heading);
     expect(heading).not.toHaveAttribute('tabindex');
 
@@ -829,6 +897,7 @@ describe('placement', () => {
     rerender(drawer('A very long row name'));
     await waitFor(() => expect(heading).toHaveAttribute('tabindex', '0'));
     rerender(drawer('A very long row name', false));
+
     expect(heading).not.toHaveAttribute('tabindex');
   });
 
@@ -843,6 +912,7 @@ describe('placement', () => {
     const header = screen.getByText('Filters').closest('header')!;
     swipe(header, [100, 100], [250, 100]);
     fireEvent.pointerUp(header, { pointerId: 1 });
+
     expect(dialog.style.transform).toBe('');
   });
 
@@ -856,7 +926,9 @@ describe('placement', () => {
         Content
       </Modal>,
     );
+
     expect(await screen.findByRole('dialog')).toHaveClass(styles.drawer);
+
     unmount();
 
     onPhone();
@@ -870,6 +942,7 @@ describe('placement', () => {
       </Modal>,
     );
     const dialog = await screen.findByRole('dialog');
+
     expect(dialog).toHaveClass(styles.sheet);
     expect(dialog).not.toHaveClass(styles.drawer);
   });
@@ -881,6 +954,7 @@ describe('placement', () => {
       </Modal>,
     );
     const dialog = await screen.findByRole('dialog');
+
     expect(dialog).not.toHaveClass(styles.sheet);
     expect(dialog).not.toHaveClass(styles.drawer);
 
@@ -889,6 +963,7 @@ describe('placement', () => {
         Content
       </Modal>,
     );
+
     expect(dialog).toHaveClass(styles.sheet);
   });
 
@@ -896,6 +971,7 @@ describe('placement', () => {
     const sheet: boolean = true;
     const props: ModalProps = { title: 'Edit', sheet };
     render(<Modal {...props}>Content</Modal>);
+
     expect(await screen.findByRole('dialog')).toHaveClass(styles.sheet);
   });
 });
@@ -910,6 +986,7 @@ describe('where it is in the page', () => {
     );
     // CSS like `> :last-child` in the page must still find the text.
     const card = screen.getByTestId('card');
+
     expect(card.lastElementChild).toHaveTextContent('Last text');
 
     rerender(
@@ -919,6 +996,7 @@ describe('where it is in the page', () => {
       </div>,
     );
     await screen.findByRole('dialog', { name: 'Inner' });
+
     expect(card.children).toHaveLength(1);
   });
 });
@@ -941,6 +1019,7 @@ describe('in a ThemeScope', () => {
     );
 
     const dialog = await screen.findByRole('dialog', { name: 'Edit' });
+
     expect(screen.getByTestId('scope')).not.toContainElement(dialog);
     expect(dialog.style.getPropertyValue('--colors-surface')).toBe('#06131c');
     expect(dialog.style.getPropertyValue('--colors-border')).toBe('#ff0000');
@@ -957,6 +1036,7 @@ describe('in a ThemeScope', () => {
     );
 
     const dialog = await screen.findByRole('dialog', { name: 'Delete' });
+
     expect(dialog.style.getPropertyValue('--colors-surface')).toBe('#06131c');
   });
 });
@@ -981,8 +1061,11 @@ describe('inside a native <dialog>', () => {
     expect(modal).toHaveAttribute('lang', 'nb');
 
     await user.keyboard('{Escape}');
+
     expect(onDismiss).toHaveBeenCalledTimes(1);
+
     await act(() => new Promise((resolve) => setTimeout(resolve)));
+
     expect(native.closed).toEqual([false]);
   });
 
@@ -1000,6 +1083,7 @@ describe('inside a native <dialog>', () => {
 
     render(<Modal title="Inner" />, { container: native });
     const modal = await screen.findByRole('dialog', { name: 'Inner' });
+
     expect(native).toContainElement(modal);
     // Not on the body first, and moved after.
     expect(added).toEqual([]);
@@ -1015,12 +1099,15 @@ describe('inside a native <dialog>', () => {
       </div>,
     );
     const modal = await screen.findByRole('dialog', { name: 'Inner' });
+
     expect(modal).toHaveAttribute('lang', 'en');
+
     rerender(
       <div lang="nb">
         <Modal title="Inner" />
       </div>,
     );
+
     expect(modal).toHaveAttribute('lang', 'nb');
   });
 
@@ -1036,9 +1123,12 @@ describe('inside a native <dialog>', () => {
     const native = host.shadowRoot!.querySelector('dialog')!;
     const modal = await waitFor(() => {
       const found = native.querySelector('[role=dialog]');
+
       expect(found).toHaveTextContent('Inner');
+
       return found;
     });
+
     expect(modal).toHaveAttribute('lang', 'nb');
   });
 
@@ -1048,6 +1138,7 @@ describe('inside a native <dialog>', () => {
         <Modal title="Inner" lang="en" />
       </dialog>,
     );
+
     expect(
       await screen.findByRole('dialog', { name: 'Inner' }),
     ).toHaveAttribute('lang', 'en');
@@ -1064,11 +1155,13 @@ describe('inside a native <dialog>', () => {
       </div>,
     );
     const modal = await screen.findByRole('dialog', { name: 'Inner' });
+
     expect(screen.getByTestId('page')).not.toContainElement(modal);
     expect(modal).toHaveAttribute('lang', 'nb');
 
     // Without onDismiss, Escape does not close it, so it is not prevented.
     await user.keyboard('{Escape}');
+
     expect(onKeyDown).toHaveReturnedWith(false);
   });
 });
@@ -1116,6 +1209,7 @@ test('a modal without onDismiss protects its native dialog on every Escape', asy
   const native = watchDialogEscape(screen.getByTestId('native'));
   await screen.findByRole('dialog', { name: 'Saving' });
   await user.keyboard('{Escape}{Escape}');
+
   expect(native.closed).toEqual([false, false]);
 });
 
@@ -1128,5 +1222,6 @@ test('a fixed modal leaves the final Escape of IME composition alone', async () 
     </dialog>,
   );
   const inside = await screen.findByText('Inside');
+
   expect(fireEvent.keyDown(inside, { key: 'Escape', keyCode: 229 })).toBe(true);
 });

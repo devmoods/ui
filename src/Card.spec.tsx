@@ -8,11 +8,13 @@ import { LinkOverlay } from './LinkOverlay';
 
 test('<Card titleAs /> sets the level of the title', () => {
   const { rerender } = render(<Card title="Oak table" titleAs="h2" />);
+
   expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(
     'Oak table',
   );
 
   rerender(<Card title="Oak table" titleAs="p" />);
+
   expect(screen.queryByRole('heading')).toBeNull();
   expect(screen.getByText('Oak table').tagName).toBe('P');
 });
@@ -21,13 +23,16 @@ test('the Card playground changes the level of the title', async () => {
   const user = userEvent.setup();
   render(<Playground />);
   const title = () => screen.getByText('Oak dining table', { selector: 'a' });
+
   expect(title().closest('h3')).not.toBeNull();
 
   await user.click(screen.getByRole('radio', { name: 'h2' }));
+
   expect(screen.getByRole('heading', { level: 2 })).toContainElement(title());
   expect(document.body.textContent).toContain(`titleAs="h2"`);
 
   await user.click(screen.getByRole('radio', { name: 'Not a heading' }));
+
   expect(title().closest('h1, h2, h3, h4, h5, h6')).toBeNull();
   expect(title().closest('p')).not.toBeNull();
 });
@@ -132,7 +137,9 @@ test('<Card /> with a LinkOverlay keeps its other buttons working', async () => 
     'href',
     '/products/1',
   );
+
   await user.click(screen.getByRole('button', { name: 'Save' }));
+
   expect(onSave).toHaveBeenCalledTimes(1);
 });
 
@@ -158,6 +165,7 @@ test.each([
 
     // The body is a flex column. Each piece of text would be a line.
     const text = screen.getByText('2 days').parentElement!;
+
     expect(text).toHaveTextContent(/^Posted 2 days ago$/);
     expect(text.tagName).toBe('DIV');
   },
@@ -176,11 +184,14 @@ test('<Card /> keeps the gap between text and a block after it', () => {
   );
 
   const body = screen.getByRole('heading').parentElement!;
+
   // Text and block are items of the body, which has a gap.
   expect(screen.getByText('Pro plan for teams.').parentElement).toBe(body);
   expect(screen.getByText('Price').parentElement).toBe(body);
   expect(body.children).toHaveLength(4);
+
   const text = screen.getByText('yearly').parentElement!;
+
   expect(text.parentElement).toBe(body);
   expect(text).toHaveTextContent(/^Billed yearly, from May\.$/);
 });
@@ -190,6 +201,7 @@ test('<Card /> keeps the state of a child when text next to it comes and goes', 
   function Form() {
     return <input aria-label="Name" />;
   }
+
   const card = (error: boolean) => (
     <Card title="Sign up">
       {error && 'Failed'}
@@ -200,9 +212,12 @@ test('<Card /> keeps the state of a child when text next to it comes and goes', 
   await user.type(screen.getByRole('textbox'), 'Ada');
 
   rerender(card(true));
+
   expect(screen.getByText('Failed')).toBeInTheDocument();
   expect(screen.getByRole('textbox')).toHaveValue('Ada');
+
   rerender(card(false));
+
   expect(screen.getByRole('textbox')).toHaveValue('Ada');
 });
 

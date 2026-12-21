@@ -29,6 +29,7 @@ test('<Tabs /> shows the panel for the selected tab', async () => {
   );
 
   await userEvent.click(screen.getByRole('tab', { name: 'Two' }));
+
   expect(screen.getByRole('tab', { name: 'Two' })).toHaveAttribute(
     'aria-selected',
     'true',
@@ -49,6 +50,7 @@ test('<TabPanel id /> belongs to the tab with that id', async () => {
 
   const panel = await screen.findByRole('tabpanel', { hidden: true });
   const tab = screen.getByRole('tab', { name: 'Two' });
+
   expect(panel).toHaveTextContent('Second');
   expect(panel).toHaveAttribute('aria-labelledby', tab.id);
   expect(tab).toHaveAttribute('aria-controls', panel.id);
@@ -76,12 +78,14 @@ test('tabs and panels get their own ids, also with two Tabs on a page', async ()
 
   await screen.findAllByRole('tabpanel');
   const ids = [...container.querySelectorAll('[id]')].map((e) => e.id);
+
   expect(ids).toHaveLength(8);
   expect(new Set(ids).size).toBe(8);
   expect(ids).not.toContain('one');
 
   const [tab] = screen.getAllByRole('tab', { name: 'One' });
   const [panel] = screen.getAllByRole('tabpanel');
+
   expect(panel).toHaveTextContent('First');
   expect(tab).toHaveAttribute('aria-controls', panel.id);
   expect(panel).toHaveAttribute('aria-labelledby', tab.id);
@@ -100,6 +104,7 @@ test('setSelectedId gets the to of the tab', async () => {
   );
 
   await user.click(screen.getByRole('tab', { name: 'Two' }));
+
   expect(setSelectedId).toHaveBeenLastCalledWith('two');
 });
 
@@ -121,6 +126,7 @@ test('defaultSelectedId takes a to', async () => {
   );
 
   await user.click(screen.getByRole('tab', { name: 'One' }));
+
   expect(screen.getByRole('tab', { name: 'One' })).toHaveAttribute(
     'aria-selected',
     'true',
@@ -129,9 +135,11 @@ test('defaultSelectedId takes a to', async () => {
 
 test('<TabPanel /> outside Tabs throws', () => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
+
   expect(() => render(<TabPanel>Panel</TabPanel>)).toThrow(
     'TabPanel must be wrapped in a Tabs component',
   );
+
   vi.restoreAllMocks();
 });
 
@@ -150,6 +158,7 @@ test('<TabPanel /> does not take a tabId, so id always picks the tab', async () 
   );
 
   const panel = await screen.findByRole('tabpanel');
+
   expect(panel).toHaveTextContent('First');
   expect(panel).toHaveAttribute(
     'aria-labelledby',
@@ -170,6 +179,7 @@ test('an inline setSelectedId gets the to as a string', async () => {
   );
 
   await user.click(screen.getByRole('tab', { name: 'Two' }));
+
   expect(seen).toContain('two');
 });
 
@@ -187,6 +197,7 @@ test('arrow keys go past a disabled tab, which can not be selected (#206)', asyn
     </Tabs>,
   );
   const one = screen.getByRole('tab', { name: 'One' });
+
   expect(one).not.toHaveAttribute('to');
 
   // Like WAI-ARIA allows, the disabled tab can get focus, so screen
@@ -194,12 +205,16 @@ test('arrow keys go past a disabled tab, which can not be selected (#206)', asyn
   await user.click(one);
   await user.keyboard('{ArrowRight}');
   const two = screen.getByRole('tab', { name: 'Two' });
+
   expect(two).toHaveFocus();
   expect(two).toHaveAttribute('aria-disabled', 'true');
+
   await user.keyboard('{Enter}');
+
   expect(two).toHaveAttribute('aria-selected', 'false');
 
   await user.keyboard('{ArrowRight}');
+
   expect(screen.getByRole('tab', { name: 'Three' })).toHaveFocus();
 });
 
@@ -227,6 +242,7 @@ test('<Tab as /> gets the to, like a router link', async () => {
       </TabList>
     </Tabs>,
   );
+
   expect(await screen.findByRole('tab', { name: 'One' })).toHaveAttribute(
     'href',
     '/one',
@@ -246,10 +262,13 @@ test('<Tab as="a" disabled /> can not be selected', async () => {
     </Tabs>,
   );
   const two = await screen.findByRole('tab', { name: 'Two' });
+
   expect(two).toHaveAttribute('aria-disabled', 'true');
   // No href, so a middle-click or Cmd+click can not open it either.
   expect(two).not.toHaveAttribute('href');
+
   await user.click(two);
+
   expect(two).toHaveAttribute('aria-selected', 'false');
 });
 
@@ -279,10 +298,13 @@ test('a to with spaces and other signs gives working ids that do not collide', a
 
   const tabs = screen.getAllByRole('tab');
   const ids = tabs.map((tab) => tab.id);
+
   expect(new Set(ids).size).toBe(tos.length);
+
   for (const id of ids) {
     expect(id).not.toMatch(/\s/);
   }
+
   // The panel is named by its tab, and the tab controls its panel.
   expect(
     await screen.findByRole('tabpanel', { name: 'Tab My account' }),
@@ -293,9 +315,12 @@ test('a to with spaces and other signs gives working ids that do not collide', a
   );
 
   await user.click(screen.getByRole('tab', { name: 'Tab æ ø' }));
+
   expect(screen.getByRole('tabpanel', { name: 'Tab æ ø' })).toHaveTextContent(
     'Panel æ ø',
   );
+
   await user.click(screen.getByRole('tab', { name: 'Tab My_20_account' }));
+
   expect(selected).toEqual(['æ ø', 'My_20_account']);
 });

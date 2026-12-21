@@ -97,6 +97,7 @@ export const MobileNavigationStack = withAs<MobileNavigationStackProps, 'div'>(
       const onPointerDown = () => {
         lastInput.current = 'pointer';
       };
+
       const onKeyDown = () => {
         lastInput.current = 'keyboard';
       };

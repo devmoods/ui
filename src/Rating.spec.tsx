@@ -76,9 +76,11 @@ test.each([
   );
 
   const radios = screen.getAllByRole<HTMLInputElement>('radio');
+
   expect(radios.filter((radio) => radio.checked)).toEqual([
     screen.getByRole('radio', { name: new RegExp(`^${checked}`) }),
   ]);
+
   if (label) {
     expect(screen.getByText(label)).toBeInTheDocument();
   } else {
@@ -99,11 +101,14 @@ test.each([
       </form>,
     );
     const radios = screen.getAllByRole<HTMLInputElement>('radio');
+
     expect(radios).toHaveLength(sent + 1);
     expect(radios.filter((radio) => radio.checked)).toEqual([
       screen.getByRole('radio', { name: checked }),
     ]);
+
     const form = screen.getByTestId<HTMLFormElement>('form');
+
     expect(new FormData(form).get('stars')).toBe(`${sent}`);
   },
 );
@@ -127,6 +132,7 @@ test('<Rating /> without value keeps its own state', async () => {
   const onChange = vi.fn();
   render(<Rating name="stars" defaultValue={1} onChange={onChange} />);
   const radios = screen.getAllByRole('radio');
+
   expect(radios[1]).toBeChecked();
 
   await userEvent.click(radios[3]);
@@ -168,8 +174,11 @@ test('<Rating /> goes back to defaultValue on a form reset', async () => {
   );
 
   await user.click(screen.getByRole('radio', { name: '4 stars, Good' }));
+
   expect(screen.getByText('Good')).toBeInTheDocument();
+
   await user.click(screen.getByRole('button', { name: 'Reset' }));
+
   // The label follows the stars back.
   expect(await screen.findByText('Poor')).toBeInTheDocument();
   expect(screen.getByRole('radio', { name: '2 stars, Poor' })).toBeChecked();
@@ -193,6 +202,7 @@ test('<Rating /> takes a name for its group and HTML props', () => {
   );
 
   const group = screen.getByRole('group', { name: 'How was your stay?' });
+
   expect(group).toBe(ref.current);
   expect(group).toBe(screen.getByTestId('rating'));
   expect(group).toHaveClass('custom');

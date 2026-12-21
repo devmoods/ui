@@ -140,10 +140,12 @@ function useLayoutStyles(props: LayoutProps) {
     value: ResponsiveValue<T> | undefined,
     toCss: (value: T) => string | number,
   ) => (value == null ? undefined : responsiveCss(value, toCss));
+
   const space = (value: ResponsiveSpacingValue | undefined) =>
     css(value, (x) =>
       typeof x === 'number' ? x : tokens.spacing[x].valueOf(),
     );
+
   const keyword = (value: ResponsiveValue<string> | undefined) =>
     css(value, (x) => x);
 

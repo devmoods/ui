@@ -16,11 +16,13 @@ test('<HamburgerButton /> shows if it is open and handles clicks', async () => {
   );
 
   const button = screen.getByRole('button', { name: 'Menu' });
+
   expect(button).toHaveAttribute('type', 'button');
   expect(button).toHaveAttribute('data-open', 'true');
   expect(button).toHaveClass('custom');
 
   await user.click(button);
+
   expect(onClick).toHaveBeenCalledTimes(1);
 });
 
@@ -34,9 +36,11 @@ test('<HamburgerButton /> has a name and tells if it is open', () => {
   const { rerender } = render(<HamburgerButton open={false} />);
 
   const button = screen.getByRole('button', { name: 'Menu' });
+
   expect(button).toHaveAttribute('aria-expanded', 'false');
 
   rerender(<HamburgerButton open />);
+
   expect(button).toHaveAttribute('aria-expanded', 'true');
 });
 
@@ -57,6 +61,7 @@ test('<HamburgerButton /> has only phrasing content and takes button props', () 
   render(<HamburgerButton open={false} type="submit" disabled />);
 
   const button = screen.getByRole('button');
+
   expect(button).toHaveAttribute('type', 'submit');
   expect(button).toBeDisabled();
   expect(button.querySelector('div')).toBeNull();

@@ -29,6 +29,7 @@ test('<Avatar name /> keeps emoji whole without Intl.Segmenter', () => {
   vi.stubGlobal('Intl', { ...Intl, Segmenter: undefined });
   try {
     render(<Avatar name="👩‍💻 Dev" />);
+
     expect(screen.getByText('👩‍💻D')).toBeInTheDocument();
   } finally {
     vi.unstubAllGlobals();
@@ -50,6 +51,7 @@ test('<Avatar name /> hydrates without Intl.Segmenter', async () => {
     await act(async () => {
       hydrateRoot(container, <Avatar name={name} />, { onRecoverableError });
     });
+
     // It keeps the letters from the server.
     expect(container).toHaveTextContent('क्षिश');
     expect(onRecoverableError).not.toHaveBeenCalled();
@@ -73,8 +75,11 @@ test('<Avatar src /> shows the image, named by name', () => {
   const { container } = render(<Avatar src="kari.jpg" name="Kari Nordmann" />);
 
   const avatar = screen.getByRole('img', { name: 'Kari Nordmann' });
+
   expect(avatar).toBe(container.firstChild);
+
   const image = container.querySelector('img')!;
+
   expect(image).toHaveAttribute('src', 'kari.jpg');
   expect(image).toHaveAttribute('alt', '');
 });
@@ -97,6 +102,7 @@ test('<Avatar as="button" /> stays a button, named by name', () => {
   render(<Avatar as="button" type="button" name="Kari Nordmann" />);
 
   const button = screen.getByRole('button', { name: 'Kari Nordmann' });
+
   expect(button).not.toHaveAttribute('role');
   expect(screen.queryByRole('img')).toBeNull();
 });
@@ -169,8 +175,10 @@ test('<Avatar src name /> has the initials to show when the photo fails', () => 
   const image = container.querySelector('img')!;
 
   expect(image).toHaveAttribute('data-fit', 'cover');
+
   // CSS hides a photo with data-state="error" and shows the initials.
   fireEvent.error(image);
+
   expect(image).toHaveAttribute('data-state', 'error');
   expect(image.nextElementSibling).toHaveTextContent('KN');
 });
@@ -179,10 +187,12 @@ test('<Avatar /> starts over when src changes', () => {
   const { container, rerender } = render(<Avatar src="kari.jpg" name="Kari" />);
   const first = container.querySelector('img')!;
   fireEvent.load(first);
+
   expect(first).toHaveAttribute('data-state', 'loaded');
 
   rerender(<Avatar src="ola.jpg" name="Ola" />);
   const second = container.querySelector('img')!;
+
   // A "loaded" state from the last photo would hide the new initials.
   expect(second).toHaveAttribute('src', 'ola.jpg');
   expect(second).not.toHaveAttribute('data-state', 'loaded');
@@ -213,6 +223,7 @@ test.each([
     render(avatar);
 
     const element = screen.getByRole(role, { name: 'Ingrid Haugen' });
+
     expect(element).not.toHaveAttribute('aria-label');
     expect(screen.getByText('IH')).toHaveAttribute('aria-hidden', 'true');
   },

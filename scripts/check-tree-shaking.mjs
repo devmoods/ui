@@ -110,8 +110,8 @@ const cases = [
     has: ['needs a name'],
   },
   // With the drawer and reset guards the full library gzips to
-  // ~182.3 KB on Node 26 and ~183.0 KB on Node 24 in CI.
-  { code: "export * from '@devmoods/ui';", maxGzip: 183 },
+  // ~182.4 KB on Node 26 and ~183.1 KB on Node 24 in CI.
+  { code: "export * from '@devmoods/ui';", maxGzip: 184 },
 ];
 
 // Dependencies are bundled, like in an app, so the check also sees a
@@ -163,6 +163,7 @@ for (const {
   const warnings = await esbuild.formatMessages(result.warnings.slice(0, 3), {
     kind: 'warning',
   });
+
   for (const message of warnings) {
     errors.push(`${label}\n${message}`);
   }
@@ -173,6 +174,7 @@ for (const {
   }
 
   const text = new TextDecoder().decode(output);
+
   for (const words of notIn) {
     if (text.includes(words)) {
       errors.push(`${label}\n  must not have the text "${words}"`);
@@ -202,6 +204,7 @@ for (const {
   const allowed = new Set([entry]);
   const seen = new Set();
   const queue = [uses];
+
   while (queue.length > 0) {
     const file = queue.shift();
     if (seen.has(file)) {

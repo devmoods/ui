@@ -21,6 +21,7 @@ describe('tileCells', () => {
         data: [],
       }),
     ];
+
     expect(writes).toHaveLength(399);
   });
 
@@ -34,6 +35,7 @@ describe('tileCells', () => {
         data,
       }),
     ];
+
     // Four in the first row. In the second: e, and the two cells to clear.
     expect(writes).toHaveLength(7);
     expect(writeCells(data, writes)).toEqual([
@@ -51,6 +53,7 @@ describe('tileCells', () => {
         data: [],
       }),
     ];
+
     expect(writes.map((write) => write.value)).toEqual([
       '=A2',
       'x',

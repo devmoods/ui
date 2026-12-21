@@ -9,6 +9,7 @@ import { useCycle } from './useCycle';
 describe('useBoolean', () => {
   test('false by default', () => {
     const { result } = renderHook(() => useBoolean());
+
     expect(result.current.value).toEqual(false);
   });
 
@@ -46,6 +47,7 @@ describe('useBoolean', () => {
 describe('useCounter', () => {
   test('default', () => {
     const { result } = renderHook(() => useCounter());
+
     expect(result.current.value).toEqual(0);
   });
 
@@ -55,6 +57,7 @@ describe('useCounter', () => {
       result.current.increase();
     });
     rerender();
+
     expect(result.current.value).toEqual(2);
   });
 
@@ -64,6 +67,7 @@ describe('useCounter', () => {
       result.current.decrease();
     });
     rerender();
+
     expect(result.current.value).toEqual(1);
   });
 });
@@ -71,21 +75,25 @@ describe('useCounter', () => {
 describe('useCycle', () => {
   test('default', () => {
     const { result } = renderHook(() => useCycle(['a', 'b', 'c']));
+
     expect(result.current.value).toEqual('a');
 
     act(() => {
       result.current.next();
     });
+
     expect(result.current.value).toEqual('b');
 
     act(() => {
       result.current.next();
     });
+
     expect(result.current.value).toEqual('c');
 
     act(() => {
       result.current.next();
     });
+
     expect(result.current.value).toEqual('a');
   });
 
@@ -94,19 +102,23 @@ describe('useCycle', () => {
       (props: { values: string[] }) => useCycle(props.values),
       { initialProps: { values: [] as string[] } },
     );
+
     expect(result.current.value).toEqual(undefined);
 
     act(() => {
       result.current.next();
     });
+
     expect(result.current.value).toEqual(undefined);
 
     rerender({ values: ['a', 'b'] });
+
     expect(result.current.value).toEqual('a');
 
     act(() => {
       result.current.next();
     });
+
     expect(result.current.value).toEqual('b');
   });
 
@@ -122,14 +134,17 @@ describe('useCycle', () => {
     act(() => {
       result.current.next();
     });
+
     expect(result.current.value).toEqual('c');
 
     rerender({ values: ['a', 'b'] });
+
     expect(result.current.value).toEqual('a');
 
     act(() => {
       result.current.next();
     });
+
     expect(result.current.value).toEqual('b');
   });
 });
@@ -144,9 +159,11 @@ describe('usePrevious', () => {
     expect(result.current).toEqual(undefined);
 
     rerender({ value: 1 });
+
     expect(result.current).toEqual(0);
 
     rerender({ value: 2 });
+
     expect(result.current).toEqual(1);
   });
 });
@@ -154,16 +171,19 @@ describe('usePrevious', () => {
 describe('useToggle', () => {
   test('default', () => {
     const { result } = renderHook(() => useToggle());
+
     expect(result.current[0]).toEqual(false);
 
     act(() => {
       result.current[1]();
     });
+
     expect(result.current[0]).toEqual(true);
 
     act(() => {
       result.current[1](true);
     });
+
     expect(result.current[0]).toEqual(true);
   });
 });

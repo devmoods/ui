@@ -65,6 +65,7 @@ test('<Stack paddingX paddingY /> sets padding on both sides', () => {
 
 test('<Stack padding /> sets padding on all sides', () => {
   const { container } = render(<Stack padding={px(8)}>Content</Stack>);
+
   expect((container.firstChild as HTMLElement).style.padding).toBe('8px');
 });
 
@@ -87,6 +88,7 @@ test('<Stack padding margin /> lets the side props win, also on rerender', () =>
       Content
     </Stack>,
   );
+
   expect(stack.style.paddingTop).toBe('1px');
   expect(stack.style.paddingBottom).toBe('9px');
   expect(stack.style.marginLeft).toBe('2px');
@@ -123,6 +125,7 @@ test('<Stack marginX /> sets the left and right margin', () => {
 
 test('<Stack margin /> sets margin on all sides', () => {
   const { container } = render(<Stack margin={px(9)}>Content</Stack>);
+
   expect((container.firstChild as HTMLElement).style.margin).toBe('9px');
 });
 
@@ -141,6 +144,7 @@ test('<Stack /> sets the flex alignment', () => {
 
 test('<Stack alignItems="baseline" /> lines up text on the baseline', () => {
   expect(FLEX_ALIGN).toContain('baseline');
+
   const { container } = render(
     <Stack horizontal alignItems="baseline">
       Content
@@ -231,6 +235,7 @@ test('<Stack /> renders the same server HTML at every screen size', async () => 
     </ThemeProvider>
   );
   const html = renderToString(stack);
+
   expect(html).toContain('var(--dmk-bp-0, var(--spacing-s))');
 
   // The browser is a phone: only the first breakpoint matches.
@@ -290,6 +295,7 @@ test('<Spacer /> takes a height from the spacing tokens', () => {
 
 test('<Spacer height /> takes a number in pixels', () => {
   const { container } = render(<Spacer height={12} />);
+
   expect((container.firstChild as HTMLElement).style.height).toBe('12px');
 });
 

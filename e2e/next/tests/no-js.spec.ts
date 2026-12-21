@@ -13,6 +13,7 @@ test.describe('light mode', () => {
     page,
   }) => {
     await page.goto('/server');
+
     expect(await pageLuminance(page)).toBeGreaterThan(0.5);
   });
 });
@@ -22,12 +23,14 @@ test.describe('dark mode', () => {
 
   test('the page is dark with respectDefaultDarkMode', async ({ page }) => {
     await page.goto('/server');
+
     expect(await pageLuminance(page)).toBeLessThan(0.5);
   });
 });
 
 test('a Server Component page shows its content', async ({ page }) => {
   await page.goto('/server');
+
   await expect(
     page.getByRole('heading', { name: 'Server page' }),
   ).toBeVisible();
@@ -48,6 +51,7 @@ test('an Avatar shows its photo, or its initials when the photo fails', async ({
   await page.goto('/images');
   // The photo is on top of the initials.
   const avatar = page.locator('#avatar');
+
   // Loaded, not failed: a failed image is complete too.
   await expect
     .poll(() =>
@@ -78,9 +82,12 @@ test.describe('phone', () => {
 
   test('responsive props show the phone layout (#22)', async ({ page }) => {
     await page.goto('/responsive');
+
     await expect(page.locator('#row')).toHaveCSS('flex-direction', 'column');
+
     // The sidebar is closed, so the content has the full width.
     const content = await page.locator('#content').boundingBox();
+
     expect(content?.width).toBeGreaterThan(300);
     await expect(page.getByRole('link', { name: 'Home' })).toBeHidden();
     // The menu button in the header, not the one in the closed sidebar.
@@ -96,6 +103,7 @@ test.describe('phone', () => {
   test('printing uses the desktop layout', async ({ page }) => {
     await page.emulateMedia({ media: 'print' });
     await page.goto('/responsive');
+
     await expect(page.locator('#row')).toHaveCSS('flex-direction', 'row');
   });
 
@@ -129,11 +137,14 @@ test.describe('desktop', () => {
 
   test('responsive props show the desktop layout', async ({ page }) => {
     await page.goto('/responsive');
+
     await expect(page.locator('#row')).toHaveCSS('flex-direction', 'row');
     await expect(page.getByRole('link', { name: 'Home' })).toBeVisible();
+
     for (const button of await page.locator('button[data-open]').all()) {
       await expect(button).toBeHidden();
     }
+
     await expect(page.locator('#details')).toHaveCSS(
       'grid-template-columns',
       /^[\d.]+px [\d.]+px$/,
@@ -158,9 +169,11 @@ test.describe('desktop', () => {
     await expect.poll(fadeOpacity).toBe('0');
 
     await sidebar.evaluate((el) => el.scrollTo(0, 24));
+
     await expect.poll(fadeOpacity).toBe('1');
 
     await sidebar.evaluate((el) => el.scrollTo(0, 0));
+
     await expect.poll(fadeOpacity).toBe('0');
   });
 
@@ -189,6 +202,7 @@ test.describe('desktop', () => {
           const item = el.querySelector('a')!.getBoundingClientRect();
           return { top: item.top - rect.top, left: item.left - rect.left };
         });
+
         expect(firstItem.top).toBeGreaterThan(0);
         expect(firstItem.top).toBeCloseTo(firstItem.left, 1);
       }
@@ -218,6 +232,7 @@ test.describe('desktop', () => {
           'aside::before { pointer-events: auto !important; }';
         el.append(style);
       });
+
       expect(await tagAt(1)).toBe('ASIDE');
       expect(await tagAt(23)).toBe('ASIDE');
       expect(await tagAt(25)).not.toBe('ASIDE');

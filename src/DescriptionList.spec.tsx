@@ -15,11 +15,13 @@ test('<DescriptionList /> pairs labels with values', () => {
 
   const terms = screen.getAllByRole('term');
   const definitions = screen.getAllByRole('definition');
+
   expect(terms.map((term) => term.textContent)).toEqual(['Make', 'Model']);
   expect(definitions.map((d) => d.textContent)).toEqual(['Volvo', 'V90']);
   expect(terms[1].parentElement).toHaveClass('item');
 
   const list = terms[0].closest('dl')!;
+
   expect(list).toHaveClass('custom');
   // Horizontal on every screen size, set by the CSS.
   expect(list).toHaveAttribute('data-horizontal', 'true');
@@ -82,6 +84,7 @@ test('<DescriptionItem /> takes style, ref and HTML props', () => {
   );
 
   const item = screen.getByTestId('status');
+
   expect(ref.current).toBe(item);
   expect(item).toHaveClass('item');
   expect(item).toHaveStyle({ color: 'rgb(255, 0, 0)' });

@@ -112,6 +112,7 @@ for (const { path, mobile } of [
         (top) => window.scrollTo({ top, behavior: 'instant' }),
         y,
       );
+
       expect(await page.evaluate(() => window.scrollY)).toBe(y);
       expect(await page.screenshot()).toEqual(atTop);
     });
@@ -134,6 +135,7 @@ test('html and body can be made see-through', async ({ page }) => {
       layerImage: layer.backgroundImage,
     };
   });
+
   expect(styles).toEqual({
     html: 'rgba(0, 0, 0, 0)',
     body: 'rgba(0, 0, 0, 0)',
@@ -151,5 +153,6 @@ test("an app's own body::before keeps its own layout", async ({ page }) => {
     const style = getComputedStyle(document.body, '::before');
     return { position: style.position, zIndex: style.zIndex };
   });
+
   expect(layer).toEqual({ position: 'static', zIndex: 'auto' });
 });

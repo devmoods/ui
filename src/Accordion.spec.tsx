@@ -15,13 +15,16 @@ test('<Accordion /> opens one row at a time', async () => {
   expect(screen.queryByText('First content')).not.toBeInTheDocument();
 
   await user.click(screen.getByRole('button', { name: /First/ }));
+
   expect(screen.getByText('First content')).toBeInTheDocument();
 
   await user.click(screen.getByRole('button', { name: /Second/ }));
+
   expect(screen.queryByText('First content')).not.toBeInTheDocument();
   expect(screen.getByText('Second content')).toBeInTheDocument();
 
   await user.click(screen.getByRole('button', { name: /Second/ }));
+
   expect(screen.queryByText('Second content')).not.toBeInTheDocument();
 });
 
@@ -34,13 +37,19 @@ test('<AccordionRow /> follows the WAI-ARIA accordion pattern', async () => {
   );
 
   const button = screen.getByRole('button', { name: 'Shipping' });
+
   expect(button).toHaveAttribute('aria-expanded', 'false');
+
   const panelId = button.getAttribute('aria-controls');
+
   expect(panelId).toBeTruthy();
 
   await user.click(button);
+
   expect(button).toHaveAttribute('aria-expanded', 'true');
+
   const region = screen.getByRole('region', { name: 'Shipping' });
+
   expect(region).toHaveAttribute('id', panelId);
   expect(region).toHaveTextContent('Ships in two days');
 });
@@ -80,6 +89,7 @@ test('<Accordion /> shows rows inside Fragments, and counts them for initialInde
   expect(screen.getByText('Third content')).toBeInTheDocument();
 
   await user.click(screen.getByRole('button', { name: 'Second' }));
+
   expect(screen.getByText('Second content')).toBeInTheDocument();
   expect(screen.queryByText('Third content')).not.toBeInTheDocument();
 });
@@ -109,14 +119,17 @@ test('<Accordion /> shows rows made by other components, one open at a time', as
   expect(screen.getByText('Ships in two days')).toBeInTheDocument();
 
   await user.click(screen.getByRole('button', { name: 'Returns' }));
+
   expect(screen.queryByText('Ships in two days')).not.toBeInTheDocument();
   expect(screen.getByText('Within 30 days')).toBeInTheDocument();
 
   await user.click(screen.getByRole('button', { name: 'Payment' }));
+
   expect(screen.queryByText('Within 30 days')).not.toBeInTheDocument();
   expect(screen.getByText('Card or invoice')).toBeInTheDocument();
 
   await user.click(screen.getByRole('button', { name: 'Shipping' }));
+
   expect(screen.getByText('Ships in two days')).toBeInTheDocument();
   expect(screen.queryByText('Card or invoice')).not.toBeInTheDocument();
 });
@@ -136,9 +149,11 @@ test('<Accordion initialIndex /> does not count rows inside other components', (
 
 test('<AccordionRow /> outside an Accordion throws', () => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
+
   expect(() =>
     render(<AccordionRow title="Row">Content</AccordionRow>),
   ).toThrow('useAccordion must be used inside an Accordion');
+
   vi.restoreAllMocks();
 });
 
@@ -150,6 +165,7 @@ test('<AccordionRow /> has only phrasing content in its button', () => {
   );
 
   const button = screen.getByRole('button', { name: 'Shipping' });
+
   expect(button.querySelector('div')).toBeNull();
 });
 
@@ -164,6 +180,7 @@ test('<AccordionRow /> puts its button in a heading', () => {
   );
 
   const shipping = screen.getByRole('heading', { level: 3, name: 'Shipping' });
+
   expect(
     within(shipping).getByRole('button', { name: 'Shipping' }),
   ).toBeInTheDocument();
@@ -189,6 +206,7 @@ test('<AccordionRow /> forwards className, style, ref and HTML props', () => {
   );
 
   const row = screen.getByTestId('row');
+
   expect(ref.current).toBe(row);
   expect(row).toHaveClass('custom-row');
   expect(row).toHaveStyle({ marginTop: '12px' });

@@ -54,6 +54,7 @@ describe('<Input />', () => {
     render(<Input {...defaultProps} as="textarea" />);
 
     const element = screen.getByRole('textbox');
+
     expect(element.tagName).toEqual('TEXTAREA');
   });
 
@@ -61,6 +62,7 @@ describe('<Input />', () => {
     render(<Input {...defaultProps} multiline={multiline} />);
 
     const element = await screen.findByRole('textbox');
+
     expect(element.tagName).toEqual(multiline ? 'TEXTAREA' : 'INPUT');
   });
 
@@ -81,10 +83,12 @@ describe('<Input />', () => {
     );
 
     const element = screen.getByRole('textbox', { name: 'Message' });
+
     expect(element).toHaveAttribute('rows', '6');
     expect(ref.current).toBe(element);
 
     await user.type(element, 'Hi');
+
     expect(onChange).toHaveBeenCalledTimes(2);
   });
 
@@ -92,6 +96,7 @@ describe('<Input />', () => {
     render(<Input label="Message" multiline autoGrow rows={3} />);
 
     const element = screen.getByRole('textbox', { name: 'Message' });
+
     expect(element).toHaveClass(styles.autoGrow);
     expect(element).toHaveStyle({ '--Input-rows': '3' });
     expect(element).not.toHaveAttribute('autoGrow');
@@ -109,6 +114,7 @@ describe('<Input />', () => {
     );
 
     const element = screen.getByRole('textbox', { name: 'Message' });
+
     expect(element).not.toHaveClass(styles.autoGrow);
     expect(element).not.toHaveAttribute('style');
     expect(element).not.toHaveAttribute('autoGrowMaxHeight');
@@ -119,8 +125,11 @@ describe('<Input />', () => {
       <Input multiline autoGrow rows={4} autoGrowMaxHeight="none" />,
     );
     const field = screen.getByRole('textbox');
+
     expect(field.style.minHeight).toBe('var(--Input-min-height)');
+
     rerender(<Input multiline autoGrow rows={4} autoGrowMaxHeight="4rem" />);
+
     expect(field.style.minHeight).toBe('');
     expect(field.style.getPropertyValue('--Input-max-height')).toBe('4rem');
   });
@@ -141,15 +150,20 @@ describe('<Input />', () => {
       />,
     );
     const field = screen.getByRole('textbox');
+
     expect(ref.current).toBe(field);
     expect(field).not.toHaveAttribute('autoGrowMaxHeight');
     expect(field.style.getPropertyValue('--Input-max-height')).toBe('120px');
+
     await user.click(field);
     await user.paste('One\nTwo');
+
     expect(field).toHaveValue('One\nTwo');
     expect(onInput).toHaveBeenCalledTimes(1);
     expect(onChange).toHaveBeenCalledTimes(1);
+
     unmount();
+
     expect(ref.current).toBeNull();
   });
 
@@ -169,8 +183,11 @@ describe('<Input />', () => {
       />,
     );
     await user.type(screen.getByRole('textbox'), 'Hi{Enter}there');
+
     expect(screen.getByRole('textbox').nextElementSibling).toBeNull();
+
     unmount();
+
     expect(detach).toHaveBeenCalledOnce();
   });
 
@@ -183,9 +200,12 @@ describe('<Input />', () => {
     const field = screen.getByRole('textbox');
     const mirror = field.nextElementSibling!;
     await user.type(field, '{Enter}');
+
     expect(field).toHaveValue('One');
     expect(mirror.textContent).toBe('One');
+
     rerender(input('One\nTwo'));
+
     expect(mirror.textContent).toBe('One\nTwo');
   });
 
@@ -196,14 +216,20 @@ describe('<Input />', () => {
     );
     const field = screen.getByRole('textbox');
     const mirror = field.nextElementSibling!;
+
     expect(mirror).toHaveAttribute('aria-hidden', 'true');
     expect(mirror.textContent).toBe('Message');
+
     await user.type(field, 'Hi');
+
     expect(mirror.textContent).toBe('Hi');
 
     rerender(<Input multiline />);
+
     expect(mirror).not.toBeInTheDocument();
+
     await user.type(field, ' again');
+
     expect(mirror.textContent).toBe('Hi');
   });
 
@@ -218,7 +244,9 @@ describe('<Input />', () => {
     const field = screen.getByRole('textbox');
     const mirror = field.nextElementSibling!;
     await user.type(field, '{Enter}there');
+
     expect(mirror.textContent).toBe('Hi\nthere');
+
     await user.click(screen.getByRole('button', { name: 'Reset' }));
     await waitFor(() => expect(mirror.textContent).toBe('Hi'));
   });
@@ -357,5 +385,6 @@ test('SharedError story links both fields to the shared message', async () => {
     expect(field).toHaveAttribute('aria-invalid', 'false');
     expect(field).not.toHaveAccessibleDescription();
   }
+
   expect(screen.queryByText(/must be lower/)).not.toBeInTheDocument();
 });

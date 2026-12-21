@@ -69,6 +69,7 @@ export function writeKnownProblems() {
     return;
   }
   const all = { ...knownProblems };
+
   for (const file of fs.readdirSync(savedDir)) {
     const { key, problems } = JSON.parse(
       fs.readFileSync(path.join(savedDir, file), 'utf8'),

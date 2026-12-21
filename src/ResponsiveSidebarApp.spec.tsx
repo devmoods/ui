@@ -307,13 +307,16 @@ describe('on a phone', () => {
         </ToastProvider>
       </App>,
     );
+
     expect((await screen.findByText('Undo')).closest('[inert]')).toBeNull();
     expect(screen.getByText('Other').closest('[inert]')).not.toBeNull();
+
     view.rerender(
       <App>
         <button type="button">Other</button>
       </App>,
     );
+
     expect(screen.getByText('Other').closest('[inert]')).not.toBeNull();
   });
 
@@ -329,6 +332,7 @@ describe('on a phone', () => {
     const user = userEvent.setup();
     render(<App />);
     const opener = getMenuButtons()[0];
+
     expect(opener).toHaveAttribute('aria-expanded', 'false');
 
     await user.click(opener);
@@ -350,9 +354,11 @@ describe('on a phone', () => {
     await user.click(opener);
 
     await user.keyboard('{Enter}');
+
     expect(getSidebar()).toHaveAttribute('data-open', 'true');
 
     await user.keyboard('{Escape}');
+
     expect(getSidebar()).toHaveAttribute('data-open', 'false');
     expect(opener).toHaveFocus();
     expect(document.body).not.toHaveAttribute('data-dmk-scroll-lock');
@@ -409,6 +415,7 @@ describe('on a phone', () => {
     const opener = getMenuButtons()[0];
     await user.click(opener);
     act(() => (document.activeElement as HTMLElement).blur());
+
     expect(document.body).toHaveFocus();
 
     await user.keyboard('{Escape}');
@@ -420,8 +427,10 @@ describe('on a phone', () => {
     const user = userEvent.setup();
     render(<App />);
     await openMobileMenu(user);
+
     expect(getSidebar()).toHaveAttribute('role', 'dialog');
     expect(getSidebar()).toHaveAttribute('aria-modal', 'true');
+
     // A popup opened after the drawer registers its bubble listener on document.
     const onEscape = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -431,6 +440,7 @@ describe('on a phone', () => {
     document.addEventListener('keydown', onEscape);
     try {
       await user.keyboard('{Escape}');
+
       expect(getSidebar()).toHaveAttribute('data-open', 'true');
     } finally {
       document.removeEventListener('keydown', onEscape);
@@ -515,6 +525,7 @@ describe('on a phone', () => {
       // Focus in the modal, on a button in it.
       const inside = within(dialog).getAllByRole('button').at(-1)!;
       await user.click(inside);
+
       expect(inside).toHaveFocus();
 
       await user.keyboard('{Escape}');
@@ -576,7 +587,9 @@ describe('on a phone', () => {
       </ThemeProvider>,
     );
     await openMobileMenu(user);
+
     expect(document.body).toHaveAttribute('data-dmk-scroll-lock');
+
     await user.click(screen.getByRole('button', { name: 'Log out' }));
     await screen.findByRole('dialog', { name: 'Log out?' });
 
@@ -623,6 +636,7 @@ describe('on a phone', () => {
     const { container } = render(<App />);
     await openMobileMenu(user);
     const overlay = getOverlay();
+
     expect(container.contains(overlay)).toBe(true);
 
     await user.click(overlay);
@@ -718,6 +732,7 @@ describe('on a phone', () => {
   }
 
   beforeEach(() => window.history.replaceState(null, '', '/'));
+
   afterEach(() => window.history.replaceState(null, '', '/'));
 
   test('<ResponsiveSidebarAppSidebarMenuItem /> closes the menu when the new page shows, not before', async () => {
@@ -749,9 +764,13 @@ describe('on a phone', () => {
 
     // Closed and opened again before the page is ready.
     await clickAndWait(getMenuButtons()[1]);
+
     expect(getSidebar()).toHaveAttribute('data-open', 'false');
+
     await clickAndWait(getMenuButtons()[0]);
+
     expect(getSidebar()).toHaveAttribute('data-open', 'true');
+
     await act(async () => invoices.resolve('Invoices page'));
 
     expect(getMain()).toHaveTextContent('Invoices page');
@@ -778,7 +797,9 @@ describe('on a phone', () => {
     await clickAndWait(screen.getByRole('link', { name: 'Invoices' }));
 
     await clickAndWait(screen.getByRole('button', { name: 'Close' }));
+
     expect(getSidebar()).toHaveAttribute('data-open', 'false');
+
     await act(async () => invoices.resolve('Invoices page'));
 
     expect(getMain()).toHaveTextContent('Invoices page');
@@ -882,11 +903,13 @@ describe('on a phone', () => {
 
     // The last page comes first. The first one can not press its link again.
     await act(async () => customers.resolve('Customers page'));
+
     expect(getMain()).toHaveTextContent('Customers page');
     expect(getSidebar()).toHaveAttribute('data-open', 'false');
     expect(pressedItems()).toEqual([]);
 
     await act(async () => invoices.resolve('Invoices page'));
+
     expect(getMain()).toHaveTextContent('Customers page');
     expect(pressedItems()).toEqual([]);
   });
@@ -935,8 +958,10 @@ describe('on a phone', () => {
     render(<App />);
     const top = getTopBar();
     const bottom = top.nextElementSibling as HTMLElement;
+
     expect(top).toHaveAttribute('data-safari-bar', 'top');
     expect(bottom).toHaveAttribute('data-safari-bar', 'bottom');
+
     for (const bar of [top, bottom]) {
       expect(bar.tagName).toBe('DIV');
       expect(bar).toHaveAttribute('aria-hidden', 'true');
@@ -958,6 +983,7 @@ describe('on a phone', () => {
 
     // Larger screens have no menu, and no bars.
     resizeScreen(1300);
+
     expect(getSidebar().nextElementSibling).toBe(
       screen.getByRole('main', { hidden: true }),
     );
@@ -990,13 +1016,16 @@ describe('on a phone', () => {
           ? bar.style.getPropertyValue('--safari-bar-progress')
           : 'hidden',
       );
+
     // Stops after a few frames without change.
     const settle = () => {
       for (let i = 0; i < 10; i++) {
         runFrame();
       }
+
       expect(frames).toHaveLength(0);
     };
+
     // Nothing runs until the overlay changes.
     expect(frames).toHaveLength(0);
 
@@ -1004,25 +1033,31 @@ describe('on a phone', () => {
     // add, so Safari looks at the bars.
     visibility = 'visible';
     await openMobileMenu(user);
+
     expect(progress()).toEqual(['0%', '0%']);
     expect(moves()).toHaveLength(0);
 
     // A new color: the top bar is put back, so Safari looks again.
     opacity = '0.304';
     runFrame();
+
     expect(progress()).toEqual(['30%', '30%']);
     expect(moves()).toHaveLength(1);
     expect(insertBefore).toHaveBeenCalledWith(top, bottom);
 
     // No change, nothing put back.
     runFrame();
+
     expect(moves()).toHaveLength(1);
 
     opacity = '1';
     runFrame();
+
     expect(progress()).toEqual(['100%', '100%']);
     expect(moves()).toHaveLength(2);
+
     settle();
+
     // The bars are still in their place, before <main>.
     expect(bottom.nextElementSibling).toBe(
       screen.getByRole('main', { hidden: true }),
@@ -1031,18 +1066,24 @@ describe('on a phone', () => {
     // A swipe fades the overlay with an inline style.
     opacity = '0.5';
     await act(async () => overlay.style.setProperty('opacity', opacity));
+
     expect(progress()).toEqual(['50%', '50%']);
     expect(moves()).toHaveLength(3);
+
     // Swiped all the way, and held there: the overlay still covers the
     // header, so the bars stay.
     opacity = '0';
     await act(async () => overlay.style.setProperty('opacity', opacity));
+
     expect(progress()).toEqual(['0%', '0%']);
     expect(moves()).toHaveLength(4);
+
     settle();
     opacity = '1';
     await act(async () => overlay.style.setProperty('opacity', opacity));
+
     expect(progress()).toEqual(['100%', '100%']);
+
     settle();
 
     // Closed with a slow fade: it goes on while the transition runs, also
@@ -1051,29 +1092,40 @@ describe('on a phone', () => {
     await user.keyboard('{Escape}');
     opacity = '0.01';
     runFrame();
+
     expect(progress()).toEqual(['1%', '1%']);
+
     for (let i = 0; i < 20; i++) {
       runFrame();
     }
+
     expect(frames).toHaveLength(1);
+
     // Faded out, but the overlay is not hidden yet: the bars stay.
     opacity = '0';
     runFrame();
+
     expect(progress()).toEqual(['0%', '0%']);
     expect(moves()).toHaveLength(7);
+
     // The transition ends with no change to an attribute. The bars go when
     // the overlay is hidden, and Safari finds the header again.
     running = false;
     visibility = 'hidden';
     runFrame();
+
     expect(progress()).toEqual(['hidden', 'hidden']);
     expect(moves()).toHaveLength(7);
+
     settle();
 
     // Unmounted while the overlay changes: the frame is canceled.
     await openMobileMenu(user);
+
     expect(frames).toHaveLength(1);
+
     unmount();
+
     expect(frames).toHaveLength(0);
   });
 
@@ -1097,12 +1149,14 @@ describe('on a phone', () => {
 
     await openMobileMenu(user);
     await user.keyboard('{Escape}');
+
     expect(getSidebar()).toHaveAttribute('data-open', 'false');
 
     for (const bar of [top, bottom]) {
       expect(bar).not.toHaveAttribute('data-visible');
       expect(bar).not.toHaveAttribute('style');
     }
+
     expect(moves()).toHaveLength(0);
     expect(styleSpy).not.toHaveBeenCalledWith(overlay);
   });
@@ -1118,6 +1172,7 @@ describe('on a phone', () => {
       for (let i = 0; i < 10; i++) {
         frames.run();
       }
+
       expect(frames).toHaveLength(0);
     };
     render(
@@ -1140,7 +1195,9 @@ describe('on a phone', () => {
     const headerColor = () => top.style.getPropertyValue('--safari-bar-header');
 
     await user.click(screen.getByRole('button', { name: 'Menu' }));
+
     expect(headerColor()).toBe('rgb(255, 255, 255)');
+
     opacity = '1';
     frames.run();
     settle();
@@ -1149,11 +1206,15 @@ describe('on a phone', () => {
     header.style.backgroundColor = 'rgb(0, 0, 128)';
     opacity = '0.8';
     await act(async () => overlay.style.setProperty('opacity', opacity));
+
     expect(headerColor()).toBe('rgb(0, 0, 128)');
+
     header.style.backgroundColor = 'rgb(0, 128, 128)';
     opacity = '0.7';
     await act(async () => overlay.style.setProperty('opacity', opacity));
+
     expect(headerColor()).toBe('rgb(0, 0, 128)');
+
     opacity = '1';
     await act(async () => overlay.style.setProperty('opacity', opacity));
     settle();
@@ -1163,6 +1224,7 @@ describe('on a phone', () => {
     opacity = '0.9';
     await act(async () => overlay.style.setProperty('opacity', opacity));
     await user.keyboard('{Escape}');
+
     expect(frames).toHaveLength(1);
     expect(headerColor()).toBe('rgb(128, 0, 0)');
   });
@@ -1191,14 +1253,18 @@ describe('on a phone', () => {
     await user.keyboard('{Escape}');
     opacity = '0.27';
     frames.run();
+
     expect(shown()).toEqual([true, true]);
+
     rerender(<Page mode="hidden" />);
+
     expect(frames).toHaveLength(0);
 
     // The fade ended while it was hidden.
     opacity = '0';
     visibility = 'hidden';
     rerender(<Page mode="visible" />);
+
     expect(shown()).toEqual([false, false]);
   });
 
@@ -1206,6 +1272,7 @@ describe('on a phone', () => {
     mockOverlayStyle(() => ({ opacity: '0', visibility: 'hidden' }));
     const frames = mockFrames();
     render(<App />);
+
     expect(frames).toHaveLength(0);
   });
 
@@ -1286,6 +1353,7 @@ describe('on a phone', () => {
         </button>
       );
     }
+
     function Page({ header }: { header: ReactNode }) {
       return (
         <ResponsiveSidebarAppLayout header={header} sidebar="Sidebar">
@@ -1308,27 +1376,34 @@ describe('on a phone', () => {
     const top = getTopBar();
     const open = async () => {
       await user.click(screen.getByRole('button', { name: 'Open' }));
+
       expect(getSidebar()).toHaveAttribute('data-open', 'true');
     };
 
     await open();
+
     expect(top.style.getPropertyValue('--safari-bar-header')).toBe(navy);
+
     await user.keyboard('{Escape}');
 
     // Without a color, Safari shows the page there.
     document.querySelector('header')!.style.backgroundColor = 'transparent';
     await open();
+
     expect(top.style.getPropertyValue('--safari-bar-header')).toBe(
       'var(--colors-surface)',
     );
+
     await user.keyboard('{Escape}');
 
     // A header that is not fixed is not behind the notch: the page is.
     rerender(<Page header={<header style={{ backgroundColor: navy }} />} />);
     await open();
+
     expect(top.style.getPropertyValue('--safari-bar-header')).toBe(
       'var(--colors-surface)',
     );
+
     await user.keyboard('{Escape}');
 
     // A sticky header counts too.
@@ -1340,12 +1415,15 @@ describe('on a phone', () => {
       />,
     );
     await open();
+
     expect(top.style.getPropertyValue('--safari-bar-header')).toBe(navy);
+
     await user.keyboard('{Escape}');
 
     // No header: the page.
     rerender(<Page header={null} />);
     await open();
+
     expect(top.style.getPropertyValue('--safari-bar-header')).toBe(
       'var(--colors-surface)',
     );
@@ -1379,7 +1457,9 @@ test('<ResponsiveSidebarAppLayout /> works on a phone without a ThemeProvider', 
   // The JavaScript agrees with the CSS in styles.css: this is a phone.
   expect(getSidebar()).toHaveAttribute('data-open', 'false');
   expect(getMenuButtons()).toHaveLength(2);
+
   await openMobileMenu(user);
+
   expect(getSidebar()).toHaveAttribute('data-open', 'true');
 });
 
@@ -1407,6 +1487,7 @@ describe('<ResponsiveSidebarAppHeader actions />', () => {
     );
 
     const [logoRow, actions, children] = header.children;
+
     expect(within(logoRow as HTMLElement).getByText('Logo')).toBeVisible();
     expect(
       within(logoRow as HTMLElement).getByRole('button', { name: 'Menu' }),
@@ -1432,6 +1513,7 @@ describe('<ResponsiveSidebarAppHeader actions />', () => {
     );
 
     const [, actions, children] = header.children;
+
     expect(actions).toContainElement(
       screen.getByRole('button', { name: 'Account' }),
     );
@@ -1451,6 +1533,7 @@ describe('<ResponsiveSidebarAppHeader actions />', () => {
     );
 
     const [, children, actions] = header.children;
+
     expect(children).toContainElement(screen.getByLabelText('Search'));
     expect(actions).toContainElement(
       screen.getByRole('button', { name: 'Account' }),
@@ -1542,6 +1625,7 @@ describe('<ResponsiveSidebarAppHeader actions />', () => {
           Content
         </ResponsiveSidebarAppLayout>,
       );
+
       expect(screen.getByLabelText('Search')).toBe(input);
       expect(input).toHaveValue('draft');
       expect(input).toHaveFocus();
@@ -1679,9 +1763,11 @@ test('useResponsiveSidebarAppLayoutGlobalSidebar() gives a toggle that keeps wor
   );
 
   await user.keyboard('m');
+
   expect(getSidebar()).toHaveAttribute('data-open', 'true');
 
   await user.keyboard('m');
+
   expect(getSidebar()).toHaveAttribute('data-open', 'false');
   expect(screen.getByRole('main')).not.toHaveAttribute('inert');
 });
@@ -1720,6 +1806,7 @@ test('useResponsiveSidebarAppLayoutGlobalSidebar() throws outside the layout', (
   }
 
   expect(() => render(<Broken />)).toThrow('MenuOpenContext not available');
+
   vi.restoreAllMocks();
 });
 
@@ -1781,11 +1868,14 @@ test('<ResponsiveSidebarAppLayout /> ignores Escape during IME composition', asy
   await openMobileMenu(user);
 
   const sidebar = getSidebar();
+
   expect(sidebar).toHaveAttribute('data-open', 'true');
 
   fireEvent.keyDown(sidebar, { key: 'Escape', isComposing: true });
+
   expect(sidebar).toHaveAttribute('data-open', 'true');
 
   fireEvent.keyDown(sidebar, { key: 'Escape', isComposing: false });
+
   expect(sidebar).toHaveAttribute('data-open', 'false');
 });

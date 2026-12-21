@@ -41,6 +41,7 @@ async function setUp(
     touchPoints > 0 && browserName !== 'webkit',
     'Only Safari has the touch Safari path',
   );
+
   await page.emulateMedia({ reducedMotion });
   if (touchPoints > 0) {
     await page.addInitScript((points) => {
@@ -65,7 +66,9 @@ async function openSheet(page: Page, label: string) {
   await page.getByRole('combobox', { name: label, exact: true }).tap();
   const sheet = page.getByRole('dialog', { name: label, exact: true });
   const list = sheet.getByRole('listbox');
+
   await expect(list).toBeVisible();
+
   await sheet.evaluate((element) =>
     Promise.all(
       element.getAnimations({ subtree: true }).map((a) => a.finished),
@@ -165,9 +168,11 @@ for (const { name, touchPoints } of cases) {
       } else {
         await expect(search).toHaveAttribute('aria-activedescendant');
       }
+
       await expect(search).not.toBeFocused();
 
       await tapInList(page, list, 'Option 30');
+
       await expect(sheet).toBeHidden();
       await expect(
         page.getByRole('status', { name: 'Chosen', exact: true }),
@@ -186,11 +191,14 @@ for (const { name, touchPoints } of cases) {
     await setUp(page, browserName, touchPoints);
     const { sheet, list, search } = await openSheet(page, 'Option');
     await search.tap();
+
     await expect(search).toBeFocused();
+
     // All options match, so the list still scrolls.
     await page.keyboard.type('Option');
 
     await tapInList(page, list, 'Option 30');
+
     await expect(sheet).toBeHidden();
     await expect(
       page.getByRole('status', { name: 'Chosen', exact: true }),
@@ -209,9 +217,12 @@ for (const { name, touchPoints } of cases) {
     const chosen = page.getByRole('status', { name: 'Chosen options' });
 
     await tapInList(page, list, 'Option 2');
+
     await expect(chosen).toHaveText('option-1,option-2');
     await expect(search).not.toBeFocused();
+
     await page.keyboard.press('Enter');
+
     await expect(chosen).toHaveText('option-1');
     await expect(sheet).toBeVisible();
   });
@@ -230,6 +241,7 @@ for (const { name, touchPoints } of cases) {
     await page.keyboard.type('ption 3x');
     await page.keyboard.press('Backspace');
     await page.keyboard.type('3');
+
     await expect(search).toBeFocused();
     await expect(search).toHaveValue('Option 33');
     await expect(sheet.getByRole('option')).toHaveText(['Option 33']);
@@ -242,10 +254,15 @@ test('TimePicker follows a viewport resize with the field focused', async ({
   await expectCleanHydration(page, '/times');
   const field = page.getByRole('combobox', { name: 'Seconds' });
   await field.tap();
+
   await expect(field).toBeFocused();
+
   const dialog = page.getByRole('dialog');
+
   await expect(dialog).toBeVisible();
+
   await page.setViewportSize({ width: 390, height: 260 });
+
   await expect
     .poll(async () => {
       const popup = (await dialog.boundingBox())!;
@@ -253,6 +270,8 @@ test('TimePicker follows a viewport resize with the field focused', async ({
       return popup.y >= input.y + input.height && popup.y + popup.height <= 260;
     })
     .toBe(true);
+
   await dialog.getByRole('button', { name: 'OK' }).tap();
+
   await expect(dialog).toBeHidden();
 });

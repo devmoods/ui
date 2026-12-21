@@ -19,7 +19,9 @@ test('<Select /> changes value with useSelectState', async () => {
   const select = screen.getByRole('combobox', { name: 'City' });
 
   expect(select).toHaveValue('oslo');
+
   await user.selectOptions(select, 'bergen');
+
   expect(select).toHaveValue('bergen');
 });
 
@@ -127,15 +129,19 @@ test('<Select /> only writes the default options when they change', () => {
     </Select>
   );
   const { rerender } = render(select('oslo', 'One'));
+
   expect(screen.getByRole('option', { name: 'Oslo' })).toHaveAttribute(
     'selected',
   );
+
   setDefault.mockClear();
 
   rerender(select('oslo', 'Two'));
+
   expect(setDefault).not.toHaveBeenCalled();
 
   rerender(select('bergen', 'Two'));
+
   expect(setDefault).toHaveBeenCalledTimes(2);
   expect(screen.getByRole('option', { name: 'Bergen' })).toHaveAttribute(
     'selected',
@@ -143,5 +149,6 @@ test('<Select /> only writes the default options when they change', () => {
   expect(screen.getByRole('option', { name: 'Oslo' })).not.toHaveAttribute(
     'selected',
   );
+
   setDefault.mockRestore();
 });

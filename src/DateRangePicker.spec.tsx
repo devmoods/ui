@@ -61,7 +61,9 @@ test('<DateRangePicker /> shows the range as the locale writes dates', () => {
   const { unmount } = render(
     <DateRangePicker label="Dates" value={october} onChange={() => {}} />,
   );
+
   expect(screen.getByLabelText('Dates')).toHaveValue('2026-10-17 – 2026-10-20');
+
   unmount();
 
   render(
@@ -72,6 +74,7 @@ test('<DateRangePicker /> shows the range as the locale writes dates', () => {
       locale="nb-NO"
     />,
   );
+
   expect(screen.getByLabelText('Datoer')).toHaveValue(
     '17.10.2026 – 20.10.2026',
   );
@@ -87,6 +90,7 @@ test('<DateRangePicker /> shows a range with one end, and Invalid Dates as missi
     />,
   );
   const input = screen.getByLabelText('Dates');
+
   expect(input).toHaveValue('2026-10-17 –');
 
   rerender(
@@ -96,6 +100,7 @@ test('<DateRangePicker /> shows a range with one end, and Invalid Dates as missi
       onChange={() => {}}
     />,
   );
+
   expect(input).toHaveValue('– 2026-10-20');
 
   rerender(
@@ -105,6 +110,7 @@ test('<DateRangePicker /> shows a range with one end, and Invalid Dates as missi
       onChange={() => {}}
     />,
   );
+
   expect(input).toHaveValue('');
 });
 
@@ -127,18 +133,23 @@ test('<DateRangePicker /> picks a start and an end day, and only then saves', as
 
   await user.click(input);
   await user.click(day('Thursday, October 22, 2026'));
+
   // Waits for the end, and the field still shows the saved range.
   expect(screen.getByRole('dialog')).toBeInTheDocument();
   expect(onChange).not.toHaveBeenCalled();
   expect(input).toHaveValue('2026-10-17 – 2026-10-20');
 
   await user.click(day('Monday, October 26, 2026'));
+
   expect(onChange).toHaveBeenCalledExactlyOnceWith({
     start: new Date(2026, 9, 22),
     end: new Date(2026, 9, 26),
   });
+
   await waitForClose();
+
   expect(input).toHaveValue('2026-10-22 – 2026-10-26');
+
   await waitFor(() => expect(input).toHaveFocus());
 });
 
@@ -170,11 +181,13 @@ test.each([
     await user.click(day('Thursday, October 22, 2026'));
     await close(user);
     await waitForClose();
+
     expect(onChange).not.toHaveBeenCalled();
     expect(input).toHaveValue('2026-10-17 – 2026-10-20');
 
     // The next open starts from the saved range, not the half one.
     await user.click(screen.getByRole('button', { name: 'Choose dates' }));
+
     expect(
       await screen.findByRole('gridcell', {
         name: dayName('Saturday, October 17, 2026'),
@@ -202,6 +215,7 @@ test('<DateRangePicker /> moves focus into the calendar on ArrowDown, and back a
     start: new Date(2026, 9, 17),
     end: new Date(2026, 9, 19),
   });
+
   await waitForClose();
   await waitFor(() => expect(input).toHaveFocus());
 });
@@ -223,11 +237,14 @@ test('<DateRangePicker /> leaves focus alone when the days are tapped', async ()
     keys: '[TouchA]',
     target: day('Friday, October 23, 2026'),
   });
+
   expect(onChange).toHaveBeenLastCalledWith({
     start: new Date(2026, 9, 20),
     end: new Date(2026, 9, 23),
   });
+
   await waitForClose();
+
   expect(input).not.toHaveFocus();
 });
 
@@ -255,6 +272,7 @@ test('<DateRangePicker /> saves a typed range on Enter without sending the form'
 
   // Without typed text, Enter sends the form.
   await user.keyboard('{Enter}');
+
   expect(onSubmit).toHaveBeenCalled();
 });
 
@@ -269,6 +287,7 @@ test('<DateRangePicker /> saves typed dates when the user leaves the field', asy
   await user.clear(input);
   await user.type(input, '2026-11-05 - 2026-11-01');
   await user.tab();
+
   expect(onChange).toHaveBeenLastCalledWith({
     start: new Date(2026, 10, 1),
     end: new Date(2026, 10, 5),
@@ -279,6 +298,7 @@ test('<DateRangePicker /> saves typed dates when the user leaves the field', asy
   await user.clear(input);
   await user.type(input, '2026-12-24');
   await user.tab();
+
   expect(onChange).toHaveBeenLastCalledWith({
     start: new Date(2026, 11, 24),
     end: new Date(2026, 11, 24),
@@ -288,6 +308,7 @@ test('<DateRangePicker /> saves typed dates when the user leaves the field', asy
   await user.click(input);
   await user.clear(input);
   await user.tab();
+
   expect(onChange).toHaveBeenLastCalledWith(null);
   expect(input).toHaveValue('');
 });
@@ -332,7 +353,9 @@ test.each([
     await user.type(input, `${text}{Enter}`);
 
     expect(onChange).not.toHaveBeenCalled();
+
     await user.tab();
+
     expect(input).toHaveValue('2026-10-17 – 2026-10-20');
   },
 );
@@ -366,6 +389,7 @@ test('<DateRangePicker /> uses a custom format and parser', async () => {
     range?.start && range.end
       ? `${range.start.getDate()}..${range.end.getDate()}`
       : '';
+
   // Days in October 2026. A bad end gives an Invalid Date.
   const parseInput = (text: string) => {
     const [start, end] = text.split('..').map(Number);
@@ -384,20 +408,24 @@ test('<DateRangePicker /> uses a custom format and parser', async () => {
     />,
   );
   const input = screen.getByLabelText('Dates');
+
   expect(input).toHaveValue('17..20');
 
   await user.click(input);
   await user.clear(input);
   await user.type(input, '3..x{Enter}');
+
   expect(onChange).not.toHaveBeenCalled();
 
   await user.clear(input);
   await user.type(input, '8..3{Enter}');
+
   // An end before the start is not a range.
   expect(onChange).not.toHaveBeenCalled();
 
   await user.clear(input);
   await user.type(input, '3..8{Enter}');
+
   expect(onChange).toHaveBeenLastCalledWith({
     start: new Date(2026, 9, 3),
     end: new Date(2026, 9, 8),
@@ -431,9 +459,11 @@ test('<DateRangePicker /> without value or defaultValue starts empty', async () 
   const user = userEvent.setup();
   render(<DateRangePicker label="Dates" />);
   const input = screen.getByLabelText('Dates');
+
   expect(input).toHaveValue('');
 
   await user.type(input, '2026-10-04 - 2026-10-07{Enter}');
+
   expect(input).toHaveValue('2026-10-04 – 2026-10-07');
 });
 
@@ -480,6 +510,7 @@ test('<DateRangePicker clearable /> also throws away a half range and typed text
   await user.click(screen.getByRole('button', { name: 'Clear dates' }));
 
   await waitForClose();
+
   expect(onChange).toHaveBeenCalledExactlyOnceWith(null);
   expect(input).toHaveValue('');
 });
@@ -496,6 +527,7 @@ test.each([['disabled'], ['readOnly']])(
         {...{ [prop]: true }}
       />,
     );
+
     expect(screen.queryByRole('button', { name: 'Clear dates' })).toBeNull();
   },
 );
@@ -554,17 +586,20 @@ test('<DateRangePicker /> in a Modal: Escape closes the calendar and throws away
   await user.type(input, 'x');
   await user.keyboard('{Escape}');
   await waitForClose();
+
   expect(input).toHaveValue('2026-10-17 – 2026-10-20');
   expect(input).toHaveFocus();
   expect(onDismiss).not.toHaveBeenCalled();
 
   // Typed text with the calendar closed is thrown away first.
   await user.keyboard('x{Escape}');
+
   expect(input).toHaveValue('2026-10-17 – 2026-10-20');
   expect(onDismiss).not.toHaveBeenCalled();
 
   // With nothing to close or throw away, Escape closes the Modal.
   await user.keyboard('{Escape}');
+
   expect(onDismiss).toHaveBeenCalledTimes(1);
 });
 
@@ -579,10 +614,13 @@ test('<DateRangePicker /> saves typed text when the calendar closes after focus 
   await user.type(input, '2026-11-01 - 2026-11-05');
   // A press in the calendar moves focus into it, and keeps the text.
   await user.click(screen.getByRole('button', { name: 'Next month' }));
+
   expect(onChange).not.toHaveBeenCalled();
+
   await user.click(document.body);
 
   await waitForClose();
+
   expect(onChange).toHaveBeenLastCalledWith({
     start: new Date(2026, 10, 1),
     end: new Date(2026, 10, 5),
@@ -602,6 +640,7 @@ test('<DateRangePicker /> throws away typed text on Escape after a press in the 
   await user.keyboard('{Escape}');
 
   await waitForClose();
+
   expect(onChange).not.toHaveBeenCalled();
   expect(input).toHaveValue('2026-10-17 – 2026-10-20');
   expect(input).toHaveFocus();
@@ -620,12 +659,15 @@ test('<DateRangePicker /> ignores Enter, Escape and ArrowDown during IME composi
   await user.keyboard('{Control>}a{/Control}2026');
 
   fireEvent.keyDown(input, { key: 'ArrowDown', isComposing: true });
+
   expect(screen.queryByRole('dialog')).toBeNull();
 
   fireEvent.keyDown(input, { key: 'Enter', isComposing: true });
+
   expect(onChange).not.toHaveBeenCalled();
 
   fireEvent.keyDown(input, { key: 'Escape', isComposing: true });
+
   expect(input).toHaveValue('2026');
 
   // Also in the calendar.
@@ -635,6 +677,7 @@ test('<DateRangePicker /> ignores Enter, Escape and ArrowDown during IME composi
     key: 'Escape',
     isComposing: true,
   });
+
   expect(screen.getByRole('dialog')).toBeInTheDocument();
 });
 
@@ -659,6 +702,7 @@ test('<DateRangePicker /> onClick with preventDefault keeps the calendar closed'
   await waitForClose();
 
   await user.click(input);
+
   expect(onClick).toHaveBeenCalledTimes(2);
   expect(screen.queryByRole('dialog')).toBeNull();
 });
@@ -763,6 +807,7 @@ test('<DateRangePicker /> throws away typed text when it turns read-only', async
   );
 
   await waitForClose();
+
   expect(input).toHaveValue('2026-10-17 – 2026-10-20');
 });
 
@@ -812,9 +857,11 @@ test('<DateRangePicker /> starts a new range when the start day is no longer all
     />,
   );
   await user.click(day('Saturday, October 24, 2026'));
+
   expect(onChange).not.toHaveBeenCalled();
 
   await user.click(day('Tuesday, October 27, 2026'));
+
   expect(onChange).toHaveBeenCalledExactlyOnceWith({
     start: new Date(2026, 9, 24),
     end: new Date(2026, 9, 27),
@@ -835,8 +882,11 @@ test('<DateRangePicker /> does not use a start from value that is disabled', asy
 
   await user.click(screen.getByLabelText('Dates'));
   await user.click(day('Thursday, October 15, 2026'));
+
   expect(onChange).not.toHaveBeenCalled();
+
   await user.click(day('Saturday, October 17, 2026'));
+
   expect(onChange).toHaveBeenCalledExactlyOnceWith({
     start: new Date(2026, 9, 15),
     end: new Date(2026, 9, 17),
@@ -864,6 +914,7 @@ test.each([
     expect(onChange).toHaveBeenCalledExactlyOnceWith(null);
     expect(input).toHaveValue('');
     expect(input).toHaveFocus();
+
     await waitForClose();
   },
 );
@@ -932,6 +983,7 @@ test('<DateRangePicker /> ends a half range when the parent sets other days, but
       onChange={onChange}
     />,
   );
+
   expect(day('Thursday, October 22, 2026')).toHaveAccessibleName(/range start/);
 
   // Other days in the same month, so the calendar stays on October.
@@ -943,6 +995,7 @@ test('<DateRangePicker /> ends a half range when the parent sets other days, but
     />,
   );
   await user.click(day('Saturday, October 24, 2026'));
+
   expect(onChange).not.toHaveBeenCalled();
 });
 
@@ -972,10 +1025,12 @@ test("<DateRangePicker /> gives a custom parser's dates as whole days", async ()
   await user.click(input);
   await user.clear(input);
   await user.type(input, '22..24{Enter}');
+
   expect(onChange).not.toHaveBeenCalled();
 
   await user.clear(input);
   await user.type(input, '23..24{Enter}');
+
   expect(onChange).toHaveBeenCalledExactlyOnceWith({
     start: new Date(2026, 9, 23),
     end: new Date(2026, 9, 24),
@@ -1021,17 +1076,22 @@ test('<DateRangePicker /> in a native <dialog>: each Escape closes one', async (
   await user.click(screen.getByRole('button', { name: 'Choose dates' }));
   await waitFor(() => expect(day('Saturday, October 17, 2026')).toHaveFocus());
   await user.keyboard('{Escape}');
+
   expect(input).toHaveFocus();
+
   await waitForClose();
+
   expect(native.closed).toEqual([false]);
 
   // In the input, with the calendar open.
   await user.click(input);
   await user.keyboard('{Escape}');
   await waitForClose();
+
   expect(native.closed).toEqual([false, false]);
 
   await user.keyboard('{Escape}');
+
   expect(native.closed).toEqual([false, false, true]);
 });
 
@@ -1098,10 +1158,14 @@ test.each([
     await user.keyboard(`${text}{ArrowDown}`);
 
     expect(onChange).toHaveBeenCalledTimes(1);
+
     await waitFor(() => expect(day(name)).toHaveFocus());
+
     expect(day(name)).toHaveAttribute('tabindex', '0');
+
     // Enter picks the focused day as the new start.
     await user.keyboard('{Enter}');
+
     expect(day(name)).toHaveAccessibleName(/range start/);
     expect(onChange).toHaveBeenCalledTimes(1);
   },
@@ -1175,7 +1239,9 @@ test.each([
       start: new Date(2026, 10, 25),
       end: new Date(2026, 10, 25),
     });
+
     await waitForClose();
+
     expect(screen.getByRole('button', { name: 'Next' })).toHaveFocus();
   },
 );
@@ -1280,7 +1346,9 @@ describe('<DateRangePicker /> with an onChange that throws', () => {
 
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(errors).toHaveLength(1);
+
     await waitForClose();
+
     expect(input).toHaveAttribute('aria-expanded', 'false');
     expect(input).toHaveValue('2026-10-17 – 2026-10-20');
   });
@@ -1300,14 +1368,19 @@ test('an uncontrolled range shows the default during a reset blur', async () => 
   const before = dates();
   await user.clear(field);
   await user.keyboard('2026-01-01 - 2026-01-05{Enter}');
+
   expect(dates()).not.toBe(before);
+
   await user.clear(field);
   await user.keyboard('2026-02-01 - 2026-02-05');
   act(() => {
     form.reset();
     screen.getByText('Next').focus();
   });
+
   expect(dates()).toBe(before);
+
   await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+
   expect(dates()).toBe(before);
 });

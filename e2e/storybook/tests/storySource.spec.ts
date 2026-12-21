@@ -18,6 +18,7 @@ test('a text fragment link keeps its match marked in a source block', async ({
         const target = record.target as Element;
         const inDetails = target.closest?.('details');
         const inPre = target.closest?.('details pre');
+
         for (const node of record.removedNodes) {
           const isPre = inDetails && node.nodeName === 'PRE';
           if (isPre || (inPre && node.nodeType === Node.TEXT_NODE)) {
@@ -50,6 +51,7 @@ test('a text fragment link keeps its match marked in a source block', async ({
   await page.goto('/components/Accordion#:~:text=HiOutlineTruck');
 
   await expect(page.locator('details[open]')).toHaveCount(1);
+
   // The block the browser opened, found again by its place on the page.
   const index = await page
     .locator('details')
@@ -58,8 +60,10 @@ test('a text fragment link keeps its match marked in a source block', async ({
     );
   const block = page.locator('details').nth(index);
   const pre = block.locator('pre');
+
   await expect(pre).toContainText('HiOutlineTruck');
   await expect(pre).toBeInViewport();
+
   // Give React time to replace the text, as it did before.
   await page.evaluate(
     () =>
@@ -67,14 +71,18 @@ test('a text fragment link keeps its match marked in a source block', async ({
         requestAnimationFrame(() => setTimeout(resolve, 200)),
       ),
   );
+
   expect(await page.evaluate(() => (window as any).__replaced)).toBe(false);
   await expect(pre.locator('.token')).toHaveCount(0);
 
   // Clicking the summary twice (close, open) gives the highlighted code.
   const summary = block.locator('summary');
   await summary.click();
+
   await expect(block).not.toHaveAttribute('open');
+
   await summary.click();
+
   await expect(pre.locator('.token').first()).toBeVisible();
 });
 

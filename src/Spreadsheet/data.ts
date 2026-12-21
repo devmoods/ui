@@ -60,8 +60,10 @@ export function readRange(
   { start, end }: CellRange,
 ): SpreadsheetCell[][] {
   const result: SpreadsheetCell[][] = [];
+
   for (let row = start.row; row <= end.row; row++) {
     const cells: SpreadsheetCell[] = [];
+
     for (let col = start.col; col <= end.col; col++) {
       cells.push(data[row]?.[col]);
     }
@@ -73,6 +75,7 @@ export function readRange(
 /** The size of the data: the number of rows, and of cells in the widest row. */
 export function dataSize(data: SpreadsheetData) {
   let cols = 0;
+
   for (const cells of data) {
     if (cells && cells.length > cols) {
       cols = cells.length;
@@ -121,10 +124,12 @@ export function* tileCells(
   // Without copies side by side, the columns of a row run in order, so
   // the rest of a short row can be skipped at once.
   const oneWide = target.end.col - target.start.col < width;
+
   for (let row = target.start.row; row <= target.end.row; row++) {
     const i = mod(row - alignAt.row, height);
     const source = cells[i];
     const lastUsedCol = data ? (data[row]?.length ?? 0) - 1 : Infinity;
+
     for (let col = target.start.col; col <= target.end.col; col++) {
       const j = mod(col - alignAt.col, width);
       if (j >= source.length && data && !hasContent(data, row, col)) {

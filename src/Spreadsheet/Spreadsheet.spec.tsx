@@ -34,14 +34,18 @@ const cell = (row: number, col: number) => {
   }
   return el;
 };
+
 const text = (row: number, col: number) => cell(row, col).textContent;
+
 const address = () =>
   (screen.getByRole('textbox', { name: 'Cell address' }) as HTMLInputElement)
     .value;
+
 const formulaBar = () =>
   screen.getAllByRole('textbox', {
     name: 'Cell content',
   })[0] as HTMLInputElement;
+
 const cellEditor = () => screen.getByRole('grid').querySelector('textarea');
 // The hidden text that screen readers read when it changes.
 const announcement = () => document.querySelector('[aria-live="polite"]')!;
@@ -97,6 +101,7 @@ const lastData = (onChange: ReturnType<typeof vi.fn>) =>
 describe('Spreadsheet', () => {
   it('shows a grid with headers and computed values', () => {
     const { grid } = setup();
+
     expect(grid).toHaveAccessibleName('Spreadsheet');
     expect(grid).toHaveAttribute('aria-rowcount', '101');
     expect(grid).toHaveAttribute('aria-colcount', '27');
@@ -115,22 +120,28 @@ describe('Spreadsheet', () => {
     const { user, grid } = setup();
     const active = () =>
       document.getElementById(grid.getAttribute('aria-activedescendant')!);
+
     expect(active()).toHaveAccessibleName('Item A1');
     // Only the active cell, so the other cells are named by their text.
     expect(cell(0, 0)).toHaveAttribute('aria-label');
     expect(cell(0, 1)).not.toHaveAttribute('aria-label');
+
     await user.click(grid);
     await user.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}{ArrowRight}');
+
     expect(cell(0, 0)).not.toHaveAttribute('aria-label');
     // The value, not the formula.
     expect(active()).toHaveAccessibleName('79 B4');
+
     // An empty cell has a name too.
     await user.keyboard('{ArrowDown}');
+
     expect(active()).toHaveAccessibleName('B5');
   });
 
   it('marks booleans and errors', () => {
     setup({ defaultValue: [[true, '=1/0']] });
+
     expect(cell(0, 0)).toHaveAttribute('data-type', 'boolean');
     expect(cell(0, 1)).toHaveAttribute('data-type', 'error');
     expect(text(0, 1)).toBe('#DIV/0!');
@@ -144,6 +155,7 @@ describe('Spreadsheet', () => {
       style: { height: 200 },
       label: 'Budget',
     });
+
     expect(ref.current).toHaveClass('mine');
     expect(ref.current).toHaveStyle({ height: '200px' });
     expect(
@@ -154,6 +166,7 @@ describe('Spreadsheet', () => {
 
   it('works without data', () => {
     render(<Spreadsheet rowCount={0} columnCount={0} />);
+
     expect(screen.getByRole('grid')).toHaveAttribute('aria-rowcount', '2');
     expect(text(0, 0)).toBe('');
   });
@@ -164,6 +177,7 @@ describe('Spreadsheet', () => {
         <Spreadsheet />
       </LocaleProvider>,
     );
+
     expect(screen.getByRole('grid')).toHaveAccessibleName('Regneark');
     expect(screen.getByRole('textbox', { name: 'Celleadresse' })).toBeVisible();
   });
@@ -180,6 +194,7 @@ describe('Spreadsheet', () => {
           />
         </LocaleProvider>,
       );
+
       expect(text(0, 0)).toBe('1,5');
       expect(text(0, 1)).toBe('2,5');
       expect(text(0, 2)).toBe('4');
@@ -188,25 +203,34 @@ describe('Spreadsheet', () => {
       // The number from the data is edited with a comma.
       await user.click(cell(0, 0));
       await user.keyboard('{F2}');
+
       expect(cellEditor()).toHaveValue('1,5');
+
       await user.keyboard('{Escape}');
+
       expect(onChange).not.toHaveBeenCalled();
 
       await user.keyboard('1 000,25{Enter}');
+
       expect(text(0, 2)).toBe('1002,75');
       // Saved as a number, so the data means the same in any language.
       expect(lastData(onChange)[0]?.[0]).toBe(1000.25);
+
       // Codes and percents stay as typed.
       await user.keyboard('0150{Tab}+4790000000{Tab}12,5%{Enter}');
+
       expect(lastData(onChange)[1]).toEqual(['0150', '+4790000000', '12,5%']);
       expect(text(1, 0)).toBe('150');
+
       await user.click(cell(2, 0));
       clipboard('paste', '2,5\t0047\tabc');
+
       expect(lastData(onChange)[2]).toEqual([2.5, '0047', 'abc']);
 
       // The status bar and the clipboard use a comma too.
       await user.click(cell(0, 0));
       await user.keyboard('{Shift>}{ArrowRight}{/Shift}');
+
       expect(screen.getByText('Sum: 1002,75')).toBeVisible();
       expect(clipboard('copy')).toBe('1000,25\t2,5');
     });
@@ -215,8 +239,11 @@ describe('Spreadsheet', () => {
       const { rerender } = render(
         <Spreadsheet locale="nb" defaultValue={[['1,5', '=A1*2']]} />,
       );
+
       expect(text(0, 1)).toBe('3');
+
       rerender(<Spreadsheet locale="en" defaultValue={[['1,5', '=A1*2']]} />);
+
       // In English, 1,5 is text.
       expect(text(0, 1)).toBe('#VALUE!');
     });
@@ -230,11 +257,13 @@ describe('Spreadsheet', () => {
         defaultValue={[['1,5'], ['=A1*2']]}
       />,
     );
+
     expect(text(1, 0)).toMatch(/^3,00\s€$/);
   });
 
   it('can hide the formula bar and the status bar', () => {
     setup({ formulaBar: false, statusBar: false });
+
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     expect(screen.queryByText(/Count/)).not.toBeInTheDocument();
   });
@@ -261,6 +290,7 @@ describe('Spreadsheet', () => {
       scrollable(grid);
       size(grid, 500, 332);
       fireEvent.scroll(grid);
+
       // The header, 9.4 rows in view and 6 more.
       expect(screen.getAllByRole('row')).toHaveLength(1 + 11 + 6);
       // 4.5 columns in view and 2 more.
@@ -271,6 +301,7 @@ describe('Spreadsheet', () => {
       grid.scrollTop = 32 * 50_000;
       grid.scrollLeft = 1000;
       fireEvent.scroll(grid);
+
       expect(text(50_000, -1)).toBe('50001');
       expect(document.querySelector('[data-row="0"]')).toBeNull();
       expect(
@@ -288,6 +319,7 @@ describe('Spreadsheet', () => {
       const first = cell(1, 0);
       grid.scrollTop = 4;
       fireEvent.scroll(grid);
+
       expect(cell(1, 0)).toBe(first);
     });
 
@@ -297,7 +329,9 @@ describe('Spreadsheet', () => {
       vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(0);
       size(grid, 500, 332);
       fireEvent.scroll(grid);
+
       expect(screen.getAllByRole('row')).toHaveLength(1 + 11 + 6);
+
       vi.restoreAllMocks();
     });
 
@@ -313,12 +347,16 @@ describe('Spreadsheet', () => {
         height: 3200,
       } as DOMRect);
       fireEvent.scroll(window);
+
       // Row 2000 / 32 = 62 is at the top of the window.
       expect(document.querySelector('[data-row="70"]')).not.toBeNull();
       expect(document.querySelector('[data-row="10"]')).toBeNull();
+
       // The grid's own scroll is handled by the grid.
       fireEvent.scroll(grid);
+
       expect(document.querySelector('[data-row="70"]')).not.toBeNull();
+
       unmount();
       vi.restoreAllMocks();
     });
@@ -328,6 +366,7 @@ describe('Spreadsheet', () => {
       const { grid } = setup({ defaultValue: DATA_100K });
       size(grid, 100_000, 3_200_000);
       fireEvent.scroll(grid);
+
       // jsdom's window is 768 pixels tall: 23 rows and 6 more.
       expect(screen.getAllByRole('row').length).toBeLessThan(40);
     });
@@ -347,10 +386,14 @@ describe('Spreadsheet', () => {
         },
       );
       const { grid, unmount } = setup({ defaultValue: DATA_100K });
+
       expect(observe).toHaveBeenCalledWith(grid);
+
       size(grid, 500, 172);
       act(() => callback([], {} as ResizeObserver));
+
       expect(screen.getAllByRole('row')).toHaveLength(1 + 6 + 6);
+
       unmount();
       vi.stubGlobal('ResizeObserver', original);
     });
@@ -360,6 +403,7 @@ describe('Spreadsheet', () => {
     it('selects a cell on click and a range with shift', async () => {
       const { user, grid } = setup();
       await user.click(cell(1, 1));
+
       expect(grid).toHaveFocus();
       expect(address()).toBe('B2');
       expect(formulaBar()).toHaveValue('49');
@@ -367,6 +411,7 @@ describe('Spreadsheet', () => {
       await user.keyboard('{Shift>}');
       await user.click(cell(2, 2));
       await user.keyboard('{/Shift}');
+
       expect(address()).toBe('B2:C3');
       expect(cell(2, 2)).toHaveAttribute('aria-selected', 'true');
       expect(cell(2, 0)).toHaveAttribute('aria-selected', 'false');
@@ -388,18 +433,24 @@ describe('Spreadsheet', () => {
       fireEvent.pointerMove(document.body, { pointerType: 'mouse' });
       fireEvent.pointerMove(document, { pointerType: 'mouse' });
       fireEvent.pointerUp(cell(2, 2), { pointerType: 'mouse' });
+
       expect(address()).toBe('A1:C3');
+
       // After the drag, moving does nothing.
       fireEvent.pointerMove(cell(3, 3), { pointerType: 'mouse' });
+
       expect(address()).toBe('A1:C3');
     });
 
     it('hides the fill handle while the user drags a selection', () => {
       setup();
       fireEvent.pointerDown(cell(0, 0), { pointerType: 'mouse', button: 0 });
+
       // The handle sits where the pointer goes, and would hide the cells.
       expect(screen.queryByTestId('spreadsheet-fill-handle')).toBeNull();
+
       fireEvent.pointerUp(document.body);
+
       expect(screen.getByTestId('spreadsheet-fill-handle')).toBeVisible();
     });
 
@@ -408,6 +459,7 @@ describe('Spreadsheet', () => {
       fireEvent.pointerDown(cell(2, 2), { pointerType: 'mouse', button: 0 });
       fireEvent.pointerMove(cell(3, 3), { pointerType: 'mouse' });
       fireEvent.pointerUp(document.body);
+
       expect(address()).toBe('C3:D4');
     });
 
@@ -415,6 +467,7 @@ describe('Spreadsheet', () => {
       const { grid } = setup();
       fireEvent.pointerDown(cell(1, 1), { pointerType: 'mouse', button: 2 });
       fireEvent.pointerDown(grid, { pointerType: 'mouse', button: 0 });
+
       expect(address()).toBe('A1');
     });
 
@@ -422,8 +475,10 @@ describe('Spreadsheet', () => {
       setup({ rowCount: 10, columnCount: 5 });
       const columnB = screen.getAllByRole('columnheader')[2];
       fireEvent.pointerDown(columnB, { pointerType: 'mouse', button: 0 });
+
       expect(address()).toBe('B1:B10');
       expect(columnB).toHaveAttribute('data-selected', 'true');
+
       fireEvent.pointerMove(screen.getAllByRole('columnheader')[4], {
         pointerType: 'mouse',
       });
@@ -432,6 +487,7 @@ describe('Spreadsheet', () => {
         pointerType: 'mouse',
       });
       fireEvent.pointerUp(document.body);
+
       expect(address()).toBe('B1:D10');
 
       fireEvent.pointerDown(screen.getAllByRole('columnheader')[1], {
@@ -440,6 +496,7 @@ describe('Spreadsheet', () => {
         shiftKey: true,
       });
       fireEvent.pointerUp(document.body);
+
       expect(address()).toBe('A1:B10');
 
       const row3 = screen.getAllByRole('rowheader')[2];
@@ -451,6 +508,7 @@ describe('Spreadsheet', () => {
         pointerType: 'mouse',
       });
       fireEvent.pointerUp(document.body);
+
       expect(address()).toBe('A3:E4');
 
       fireEvent.pointerDown(screen.getAllByRole('rowheader')[5], {
@@ -459,6 +517,7 @@ describe('Spreadsheet', () => {
         shiftKey: true,
       });
       fireEvent.pointerUp(document.body);
+
       expect(address()).toBe('A3:E6');
 
       fireEvent.pointerDown(
@@ -469,6 +528,7 @@ describe('Spreadsheet', () => {
         },
       );
       fireEvent.pointerUp(document.body);
+
       expect(address()).toBe('A1:E10');
     });
 
@@ -476,33 +536,60 @@ describe('Spreadsheet', () => {
       const { user } = setup({ rowCount: 30, columnCount: 5 });
       await user.click(cell(0, 0));
       await user.keyboard('{ArrowDown}{ArrowRight}');
+
       expect(address()).toBe('B2');
+
       await user.keyboard('{ArrowUp}{ArrowLeft}{ArrowLeft}{ArrowUp}');
+
       expect(address()).toBe('A1');
+
       await user.keyboard('{Shift>}{ArrowDown}{ArrowRight}{/Shift}');
+
       expect(address()).toBe('A1:B2');
+
       await user.keyboard('{Escape}');
+
       expect(address()).toBe('A1');
+
       await user.keyboard('{Escape}');
+
       expect(address()).toBe('A1');
+
       await user.keyboard('{End}');
+
       expect(address()).toBe('E1');
+
       await user.keyboard('{Home}');
+
       expect(address()).toBe('A1');
+
       await user.keyboard('{Shift>}{End}{/Shift}');
+
       expect(address()).toBe('A1:E1');
+
       await user.keyboard('{Shift>}{Home}{/Shift}');
+
       expect(address()).toBe('A1');
+
       await user.keyboard('{Control>}{End}{/Control}');
+
       expect(address()).toBe('C4');
+
       await user.keyboard('{Control>}{Home}{/Control}');
+
       expect(address()).toBe('A1');
+
       // jsdom has no layout, so the grid is 600 pixels tall: 17 rows.
       await user.keyboard('{PageDown}');
+
       expect(address()).toBe('A18');
+
       await user.keyboard('{PageUp}{PageUp}');
+
       expect(address()).toBe('A1');
+
       await user.keyboard('{Control>}a{/Control}');
+
       expect(address()).toBe('A1:E30');
     });
 
@@ -514,18 +601,31 @@ describe('Spreadsheet', () => {
       });
       await user.click(cell(0, 0));
       await user.keyboard('{Control>}{ArrowDown}{/Control}');
+
       expect(address()).toBe('A3');
+
       await user.keyboard('{Control>}{ArrowDown}{/Control}');
+
       expect(address()).toBe('A6');
+
       await user.keyboard('{Control>}{ArrowDown}{/Control}');
+
       expect(address()).toBe('A10');
+
       await user.keyboard('{Control>}{ArrowDown}{/Control}');
+
       expect(address()).toBe('A10');
+
       await user.keyboard('{Control>}{ArrowUp}{/Control}');
+
       expect(address()).toBe('A6');
+
       await user.keyboard('{Control>}{Shift>}{ArrowUp}{/Shift}{/Control}');
+
       expect(address()).toBe('A3:A6');
+
       await user.keyboard('{Control>}{ArrowRight}{/Control}');
+
       expect(address()).toBe('C6');
     });
 
@@ -535,6 +635,7 @@ describe('Spreadsheet', () => {
       Object.defineProperty(grid, 'clientHeight', { value: 332 });
       await user.click(cell(2, 0));
       await user.keyboard('{Control>}a{/Control}');
+
       expect(address()).toBe('A1:Z100');
       expect(grid.scrollTop).toBe(0);
       expect(grid).toHaveAttribute('aria-activedescendant', cell(0, 0).id);
@@ -555,13 +656,20 @@ describe('Spreadsheet', () => {
       Object.defineProperty(grid, 'clientWidth', { value: 548 });
       await user.click(cell(0, 0));
       await user.keyboard('{Control>}{ArrowDown}{/Control}');
+
       // Row 100 ends at 3200 pixels. 300 pixels show below the header.
       expect(grid.scrollTop).toBe(3200 - 300);
+
       await user.keyboard('{Control>}{ArrowUp}{/Control}');
+
       expect(grid.scrollTop).toBe(0);
+
       await user.keyboard('{Control>}{ArrowRight}{/Control}');
+
       expect(grid.scrollLeft).toBe(4000 - 500);
+
       await user.keyboard('{Control>}{ArrowLeft}{/Control}');
+
       expect(grid.scrollLeft).toBe(0);
     });
 
@@ -573,23 +681,31 @@ describe('Spreadsheet', () => {
       fireEvent.pointerDown(cell(8, 2), { pointerType: 'mouse', button: 0 });
       fireEvent.pointerUp(document.body);
       rerender(<Sheet rows={5} />);
+
       expect(address()).toBe('C5');
     });
 
     it('selects with a tap on touch screens', () => {
       setup();
       fireEvent.pointerDown(cell(1, 1), { pointerType: 'touch', button: 0 });
+
       expect(address()).toBe('A1');
+
       fireEvent.click(cell(1, 1));
+
       expect(address()).toBe('B2');
+
       fireEvent.pointerDown(screen.getAllByRole('columnheader')[3], {
         pointerType: 'touch',
         button: 0,
       });
       fireEvent.click(screen.getAllByRole('columnheader')[3]);
+
       expect(address()).toBe('C1:C100');
+
       // A click on the grid itself does nothing.
       fireEvent.click(screen.getByRole('grid'));
+
       expect(address()).toBe('C1:C100');
     });
   });
@@ -598,14 +714,21 @@ describe('Spreadsheet', () => {
     it('says the selected range when it changes', async () => {
       const { user, grid } = setup();
       const status = announcement();
+
       // Nothing for one cell: the active cell is read by itself.
       expect(status).toBeEmptyDOMElement();
+
       await user.click(grid);
       await user.keyboard('{Shift>}{ArrowDown}{ArrowRight}{/Shift}');
+
       expect(status).toHaveTextContent('A1:B2 selected');
+
       await user.keyboard('{Shift>}{ArrowUp}{/Shift}');
+
       expect(status).toHaveTextContent('A1:B1 selected');
+
       await user.keyboard('{ArrowDown}');
+
       expect(status).toBeEmptyDOMElement();
     });
 
@@ -618,6 +741,7 @@ describe('Spreadsheet', () => {
       );
       await user.click(screen.getByRole('grid'));
       await user.keyboard('{Shift>}{ArrowRight}{/Shift}');
+
       expect(announcement()).toHaveTextContent('A1:B1 merket');
     });
   });
@@ -627,6 +751,7 @@ describe('Spreadsheet', () => {
       const { user } = setup();
       await user.click(cell(1, 1));
       await user.keyboard('{Enter}');
+
       expect(cellEditor()).toHaveAccessibleName('Edit B2');
       expect(cellEditor()).toHaveFocus();
       // The formula bar is not in the cell, and keeps its name.
@@ -642,6 +767,7 @@ describe('Spreadsheet', () => {
       );
       await user.click(cell(2, 0));
       await user.keyboard('{F2}');
+
       expect(cellEditor()).toHaveAccessibleName('Rediger A3');
     });
 
@@ -650,17 +776,21 @@ describe('Spreadsheet', () => {
       await user.click(cell(1, 1));
       await user.keyboard('{Enter}');
       const editorCell = cellEditor()!.parentElement!;
+
       expect(editorCell).toHaveAttribute('role', 'gridcell');
       expect(editorCell).toHaveAttribute(
         'aria-colindex',
         cell(1, 1).getAttribute('aria-colindex'),
       );
+
       const editorRow = editorCell.parentElement!;
+
       expect(editorRow).toHaveAttribute('role', 'row');
       expect(editorRow).toHaveAttribute(
         'aria-rowindex',
         cell(1, 1).parentElement!.getAttribute('aria-rowindex'),
       );
+
       // A grid may only have rows in it, next to what is hidden from
       // screen readers.
       for (const child of screen.getByRole('rowgroup').children) {
@@ -675,11 +805,14 @@ describe('Spreadsheet', () => {
       const { user, onChange, grid } = setup();
       await user.click(cell(1, 1));
       await user.keyboard('5');
+
       expect(cellEditor()).toHaveFocus();
       expect(cellEditor()).toHaveValue('5');
       expect(formulaBar()).toHaveValue('5');
       expect(grid).not.toHaveAttribute('aria-activedescendant');
+
       await user.keyboard('5{Enter}');
+
       expect(cellEditor()).toBeNull();
       expect(grid).toHaveFocus();
       expect(text(1, 1)).toBe('55');
@@ -692,10 +825,15 @@ describe('Spreadsheet', () => {
       const { user } = setup();
       await user.click(cell(1, 1));
       await user.keyboard('1{Tab}');
+
       expect(address()).toBe('C2');
+
       await user.keyboard('2{Shift>}{Tab}{/Shift}');
+
       expect(address()).toBe('B2');
+
       await user.keyboard('3{Shift>}{Enter}{/Shift}');
+
       expect(address()).toBe('B1');
       expect(text(1, 1)).toBe('3');
       expect(text(1, 2)).toBe('2');
@@ -705,9 +843,12 @@ describe('Spreadsheet', () => {
       const { user } = setup();
       await user.click(cell(1, 1));
       await user.keyboard('7{ArrowRight}');
+
       expect(text(1, 1)).toBe('7');
       expect(address()).toBe('C2');
+
       await user.keyboard('8{ArrowDown}9{ArrowLeft}1{ArrowUp}');
+
       expect(address()).toBe('B2');
       expect(text(2, 2)).toBe('9');
     });
@@ -716,16 +857,23 @@ describe('Spreadsheet', () => {
       const { user } = setup();
       await user.click(cell(0, 0));
       await user.keyboard('{Enter}');
+
       expect(cellEditor()).toHaveValue('Item');
+
       await user.keyboard('{ArrowLeft}{ArrowLeft}x{Enter}');
+
       expect(text(0, 0)).toBe('Itxem');
 
       await user.keyboard('{ArrowUp}{F2}{ArrowRight}y{Escape}');
+
       expect(text(0, 0)).toBe('Itxem');
 
       await user.dblClick(cell(1, 0));
+
       expect(cellEditor()).toHaveValue('Coffee');
+
       await user.keyboard('{ArrowLeft}!{Enter}');
+
       expect(text(1, 0)).toBe('Coffe!e');
     });
 
@@ -733,6 +881,7 @@ describe('Spreadsheet', () => {
       const { user, onChange, grid } = setup();
       await user.click(cell(1, 1));
       await user.keyboard('123{Escape}');
+
       expect(cellEditor()).toBeNull();
       expect(grid).toHaveFocus();
       expect(text(1, 1)).toBe('49');
@@ -743,6 +892,7 @@ describe('Spreadsheet', () => {
       const { user, onChange } = setup();
       await user.click(cell(1, 1));
       await user.keyboard('{Enter}{Enter}');
+
       expect(onChange).not.toHaveBeenCalled();
       expect(address()).toBe('B3');
     });
@@ -759,6 +909,7 @@ describe('Spreadsheet', () => {
       await user.click(cell(1, 1));
       await user.keyboard('42');
       await user.click(screen.getByRole('button', { name: 'Elsewhere' }));
+
       expect(text(1, 1)).toBe('42');
       expect(onChange).toHaveBeenCalledTimes(1);
     });
@@ -768,6 +919,7 @@ describe('Spreadsheet', () => {
       await user.click(cell(1, 1));
       await user.keyboard('42');
       await user.click(cell(2, 2));
+
       expect(text(1, 1)).toBe('42');
       expect(address()).toBe('C3');
     });
@@ -777,12 +929,17 @@ describe('Spreadsheet', () => {
       await user.click(cell(1, 3));
       await user.keyboard('=');
       await user.click(cell(1, 1));
+
       expect(cellEditor()).toHaveValue('=B2');
       expect(cellEditor()).toHaveFocus();
+
       await user.keyboard(' * ');
       await user.click(cell(1, 2));
+
       expect(cellEditor()).toHaveValue('=B2 * C2');
+
       await user.keyboard('{Enter}');
+
       expect(text(1, 3)).toBe('98');
     });
 
@@ -790,17 +947,21 @@ describe('Spreadsheet', () => {
       setup();
       fireEvent.pointerDown(cell(0, 0), { pointerType: 'touch', button: 0 });
       fireEvent.click(cell(0, 0));
+
       expect(cellEditor()).toHaveFocus();
       expect(cellEditor()).toHaveValue('Item');
+
       // A tap in the editor does nothing.
       fireEvent.pointerDown(cellEditor()!, { pointerType: 'touch', button: 0 });
       fireEvent.click(cellEditor()!);
+
       expect(cellEditor()).toHaveFocus();
     });
 
     it('does not edit after a double click on a header', async () => {
       const { user } = setup();
       await user.dblClick(screen.getAllByRole('columnheader')[1]);
+
       expect(cellEditor()).toBeNull();
     });
 
@@ -809,21 +970,31 @@ describe('Spreadsheet', () => {
       await user.click(cell(1, 1));
       await user.keyboard('1');
       await user.click(formulaBar());
+
       expect(formulaBar()).toHaveFocus();
+
       await user.keyboard('2');
+
       expect(cellEditor()).toHaveValue('12');
+
       await user.click(cellEditor()!);
       await user.keyboard('3{Enter}');
+
       expect(text(1, 1)).toBe('123');
     });
 
     it('edits in the formula bar', async () => {
       const { user, grid } = setup();
       await user.click(cell(3, 1));
+
       expect(formulaBar()).toHaveValue('=SUM(B2:B3)');
+
       await user.click(formulaBar());
+
       expect(formulaBar()).toHaveFocus();
+
       await user.keyboard('{End}{ArrowLeft}{Backspace}2{Enter}');
+
       expect(grid).toHaveFocus();
       expect(text(3, 1)).toBe('49');
       expect(address()).toBe('B5');
@@ -832,6 +1003,7 @@ describe('Spreadsheet', () => {
       await user.click(formulaBar());
       await user.clear(formulaBar());
       await user.keyboard('=1+1{Escape}');
+
       expect(grid).toHaveFocus();
       expect(text(3, 1)).toBe('49');
 
@@ -839,23 +1011,33 @@ describe('Spreadsheet', () => {
       await user.clear(formulaBar());
       await user.keyboard('5');
       await user.click(cell(0, 0));
+
       expect(text(3, 1)).toBe('5');
     });
 
     it('can not edit when read only', async () => {
       const { user, onChange } = setup({ readOnly: true });
+
       expect(screen.getByRole('grid')).toHaveAttribute('aria-readonly', 'true');
+
       await user.click(cell(1, 1));
       await user.keyboard('5{Enter}{F2}{Delete}{Control>}dz{/Control}');
       await user.dblClick(cell(1, 1));
+
       expect(cellEditor()).toBeNull();
+
       await user.click(formulaBar());
+
       expect(formulaBar()).toHaveAttribute('readonly');
+
       await user.keyboard('9');
       fireEvent.change(formulaBar(), { target: { value: '9' } });
+
       expect(formulaBar()).toHaveValue('49');
+
       fireEvent.pointerDown(cell(1, 1), { pointerType: 'touch', button: 0 });
       fireEvent.click(cell(1, 1));
+
       expect(cellEditor()).toBeNull();
       expect(screen.queryByTestId('spreadsheet-fill-handle')).toBeNull();
       expect(onChange).not.toHaveBeenCalled();
@@ -865,14 +1047,21 @@ describe('Spreadsheet', () => {
       const { user, grid } = setup();
       await user.click(cell(0, 0));
       await user.keyboard('{Meta>}k{/Meta}');
+
       expect(cellEditor()).toBeNull();
+
       await user.keyboard('{Control>}{Alt>}k{/Alt}{/Control}');
+
       // AltGr is Ctrl and Alt, so it types.
       expect(cellEditor()).toHaveValue('k');
+
       fireEvent.keyDown(cellEditor()!, { key: 'Enter', isComposing: true });
+
       expect(cellEditor()).toHaveValue('k');
+
       await user.keyboard('{Escape}');
       fireEvent.keyDown(grid, { key: 'Unidentified' });
+
       expect(cellEditor()).toBeNull();
     });
   });
@@ -883,28 +1072,41 @@ describe('Spreadsheet', () => {
 
     it('marks locked cells and says so when the user tries to edit one', async () => {
       const { user, grid, onChange } = setup({ readOnly: locked });
+
       expect(grid).not.toHaveAttribute('aria-readonly');
       expect(cell(1, 0)).toHaveAttribute('aria-readonly', 'true');
       expect(cell(1, 0)).toHaveAttribute('data-readonly');
       expect(cell(1, 1)).not.toHaveAttribute('aria-readonly');
+
       await user.click(cell(1, 0));
       await user.keyboard('x');
+
       expect(cellEditor()).toBeNull();
       expect(announcement()).toHaveTextContent('A2 is read only');
+
       await user.keyboard('{F2}');
       await user.dblClick(cell(1, 0));
+
       expect(cellEditor()).toBeNull();
       expect(formulaBar()).toHaveAttribute('readonly');
+
       fireEvent.change(formulaBar(), { target: { value: '9' } });
+
       expect(formulaBar()).toHaveValue('Coffee');
+
       fireEvent.pointerDown(cell(1, 0), { pointerType: 'touch', button: 0 });
       fireEvent.click(cell(1, 0));
+
       expect(cellEditor()).toBeNull();
+
       // A new selection ends the note.
       await user.click(cell(1, 1));
+
       expect(announcement()).toHaveTextContent('');
       expect(formulaBar()).not.toHaveAttribute('readonly');
+
       await user.keyboard('5{Enter}');
+
       expect(text(3, 1)).toBe('35');
       expect(onChange).toHaveBeenCalledTimes(1);
     });
@@ -913,28 +1115,38 @@ describe('Spreadsheet', () => {
       const { user } = setup({ readOnly: locked });
       await user.click(cell(1, 0));
       clipboard('paste', 'a\tb\nc\td\ne\tf');
+
       expect([text(1, 0), text(2, 0), text(3, 0)]).toEqual([
         'Coffee',
         'Tea',
         'Total',
       ]);
       expect([text(1, 1), text(2, 1), text(3, 1)]).toEqual(['b', 'd', '0']);
+
       await user.keyboard('{Delete}');
+
       expect(text(1, 0)).toBe('Coffee');
       expect(text(1, 1)).toBe('');
+
       await user.keyboard('{Control>}z{/Control}');
+
       expect(text(1, 1)).toBe('b');
+
       clipboard('cut');
+
       expect(text(1, 0)).toBe('Coffee');
       expect(text(2, 1)).toBe('');
+
       await user.click(cell(0, 2));
       await user.keyboard('{Shift>}{ArrowDown}{ArrowDown}{ArrowDown}{/Shift}');
       await user.keyboard('{Control>}d{/Control}');
+
       expect([text(1, 2), text(2, 2), text(3, 2)]).toEqual([
         'Units',
         'Units',
         '0',
       ]);
+
       await user.click(cell(4, 1));
       fireEvent.pointerDown(screen.getByTestId('spreadsheet-fill-handle'), {
         pointerType: 'mouse',
@@ -942,6 +1154,7 @@ describe('Spreadsheet', () => {
       });
       fireEvent.pointerMove(cell(4, 0), { pointerType: 'mouse' });
       fireEvent.pointerUp(document.body);
+
       expect(text(4, 0)).toBe('');
     });
 
@@ -949,14 +1162,19 @@ describe('Spreadsheet', () => {
       const { user, rerender } = setup();
       await user.click(cell(1, 1));
       await user.keyboard('{F2}');
+
       expect(cellEditor()).not.toBeNull();
+
       // A new function with the same rule keeps the edit going.
       rerender(<Spreadsheet defaultValue={DATA} readOnly={(row) => row > 5} />);
+
       expect(cellEditor()).not.toBeNull();
+
       rerender(<Spreadsheet defaultValue={DATA} readOnly={locked} />);
       rerender(
         <Spreadsheet defaultValue={DATA} readOnly={(row) => row === 1} />,
       );
+
       expect(cellEditor()).toBeNull();
     });
   });
@@ -966,12 +1184,15 @@ describe('Spreadsheet', () => {
       const { user, onChange } = setup();
       await user.click(cell(1, 1));
       await user.keyboard('{Shift>}{ArrowDown}{ArrowRight}{/Shift}{Delete}');
+
       expect(text(1, 1)).toBe('');
       expect(text(2, 2)).toBe('');
       expect(text(3, 1)).toBe('0');
       expect(lastData(onChange)[1]).toEqual(['Coffee', '', '']);
+
       await user.click(cell(0, 0));
       await user.keyboard('{Backspace}');
+
       expect(text(0, 0)).toBe('');
     });
 
@@ -979,21 +1200,34 @@ describe('Spreadsheet', () => {
       const { user } = setup();
       await user.click(cell(1, 1));
       await user.keyboard('1{Enter}2{Enter}');
+
       expect(text(1, 1)).toBe('1');
       expect(text(2, 1)).toBe('2');
+
       await user.keyboard('{Control>}z{/Control}');
+
       expect(text(2, 1)).toBe('30');
       expect(address()).toBe('B3');
+
       await user.keyboard('{Control>}z{/Control}');
+
       expect(text(1, 1)).toBe('49');
       expect(address()).toBe('B2');
+
       await user.keyboard('{Control>}z{/Control}');
+
       expect(text(1, 1)).toBe('49');
+
       await user.keyboard('{Control>}y{/Control}');
+
       expect(text(1, 1)).toBe('1');
+
       await user.keyboard('{Control>}{Shift>}z{/Shift}{/Control}');
+
       expect(text(2, 1)).toBe('2');
+
       await user.keyboard('{Control>}y{/Control}');
+
       expect(text(2, 1)).toBe('2');
     });
 
@@ -1005,17 +1239,23 @@ describe('Spreadsheet', () => {
         rowCount: 1,
         columnCount: 1,
       });
+
       for (let i = 1; i <= 102; i++) {
         fireEvent.keyDown(grid, { key: String(i % 10) });
         fireEvent.keyDown(cellEditor()!, { key: 'ArrowUp' });
       }
+
       expect(text(0, 0)).toBe('2');
+
       for (let i = 0; i < 110; i++) {
         fireEvent.keyDown(grid, { key: 'z', ctrlKey: true });
       }
+
       // The first two changes are gone, so the value after them is left.
       expect(text(0, 0)).toBe('2');
+
       fireEvent.keyDown(grid, { key: 'y', ctrlKey: true });
+
       expect(text(0, 0)).toBe('3');
     });
 
@@ -1024,6 +1264,7 @@ describe('Spreadsheet', () => {
       await user.click(cell(1, 1));
       await user.keyboard('1{ArrowUp}{Control>}z{/Control}2{ArrowUp}');
       await user.keyboard('{Control>}y{/Control}');
+
       expect(text(1, 1)).toBe('2');
     });
 
@@ -1038,21 +1279,27 @@ describe('Spreadsheet', () => {
       await user.click(cell(0, 1));
       await user.keyboard('{Shift>}{ArrowDown}{ArrowDown}{/Shift}');
       await user.keyboard('{Control>}d{/Control}');
+
       expect(text(1, 1)).toBe('4');
       expect(text(2, 1)).toBe('6');
 
       // One cell fills from the cell above.
       await user.click(cell(3, 1));
       await user.keyboard('{Control>}d{/Control}');
+
       expect(text(3, 1)).toBe('0');
+
       await user.click(cell(3, 1));
       await user.keyboard('{F2}');
+
       expect(cellEditor()).toHaveValue('=A4*2');
+
       await user.keyboard('{Escape}');
 
       // The first row has nothing above.
       await user.click(cell(0, 0));
       await user.keyboard('{Control>}d{/Control}');
+
       expect(text(0, 0)).toBe('1');
     });
 
@@ -1071,8 +1318,11 @@ describe('Spreadsheet', () => {
       fireEvent.pointerDown(handle, { pointerType: 'mouse', button: 0 });
       fireEvent.pointerMove(cell(0, 1), { pointerType: 'mouse' });
       fireEvent.pointerMove(cell(2, 1), { pointerType: 'mouse' });
+
       expect(document.querySelector('[class*=fillPreview]')).not.toBeNull();
+
       fireEvent.pointerUp(document.body);
+
       expect(document.querySelector('[class*=fillPreview]')).toBeNull();
       expect(text(1, 1)).toBe('4');
       expect(text(2, 1)).toBe('6');
@@ -1099,12 +1349,17 @@ describe('Spreadsheet', () => {
       fireEvent.pointerDown(cell(1, 1), { pointerType: 'mouse', button: 0 });
       fireEvent.pointerUp(document.body);
       fill(0, 1);
+
       expect(text(0, 1)).toBe('x');
       expect(address()).toBe('B1:B2');
+
       fill(1, 3);
+
       expect(text(0, 3)).toBe('x');
       expect(text(1, 3)).toBe('x');
+
       fill(0, 0);
+
       expect(text(1, 0)).toBe('x');
       expect(address()).toBe('A1:D2');
     });
@@ -1115,12 +1370,15 @@ describe('Spreadsheet', () => {
       fireEvent.pointerDown(handle, { pointerType: 'mouse', button: 0 });
       fireEvent.pointerMove(cell(2, 0), { pointerType: 'mouse' });
       fireEvent.pointerCancel(document.body);
+
       expect(document.querySelector('[class*=fillPreview]')).toBeNull();
+
       fireEvent.pointerDown(handle, { pointerType: 'mouse', button: 0 });
       fireEvent.pointerMove(screen.getAllByRole('columnheader')[1], {
         pointerType: 'mouse',
       });
       fireEvent.pointerUp(document.body);
+
       expect(onChange).not.toHaveBeenCalled();
     });
   });
@@ -1130,6 +1388,7 @@ describe('Spreadsheet', () => {
       const { user } = setup();
       await user.click(cell(2, 0));
       await user.keyboard('{Shift>}{ArrowDown}{ArrowRight}{/Shift}');
+
       expect(clipboard('copy')).toBe('Tea\t30\nTotal\t79');
     });
 
@@ -1140,6 +1399,7 @@ describe('Spreadsheet', () => {
         target.dispatchEvent(event);
         return event.defaultPrevented;
       };
+
       expect(fire('beforecut', grid)).toBe(true);
       expect(fire('beforecopy', grid)).toBe(true);
       // In the editor, the browser decides.
@@ -1155,7 +1415,9 @@ describe('Spreadsheet', () => {
       fireEvent.pointerUp(document.body);
       window.getSelection()!.selectAllChildren(outside);
       clipboard('copy', '', screen.getByRole('grid'));
+
       expect(window.getSelection()!.anchorNode).toBe(outside);
+
       outside.remove();
     });
 
@@ -1164,6 +1426,7 @@ describe('Spreadsheet', () => {
       await user.click(cell(1, 0));
       await user.keyboard('{Control>}c{/Control}');
       const selected = window.getSelection()!.anchorNode!;
+
       expect(grid.contains(selected)).toBe(true);
       expect(clipboard('copy', '', selected as Element)).toBe('Coffee');
       expect(window.getSelection()!.rangeCount).toBe(0);
@@ -1171,6 +1434,7 @@ describe('Spreadsheet', () => {
       // Ctrl+X clears nothing until the cut event has put the cells on the
       // clipboard.
       fireEvent.keyDown(grid, { key: 'x', ctrlKey: true });
+
       expect(text(1, 0)).toBe('Coffee');
       expect(clipboard('cut')).toBe('Coffee');
       expect(text(1, 0)).toBe('');
@@ -1180,11 +1444,14 @@ describe('Spreadsheet', () => {
     it('pastes text that looks like a copy from the sheet as text', async () => {
       const { user } = setup({ defaultValue: [[7, '=A1']] });
       await user.click(cell(0, 1));
+
       expect(clipboard('copy')).toBe('7');
+
       await user.click(cell(0, 2));
       // From another app: only the text.
       clipboard('paste', '7');
       await user.keyboard('{F2}');
+
       expect(cellEditor()).toHaveValue('7');
     });
 
@@ -1195,6 +1462,7 @@ describe('Spreadsheet', () => {
         button: 0,
       });
       fireEvent.pointerUp(document.body);
+
       expect(clipboard('copy')).toBe('Item\nCoffee\nTea\nTotal');
     });
 
@@ -1205,6 +1473,7 @@ describe('Spreadsheet', () => {
         button: 0,
       });
       fireEvent.pointerUp(document.body);
+
       expect(clipboard('copy')).toBe('Coffee\t49\t2');
     });
 
@@ -1212,6 +1481,7 @@ describe('Spreadsheet', () => {
       const { user, onChange } = setup();
       await user.click(cell(5, 0));
       await user.paste('a\tb\r\n"x\ty"\t2\n');
+
       expect(text(5, 0)).toBe('a');
       expect(text(5, 1)).toBe('b');
       expect(text(6, 0)).toBe('x\ty');
@@ -1224,14 +1494,19 @@ describe('Spreadsheet', () => {
     it('pastes when the browser sends the paste to the body', async () => {
       const { user, onChange } = setup();
       clipboard('paste', 'x', document.body);
+
       expect(onChange).not.toHaveBeenCalled();
+
       await user.click(cell(5, 0));
       clipboard('paste', 'a\tb', document.body);
+
       expect(text(5, 0)).toBe('a');
       expect(text(5, 1)).toBe('b');
       expect(onChange).toHaveBeenCalledTimes(1);
+
       // A paste in the grid is not done twice.
       clipboard('paste', 'c');
+
       expect(text(5, 0)).toBe('c');
       expect(onChange).toHaveBeenCalledTimes(2);
     });
@@ -1240,6 +1515,7 @@ describe('Spreadsheet', () => {
       const { user } = setup();
       await user.click(cell(5, 0));
       await user.paste('a\nb\tc');
+
       expect(text(5, 1)).toBe('');
       expect(text(6, 1)).toBe('c');
     });
@@ -1248,6 +1524,7 @@ describe('Spreadsheet', () => {
       const { user, onChange } = setup();
       await user.click(cell(0, 0));
       await user.paste('');
+
       expect(onChange).not.toHaveBeenCalled();
     });
 
@@ -1257,8 +1534,11 @@ describe('Spreadsheet', () => {
       clipboard('copy');
       await user.click(cell(3, 2));
       clipboard('paste', copiedData);
+
       expect(text(3, 2)).toBe('5');
+
       await user.keyboard('{F2}');
+
       expect(cellEditor()).toHaveValue('=SUM(C2:C3)');
     });
 
@@ -1267,6 +1547,7 @@ describe('Spreadsheet', () => {
       await user.click(cell(1, 0));
       await user.keyboard('{Shift>}{ArrowRight}{/Shift}');
       clipboard('copy');
+
       expect(copiedData['text/html']).toBe(
         `<table data-devmoods-spreadsheet="${copiedData[CLIP_TYPE_FOR_TEST]}">` +
           '<tr><td>Coffee</td><td>49</td></tr></table>',
@@ -1281,6 +1562,7 @@ describe('Spreadsheet', () => {
       await user.click(cell(3, 2));
       clipboard('paste', textAndHtml);
       await user.keyboard('{F2}');
+
       expect(cellEditor()).toHaveValue('=SUM(C2:C3)');
     });
 
@@ -1297,6 +1579,7 @@ describe('Spreadsheet', () => {
       });
       await user.click(cell(3, 2));
       await user.keyboard('{F2}');
+
       expect(cellEditor()).toHaveValue('=SUM(C2:C3)');
     });
 
@@ -1312,6 +1595,7 @@ describe('Spreadsheet', () => {
         'text/plain': 'other',
       });
       await user.keyboard('{F2}');
+
       expect(cellEditor()).toHaveValue('other');
     });
 
@@ -1319,8 +1603,11 @@ describe('Spreadsheet', () => {
       const { user } = setup();
       await user.click(cell(4, 0));
       clipboard('paste', '=1+2');
+
       expect(text(4, 0)).toBe('3');
+
       await user.keyboard('{F2}');
+
       expect(cellEditor()).toHaveValue('=1+2');
     });
 
@@ -1334,6 +1621,7 @@ describe('Spreadsheet', () => {
       await user.click(cell(3, 2));
       clipboard('paste', older);
       await user.keyboard('{F2}');
+
       expect(cellEditor()).toHaveValue('79');
     });
 
@@ -1351,6 +1639,7 @@ describe('Spreadsheet', () => {
         ...copiedData,
         'text/plain': copied.replace(/\n/g, '\r\n'),
       });
+
       expect(text(2, 3)).toBe('b');
       expect(address()).toBe('A2:D3');
 
@@ -1358,6 +1647,7 @@ describe('Spreadsheet', () => {
       await user.click(cell(4, 0));
       await user.keyboard('{Shift>}{ArrowRight}{ArrowRight}{/Shift}');
       clipboard('paste', copiedData);
+
       expect(address()).toBe('A5:B5');
       expect(text(4, 2)).toBe('');
     });
@@ -1369,6 +1659,7 @@ describe('Spreadsheet', () => {
       const rows = Array.from({ length: 100_000 }, (_, i) => `${i}\t${i}`);
       clipboard('paste', rows.join('\n'));
       const data = lastData(onChange);
+
       expect(data).toHaveLength(100_099);
       expect(data[100_098]).toHaveLength(27);
       expect(data[100_098]?.[26]).toBe(99999);
@@ -1386,6 +1677,7 @@ describe('Spreadsheet', () => {
       });
       await user.click(cell(0, 0));
       clipboard('paste', Array(20_000).fill('x').join('\t'));
+
       expect(lastData(onChange)[0]).toHaveLength(16_384);
     });
 
@@ -1393,6 +1685,7 @@ describe('Spreadsheet', () => {
       const { user } = setup({ rowCount: 3, columnCount: 2 });
       await user.click(cell(2, 1));
       await user.paste('1\t2\n3\t4');
+
       expect(address()).toBe('B3');
       expect(text(2, 1)).toBe('1');
     });
@@ -1401,20 +1694,26 @@ describe('Spreadsheet', () => {
       const { user } = setup();
       await user.click(cell(3, 1));
       const copied = clipboard('cut');
+
       expect(text(3, 1)).toBe('');
       expect(copied).toBe('79');
+
       await user.click(cell(5, 1));
       clipboard('paste', copiedData);
       await user.keyboard('{F2}');
+
       expect(cellEditor()).toHaveValue('=SUM(B2:B3)');
     });
 
     it('copies but does not cut or paste when read only', async () => {
       const { user, onChange } = setup({ readOnly: true });
       await user.click(cell(0, 0));
+
       expect(clipboard('cut')).toBe('Item');
       expect(text(0, 0)).toBe('Item');
+
       clipboard('paste', 'x');
+
       expect(text(0, 0)).toBe('Item');
       expect(onChange).not.toHaveBeenCalled();
     });
@@ -1424,10 +1723,13 @@ describe('Spreadsheet', () => {
       await user.click(cell(0, 0));
       await user.keyboard('{F2}');
       await user.paste('pasted');
+
       expect(cellEditor()).toHaveValue('Itempasted');
       expect(clipboard('copy')).toBe('');
       expect(clipboard('cut')).toBe('');
+
       await user.keyboard('{Enter}');
+
       expect(text(0, 0)).toBe('Itempasted');
     });
   });
@@ -1450,9 +1752,12 @@ describe('Spreadsheet', () => {
     const fromThere = { ...copiedData };
     clipboard('copy');
     const second = { ...copiedData };
+
     expect(second[CLIP_TYPE_FOR_TEST]).not.toBe(fromThere[CLIP_TYPE_FOR_TEST]);
+
     await user.click(here.querySelector('[data-row="0"] [data-col="2"]')!);
     clipboard('paste', second);
+
     expect(
       here.querySelector('[data-row="0"] [data-col="2"]'),
     ).toHaveTextContent('beta');
@@ -1471,6 +1776,7 @@ describe('Spreadsheet', () => {
     clipboard('copy');
     await user.click(two.querySelector('[data-row="0"] [data-col="1"]')!);
     clipboard('paste', copiedData);
+
     expect(
       two.querySelector('[data-row="0"] [data-col="1"]'),
     ).toHaveTextContent('10');
@@ -1478,6 +1784,7 @@ describe('Spreadsheet', () => {
 
   it('keeps rows and columns at a size that can be used', () => {
     setup({ rowHeight: 0, columnWidth: 0, columns: [{ width: -5 }] });
+
     expect(screen.getAllByRole('columnheader')[1]).toHaveStyle({
       width: '24px',
     });
@@ -1499,8 +1806,11 @@ describe('Spreadsheet', () => {
       });
       fireEvent.pointerMove(cell(2, 0), { pointerType: 'mouse', pointerId: 1 });
       rerender(<Spreadsheet value={OTHER} onChange={onChange} />);
+
       expect(document.querySelector('[class*=fillPreview]')).toBeNull();
+
       fireEvent.pointerUp(document.body, { pointerId: 1 });
+
       expect(onChange).not.toHaveBeenCalled();
       expect(text(0, 0)).toBe('other');
     });
@@ -1520,6 +1830,7 @@ describe('Spreadsheet', () => {
         <Spreadsheet defaultValue={[['a']]} onChange={onChange} readOnly />,
       );
       fireEvent.pointerUp(document.body, { pointerId: 1 });
+
       expect(onChange).not.toHaveBeenCalled();
 
       rerender(<Spreadsheet defaultValue={[['a']]} onChange={onChange} />);
@@ -1530,6 +1841,7 @@ describe('Spreadsheet', () => {
       });
       unmount();
       fireEvent.pointerUp(document.body, { pointerId: 1 });
+
       expect(onChange).not.toHaveBeenCalled();
     });
 
@@ -1551,10 +1863,13 @@ describe('Spreadsheet', () => {
       fireEvent.pointerMove(cell(2, 0), { pointerType: 'mouse', pointerId: 1 });
       // The same rule in a new function, like an inline prop.
       rerender(sheet((row, col) => col === 1));
+
       expect(document.querySelector('[class*=fillPreview]')).not.toBeNull();
+
       // The lock that holds when the drag ends is the one used.
       rerender(sheet((row, col) => col === 1 || row === 2));
       fireEvent.pointerUp(document.body, { pointerId: 1 });
+
       expect(onChange).toHaveBeenCalledTimes(1);
       expect(lastData(onChange)).toEqual([['a', 'label'], ['a']]);
     });
@@ -1569,14 +1884,19 @@ describe('Spreadsheet', () => {
       fireEvent.pointerMove(cell(2, 0), { pointerType: 'touch', pointerId: 2 });
       fireEvent.pointerCancel(document.body, { pointerId: 2 });
       fireEvent.pointerUp(document.body, { pointerId: 2 });
+
       expect(document.querySelector('[class*=fillPreview]')).toBeNull();
+
       fireEvent.pointerMove(cell(2, 0), {
         pointerType: 'touch',
         pointerId: 1,
         clientY: 64,
       });
+
       expect(document.querySelector('[class*=fillPreview]')).not.toBeNull();
+
       fireEvent.pointerUp(document.body, { pointerId: 1 });
+
       expect(lastData(onChange)).toEqual([['a'], ['a'], ['a']]);
     });
 
@@ -1589,8 +1909,11 @@ describe('Spreadsheet', () => {
       await user.click(cell(0, 0));
       await user.keyboard('draft');
       rerender(<Spreadsheet value={OTHER} onChange={onChange} />);
+
       expect(cellEditor()).toBeNull();
+
       await user.keyboard('{Enter}');
+
       expect(onChange).not.toHaveBeenCalled();
       expect(text(0, 0)).toBe('other');
     });
@@ -1605,8 +1928,11 @@ describe('Spreadsheet', () => {
       await user.keyboard('draft');
       // A copy, and a change in another cell.
       rerender(<Spreadsheet value={[['a', 'changed']]} onChange={onChange} />);
+
       expect(cellEditor()).toHaveValue('draft');
+
       await user.keyboard('{Enter}');
+
       expect(lastData(onChange)).toEqual([['draft', 'changed']]);
     });
 
@@ -1620,10 +1946,13 @@ describe('Spreadsheet', () => {
       await user.keyboard('draft');
       const bar = formulaBar();
       rerender(<Spreadsheet value={[['a']]} onChange={onChange} readOnly />);
+
       expect(cellEditor()).toBeNull();
+
       // A blur of a field that was open does not save either.
       fireEvent.blur(bar);
       await user.keyboard('{Enter}');
+
       expect(onChange).not.toHaveBeenCalled();
     });
   });
@@ -1643,6 +1972,7 @@ describe('Spreadsheet', () => {
       );
     }
     const onSizedChange = vi.fn();
+
     beforeEach(() => onSizedChange.mockClear());
 
     it('closes an edit of a cell that is gone', async () => {
@@ -1651,9 +1981,12 @@ describe('Spreadsheet', () => {
       await user.click(cell(1, 1));
       await user.keyboard('draft');
       rerender(<Sized size={1} />);
+
       expect(cellEditor()).toBeNull();
+
       await user.keyboard('{Enter}');
       fireEvent.blur(formulaBar());
+
       expect(onSizedChange).not.toHaveBeenCalled();
     });
 
@@ -1663,8 +1996,11 @@ describe('Spreadsheet', () => {
       await user.click(cell(0, 1));
       await user.keyboard('draft');
       rerender(<Sized size={1} />);
+
       expect(cellEditor()).toBeNull();
+
       await user.keyboard('{Enter}');
+
       expect(onSizedChange).not.toHaveBeenCalled();
     });
 
@@ -1678,6 +2014,7 @@ describe('Spreadsheet', () => {
       fireEvent.pointerMove(cell(2, 0), { pointerType: 'mouse', pointerId: 1 });
       rerender(<Sized size={2} />);
       fireEvent.pointerUp(document.body, { pointerId: 1 });
+
       expect(onSizedChange).not.toHaveBeenCalled();
     });
   });
@@ -1688,9 +2025,12 @@ describe('Spreadsheet', () => {
     await user.keyboard('changed');
     // The click saves the edit, and the drag goes on.
     fireEvent.pointerDown(cell(1, 1), { pointerType: 'mouse', button: 0 });
+
     expect(onChange).toHaveBeenCalledTimes(1);
+
     fireEvent.pointerMove(cell(2, 2), { pointerType: 'mouse' });
     fireEvent.pointerUp(document.body);
+
     expect(address()).toBe('B2:C3');
     expect(text(0, 0)).toBe('changed');
   });
@@ -1705,9 +2045,12 @@ describe('Spreadsheet', () => {
     await user.click(formulaBar());
     await user.keyboard('{Control>}{End}{/Control}-draft');
     rerender(<Spreadsheet value={[['other']]} onChange={onChange} />);
+
     expect(formulaBar()).toHaveFocus();
     expect(formulaBar()).toHaveValue('other');
+
     await user.keyboard('{Control>}{End}{/Control}!{Enter}');
+
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(lastData(onChange)).toEqual([['other!']]);
   });
@@ -1718,6 +2061,7 @@ describe('Spreadsheet', () => {
       await user.click(cell(0, 0));
       clipboard('paste', '"one\ntwo"');
       await user.keyboard('{F2}!{Enter}');
+
       expect(lastData(onChange)[0]).toEqual(['one\ntwo!']);
     });
 
@@ -1726,18 +2070,24 @@ describe('Spreadsheet', () => {
       await user.click(cell(0, 0));
       await user.click(formulaBar());
       await user.keyboard('{Control>}{End}{/Control}!{Enter}');
+
       expect(lastData(onChange)[0]).toEqual(['one\ntwo!']);
     });
 
     it('makes the editors taller for more lines', async () => {
       const { user } = setup({ defaultValue: [['one\ntwo\nthree']] });
       await user.click(cell(0, 0));
+
       expect(formulaBar()).toHaveAttribute('rows', '3');
+
       await user.keyboard('{F2}');
+
       // Three lines of 28 pixels and the border.
       expect(cellEditor()).toHaveStyle({ height: '88px' });
+
       await user.keyboard('{Escape}');
       await user.click(cell(1, 0));
+
       expect(formulaBar()).toHaveAttribute('rows', '1');
     });
 
@@ -1745,6 +2095,7 @@ describe('Spreadsheet', () => {
       const { user, onChange } = setup({ defaultValue: [] });
       await user.click(cell(0, 0));
       await user.keyboard('a{Alt>}{Enter}{/Alt}b{Enter}');
+
       expect(lastData(onChange)[0]).toEqual(['a\nb']);
     });
   });
@@ -1762,6 +2113,7 @@ describe('Spreadsheet', () => {
     const wide = Array.from({ length: 200 }, (_, i) => `w${i}`).join('\t');
     const rows = [wide, ...Array.from({ length: 199 }, (_, i) => `s${i}`)];
     clipboard('paste', rows.join('\n'));
+
     // The second row had one field. The missing one clears the cell.
     expect(lastData(onChange)).toEqual([
       ['w0', 'w1'],
@@ -1777,7 +2129,9 @@ describe('Spreadsheet', () => {
     });
     await user.click(cell(0, 0));
     await user.keyboard('{Shift>}{ArrowRight}{ArrowDown}{/Shift}');
+
     expect(clipboard('copy')).toBe('5\t\n\t');
+
     // The same cells picked with the corner stop at the end of the data.
     fireEvent.pointerDown(
       screen.getByRole('columnheader', { name: 'Select all' }),
@@ -1787,10 +2141,13 @@ describe('Spreadsheet', () => {
       },
     );
     fireEvent.pointerUp(document.body);
+
     expect(clipboard('copy')).toBe('5');
+
     // And with Ctrl+A.
     await user.click(cell(0, 0));
     await user.keyboard('{Control>}a{/Control}');
+
     expect(clipboard('copy')).toBe('5');
   });
 
@@ -1798,12 +2155,15 @@ describe('Spreadsheet', () => {
     const { user } = setup({ defaultValue: [[5]] });
     await user.click(cell(0, 0));
     await user.keyboard('{Shift>}{ArrowRight}{ArrowDown}{/Shift}');
+
     expect(clipboard('copy')).toBe('5\t\n\t');
+
     await user.click(cell(4, 0));
     clipboard('paste', '1\t1\n1\t1');
     await user.click(cell(4, 0));
     await user.keyboard('{Shift>}{ArrowRight}{ArrowDown}{/Shift}');
     clipboard('paste', copiedData);
+
     expect([text(4, 0), text(4, 1), text(5, 0), text(5, 1)]).toEqual([
       '5',
       '',
@@ -1825,22 +2185,37 @@ describe('Spreadsheet', () => {
     const nameBox = screen.getByRole('textbox', { name: 'Cell address' });
     await user.click(screen.getByRole('button', { name: 'Before' }));
     await user.tab();
+
     expect(nameBox).toHaveFocus();
+
     await user.tab();
+
     expect(formulaBar()).toHaveFocus();
+
     await user.keyboard('{Control>}{End}{/Control}!');
     await user.tab();
+
     expect(grid).toHaveFocus();
     expect(text(0, 0)).toBe('Item!');
+
     await user.tab();
+
     expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
+
     await user.tab({ shift: true });
+
     expect(grid).toHaveFocus();
+
     await user.tab({ shift: true });
+
     expect(formulaBar()).toHaveFocus();
+
     await user.tab({ shift: true });
+
     expect(nameBox).toHaveFocus();
+
     await user.tab({ shift: true });
+
     expect(screen.getByRole('button', { name: 'Before' })).toHaveFocus();
   });
 
@@ -1849,6 +2224,7 @@ describe('Spreadsheet', () => {
     await user.click(cell(1, 1));
     await user.keyboard('42');
     await user.click(document.body);
+
     expect(cellEditor()).toBeNull();
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(text(1, 1)).toBe('42');
@@ -1858,6 +2234,7 @@ describe('Spreadsheet', () => {
     it('shows the titles of the columns after their letters', () => {
       setup({ columns: [{ title: 'Item' }, {}, { title: 'Units' }] });
       const headers = screen.getAllByRole('columnheader');
+
       expect(headers[1]).toHaveAccessibleName('A Item');
       expect(headers[1].querySelector('[title]')).toHaveAttribute(
         'title',
@@ -1883,6 +2260,7 @@ describe('Spreadsheet', () => {
           ['Total', '=SUM(B2:B3)', 'none'],
         ],
       });
+
       expect(text(1, 1)).toBe('$1,234.50');
       expect(text(3, 1)).toBe('$1,264.50');
       expect(text(1, 2)).toBe('25%');
@@ -1890,19 +2268,25 @@ describe('Spreadsheet', () => {
       // Text and numbers in other columns are left as they are.
       expect(text(0, 1)).toBe('Price');
       expect(text(3, 2)).toBe('none');
+
       await user.click(cell(1, 1));
       const active = document.getElementById(
         grid.getAttribute('aria-activedescendant')!,
       );
+
       expect(active).toHaveAccessibleName('$1,234.50 B2');
       // The formula bar, the editor and a copy have the plain number.
       expect(formulaBar()).toHaveValue('1234.5');
       expect(clipboard('copy')).toBe('1234.5');
+
       await user.keyboard('{Shift>}{ArrowDown}{/Shift}');
+
       expect(screen.getByText('Sum: $1,264.50')).toBeInTheDocument();
       expect(screen.getByText('Average: $632.25')).toBeInTheDocument();
+
       // A selection over more columns has no one format.
       await user.keyboard('{Shift>}{ArrowRight}{/Shift}');
+
       expect(screen.getByText('Sum: 1265.25')).toBeInTheDocument();
     });
 
@@ -1912,6 +2296,7 @@ describe('Spreadsheet', () => {
       const numberFormat = vi.spyOn(Intl, 'NumberFormat');
       onTestFinished(() => numberFormat.mockRestore());
       setup({ columns: [{}, { format: { minimumFractionDigits: 2 } }] });
+
       expect(numberFormat).toHaveBeenCalledWith(['en'], {
         minimumFractionDigits: 2,
       });
@@ -1927,18 +2312,27 @@ describe('Spreadsheet', () => {
       fireEvent.pointerDown(handle, { pointerId: 1, clientX: 100 });
       fireEvent.pointerMove(handle, { pointerId: 1, clientX: 130 });
       fireEvent.pointerMove(handle, { pointerId: 1, clientX: 160 });
+
       // Once, when the drag ends.
       expect(onColumnResize).not.toHaveBeenCalled();
+
       fireEvent.pointerUp(handle, { pointerId: 1 });
+
       expect(onColumnResize).toHaveBeenCalledExactlyOnceWith(0, 210);
+
       // A click on the edge does not change the width.
       fireEvent.pointerDown(handle, { pointerId: 1, clientX: 100 });
       fireEvent.pointerUp(handle, { pointerId: 1 });
+
       expect(onColumnResize).toHaveBeenCalledTimes(1);
+
       fireEvent.doubleClick(handle);
+
       expect(onColumnResize).toHaveBeenLastCalledWith(0, 150);
+
       await user.click(cell(0, 1));
       await user.keyboard('{Alt>}{Shift>}{ArrowRight}0{/Shift}{/Alt}');
+
       expect(onColumnResize.mock.calls.slice(-2)).toEqual([
         [1, 110],
         [1, 100],
@@ -1948,22 +2342,30 @@ describe('Spreadsheet', () => {
     it('resizes a column by dragging the edge of its header', () => {
       setup({ columns: [{ width: 150 }] });
       const header = screen.getAllByRole('columnheader')[1];
+
       expect(header).toHaveStyle({ width: '150px' });
+
       const handle = header.querySelector('[aria-hidden]')!;
       fireEvent.pointerDown(handle, { pointerId: 1, clientX: 100 });
       fireEvent.pointerMove(handle, { pointerId: 1, clientX: 160 });
+
       expect(header).toHaveStyle({ width: '210px' });
       expect(cell(0, 0)).toHaveStyle({ width: '210px' });
+
       fireEvent.pointerMove(handle, { pointerId: 1, clientX: 160 });
       fireEvent.pointerMove(handle, { pointerId: 1, clientX: -500 });
+
       expect(header).toHaveStyle({ width: '24px' });
+
       fireEvent.pointerUp(handle, { pointerId: 1 });
       fireEvent.pointerMove(handle, { pointerId: 1, clientX: 300 });
+
       expect(header).toHaveStyle({ width: '24px' });
       // The resize does not select the column.
       expect(address()).toBe('A1');
 
       fireEvent.doubleClick(handle);
+
       expect(header).toHaveStyle({ width: '150px' });
       expect(screen.getAllByRole('columnheader')[2]).toHaveStyle({
         width: '100px',
@@ -1974,9 +2376,12 @@ describe('Spreadsheet', () => {
       const { user, grid } = setup({ columns: [{ width: 150 }] });
       await user.click(cell(0, 1));
       await user.keyboard('{Alt>}{Shift>}{ArrowRight}{ArrowRight}');
+
       expect(cell(0, 1)).toHaveStyle({ width: '120px' });
       expect(announcement()).toHaveTextContent('Column B, 120 pixels wide');
+
       await user.keyboard('{ArrowLeft}{/Shift}{/Alt}');
+
       expect(screen.getAllByRole('columnheader')[2]).toHaveStyle({
         width: '110px',
       });
@@ -1991,11 +2396,13 @@ describe('Spreadsheet', () => {
       await user.keyboard(
         `{Alt>}{Shift>}${'{ArrowLeft}'.repeat(12)}{/Shift}{/Alt}`,
       );
+
       expect(cell(0, 1)).toHaveStyle({ width: '24px' });
       expect(announcement()).toHaveTextContent('Column B, 24 pixels wide');
 
       // The old width is not read again when the selection moves on.
       await user.keyboard('{ArrowLeft}');
+
       expect(announcement()).toBeEmptyDOMElement();
     });
 
@@ -2003,7 +2410,9 @@ describe('Spreadsheet', () => {
       const { user } = setup({ columns: [{ width: 150 }], readOnly: true });
       await user.click(cell(0, 0));
       await user.keyboard('{Alt>}{Shift>}{ArrowRight}{/Shift}{/Alt}');
+
       expect(cell(0, 0)).toHaveStyle({ width: '160px' });
+
       // Option and Shift make another character of the 0 on a Mac.
       fireEvent.keyDown(screen.getByRole('grid'), {
         key: '‚',
@@ -2011,13 +2420,18 @@ describe('Spreadsheet', () => {
         altKey: true,
         shiftKey: true,
       });
+
       expect(cell(0, 0)).toHaveStyle({ width: '150px' });
       expect(announcement()).toHaveTextContent('Column A, 150 pixels wide');
+
       await user.keyboard('{ArrowRight}{Alt>}{Shift>}0{/Shift}{/Alt}');
+
       expect(cell(0, 1)).toHaveStyle({ width: '100px' });
       expect(announcement()).toHaveTextContent('Column B, 100 pixels wide');
+
       // Other keys with Alt and Shift are left alone.
       await user.keyboard('{Alt>}{Shift>}{ArrowDown}{/Shift}{/Alt}');
+
       expect(address()).toBe('B1:B2');
     });
   });
@@ -2028,21 +2442,30 @@ describe('Spreadsheet', () => {
       const nameBox = screen.getByRole('textbox', { name: 'Cell address' });
       await user.click(nameBox);
       await user.keyboard('c3{Enter}');
+
       expect(grid).toHaveFocus();
       expect(address()).toBe('C3');
+
       await user.click(nameBox);
       await user.keyboard('A1:B2{Enter}');
+
       expect(address()).toBe('A1:B2');
+
       await user.click(nameBox);
       await user.keyboard('nope{Enter}');
+
       expect(address()).toBe('A1:B2');
+
       await user.click(nameBox);
       await user.keyboard('D4{Escape}');
+
       expect(grid).toHaveFocus();
       expect(address()).toBe('A1:B2');
+
       await user.click(nameBox);
       await user.keyboard('x');
       await user.click(cell(0, 0));
+
       expect(address()).toBe('A1');
     });
 
@@ -2057,6 +2480,7 @@ describe('Spreadsheet', () => {
       Object.defineProperty(grid, 'clientWidth', { value: 548 });
       await user.click(screen.getByRole('textbox', { name: 'Cell address' }));
       await user.keyboard('ZZ1{Enter}');
+
       expect(address()).toBe('AN1');
       expect(grid.scrollLeft).toBe(4000 - 500);
     });
@@ -2069,8 +2493,11 @@ describe('Spreadsheet', () => {
     await user.keyboard(
       '{Shift>}{ArrowDown}{ArrowDown}{ArrowRight}{ArrowRight}{/Shift}',
     );
+
     expect(screen.getByText('Count: 3')).toBeVisible();
+
     await user.keyboard('{Delete}');
+
     expect(text(2, 0)).toBe('');
     expect(lastData(onChange)).toEqual([['', '', ''], [], ['']]);
   });
@@ -2082,6 +2509,7 @@ describe('Spreadsheet', () => {
     });
     await user.click(cell(0, 0));
     await user.keyboard('{Shift>}{ArrowDown}{/Shift}');
+
     expect(screen.getByText('Sum: $30.00')).toBeVisible();
     expect(screen.getByText('Count: 2')).toBeVisible();
   });
@@ -2090,6 +2518,7 @@ describe('Spreadsheet', () => {
     beforeEach(() => {
       vi.useFakeTimers({ shouldAdvanceTime: true });
     });
+
     afterEach(() => {
       vi.useRealTimers();
     });
@@ -2099,6 +2528,7 @@ describe('Spreadsheet', () => {
       i < 15_000 ? 2 : 3,
     ]);
     const header = (col: number) => screen.getAllByRole('columnheader')[col];
+
     const selectColumn = (col: number) => {
       fireEvent.pointerDown(header(col), { pointerType: 'mouse', button: 0 });
       fireEvent.pointerUp(document.body);
@@ -2107,17 +2537,22 @@ describe('Spreadsheet', () => {
     it('sums in chunks, and shows only the sum of the newest selection', () => {
       setup({ defaultValue: big });
       selectColumn(1);
+
       // Not summed yet: the page takes input first.
       expect(screen.queryByText(/Sum/)).not.toBeInTheDocument();
+
       act(() => {
         vi.advanceTimersToNextTimer();
       });
+
       expect(screen.queryByText(/Sum/)).not.toBeInTheDocument();
+
       // A new selection before the first one is done.
       selectColumn(2);
       act(() => {
         vi.runAllTimers();
       });
+
       expect(screen.getByText('Sum: 75000')).toBeVisible();
       expect(screen.queryByText('Sum: 30000')).not.toBeInTheDocument();
     });
@@ -2125,13 +2560,18 @@ describe('Spreadsheet', () => {
     it('keeps the status bar while it sums, so the page does not jump', () => {
       setup({ defaultValue: big });
       const bar = document.querySelector('[class*="statusBar"]');
+
       expect(bar).not.toBeNull();
+
       selectColumn(1);
+
       expect(screen.queryByText(/Sum/)).not.toBeInTheDocument();
       expect(document.querySelector('[class*="statusBar"]')).toBe(bar);
+
       act(() => {
         vi.runAllTimers();
       });
+
       expect(screen.getByText('Sum: 30000')).toBeVisible();
     });
 
@@ -2144,12 +2584,17 @@ describe('Spreadsheet', () => {
       act(() => {
         vi.runAllTimers();
       });
+
       expect(screen.getByText('Sum: 30000')).toBeVisible();
+
       rerender(<Spreadsheet value={big.map(() => [2])} onChange={onChange} />);
+
       expect(screen.queryByText(/Sum/)).not.toBeInTheDocument();
+
       act(() => {
         vi.runAllTimers();
       });
+
       expect(screen.getByText('Sum: 60000')).toBeVisible();
     });
   });
@@ -2158,13 +2603,18 @@ describe('Spreadsheet', () => {
     it('shows the sum, average and count of the selection', async () => {
       const { user } = setup();
       await user.click(cell(0, 1));
+
       expect(screen.queryByText(/Sum/)).not.toBeInTheDocument();
+
       await user.keyboard('{Shift>}{ArrowDown}{ArrowDown}{/Shift}');
+
       expect(screen.getByText('Sum: 79')).toBeVisible();
       expect(screen.getByText('Average: 39.5')).toBeVisible();
       expect(screen.getByText('Count: 3')).toBeVisible();
+
       await user.click(cell(0, 0));
       await user.keyboard('{Shift>}{ArrowDown}{/Shift}');
+
       expect(screen.queryByText(/Sum/)).not.toBeInTheDocument();
       expect(screen.getByText('Count: 2')).toBeVisible();
     });
@@ -2185,6 +2635,7 @@ describe('Spreadsheet', () => {
       render(<Controlled />);
       await user.click(cell(0, 0));
       await user.keyboard('b{Enter}');
+
       expect(screen.getByRole('status')).toHaveTextContent('b');
       expect(text(0, 0)).toBe('b');
     });
@@ -2199,11 +2650,14 @@ describe('Spreadsheet', () => {
       await user.keyboard('b{Enter}');
       rerender(<Spreadsheet value={lastData(onChange)} onChange={onChange} />);
       await user.keyboard('{Control>}z{/Control}');
+
       expect(lastData(onChange)).toEqual([['a']]);
+
       // Another file.
       rerender(<Spreadsheet value={[['new']]} onChange={onChange} />);
       onChange.mockClear();
       await user.keyboard('{Control>}z{/Control}{Control>}y{/Control}');
+
       expect(onChange).not.toHaveBeenCalled();
     });
 
@@ -2219,16 +2673,22 @@ describe('Spreadsheet', () => {
       await user.click(cell(0, 0));
       await user.keyboard('c{Enter}');
       rerender(<Spreadsheet value={lastData(onChange)} onChange={onChange} />);
+
       expect(text(0, 0)).toBe('c');
 
       await user.keyboard('{Control>}z{/Control}');
+
       expect(lastData(onChange)).toEqual([['a']]);
+
       rerender(<Spreadsheet value={lastData(onChange)} onChange={onChange} />);
       onChange.mockClear();
       // Only one change to undo.
       await user.keyboard('{Control>}z{/Control}');
+
       expect(onChange).not.toHaveBeenCalled();
+
       await user.keyboard('{Control>}y{/Control}');
+
       expect(lastData(onChange)).toEqual([['c']]);
     });
 
@@ -2238,6 +2698,7 @@ describe('Spreadsheet', () => {
       render(<Spreadsheet value={[['a']]} onChange={onChange} />);
       await user.click(cell(0, 0));
       await user.keyboard('b{Enter}');
+
       expect(onChange).toHaveBeenCalledWith([['b']]);
       expect(text(0, 0)).toBe('a');
     });
@@ -2262,10 +2723,12 @@ describe('Spreadsheet', () => {
     fireEvent.pointerDown(handle, { pointerId: 2, clientX: 100 });
     fireEvent.pointerMove(handle, { pointerId: 2, clientX: 180 });
     fireEvent.pointerUp(handle, { pointerId: 2, clientX: 180 });
+
     expect(onColumnResize).not.toHaveBeenCalled();
     expect(header.style.width).toBe('140px');
 
     fireEvent.pointerUp(handle, { pointerId: 1, clientX: 140 });
+
     expect(onColumnResize).toHaveBeenCalledTimes(1);
     expect(onColumnResize).toHaveBeenCalledWith(0, 140);
     expect(header.style.width).toBe('140px');
@@ -2290,6 +2753,7 @@ describe('Spreadsheet', () => {
     const lost = new Event('lostpointercapture', { bubbles: true });
     Object.defineProperty(lost, 'pointerId', { value: 1 });
     fireEvent(handleA, lost);
+
     expect(onColumnResize).toHaveBeenCalledWith(0, 130);
 
     // If a virtualized header unmounts mid-drag, releasing on the document
@@ -2300,11 +2764,13 @@ describe('Spreadsheet', () => {
     const docLost = new Event('lostpointercapture', { bubbles: true });
     Object.defineProperty(docLost, 'pointerId', { value: 2 });
     fireEvent(document, docLost);
+
     expect(onColumnResize).toHaveBeenCalledWith(0, 175);
 
     fireEvent.pointerDown(handleB, { pointerId: 3, clientX: 100 });
     fireEvent.pointerMove(handleB, { pointerId: 3, clientX: 150 });
     fireEvent.pointerUp(handleB, { pointerId: 3, clientX: 150 });
+
     expect(onColumnResize).toHaveBeenCalledWith(1, 150);
   });
 
@@ -2365,10 +2831,15 @@ describe('Spreadsheet', () => {
         .querySelector<HTMLElement>('[aria-hidden="true"]')!;
       fireEvent.pointerDown(handle, { pointerId: 1, clientX: 100 });
       fireEvent.pointerMove(handle, { pointerId: 1, clientX: 130 });
+
       expect(tracked.live.size).toBe(1);
+
       unmount();
+
       expect(tracked.live.size).toBe(0);
+
       fireEvent.pointerUp(document, { pointerId: 1 });
+
       expect(onColumnResize).not.toHaveBeenCalled();
     } finally {
       tracked.restore();
@@ -2397,14 +2868,19 @@ describe('Spreadsheet', () => {
       // A virtualized header leaves the DOM, and its pointerup never comes.
       handleA.remove();
       fireEvent.pointerDown(handleB, { pointerId: 2, clientX: 100 });
+
       // The first drag ends with the width it showed.
       expect(onColumnResize).toHaveBeenCalledExactlyOnceWith(0, 130);
       expect(tracked.live.size).toBe(1);
+
       fireEvent.pointerMove(handleB, { pointerId: 2, clientX: 150 });
       fireEvent.pointerUp(handleB, { pointerId: 2 });
+
       expect(onColumnResize).toHaveBeenLastCalledWith(1, 150);
       expect(tracked.live.size).toBe(0);
+
       fireEvent.pointerUp(document, { pointerId: 1 });
+
       expect(onColumnResize).toHaveBeenCalledTimes(2);
     } finally {
       tracked.restore();
@@ -2416,8 +2892,10 @@ test('a grid key consumed during capture leaves the selection alone', async () =
   const { grid, user } = setup({ onKeyDownCapture: (e) => e.preventDefault() });
   await user.click(grid);
   await user.keyboard('{ArrowRight}');
+
   expect(address()).toBe('A1');
 });
+
 test('inline column and lock settings only redraw rows that change', () => {
   const prototype: { readonly format: unknown } = Intl.NumberFormat.prototype;
   const formatted = vi.spyOn(prototype, 'format', 'get');
@@ -2430,11 +2908,16 @@ test('inline column and lock settings only redraw rows that change', () => {
     />
   );
   const { rerender } = render(sheet(1));
+
   expect(text(1, 1)).toBe('49.00');
+
   formatted.mockClear();
   rerender(sheet(1));
+
   expect(formatted).not.toHaveBeenCalled();
+
   rerender(sheet(2, 180));
+
   expect(cell(1, 1)).not.toHaveAttribute('aria-readonly');
   expect(cell(2, 1)).toHaveAttribute('aria-readonly', 'true');
   expect(cell(2, 1).style.width).toBe('180px');

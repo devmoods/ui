@@ -339,6 +339,7 @@ function invertColor(rgba: RGBA, keepLightAccents = true) {
 
   let lightness = Math.max(l, 100 - l);
   let rgb = HSLToRGB(h, s * 0.9, lightness);
+
   while (relativeLuminance(rgb) < 0.175 && lightness < 85) {
     lightness += 1;
     rgb = HSLToRGB(h, s * 0.9, lightness);
@@ -441,6 +442,7 @@ export function convertToDarkTheme(theme: ThemeWithOptionalSelection): Theme {
     const rgba = parseCssColor(String(color));
     return rgba != null && relativeLuminance(rgba) < 0.179;
   };
+
   const needsContrastText = (text: unknown, background: unknown) => {
     const textRgba = parseCssColor(String(text));
     const visibleBackground = visibleOverSurface(background, surfaceRgba);
@@ -644,6 +646,7 @@ function liftFieldsOffSurface(
     formsBackgroundHover: 16,
     formsBackgroundFocus: 16,
   };
+
   for (const [key, amount] of Object.entries(lift)) {
     const light = parseCssColor(String(lightColors[key]));
     if (light != null && light.every((part, i) => part === lightSurface[i])) {
@@ -678,6 +681,7 @@ function contrastOnSurface(
     return color;
   }
   const [h, s, startL, startA] = RGBAToHSLA(...colorRgba);
+
   for (let lightness = Math.ceil(startL); lightness <= 100; lightness += 1) {
     const rgb = HSLToRGB(h, s, lightness).map(Math.round);
     if (contrastRatio(seen(rgb, startA), surfaceRgba) >= minContrast) {
@@ -720,6 +724,7 @@ function darkGrayScale(surface: string) {
     return scale;
   }
   let minContrast = 4.5;
+
   for (const key of [50, 60, 70, 80, 90, 95] as const) {
     scale[key] = contrastOnSurface(scale[key], surface, minContrast);
     minContrast = contrastRatio(hexToRGBA(scale[key]), surfaceRgba);
@@ -761,6 +766,7 @@ function keepReadable(scale: Record<string, string>, surface: string) {
     return;
   }
   let minContrast = 4.5;
+
   for (const key of ['50', '60', '70', '80', '90', '95']) {
     const color = scale[key];
     // A gray the theme sets as `var()` can not be measured.
@@ -841,6 +847,7 @@ function withZeroUnitKeys<T extends object | undefined>(
     return group;
   }
   const result: Record<string, unknown> = { ...group };
+
   for (const key of keys) {
     if (result[key] === 0 || result[key] === '0') {
       result[key] = '0px';
@@ -2065,6 +2072,7 @@ function readMixPart(part: string): [RGBA, number | null] | null {
 function splitTopLevel(value: string) {
   const parts = [''];
   let depth = 0;
+
   for (const char of value) {
     if (char === ',' && depth === 0) {
       parts.push('');
@@ -2196,6 +2204,7 @@ function readableOn(
     return color;
   }
   const [h, s, l, a] = RGBAToHSLA(...colorRgba);
+
   for (let change = 1; change <= 100; change += 1) {
     for (const lightness of [l - change, l + change]) {
       if (lightness < 0 || lightness > 100) {

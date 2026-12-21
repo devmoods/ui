@@ -15,8 +15,11 @@ test('an unlimited field starts at four rows and can grow past half the screen',
       parseFloat(css.paddingBottom)
     );
   });
+
   expect(await notes.evaluate((el) => el.clientHeight)).toBe(fourRows);
+
   await notes.fill('Note\n'.repeat(40));
+
   expect(await notes.evaluate((el) => el.clientHeight)).toBeGreaterThan(
     page.viewportSize()!.height / 2,
   );
@@ -31,6 +34,7 @@ test('a field that grows has no resize handle, a plain one does', async ({
   page,
 }) => {
   await expectCleanHydration(page, '/kitchen');
+
   expect(await resize(page, 'Full notes')).toBe('none');
   expect(await resize(page, 'Reply')).toBe('none');
   expect(await resize(page, 'Plain notes')).toBe('vertical');
@@ -41,10 +45,12 @@ test.describe('on a touch screen', () => {
     ({ browserName }) => browserName === 'firefox',
     'Firefox has no mobile emulation',
   );
+
   test.use({ hasTouch: true, isMobile: true });
 
   test('no field has a resize handle', async ({ page }) => {
     await expectCleanHydration(page, '/kitchen');
+
     expect(
       await page.evaluate(() => matchMedia('(pointer: coarse)').matches),
     ).toBe(true);
@@ -67,6 +73,7 @@ test('the fallback keeps the caret visible when editing either end of a long rep
     await reply.press('Enter');
     await reply.press('x');
   }
+
   expect(await reply.evaluate((el) => el.scrollHeight)).toBeGreaterThan(128);
   await expect.poll(below).toBeLessThan(line);
 
@@ -75,6 +82,7 @@ test('the fallback keeps the caret visible when editing either end of a long rep
     field.scrollTop = 0;
   });
   await reply.press('a');
+
   await expect(reply).toHaveValue(/^aStart/);
   expect(await reply.evaluate((el) => el.scrollTop)).toBeLessThan(line);
 
@@ -82,8 +90,11 @@ test('the fallback keeps the caret visible when editing either end of a long rep
   // plain textarea scrolled to the top.
   await reply.selectText();
   await page.keyboard.press('ControlOrMeta+x');
+
   await expect(reply).toHaveValue('');
+
   await page.keyboard.press('ControlOrMeta+v');
+
   await expect(reply).toHaveValue(`aStart${'\nx'.repeat(12)}`);
   await expect.poll(below).toBeLessThan(line);
 });
@@ -106,8 +117,11 @@ for (const container of ['page', 'panel']) {
       el.scrollTo({ top: el.scrollHeight, behavior: 'instant' });
       return el.scrollTop;
     });
+
     expect(before).toBeGreaterThan(0);
+
     await reply.press('Enter');
+
     await expect(reply).toHaveValue(`${text}\n`);
     expect(await scroller.evaluate((el) => el.scrollTop)).toBe(before);
   });

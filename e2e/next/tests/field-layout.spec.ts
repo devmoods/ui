@@ -23,6 +23,7 @@ test('the disabled mixed mark is visible and distinct from checked', async ({
     });
   const mixed = await colors('Some');
   const checked = await colors('All');
+
   expect(mixed.fill).not.toBe(mixed.mark);
   expect(checked.fill).not.toBe(checked.mark);
   expect(mixed).not.toEqual(checked);
@@ -33,6 +34,7 @@ test('rating inputs do not extend the scroll area in RTL', async ({ page }) => {
   await row.evaluate((e) => {
     e.style.position = 'relative';
   });
+
   expect(await row.evaluate((e) => e.scrollWidth - e.clientWidth)).toBe(0);
 });
 
@@ -57,12 +59,15 @@ test('disabled uploads and chip hover survive browsers dropping :has rules', asy
       dropUnsupported(sheet);
     }
   });
+
   await expect
     .soft(page.getByText('Upload'))
     .toHaveCSS('cursor', 'not-allowed');
+
   const chip = page.locator('label').filter({ hasText: 'Other' });
   const before = await chip.evaluate((e) => getComputedStyle(e).borderColor);
   await chip.hover();
+
   await expect(chip).not.toHaveCSS('border-color', before);
 });
 
@@ -72,8 +77,10 @@ test.describe('touch', () => {
     isMobile: true,
     viewport: { width: 390, height: 844 },
   });
+
   async function checkTarget(control: Locator) {
     await control.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+
     expect(
       await control.evaluate((e) => {
         const box = e.getBoundingClientRect();
@@ -93,12 +100,14 @@ test.describe('touch', () => {
       }),
     ).toBe(true);
   }
+
   test('compact counter has room for fingers', async ({ page }) => {
     await checkTarget(page.getByRole('spinbutton'));
     for (const name of ['Increase', 'Decrease']) {
       await checkTarget(page.getByRole('button', { name }));
     }
   });
+
   test('the dark mode icon has a full tap area', async ({ page }) => {
     const button = page.getByRole('button', { name: 'Dark mode' });
     await button.evaluate((e) => {
@@ -106,19 +115,24 @@ test.describe('touch', () => {
     });
     await checkTarget(button);
   });
+
   test('short toggle options keep a full tap area', async ({ page }) => {
     await checkTarget(page.locator('label').filter({ hasText: /^S$/ }));
   });
+
   test('search clear leaves the custom button its taps', async ({ page }) => {
     const clear = page.getByRole('button', { name: 'Clear search' });
     const go = page.getByRole('button', { name: 'Go', exact: true });
     const box = (await clear.boundingBox())!;
+
     expect((await go.boundingBox())!.x).toBeGreaterThanOrEqual(
       box.x + box.width / 2 + 22,
     );
+
     await checkTarget(clear);
     await checkTarget(go);
   });
+
   test('the formula bar and fill handle have room for fingers', async ({
     page,
   }) => {
@@ -127,6 +141,7 @@ test.describe('touch', () => {
       await checkTarget(page.getByRole('textbox', { name }));
     }
   });
+
   test('a tap near the fill handle selects or edits a narrow cell and a drag fills', async ({
     page,
   }) => {
@@ -135,23 +150,29 @@ test.describe('touch', () => {
     const session = await page.context().newCDPSession(page);
     const cell = (row: number) =>
       page.locator(`[role=grid] [data-row="${row}"] [data-col="1"]`);
+
     const center = async (target: Locator) => {
       const box = (await target.boundingBox())!;
       return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
     };
+
     const tap = async () =>
       session.send('Input.synthesizeTapGesture', {
         ...(await center(cell(0))),
         gestureSourceType: 'touch',
       });
     await tap();
+
     await expect(
       page.getByRole('textbox', { name: 'Cell address' }),
     ).toHaveValue('B1');
+
     await tap();
     const editor = page.locator('[role=grid] textarea');
+
     await expect(editor).toBeFocused();
     await expect(editor).toHaveValue('B');
+
     await page.keyboard.press('Escape');
     const start = await center(handle);
     const target = await center(cell(2));
@@ -167,8 +188,10 @@ test.describe('touch', () => {
       type: 'touchEnd',
       touchPoints: [],
     });
+
     await expect(cell(2)).toHaveText('B');
   });
+
   test('pressing a slider gives visual feedback', async ({ page }) => {
     const slider = page.getByRole('slider');
     await slider.evaluate((e) => e.scrollIntoView({ block: 'center' }));
@@ -187,6 +210,7 @@ test.describe('touch', () => {
         touchPoints: [],
       });
     }
+
     await expect.poll(() => slider.screenshot()).toEqual(before);
   });
 
@@ -211,12 +235,14 @@ test.describe('touch', () => {
         type: 'touchEnd',
         touchPoints: [],
       });
+
       await expect(list).toHaveText('Refreshes 1');
       // A second refresh during the spin must also fail this check.
       await expect(list).not.toHaveAttribute('aria-busy', 'true');
       await expect(list).toHaveText('Refreshes 1');
     });
   }
+
   test('a pull leaves a scroll already claimed by the browser alone', async ({
     page,
   }) => {
@@ -224,6 +250,7 @@ test.describe('touch', () => {
     const cancelled = await list.evaluate((el) => {
       const touch = (y: number) =>
         new Touch({ target: el, identifier: 1, clientX: 100, clientY: y });
+
       const send = (type: string, y: number, cancelable = true) =>
         el.dispatchEvent(
           new TouchEvent(type, {
@@ -238,6 +265,7 @@ test.describe('touch', () => {
       send('touchend', 130);
       return !first;
     });
+
     expect(cancelled).toBe(false);
     await expect(list).toHaveText('Refreshes 0');
   });
@@ -259,7 +287,9 @@ test.describe('touch', () => {
           }),
         );
       });
+
       await expect.poll(() => slider.screenshot()).not.toEqual(before);
+
       await slider.evaluate((el, type) => {
         const other = new Touch({ target: document.body, identifier: 2 });
         el.dispatchEvent(
@@ -270,6 +300,7 @@ test.describe('touch', () => {
           }),
         );
       }, end);
+
       await expect.poll(() => slider.screenshot()).toEqual(before);
     });
   }

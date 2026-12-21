@@ -161,6 +161,7 @@ const PRELOAD_FOCUS_DELAY = 300;
 function usePreloadStory() {
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const cancel = () => clearTimeout(timer.current);
+
   const later = (name: string, delay: number) => {
     cancel();
     timer.current = setTimeout(() => preloadStory(name), delay);

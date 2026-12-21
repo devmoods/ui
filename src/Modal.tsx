@@ -122,6 +122,7 @@ export function Modal({
     }
     const win = place.root?.ownerDocument.defaultView ?? window;
     const nativeDialog = () => dialogRef.current?.closest('dialog[open]');
+
     const preventDismiss = (event: KeyboardEvent) => {
       if (
         event.key !== 'Escape' ||
@@ -145,6 +146,7 @@ export function Modal({
         event.preventDefault();
       }
     };
+
     // If a focused control disappears, Escape goes to the body. The
     // browser still sends cancel to the actual top native dialog, even
     // when several dialogs are open in a different order from the DOM.

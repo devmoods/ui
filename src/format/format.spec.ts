@@ -72,6 +72,7 @@ describe('dates and times in a locale', () => {
 
   test('seconds, styles and time zones', () => {
     const locale = 'nb-NO';
+
     expect(formatTime(date, { locale, seconds: true })).toBe('14:30:07');
     expect(formatTime(date, { locale, timeStyle: 'medium' })).toBe('14:30:07');
     expect(formatDateTime(date, { locale, timeStyle: 'medium' })).toBe(
@@ -91,6 +92,7 @@ describe('dates and times in a locale', () => {
 
   test('the hour has the same digits as in formatTime', () => {
     const morning = new Date(2026, 9, 20, 9, 5, 7);
+
     expect(formatTime(morning, { locale: 'nb' })).toBe('09:05');
     expect(formatDateTime(morning, { locale: 'nb' })).toBe('20.10.2026, 09:05');
     expect(formatDateTime(morning, { locale: 'nb', timeStyle: 'medium' })).toBe(
@@ -111,6 +113,7 @@ describe('dates and times in a locale', () => {
     'the time has the digits 0-9 in every helper in %s',
     (locale) => {
       const latin = /^[^\p{Nd}]*(?:[0-9][^\p{Nd}]*)+$/u;
+
       expect(formatTime(date, { locale })).toMatch(latin);
       expect(formatTime(date, { locale, seconds: true })).toMatch(latin);
       expect(formatDateTime(date, { locale })).toMatch(latin);
@@ -128,10 +131,12 @@ describe('dates and times in a locale', () => {
 
   test('a morning hour has the same digits alone and with the date', () => {
     const morning = new Date(2026, 9, 20, 9, 5, 7);
+
     // Chakma writes each of its own digits with two UTF-16 code units.
     for (const locale of ['ccp', 'ar-EG', 'nb', 'en-US']) {
       const time = formatTime(morning, { locale });
       const escaped = time.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
       expect(formatDateTime(morning, { locale })).toMatch(
         new RegExp(`(^|[^0-9])${escaped}$`),
       );
@@ -149,6 +154,7 @@ describe('dates and times in a locale', () => {
 
   test('a tag with _ works, and a tag that is not valid counts as none', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
     expect(formatDate(date, { locale: 'nb_NO' })).toBe('20.10.2026');
     expect(formatDate(date, { locale: 'not a tag' })).toBe('2026-10-20');
     expect(formatDateTime(date, { locale: 'not a tag' })).toBe(
@@ -156,6 +162,7 @@ describe('dates and times in a locale', () => {
     );
     expect(formatTime(date, { locale: 'not a tag' })).toBe('14:30');
     expect(warn).toHaveBeenCalledTimes(1);
+
     warn.mockRestore();
   });
 
@@ -176,6 +183,7 @@ describe('time zones', () => {
 
   test('a moment is shown in the time zone', () => {
     const timeZone = 'Asia/Tokyo';
+
     expect(formatDateTime(instant, { timeZone })).toBe('2026-10-21 05:05');
     expect(formatDate(instant, { timeZone })).toBe('2026-10-21');
     expect(formatTime(instant, { timeZone })).toBe('05:05');
@@ -185,6 +193,7 @@ describe('time zones', () => {
     ).toBe('21.10.2026 05:05:07');
 
     const ny = 'America/New_York';
+
     expect(formatDateTime(instant, { timeZone: ny })).toBe('2026-10-20 16:05');
     expect(formatDateTime('2026-10-20T20:05:07Z', { timeZone: ny })).toBe(
       '2026-10-20 16:05',
@@ -197,6 +206,7 @@ describe('time zones', () => {
   test('a moment is shown in the time zone, in a locale', () => {
     const locale = 'nb-NO';
     const timeZone = 'Asia/Tokyo';
+
     expect(formatDateTime(instant, { locale, timeZone })).toBe(
       '21.10.2026, 05:05',
     );
@@ -215,6 +225,7 @@ describe('time zones', () => {
 
   test('a clock time without a time zone is shown as written', () => {
     const timeZone = 'Asia/Tokyo';
+
     expect(formatDate('2026-10-20', { timeZone })).toBe('2026-10-20');
     expect(formatDate('2026-10-20', { timeZone, locale: 'nb' })).toBe(
       '20.10.2026',
@@ -229,6 +240,7 @@ describe('time zones', () => {
 
   test('a time zone that is not known is the time zone of the machine', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
     expect(formatDateTime(instant, { timeZone: 'Mars/Olympus' })).toBe(
       formatDateTime(instant),
     );
@@ -236,6 +248,7 @@ describe('time zones', () => {
       formatTime(instant),
     );
     expect(warn).toHaveBeenCalledTimes(1);
+
     warn.mockRestore();
   });
 });
@@ -312,6 +325,7 @@ test('formatCurrency with a code that is not a currency gives the plain number',
   );
   // Any three letters are a code to Intl.
   expect(formatCurrency(10, { currency: 'usd' })).toBe('$10.00');
+
   warn.mockRestore();
 });
 
@@ -356,6 +370,7 @@ test('a number that rounds to zero has no minus', () => {
   expect(formatNumber(-0.01, { maximumFractionDigits: 2 })).toBe('-0.01');
   // A sign the caller asks for is kept.
   expect(formatNumber(-0.0001, { signDisplay: 'always' })).toBe('-0');
+
   // The rounding mode decides, not the size of the number. The TypeScript
   // lib here does not know `roundingMode` yet.
   const rounded = (roundingMode: string) =>
@@ -363,6 +378,7 @@ test('a number that rounds to zero has no minus', () => {
       maximumFractionDigits: 0,
       roundingMode,
     } as Intl.NumberFormatOptions);
+
   expect(rounded('floor')).toBe('-1');
   expect(rounded('ceil')).toBe('0');
   expect(formatCurrency(-0.001, { locale: 'en-US', currency: 'USD' })).toBe(
@@ -392,12 +408,14 @@ test('an accounting amount that rounds to zero has no parentheses', () => {
     currency: 'USD',
     currencySign: 'accounting',
   } as const;
+
   expect(formatNumber(-0.001, accounting)).toBe('$0.00');
   expect(formatNumber(-0.01, accounting)).toBe('($0.01)');
 });
 
 test('a number with more integer digits that rounds to zero has no minus', () => {
   const options = { minimumIntegerDigits: 2, minimumFractionDigits: 3 };
+
   expect(formatNumber(-0.0001, options)).toBe('00.000');
   expect(formatNumber(-0.01, options)).toBe('-00.010');
 });
@@ -458,6 +476,7 @@ describe('formatRelativeTime', () => {
 
   test('takes a Date, an ISO string or a number, and new Date() as now', () => {
     const date = new Date(ago(5 * MINUTE));
+
     expect(formatRelativeTime(date, { now: new Date(now) })).toBe(
       '5 minutes ago',
     );

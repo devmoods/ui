@@ -17,11 +17,13 @@ test('the password toggle has a name and can be reached with Tab', async () => {
   await user.tab();
 
   const toggle = screen.getByRole('button', { name: 'Show password' });
+
   expect(toggle).toHaveFocus();
   expect(toggle).toHaveAttribute('aria-pressed', 'false');
   expect(password).toHaveAttribute('type', 'password');
 
   await user.keyboard('{Enter}');
+
   expect(toggle).toHaveAttribute('aria-pressed', 'true');
   expect(password).toHaveAttribute('type', 'text');
 });
@@ -34,6 +36,7 @@ test('the fields tell the browser what to fill in', async () => {
   );
 
   const email = await screen.findByLabelText('Email');
+
   expect(email).toHaveAttribute('type', 'email');
   expect(email).toHaveAttribute('autocomplete', 'email');
   expect(screen.getByLabelText('Password')).toHaveAttribute(
@@ -71,11 +74,13 @@ test('the browser stops a sign in with empty fields', async () => {
 
   const email = await screen.findByLabelText('Email');
   const password = screen.getByLabelText('Password');
+
   expect(email).toBeRequired();
   expect(password).toBeRequired();
   expect(password).toHaveAttribute('minlength', '4');
 
   await user.click(screen.getByRole('button', { name: 'Sign in' }));
+
   expect(email).toBeInvalid();
   expect(screen.queryByText('Could not sign in')).not.toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Sign in' })).toBeEnabled();

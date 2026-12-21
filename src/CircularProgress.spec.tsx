@@ -6,6 +6,7 @@ test('<CircularProgress /> without a value has no aria-valuenow', () => {
   render(<CircularProgress>Loading</CircularProgress>);
 
   const progress = screen.getByRole('progressbar');
+
   expect(progress).not.toHaveAttribute('aria-valuenow');
   expect(progress).toHaveStyle({ width: '52px', height: '52px' });
   expect(screen.getByText('Loading')).toBeInTheDocument();
@@ -17,6 +18,7 @@ test('<CircularProgress value /> shows how far it has come', () => {
   );
 
   const progress = screen.getByRole('progressbar');
+
   expect(progress).toHaveAttribute('aria-valuenow', '42');
   expect(progress).toHaveClass('custom');
   expect(progress.style.color).toBe('red');
@@ -26,6 +28,7 @@ test('<CircularProgress style /> keeps the size and color', () => {
   render(<CircularProgress value={10} size={40} style={{ marginTop: 4 }} />);
 
   const progress = screen.getByRole('progressbar');
+
   expect(progress.style.marginTop).toBe('4px');
   expect(progress).toHaveStyle({ width: '40px', height: '40px' });
   expect(progress.style.color).not.toBe('');
@@ -64,6 +67,7 @@ test('<CircularProgress /> keeps its children upright and still', () => {
   };
 
   const progress = screen.getByRole('progressbar');
+
   expect(progress.querySelector('svg')!.getAttribute('class')).toMatch(
     /indeterminate/,
   );
@@ -74,6 +78,7 @@ test('<CircularProgress /> keeps its children upright and still', () => {
       <strong>Wait</strong>
     </CircularProgress>,
   );
+
   expect(progress.querySelector('svg')!.getAttribute('class')).toMatch(
     /static/,
   );
@@ -84,6 +89,7 @@ test('<CircularProgress value /> is a progressbar from 0 to 100', () => {
   render(<CircularProgress value={30} aria-label="Weekly goal" />);
 
   const progress = screen.getByRole('progressbar', { name: 'Weekly goal' });
+
   expect(progress).toHaveAttribute('aria-valuenow', '30');
   expect(progress).toHaveAttribute('aria-valuemin', '0');
   expect(progress).toHaveAttribute('aria-valuemax', '100');
@@ -93,10 +99,12 @@ test('<CircularProgress /> spinner is named Loading by default', () => {
   const { rerender } = render(<CircularProgress />);
 
   const progress = screen.getByRole('progressbar', { name: 'Loading' });
+
   expect(progress).not.toHaveAttribute('aria-valuemin');
   expect(progress).not.toHaveAttribute('aria-valuemax');
 
   rerender(<CircularProgress aria-label="Loading orders" />);
+
   expect(
     screen.getByRole('progressbar', { name: 'Loading orders' }),
   ).toBeInTheDocument();
@@ -107,6 +115,7 @@ test('<CircularProgress /> spinner is named Loading by default', () => {
       <CircularProgress aria-labelledby="label" />
     </>,
   );
+
   expect(
     screen.getByRole('progressbar', { name: 'Fetching' }),
   ).not.toHaveAttribute('aria-label');
@@ -120,6 +129,7 @@ test('<CircularProgress value /> keeps the value between 0 and 100', () => {
   const empty = offset();
 
   rerender(<CircularProgress value={150} aria-label="Goal" />);
+
   expect(screen.getByRole('progressbar')).toHaveAttribute(
     'aria-valuenow',
     '100',
@@ -127,10 +137,12 @@ test('<CircularProgress value /> keeps the value between 0 and 100', () => {
   expect(parseFloat(offset())).toBe(0);
 
   rerender(<CircularProgress value={-20} aria-label="Goal" />);
+
   expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
   expect(offset()).toBe(empty);
 
   rerender(<CircularProgress value={Infinity} aria-label="Goal" />);
+
   expect(screen.getByRole('progressbar')).toHaveAttribute(
     'aria-valuenow',
     '100',
@@ -143,12 +155,14 @@ test('<CircularProgress value /> shows an empty ring when the value is not a num
   const empty = circle.style.strokeDashoffset;
 
   rerender(<CircularProgress value={0 / 0} aria-label="Goal" />);
+
   expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0');
   expect(circle.style.strokeDashoffset).toBe(empty);
 });
 
 test('<CircularProgress /> hides its drawing from screen readers', () => {
   render(<CircularProgress value={40} />);
+
   expect(screen.getByRole('progressbar').querySelector('svg')).toHaveAttribute(
     'aria-hidden',
     'true',

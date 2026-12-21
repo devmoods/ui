@@ -100,6 +100,7 @@ test('<SmartTable hiddenColumns /> does not search hidden columns', () => {
   const { rerender } = render(
     <SmartTable items={fruits} columns={columns} search="red" />,
   );
+
   expect(names()).toEqual(['Apple', 'Cherry']);
 
   rerender(
@@ -110,6 +111,7 @@ test('<SmartTable hiddenColumns /> does not search hidden columns', () => {
       hiddenColumns={['color']}
     />,
   );
+
   expect(names()).toEqual([]);
 });
 
@@ -130,9 +132,11 @@ test('<SmartTable hiddenColumns /> keeps the sort of a hidden column', () => {
     defaultSortColumns: ['value'],
   };
   const { rerender } = render(<SmartTable items={fruits} {...props} />);
+
   expect(names()).toEqual(['Apple', 'Banana', 'Cherry']);
 
   rerender(<SmartTable items={fruits} {...props} hiddenColumns={['value']} />);
+
   expect(headers()).toEqual(['Name', 'Color', 'Price']);
   expect(names()).toEqual(['Apple', 'Banana', 'Cherry']);
 
@@ -144,6 +148,7 @@ test('<SmartTable hiddenColumns /> keeps the sort of a hidden column', () => {
       hiddenColumns={['value']}
     />,
   );
+
   expect(names()).toEqual(['Apple', 'Mango', 'Banana', 'Cherry']);
 });
 
@@ -207,9 +212,11 @@ test('<SmartTable hiddenColumns /> goes back to page 1 when hiding a column chan
   const user = userEvent.setup();
   const onPageChange = vi.fn();
   render(<SearchPages onPageChange={onPageChange} />);
+
   expect(names()).toEqual(['Cherry']);
 
   await user.click(screen.getByRole('button', { name: 'Hide color' }));
+
   expect(onPageChange).toHaveBeenCalledWith(1);
   expect(names()).toEqual(['Red apple']);
 });
@@ -218,9 +225,11 @@ test('<SmartTable hiddenColumns /> keeps the page when a column is hidden withou
   const user = userEvent.setup();
   const onPageChange = vi.fn();
   render(<SearchPages search="" onPageChange={onPageChange} />);
+
   expect(names()).toEqual(['Cherry']);
 
   await user.click(screen.getByRole('button', { name: 'Hide color' }));
+
   expect(onPageChange).not.toHaveBeenCalled();
   expect(names()).toEqual(['Cherry']);
 });
@@ -236,14 +245,18 @@ test('<SmartTable search /> keeps the page when the rows load or refresh', () =>
   const { rerender } = render(<SmartTable items={null} {...props} />);
 
   rerender(<SmartTable items={rows} {...props} />);
+
   expect(names()).toEqual(['2']);
+
   rerender(<SmartTable items={null} {...props} />);
   rerender(<SmartTable items={[...rows]} {...props} />);
+
   expect(names()).toEqual(['2']);
   expect(onPageChange).not.toHaveBeenCalled();
 
   // Hiding a searched column is still a new search.
   rerender(<SmartTable items={rows} {...props} hiddenColumns={['id']} />);
+
   expect(onPageChange).toHaveBeenCalledWith(1);
 });
 
@@ -261,6 +274,7 @@ test('<SmartTable manual hiddenColumns /> keeps the page', () => {
   };
   const { rerender } = render(<SmartTable {...props} />);
   rerender(<SmartTable {...props} hiddenColumns={['color']} />);
+
   expect(onPageChange).not.toHaveBeenCalled();
 });
 
@@ -271,22 +285,27 @@ test('<TableColumnMenu /> shows and hides columns, and stays open', async () => 
 
   await user.click(screen.getByRole('button', { name: 'Columns' }));
   const menu = await screen.findByRole('menu');
+
   // A column that can not be hidden is not in the menu.
   expect(
     within(menu)
       .getAllByRole('menuitemcheckbox')
       .map((item) => item.textContent?.trim()),
   ).toEqual(['Color', 'Price']);
+
   const color = within(menu).getByRole('menuitemcheckbox', { name: 'Color' });
+
   expect(color).toHaveAttribute('aria-checked', 'true');
 
   await user.click(color);
+
   expect(onChange).toHaveBeenLastCalledWith(['color']);
   expect(headers()).toEqual(['Name', 'Price']);
   expect(color).toHaveAttribute('aria-checked', 'false');
   expect(menu).toBeVisible();
 
   await user.click(color);
+
   expect(onChange).toHaveBeenLastCalledWith([]);
   expect(headers()).toEqual(['Name', 'Color', 'Price']);
 });
@@ -300,8 +319,11 @@ test('<TableColumnMenu /> keeps ids it does not know', async () => {
   await user.click(
     await screen.findByRole('menuitemcheckbox', { name: 'Price' }),
   );
+
   expect(onChange).toHaveBeenLastCalledWith(['old']);
+
   await user.click(screen.getByRole('menuitemcheckbox', { name: 'Color' }));
+
   expect(onChange).toHaveBeenLastCalledWith(['old', 'color']);
 });
 
@@ -320,8 +342,11 @@ test('<TableColumnMenu /> does not hide the last column on screen', async () => 
 
   await user.click(screen.getByRole('button', { name: 'Columns' }));
   const price = await screen.findByRole('menuitemcheckbox', { name: 'Price' });
+
   expect(price).toHaveAttribute('aria-disabled', 'true');
+
   await user.click(price);
+
   expect(onChange).not.toHaveBeenCalled();
   expect(
     screen.getByRole('menuitemcheckbox', { name: 'Color' }),
@@ -360,6 +385,7 @@ test('<TableColumnMenu /> names columns with plain text', async () => {
 
   await user.click(screen.getByRole('button', { name: 'Columns' }));
   const items = await screen.findAllByRole('menuitemcheckbox');
+
   expect(items.map((item) => item.textContent?.trim())).toEqual([
     'Name',
     '42',
@@ -392,6 +418,7 @@ test('<TableColumnMenu /> shows the column the table shows when all are hidden',
 
   await user.click(screen.getByRole('button', { name: 'Columns' }));
   const color = await screen.findByRole('menuitemcheckbox', { name: 'Color' });
+
   expect(color).toHaveAttribute('aria-checked', 'true');
   expect(color).toHaveAttribute('aria-disabled', 'true');
   expect(
@@ -400,6 +427,7 @@ test('<TableColumnMenu /> shows the column the table shows when all are hidden',
 
   // Showing Price keeps Color, as it was on screen.
   await user.click(screen.getByRole('menuitemcheckbox', { name: 'Price' }));
+
   expect(onChange).toHaveBeenLastCalledWith([]);
 });
 
@@ -407,12 +435,15 @@ test('<TableColumnMenu /> is disabled with no column to hide', () => {
   const props = { hiddenColumns: [], onHiddenColumnsChange: () => {} };
   const { rerender } = render(<TableColumnMenu {...props} columns={[]} />);
   const button = () => screen.getByRole('button', { name: 'Columns' });
+
   expect(button()).toBeDisabled();
 
   rerender(<TableColumnMenu {...props} columns={columns.slice(0, 1)} />);
+
   expect(button()).toBeDisabled();
 
   rerender(<TableColumnMenu {...props} columns={columns} />);
+
   expect(button()).toBeEnabled();
 
   rerender(
@@ -422,6 +453,7 @@ test('<TableColumnMenu /> is disabled with no column to hide', () => {
       buttonProps={{ disabled: true }}
     />,
   );
+
   expect(button()).toBeDisabled();
 });
 
@@ -436,15 +468,19 @@ test('<TableColumnMenu /> closes when its choices run out', async () => {
   await user.keyboard('{ArrowDown}');
 
   rerender(<TableColumnMenu {...props} columns={[]} />);
+
   expect(screen.queryByRole('menu')).toBeNull();
   expect(button()).toBeDisabled();
   expect(button()).not.toHaveAttribute('aria-expanded', 'true');
 
   // It stays closed when the choices come back, and opens again.
   rerender(<TableColumnMenu {...props} columns={columns} />);
+
   expect(screen.queryByRole('menu')).toBeNull();
+
   button().focus();
   await user.keyboard('{Enter}');
+
   expect(await screen.findByRole('menu')).toBeVisible();
 });
 
@@ -458,6 +494,7 @@ test('<TableColumnMenu /> takes a label, button props and the language', () => {
       />
     </LocaleProvider>,
   );
+
   expect(screen.getByRole('button', { name: 'Kolonner' })).toBeInTheDocument();
 
   rerender(
@@ -469,5 +506,6 @@ test('<TableColumnMenu /> takes a label, button props and the language', () => {
       buttonProps={{ variant: 'text', className: 'tools' }}
     />,
   );
+
   expect(screen.getByRole('button', { name: 'Fields' })).toHaveClass('tools');
 });

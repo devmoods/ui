@@ -18,6 +18,7 @@ import { useSwipeToClose } from './useSwipeToClose';
 const value = new Date(2026, 9, 17);
 
 let now = 0;
+
 beforeEach(() => {
   now = 0;
   vi.spyOn(performance, 'now').mockImplementation(() => now);
@@ -70,6 +71,7 @@ const up = (pointerId = 1) => fireEvent.pointerUp(grid(), { pointerId });
 function drag(from: number, to: number, options?: PointerOptions) {
   down(from, 100, options);
   const step = from < to ? 10 : -10;
+
   for (let x = from + step; step > 0 ? x <= to : x >= to; x += step) {
     now += 50;
     move(x, 100, options?.pointerId);
@@ -92,9 +94,11 @@ test('<Calendar /> shows the next month after a swipe to the left', () => {
   expect(track().style.transform).toBe('translateX(-150px)');
   expect(track().style.transition).toBe('none');
   expect(neighbors()).toHaveLength(2);
+
   for (const neighbor of neighbors()) {
     expect(neighbor).toHaveAttribute('aria-hidden', 'true');
   }
+
   // The neighbors are hidden, so each day is found once.
   expect(
     screen.getAllByRole('gridcell', {
@@ -103,6 +107,7 @@ test('<Calendar /> shows the next month after a swipe to the left', () => {
   ).toHaveLength(1);
 
   up();
+
   // The days slide the rest of the way: the width of a month and the gap.
   expect(track().style.transform).toBe('translateX(-316px)');
   expect(track().style.transition).toMatch(/^transform \d+ms/);
@@ -134,13 +139,17 @@ test('<Calendar /> uses the width of the days to decide', () => {
   drag(300, 200);
   up();
   settle();
+
   expect(shownMonth()).toBe('October 2026');
 
   drag(400, 200);
   up();
+
   // Over a quarter of 600px.
   expect(track().style.transform).toBe('translateX(-616px)');
+
   settle();
+
   expect(shownMonth()).toBe('November 2026');
 });
 
@@ -149,7 +158,9 @@ test('<Calendar /> stays on the month after a short, slow drag', () => {
 
   drag(200, 150);
   up();
+
   expect(track().style.transform).toBe('translateX(0px)');
+
   settle();
 
   expect(shownMonth()).toBe('October 2026');
@@ -216,7 +227,9 @@ test('<Calendar /> waits for a move long enough to tell the direction', () => {
 
   down(100);
   move(95);
+
   expect(track().getAttribute('style')).toBeFalsy();
+
   up();
   settle();
 
@@ -258,10 +271,12 @@ test('<Calendar /> follows only the finger that started the swipe', () => {
   move(0, 100, 2);
   up(2);
   fireEvent.pointerCancel(grid(), { pointerId: 2 });
+
   expect(track().style.transform).toBe('translateX(-150px)');
 
   up();
   settle();
+
   expect(shownMonth()).toBe('November 2026');
 });
 
@@ -317,6 +332,7 @@ test('<Calendar /> lets a panel around it let go of the touch', () => {
   // So the panel no longer stops the page from scrolling.
   const touchMove = new Event('touchmove', { cancelable: true });
   document.dispatchEvent(touchMove);
+
   expect(touchMove.defaultPrevented).toBe(false);
 });
 
@@ -325,7 +341,9 @@ test('<Calendar /> springs back when the browser cancels the swipe', () => {
 
   drag(250, 100);
   fireEvent.pointerCancel(grid(), { pointerId: 1 });
+
   expect(track().style.transform).toBe('translateX(0px)');
+
   settle();
 
   expect(shownMonth()).toBe('October 2026');
@@ -334,6 +352,7 @@ test('<Calendar /> springs back when the browser cancels the swipe', () => {
   // A cancel without a swipe does nothing.
   down(100);
   fireEvent.pointerCancel(grid(), { pointerId: 1 });
+
   expect(track().getAttribute('style')).toBeFalsy();
 });
 
@@ -350,18 +369,22 @@ test('<Calendar /> does not pick the day a swipe ends on', async () => {
     }),
     { detail: 1 },
   );
+
   expect(onChange).not.toHaveBeenCalled();
 
   // A tap while the days slide ends the slide, and picks nothing.
   down(100);
   up();
+
   expect(shownMonth()).toBe('November 2026');
+
   fireEvent.click(
     screen.getByRole('gridcell', {
       name: dayName('Saturday, November 14, 2026'),
     }),
     { detail: 1 },
   );
+
   expect(onChange).not.toHaveBeenCalled();
 
   // A later tap picks the day.
@@ -371,6 +394,7 @@ test('<Calendar /> does not pick the day a swipe ends on', async () => {
       name: dayName('Saturday, November 14, 2026'),
     }),
   );
+
   expect(onChange).toHaveBeenCalledWith(new Date(2026, 10, 14));
 });
 
@@ -388,6 +412,7 @@ test('<Calendar /> picks the day of a click after a canceled swipe', async () =>
       name: dayName('Wednesday, October 14, 2026'),
     }),
   );
+
   expect(onChange).toHaveBeenCalledWith(new Date(2026, 9, 14));
 });
 
@@ -402,16 +427,22 @@ test('<Calendar /> picks the day of a keyboard click after a swipe', () => {
   drag(150, 120);
   up();
   settle();
+
   expect(shownMonth()).toBe('October 2026');
+
   fireEvent.click(day('Wednesday, October 14, 2026'));
+
   expect(onChange).toHaveBeenLastCalledWith(new Date(2026, 9, 14));
 
   // The same after a swipe to the next month.
   drag(250, 100);
   up();
   settle();
+
   expect(shownMonth()).toBe('November 2026');
+
   fireEvent.click(day('Saturday, November 14, 2026'));
+
   expect(onChange).toHaveBeenLastCalledWith(new Date(2026, 10, 14));
 });
 
@@ -421,9 +452,11 @@ test('<Calendar /> starts a new swipe while the days still slide', () => {
   drag(250, 100);
   up();
   drag(250, 100);
+
   // The first month is done, and the next one follows the finger.
   expect(shownMonth()).toBe('November 2026');
   expect(track().style.transform).toBe('translateX(-150px)');
+
   up();
   settle();
 
@@ -442,7 +475,9 @@ test.each([
   drag(250, 100);
   up();
   rerender(ui(new Date(2026, 5, 15)));
+
   expect(shownMonth()).toBe('June 2026');
+
   settle();
 
   expect(shownMonth()).toBe('June 2026');
@@ -454,15 +489,19 @@ test('<Calendar /> stretches at the last month, and stays there', () => {
   render(<Calendar value={value} maxDate={new Date(2026, 9, 31)} />);
 
   drag(250, 50);
+
   // Only the month before is shown.
   expect(neighbors()).toHaveLength(1);
+
   // The days move much less than the finger.
   const offset = Number(/-?[\d.]+/.exec(track().style.transform)![0]);
+
   expect(offset).toBeLessThan(0);
   expect(offset).toBeGreaterThan(-60);
 
   up();
   settle();
+
   expect(shownMonth()).toBe('October 2026');
 });
 
@@ -470,7 +509,9 @@ test('<Calendar /> stays at the first month', () => {
   render(<Calendar value={value} minDate={new Date(2026, 9, 1)} />);
 
   drag(50, 250);
+
   expect(neighbors()).toHaveLength(1);
+
   up();
   settle();
 
@@ -549,6 +590,7 @@ test('<DateRangeCalendar /> changes month with a swipe', () => {
   drag(250, 100);
   up();
   settle();
+
   expect(shownMonth()).toBe('November 2026');
 
   drag(50, 200);
@@ -557,6 +599,7 @@ test('<DateRangeCalendar /> changes month with a swipe', () => {
   drag(50, 200);
   up();
   settle();
+
   expect(shownMonth()).toBe('September 2026');
   expect(onChange).not.toHaveBeenCalled();
 });
@@ -603,7 +646,9 @@ test('<DateRangeCalendar /> without bounds can swipe both ways', () => {
   render(<DateRangeCalendar value={{ start: value, end: null }} />);
 
   drag(250, 100);
+
   expect(neighbors()).toHaveLength(2);
+
   up();
   settle();
 });
@@ -676,6 +721,7 @@ test.each([
     drag(250, 100);
     up();
     settle();
+
     expect(shownMonth()).toBe('November 2026');
     expect(input).toHaveFocus();
 
@@ -686,6 +732,7 @@ test.each([
     );
     if (enterFirst) {
       await user.keyboard('{Enter}');
+
       expect(input).toHaveFocus();
     }
     await user.keyboard('{ArrowDown}');
@@ -694,7 +741,9 @@ test.each([
       name: dayName('Saturday, October 17, 2026'),
     });
     await waitFor(() => expect(day).toHaveFocus());
+
     expect(shownMonth()).toBe('October 2026');
+
     onChange.mockClear();
     // Enter picks the day that has focus, not the one in November. A
     // range needs a second day.
@@ -702,6 +751,7 @@ test.each([
     if (picker === 'DateRangePicker') {
       await user.keyboard('{Enter}');
     }
+
     expect(onChange).toHaveBeenCalledExactlyOnceWith(
       picker === 'DatePicker' ? value : { start: value, end: value },
     );
@@ -719,6 +769,7 @@ test('<Calendar /> resets inline swipe styles and settling state when hidden by 
   // Start a swipe to next month and hide before the settle timer finishes.
   drag(250, 100);
   up();
+
   expect(track().style.transform).not.toBe('');
 
   rerender(
@@ -726,6 +777,7 @@ test('<Calendar /> resets inline swipe styles and settling state when hidden by 
       <Calendar value={value} onChange={onChange} />
     </Activity>,
   );
+
   expect(vi.getTimerCount()).toBe(0);
 
   rerender(
@@ -748,6 +800,7 @@ test('<Calendar /> resets inline swipe styles and settling state when hidden by 
     }),
     { detail: 1 },
   );
+
   expect(shownMonth()).toBe('October 2026');
   expect(onChange).toHaveBeenCalledWith(new Date(2026, 9, 14));
 });
@@ -831,5 +884,6 @@ test('a throwing onSwipe still releases the track', () => {
   act(() => {
     expect(() => vi.advanceTimersByTime(400)).toThrow('failed');
   });
+
   expect(screen.getByText('Still').style.transform).toBe('');
 });

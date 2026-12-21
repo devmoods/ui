@@ -21,13 +21,16 @@ test('returns the default and does not store it', () => {
 test('reads and writes the stored value', () => {
   window.localStorage.setItem('color', '"red"');
   const { result } = renderHook(() => useStorageState('color', 'blue'));
+
   expect(result.current[0]).toBe('red');
 
   act(() => result.current[1]('green'));
+
   expect(result.current[0]).toBe('green');
   expect(window.localStorage.getItem('color')).toBe('"green"');
 
   act(() => result.current[1]((prev) => `${prev}!`));
+
   expect(window.localStorage.getItem('color')).toBe('"green!"');
 });
 
@@ -38,10 +41,12 @@ test('follows a changing default until the user sets a value', () => {
   );
 
   rerender({ fallback: 'light' });
+
   expect(result.current[0]).toBe('light');
 
   act(() => result.current[1]((prev) => `${prev}-chosen`));
   rerender({ fallback: 'dark' });
+
   expect(result.current[0]).toBe('light-chosen');
 });
 
@@ -109,13 +114,16 @@ test('syncs changes and removals from other tabs', () => {
     });
 
   changeInOtherTab('color', '"red"');
+
   expect(result.current[0]).toBe('red');
 
   changeInOtherTab('other', '"green"');
   changeInOtherTab('color', '"green"', window.sessionStorage);
+
   expect(result.current[0]).toBe('red');
 
   changeInOtherTab('color', null);
+
   expect(result.current[0]).toBe('blue');
 });
 
@@ -140,10 +148,12 @@ test('works in memory when storage is full or blocked', () => {
     const { result } = renderHook(() => useStorageState('color', 'blue'));
 
     act(() => result.current[1]('red'));
+
     expect(result.current[0]).toBe('red');
 
     setItem.mockRestore();
     act(() => result.current[1]((prev) => `${prev}!`));
+
     expect(result.current[0]).toBe('red!');
     expect(window.localStorage.getItem('color')).toBe('"red!"');
   } finally {
@@ -161,8 +171,10 @@ test('changes from other tabs win over a value kept in memory', () => {
       });
     act(() => result.current[1](value));
     setItem.mockRestore();
+
     expect(result.current[0]).toBe(value);
   };
+
   const sendStorageEvent = (key: string | null, newValue: string | null) =>
     act(() => {
       window.dispatchEvent(
@@ -177,11 +189,13 @@ test('changes from other tabs win over a value kept in memory', () => {
   setInMemory('red');
   window.localStorage.setItem('color', '"green"');
   sendStorageEvent('color', '"green"');
+
   expect(result.current[0]).toBe('green');
 
   setInMemory('red');
   window.localStorage.clear();
   sendStorageEvent(null, null);
+
   expect(result.current[0]).toBe('blue');
 });
 
@@ -194,6 +208,7 @@ test('uses the default when storage cannot be read', () => {
     });
   try {
     const { result } = renderHook(() => useStorageState('color', 'blue'));
+
     expect(result.current[0]).toBe('blue');
   } finally {
     getItem.mockRestore();
@@ -220,6 +235,7 @@ test('ignores storage events when storage is blocked', () => {
         }),
       );
     });
+
     expect(onError).not.toHaveBeenCalled();
     expect(result.current[0]).toBe('blue');
   } finally {
@@ -236,9 +252,11 @@ test('uses the default and does not store values outside the browser', async () 
     const { useStorageState: useServerStorageState } =
       await import('./useStorageState');
     const { result } = renderHook(() => useServerStorageState('color', 'blue'));
+
     expect(result.current[0]).toBe('blue');
 
     act(() => result.current[1]('green'));
+
     expect(result.current[0]).toBe('blue');
     expect(window.localStorage.getItem('color')).toBe('"red"');
   } finally {
@@ -281,6 +299,7 @@ describe('hydration', () => {
 
     expect(onRecoverableError).not.toHaveBeenCalled();
     expect(container).toHaveTextContent('5');
+
     cleanup();
   });
 
@@ -302,6 +321,7 @@ describe('hydration', () => {
 
       expect(onRecoverableError).not.toHaveBeenCalled();
       expect(container).toHaveTextContent(stored === 'true' ? 'dark' : 'light');
+
       cleanup();
     }
   });
@@ -317,6 +337,7 @@ describe('dark mode', () => {
       removeEventListener: vi.fn(),
     }));
   };
+
   afterEach(() => {
     window.matchMedia = originalMatchMedia;
   });
@@ -340,16 +361,20 @@ describe('dark mode', () => {
   test('follows the system setting until the user chooses', async () => {
     setSystemDarkMode(true);
     const first = renderApp();
+
     expect(screen.getByRole('button')).toHaveTextContent('dark');
     expect(window.localStorage.getItem('dmk-dark-mode')).toBeNull();
+
     first.unmount();
 
     // The system setting changed since the last visit.
     setSystemDarkMode(false);
     renderApp();
+
     expect(screen.getByRole('button')).toHaveTextContent('light');
 
     await userEvent.click(screen.getByRole('button'));
+
     expect(screen.getByRole('button')).toHaveTextContent('dark');
     expect(window.localStorage.getItem('dmk-dark-mode')).toBe('true');
   });
@@ -370,12 +395,14 @@ test('a child layout effect saves with the new key and default', () => {
     }, [enabled, save]);
     return null;
   }
+
   function Parent({ name }: { name: string }) {
     const [, save] = useStorageState(name, name);
     return <Child enabled={name === 'new'} save={save} />;
   }
   const { rerender } = render(<Parent name="old" />);
   rerender(<Parent name="new" />);
+
   expect(localStorage.getItem('old')).toBeNull();
   expect(localStorage.getItem('new')).toBe('"new!"');
 });

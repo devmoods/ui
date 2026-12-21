@@ -101,11 +101,13 @@ test('hashKey compares search params, headers and form data by value', () => {
   expect(hashKey([new Headers({ a: '1' })])).not.toEqual(
     hashKey([new Headers({ a: '2' })]),
   );
+
   const form = (value: string) => {
     const data = new FormData();
     data.set('name', value);
     return data;
   };
+
   expect(hashKey([form('a')])).toEqual(hashKey([form('a')]));
   expect(hashKey([form('a')])).not.toEqual(hashKey([form('b')]));
 });
@@ -114,13 +116,16 @@ test('hashKey compares class instances by what can be read of them', () => {
   class Filter {
     constructor(readonly query: string) {}
   }
+
   // Own fields are compared by value, so an instance made while rendering
   // does not run the query again on each render.
   expect(hashKey([new Filter('a')])).toEqual(hashKey([new Filter('a')]));
   expect(hashKey([new Filter('a')])).not.toEqual(hashKey([new Filter('b')]));
+
   // A File or Blob by what it holds, an object with its own toString by
   // that text.
   const file = (name: string) => new File(['a'], name, { lastModified: 1 });
+
   expect(hashKey([file('a.txt')])).toEqual(hashKey([file('a.txt')]));
   expect(hashKey([file('a.txt')])).not.toEqual(hashKey([file('b.txt')]));
   expect(hashKey([new Blob(['a'])])).not.toEqual(hashKey([new Blob(['ab'])]));
@@ -130,6 +135,7 @@ test('hashKey compares class instances by what can be read of them', () => {
   expect(hashKey([new Intl.Locale('nb')])).not.toEqual(
     hashKey([new Intl.Locale('en')]),
   );
+
   // Others, like a class with only #private fields, by their class: the
   // same key on each render, also when made while rendering.
   class Secret {
@@ -137,14 +143,18 @@ test('hashKey compares class instances by what can be read of them', () => {
     constructor(value: string) {
       this.#value = value;
     }
+
     get value() {
       return this.#value;
     }
   }
+
   expect(hashKey([new Secret('a')])).toEqual(hashKey([new Secret('a')]));
   expect(hashKey([new Secret('a')])).not.toEqual(hashKey([{}]));
+
   // Plain objects, also with no prototype, are still compared by value.
   const bare = Object.assign(Object.create(null), { a: 1 });
+
   expect(hashKey([bare])).toEqual(hashKey([{ a: 1 }]));
 });
 
@@ -162,9 +172,12 @@ test('useQuery with a class instance made while rendering runs once', async () =
   );
   await waitFor(() => expect(result.current.data).toBe('results for a'));
   rerender({ query: 'a' });
+
   expect(get).toHaveBeenCalledTimes(1);
+
   rerender({ query: 'b' });
   await waitFor(() => expect(result.current.data).toBe('results for b'));
+
   expect(get).toHaveBeenCalledTimes(2);
 });
 
@@ -179,6 +192,7 @@ test('useQuery runs again when the search params change', async () => {
   rerender({ params: new URLSearchParams('q=a') });
   rerender({ params: new URLSearchParams('q=b') });
   await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
+
   expect(get).toHaveBeenLastCalledWith('q=b');
 });
 
@@ -207,11 +221,13 @@ test('useQuery returns the data from the latest request', async () => {
 
   rerender({ query: 'ab' });
   await act(async () => requests.ab.resolve('results for ab'));
+
   expect(result.current.data).toBe('results for ab');
 
   // The old request finishes last. It must not overwrite the new data.
   await act(async () => requests.a.resolve('results for a'));
   rerender({ query: 'ab' });
+
   expect(result.current.data).toBe('results for ab');
 });
 
@@ -223,6 +239,7 @@ test('useQuery keeps the last data while a new request loads', async () => {
   await waitFor(() => expect(result.current.data).toEqual({ id: 1 }));
 
   rerender({ id: 2 });
+
   expect(result.current.loading).toBe(true);
   expect(result.current.data).toEqual({ id: 1 });
 
@@ -287,17 +304,21 @@ test('useQuery is loading from the first render, on the server too', async () =>
   const root = await act(async () =>
     hydrateRoot(container, <Results query="a" />, { onRecoverableError }),
   );
+
   expect(seen[0]).toEqual([true, null]);
   expect(onRecoverableError).not.toHaveBeenCalled();
 
   await act(async () => request.resolve('results'));
+
   expect(container).toHaveTextContent('results');
   expect(seen.at(-1)).toEqual([false, 'results']);
 
   // A new query is loading in the very render that starts it.
   seen.length = 0;
   act(() => root.render(<Results query="b" />));
+
   expect(seen[0]).toEqual([true, 'results']);
+
   act(() => root.unmount());
 });
 
@@ -305,14 +326,20 @@ test('useQuery is not loading after an error or an abort', async () => {
   const { result } = renderHook(() =>
     useQuery(() => Promise.reject(new Error('Down')), []),
   );
+
   expect(result.current.loading).toBe(true);
+
   await waitFor(() => expect(result.current.error?.message).toBe('Down'));
+
   expect(result.current.loading).toBe(false);
 
   const request = deferred<string>();
   const aborted = renderHook(() => useQuery(() => request.promise, []));
+
   expect(aborted.result.current.loading).toBe(true);
+
   act(() => aborted.result.current.abort());
+
   expect(aborted.result.current.loading).toBe(false);
   expect(aborted.result.current.error?.message).toBe('Aborted');
 });
@@ -320,16 +347,19 @@ test('useQuery is not loading after an error or an abort', async () => {
 test('useMutation runs the mutation and can be reset', async () => {
   const save = vi.fn(async (name: string) => `saved ${name}`);
   const { result } = renderHook(() => useMutation(save));
+
   expect(result.current.isPending).toBe(false);
 
   await act(async () => {
     await result.current.mutate('Ola');
   });
+
   expect(save).toHaveBeenCalledWith('Ola');
   expect(result.current.data).toBe('saved Ola');
   expect(result.current.isPending).toBe(false);
 
   act(() => result.current.reset());
+
   expect(result.current.data).toBeNull();
 });
 
@@ -348,6 +378,7 @@ test('useMutation uses the latest closure after props change', async () => {
   const initialReset = result.current.reset;
 
   rerender({ userId: 2 });
+
   expect(result.current.mutate).toBe(initialMutate);
   expect(result.current.reset).toBe(initialReset);
 
@@ -356,6 +387,7 @@ test('useMutation uses the latest closure after props change', async () => {
   await act(async () => {
     response = await initialMutate('todo-1');
   });
+
   expect(response).toBe('2:todo-1');
   expect(deleted).toEqual([{ userId: 2, item: 'todo-1' }]);
   expect(result.current.data).toBe('2:todo-1');
@@ -364,6 +396,7 @@ test('useMutation uses the latest closure after props change', async () => {
   await act(async () => {
     response = await result.current.mutate('todo-2');
   });
+
   expect(response).toBe('3:todo-2');
   expect(deleted).toEqual([
     { userId: 2, item: 'todo-1' },
@@ -387,6 +420,7 @@ test('useMutation uses the latest closure when retrying after an error', async (
   await act(async () => {
     await expect(result.current.mutate('Ola')).rejects.toThrow('Unauthorized');
   });
+
   expect(result.current.error).toBeInstanceOf(Error);
   expect(result.current.error?.message).toBe('Unauthorized');
   expect(result.current.data).toBeNull();
@@ -396,6 +430,7 @@ test('useMutation uses the latest closure when retrying after an error', async (
   await act(async () => {
     await expect(result.current.mutate('Ola')).resolves.toBe('valid:Ola');
   });
+
   expect(result.current.error).toBeNull();
   expect(result.current.data).toBe('valid:Ola');
   expect(result.current.isPending).toBe(false);
@@ -421,20 +456,24 @@ test('useMutation updates the closure for the next call while a request is in fl
   act(() => {
     pendingPromise = result.current.mutate(undefined);
   });
+
   expect(result.current.isPending).toBe(true);
 
   rerender({ userId: 2 });
 
   await act(async () => {
     first.resolve('user-1');
+
     await expect(pendingPromise).resolves.toBe('user-1');
   });
+
   expect(result.current.data).toBe('user-1');
   expect(result.current.isPending).toBe(false);
 
   await act(async () => {
     await expect(result.current.mutate(undefined)).resolves.toBe('user-2');
   });
+
   expect(calls).toEqual([
     { userId: 1, value: undefined },
     { userId: 2, value: undefined },
@@ -554,18 +593,22 @@ test.each(['newer pending', 'newer resolved', 'reset'] as const)(
     await act(async () => {
       if (state === 'reset') {
         old.reject(new Error('stale'));
+
         await expect(first).rejects.toThrow('stale');
       } else {
         old.resolve('old');
+
         await expect(first).resolves.toBe('old');
       }
     });
+
     expect(result.current).toMatchObject({
       isPending: state === 'newer pending',
       error: null,
       data: state === 'newer resolved' ? 'new' : null,
       resolvedCount: state === 'newer resolved' ? 1 : 0,
     });
+
     if (state === 'newer pending') {
       await act(async () => {
         next.resolve('new');

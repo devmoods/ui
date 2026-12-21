@@ -75,6 +75,7 @@ function parse(text: string): Hotkey | null {
     shift: false,
     mod: false,
   };
+
   for (const part of text.trim().toLowerCase().split('+')) {
     const name = part.trim();
     const modifier = MODIFIERS[name];
@@ -208,6 +209,7 @@ function isWithin(node: Node, ancestor: Element) {
  */
 function openModals(path: EventTarget[]) {
   const found = new Set(path.filter(isOpenModal) as Element[]);
+
   for (const element of document.querySelectorAll(MODAL)) {
     if (isOpenModal(element)) {
       found.add(element);
@@ -238,6 +240,7 @@ function dispatch(event: Event) {
   }
   const path = event.composedPath();
   const ranked: [Listener, number][] = [];
+
   for (const listener of listeners) {
     const target = listener.target();
     const place = target === undefined ? path.length : path.indexOf(target!);

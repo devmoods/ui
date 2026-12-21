@@ -140,6 +140,7 @@ function nearestTimeInBounds(
   const lastSecond = secondOptions[secondOptions.length - 1]!;
   let nearest: Time | null = null;
   let nearestDistance = Infinity;
+
   for (let hours = 0; hours < 24; hours++) {
     for (const minutes of minuteOptions) {
       // Skip a minute when none of its seconds can be nearer.
@@ -459,6 +460,7 @@ function TimePickerContent({
   // Generate minute options based on step
   const minuteOptions = useMemo(() => {
     const options: number[] = [];
+
     for (let m = 0; m < 60; m += minuteStep) {
       options.push(m);
     }
@@ -471,6 +473,7 @@ function TimePickerContent({
       return [];
     }
     const options: number[] = [];
+
     for (let s = 0; s < 60; s += secondStep) {
       options.push(s);
     }
@@ -565,10 +568,13 @@ function TimePickerContent({
     setSelectedMinute(time.minutes);
     setSelectedSecond(time.seconds);
   };
+
   const selectHour = (hour: number) =>
     selectTime(hour, selectedMinute, selectedPeriod);
+
   const selectMinute = (minute: number) =>
     selectTime(selectedHour, minute, selectedPeriod);
+
   const selectPeriod = (period: DayPeriod) =>
     selectTime(selectedHour, selectedMinute, period);
 

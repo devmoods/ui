@@ -50,6 +50,7 @@ function isAccepted(file: File, accept: string | undefined) {
 function copyFiles(files: FileList) {
   try {
     const data = new DataTransfer();
+
     for (const file of Array.from(files)) {
       data.items.add(file);
     }

@@ -21,6 +21,7 @@ const touchTest = (
 ) =>
   test(name, async ({ page, browserName }) => {
     test.skip(browserName !== 'chromium', 'Touch through Chrome');
+
     await body({ page });
   });
 
@@ -82,6 +83,7 @@ touchTest(
     // Points off the screen are dropped, so it starts near the drawer's edge.
     const start = { x: 500, y: (await centerOf(page.getByTestId('team'))).y };
     await drag(page, start, { x: start.x + 230, y: start.y });
+
     await expect(team).toBeHidden();
     await expect(drawer).toBeVisible();
     await expect(drawer).toHaveJSProperty('style.transform', '');
@@ -102,7 +104,9 @@ for (const [button, title, height] of [
       const notes = drawer.getByRole('textbox', { name: 'Notes' });
       await notes.scrollIntoViewIfNeeded();
       await notes.tap();
+
       await expect(notes).toBeFocused();
+
       // A keyboard leaves little room. The layout viewport stays, as on iOS.
       await page.evaluate((visible) => {
         const viewport = window.visualViewport!;
@@ -116,6 +120,7 @@ for (const [button, title, height] of [
         });
         viewport.dispatchEvent(new Event('resize'));
       }, height);
+
       await expect
         .poll(() =>
           drawer.evaluate((el, visible) => {
@@ -162,13 +167,17 @@ test('a keyboard can scroll a long title and go on to the form', async ({
   const title = drawer.getByRole('heading');
   const isFocused = (locator: Locator) =>
     locator.evaluate((el) => el === document.activeElement);
+
   // Focus stays in the drawer, so Tab comes round to the title.
   for (let i = 0; i < 6 && !(await isFocused(title)); i++) {
     await page.keyboard.press('Tab');
   }
+
   await expect(title).toBeFocused();
   await expect(title).toHaveCSS('outline-style', 'solid');
+
   await page.keyboard.press('End');
+
   await expect
     .poll(() =>
       title.evaluate(
@@ -178,14 +187,17 @@ test('a keyboard can scroll a long title and go on to the form', async ({
     .toBe(true);
 
   const name = drawer.getByRole('textbox', { name: 'Name' });
+
   for (let i = 0; i < 3 && !(await isFocused(name)); i++) {
     await page.keyboard.press('Tab');
   }
+
   await expect(name).toBeFocused();
 });
 
 test('a short title is not in the tab order', async ({ page }) => {
   const drawer = await openDrawer(page, 'Edit Kari', 'Kari');
+
   await expect(drawer.getByRole('heading')).not.toHaveAttribute('tabindex');
 });
 
@@ -197,6 +209,7 @@ touchTest(
     // The middle of the wide box is off the screen.
     const start = { x: 600, y: (await centerOf(page.getByTestId('wide'))).y };
     await drag(page, start, { x: start.x - 200, y: start.y });
+
     await expect
       .poll(() => body.evaluate((el) => el.scrollLeft))
       .toBeGreaterThan(100);
@@ -205,6 +218,7 @@ touchTest(
     // Scrolled back to the start, a swipe toward the edge closes it.
     await body.evaluate((el) => (el.scrollLeft = 0));
     await drag(page, start, { x: start.x + 200, y: start.y });
+
     await expect(drawer).toBeHidden();
   },
 );
@@ -214,6 +228,7 @@ touchTest(
   async ({ page }) => {
     const drawer = await openDrawer(page, 'Edit long', /^A very long row name/);
     const title = drawer.getByRole('heading');
+
     expect((await title.boundingBox())!.height).toBeLessThanOrEqual(390 * 0.3);
     // The whole title can still be read.
     await expect
@@ -221,16 +236,23 @@ touchTest(
       .toBe(true);
 
     const close = drawer.getByRole('button', { name: 'Close' });
+
     await expect(close).toBeInViewport();
+
     const name = drawer.getByRole('textbox', { name: 'Name' });
     await name.scrollIntoViewIfNeeded();
     await name.tap();
+
     await expect(name).toBeFocused();
     await expect(name).toBeInViewport();
+
     const save = drawer.getByRole('button', { name: 'Save' });
     await save.scrollIntoViewIfNeeded();
+
     await expect(save).toBeInViewport();
+
     await save.tap();
+
     await expect(drawer).toBeHidden();
   },
 );

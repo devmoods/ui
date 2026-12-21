@@ -53,6 +53,7 @@ function setup({ waitForRefresh }: { waitForRefresh?: boolean } = {}) {
 
 test('the refreshed user is logged in', async () => {
   const { resolveRefresh } = setup();
+
   expect(screen.getByRole('status')).toHaveTextContent('pending:nobody');
 
   await resolveRefresh({ name: 'Kari' });
@@ -66,6 +67,7 @@ test('a slow refresh does not log out a user who just logged in', async () => {
   await act(async () => {
     await getContext().login.password('Ola');
   });
+
   expect(screen.getByRole('status')).toHaveTextContent('Ola');
 
   // The refresh started before the login, and finds no session.
@@ -87,6 +89,7 @@ test('a slow refresh does not log in a user who just logged out', async () => {
 
 test('waitForRefresh shows a spinner until the refresh is done', async () => {
   const { resolveRefresh } = setup({ waitForRefresh: true });
+
   expect(screen.queryByRole('status')).toBeNull();
 
   await resolveRefresh(null);
@@ -164,12 +167,15 @@ test('an aborted refresh that resolves does not set the user', async () => {
     </StrictMode>,
   );
   await act(async () => {});
+
   expect(pending).toHaveLength(2);
 
   await act(async () => pending[1](null));
+
   expect(screen.getByRole('status')).toHaveTextContent('nobody');
 
   await act(async () => pending[0]({ name: 'Old' }));
+
   expect(screen.getByRole('status')).toHaveTextContent('nobody');
 });
 
@@ -223,5 +229,6 @@ test('useAuth throws without an AuthProvider', () => {
   expect(() => renderHook(() => auth.useAuth())).toThrow(
     'AuthProvider missing',
   );
+
   consoleError.mockRestore();
 });

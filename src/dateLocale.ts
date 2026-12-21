@@ -160,6 +160,7 @@ export function parseShortDateRange(text: string, locale: string | undefined) {
 // Where the week does not start on Monday, from CLDR. A fixed list, so the
 // server and every browser agree.
 const weekStartByRegion: Record<string, WeekDay> = {};
+
 for (const region of 'AG AS BD BR BS BT BW BZ CA CO DM DO ET GT GU HK HN ID IL IN IS JM JP KE KH KR LA MH MM MO MT MX MZ NI NP PA PE PH PK PR PT PY SA SG SV TH TT TW UM US VE VI WS YE ZA ZW'.split(
   ' ',
 )) {
@@ -231,11 +232,13 @@ export function getDayPeriods(locale: string | undefined): DayPeriods {
     });
     const partsAt = (hour: number) =>
       formatter.formatToParts(new Date(2000, 0, 1, hour));
+
     // Browsers and Node can differ in the kind of space, like a narrow
     // no-break space in `2:30 PM`. A plain space is the same everywhere, so
     // the server and the browser render the same text.
     const clean = (text: string) =>
       text.replace(directionMarks, '').replace(/\s+/g, ' ').trim();
+
     const nameIn = (parts: Intl.DateTimeFormatPart[]) =>
       clean(parts.find((part) => part.type === 'dayPeriod')?.value ?? '');
 

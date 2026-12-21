@@ -190,18 +190,22 @@ test('<RadioGroup variant="chips" /> picks one, and the All chip clears it', asy
   render(<StatusFilter />);
 
   const group = screen.getByRole('radiogroup', { name: 'Status' });
+
   expect(group).toHaveAttribute('data-variant', 'chips');
   expect(group).toHaveClass('filter');
   expect(screen.getByRole('radio', { name: 'All' })).toBeChecked();
 
   await user.click(screen.getByText('Sent (12)'));
+
   expect(screen.getByRole('radio', { name: 'Sent (12)' })).toBeChecked();
   expect(screen.getByRole('status')).toHaveTextContent('sent');
 
   await user.click(screen.getByText('Lost'));
+
   expect(screen.getByRole('status')).toHaveTextContent('sent');
 
   await user.click(screen.getByText('All'));
+
   expect(screen.getByRole('radio', { name: 'All' })).toBeChecked();
   expect(screen.getByRole('status')).toBeEmptyDOMElement();
 });
@@ -210,6 +214,7 @@ test('chips have no radio dot and are not in a Stack', () => {
   render(<StatusFilter />);
 
   const label = screen.getByText('All').closest('label')!;
+
   expect(label.querySelector('[aria-hidden]')).toBeNull();
   expect(screen.getByRole('radiogroup')).not.toHaveAttribute('style');
 });
@@ -228,6 +233,7 @@ test('<Radio onChange /> runs, and the group still updates', async () => {
   );
 
   await user.click(screen.getByText('Spaghetti'));
+
   expect(onSpaghetti).toHaveBeenCalledTimes(1);
   expect(onGroupChange).toHaveBeenCalledTimes(1);
 });
@@ -245,6 +251,7 @@ test('<Radio onChange /> can stop the group change with preventDefault', async (
   );
 
   await user.click(screen.getByText('Spaghetti'));
+
   expect(onGroupChange).not.toHaveBeenCalled();
 });
 
@@ -262,6 +269,7 @@ test('<RadioGroup /> without name gives its radios a shared name', () => {
   );
 
   const [a, b, other] = screen.getAllByRole('radio');
+
   expect(a.getAttribute('name')).toBeTruthy();
   expect(b.getAttribute('name')).toBe(a.getAttribute('name'));
   expect(other.getAttribute('name')).not.toBe(a.getAttribute('name'));
@@ -315,6 +323,7 @@ test('a number value checks the option with that value as text', () => {
       <Radio value="2">Two</Radio>
     </RadioGroup>,
   );
+
   expect(screen.getByRole('radio', { name: 'Two' })).toBeChecked();
   expect(screen.getByRole('radio', { name: 'One' })).not.toBeChecked();
 });
@@ -325,6 +334,7 @@ test('an option without a value is not checked when the group has none', () => {
       <Radio>Any</Radio>
     </RadioGroup>,
   );
+
   expect(screen.getByRole('radio', { name: 'Any' })).not.toBeChecked();
 });
 

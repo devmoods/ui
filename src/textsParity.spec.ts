@@ -47,6 +47,7 @@ describe.each(translations)('%s', (locale, texts) => {
     const different = keys.filter(
       (key) => namesOf(texts[key]).join() !== namesOf(enTexts[key]).join(),
     );
+
     expect(different).toEqual([]);
   });
 
@@ -54,6 +55,7 @@ describe.each(translations)('%s', (locale, texts) => {
     const different = keys.filter(
       (key) => isPlural(texts[key]) !== isPlural(enTexts[key]),
     );
+
     expect(different).toEqual([]);
   });
 
@@ -67,6 +69,7 @@ describe.each(translations)('%s', (locale, texts) => {
             .map((category) => `${key}.${category}`)
         : [];
     });
+
     expect(missing).toEqual([]);
   });
 });

@@ -35,20 +35,25 @@ test('<Stat /> colors the change by whether up is good', () => {
   const { rerender } = render(
     <Stat label="Costs" value="10" change="+2" trend="up" upIsGood={false} />,
   );
+
   expect(getChange()).toHaveAttribute('data-intent', 'danger');
 
   rerender(
     <Stat label="Costs" value="10" change="+2" trend="down" upIsGood={false} />,
   );
+
   expect(getChange()).toHaveAttribute('data-intent', 'success');
 
   rerender(<Stat label="Sales" value="10" change="+2" trend="down" />);
+
   expect(getChange()).toHaveAttribute('data-intent', 'danger');
 
   rerender(<Stat label="Sales" value="10" change="+2" trend="flat" />);
+
   expect(getChange()).toHaveAttribute('data-intent', 'none');
 
   rerender(<Stat label="Sales" value="10" change="+2" />);
+
   expect(getChange()).toHaveAttribute('data-intent', 'none');
   expect(getChange().querySelector('svg')).toBeNull();
 });

@@ -17,7 +17,9 @@ function drop(element: Element, files: File[]) {
 // jsdom File objects as equal.
 function expectLastFiles(onChange: Mock, files: File[]) {
   const given = Array.from(onChange.mock.lastCall![0] as ArrayLike<File>);
+
   expect(given).toHaveLength(files.length);
+
   given.forEach((file, i) => expect(file).toBe(files[i]));
 }
 
@@ -51,6 +53,7 @@ test('<FileInput /> accepts dropped files', () => {
   drop(dropArea(), [pdf]);
 
   expectLastFiles(onChange, [pdf]);
+
   expect(dropArea()).toHaveAttribute('data-dragging', 'false');
 });
 
@@ -94,8 +97,11 @@ test('<FileInput /> does not get stuck dragging after a drop with no files', () 
   fireEvent.drop(area, { dataTransfer: { files: [] } });
 
   fireEvent.dragEnter(area, { dataTransfer: { items: [pdf], files: [pdf] } });
+
   expect(area).toHaveAttribute('data-dragging', 'true');
+
   fireEvent.dragLeave(area);
+
   expect(area).toHaveAttribute('data-dragging', 'false');
 });
 
@@ -122,9 +128,11 @@ test('<FileInput /> stays in dragging state while over a child', () => {
   // Moving onto a child fires enter on the child, then leave on the parent.
   fireEvent.dragEnter(area, data);
   fireEvent.dragLeave(area);
+
   expect(area).toHaveAttribute('data-dragging', 'true');
 
   fireEvent.dragLeave(area);
+
   expect(area).toHaveAttribute('data-dragging', 'false');
 });
 
@@ -134,7 +142,9 @@ test('<FileInput /> ignores drags and drops without data', () => {
   const area = dropArea();
 
   fireEvent.dragEnter(area, { dataTransfer: {} });
+
   expect(area).toHaveAttribute('data-dragging', 'false');
+
   fireEvent.drop(area, { dataTransfer: {} });
 
   expect(onChange).not.toHaveBeenCalled();
@@ -166,11 +176,13 @@ test('<FileInput disabled /> marks the drop area as disabled', () => {
   expect(dropArea()).toHaveAttribute('data-disabled', 'false');
 
   rerender(<FileInput disabled>Drop here</FileInput>);
+
   expect(dropArea()).toHaveAttribute('data-disabled', 'true');
 
   fireEvent.dragEnter(dropArea(), {
     dataTransfer: { items: [pdf], files: [pdf] },
   });
+
   expect(dropArea()).toHaveAttribute('data-dragging', 'false');
 });
 
@@ -184,9 +196,13 @@ test('<FileInput /> in a disabled fieldset takes no dropped files', () => {
   const dataTransfer = { items: [pdf], files: [pdf], dropEffect: 'copy' };
 
   fireEvent.dragEnter(dropArea(), { dataTransfer });
+
   expect(dropArea()).toHaveAttribute('data-dragging', 'false');
+
   fireEvent.dragOver(dropArea(), { dataTransfer });
+
   expect(dataTransfer.dropEffect).toBe('none');
+
   fireEvent.drop(dropArea(), { dataTransfer });
 
   expect(onChange).not.toHaveBeenCalled();
@@ -277,7 +293,9 @@ test('<FileInput /> keeps the chosen file when the dialog is cancelled', async (
 
   pick([pdf]);
   await user.click(input);
+
   expect(input.files).toHaveLength(0);
+
   cancel(input);
 
   expect(input.files).toHaveLength(1);
@@ -292,6 +310,7 @@ test('<FileInput /> does not empty the FileList given to onChange', async () => 
   await user.click(input);
 
   const given = onChange.mock.calls[0][0];
+
   expect(given).toHaveLength(1);
   expect(given[0]).toBe(pdf);
 });
@@ -359,7 +378,9 @@ test.each([
   cancel(input);
 
   expect(input.files).toHaveLength(0);
+
   pick([pdf]);
+
   expect(onChange).toHaveBeenCalledTimes(2);
 });
 
@@ -380,6 +401,7 @@ test('<FileInput /> does not put back old files after a drop', async () => {
   pick([]);
 
   expect(input.files).toHaveLength(0);
+
   expectLastFiles(onChange, [png]);
 });
 
@@ -388,6 +410,7 @@ test('<FileInput /> puts dropped files in the input and keeps them on cancel', a
 
   pick([pdf]);
   drop(dropArea(), [png]);
+
   expect(input.files).toHaveLength(1);
   expect(input.files![0]).toBe(png);
 

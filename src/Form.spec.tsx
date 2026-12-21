@@ -29,6 +29,7 @@ test.each([
       Text
     </Component>,
   );
+
   expect(screen.getByTestId('el').className).not.toBe(plainClass);
 });
 

@@ -35,6 +35,7 @@ test('stays on a page that exists when the total shrinks', () => {
 
   // It does not jump back to page 5 when the total grows again.
   rerender({ total: 100 });
+
   expect(result.current.props.page).toBe(2);
 });
 
@@ -77,10 +78,12 @@ test('reports changes and keeps its own state', () => {
   );
 
   act(() => result.current.props.onPageChange(4));
+
   expect(onPageChange).toHaveBeenLastCalledWith(4);
   expect(result.current.props.page).toBe(4);
 
   act(() => result.current.props.onLimitChange(50));
+
   expect(onLimitChange).toHaveBeenLastCalledWith(50);
   expect(onPageChange).toHaveBeenLastCalledWith(2);
   expect(result.current.props).toMatchObject({ limit: 50, page: 2 });
@@ -99,20 +102,24 @@ test('follows a controlled page and limit', () => {
       }),
     { initialProps: { page: 3, total: 100 } },
   );
+
   expect(result.current.props).toMatchObject({ page: 3, limit: 20 });
 
   act(() => result.current.props.onPageChange(4));
+
   expect(onPageChange).toHaveBeenLastCalledWith(4);
   expect(result.current.props.page).toBe(3);
 
   // The total can be 0 while the next page loads. The page stays.
   rerender({ page: 3, total: 0 });
+
   expect(result.current.props.page).toBe(3);
   expect(onPageChange).toHaveBeenCalledTimes(1);
 
   // A bigger limit gives fewer pages, so it asks to move to the last one.
   rerender({ page: 3, total: 100 });
   act(() => result.current.props.onLimitChange(50));
+
   expect(onLimitChange).toHaveBeenLastCalledWith(50);
   expect(onPageChange).toHaveBeenLastCalledWith(2);
   expect(result.current.props.limit).toBe(20);
@@ -120,6 +127,7 @@ test('follows a controlled page and limit', () => {
   // It does not ask when the page still exists.
   onPageChange.mockClear();
   act(() => result.current.props.onLimitChange(10));
+
   expect(onPageChange).not.toHaveBeenCalled();
 });
 
@@ -176,17 +184,20 @@ test('asks the app to go to page 1 when it holds the page and resetPageOn change
   );
 
   rerender({ page: 4, query: 'a' });
+
   expect(onPageChange.mock.calls).toEqual([[1]]);
   // The app owns the page, so it stays until the app moves it.
   expect(result.current.props.page).toBe(4);
 
   // Once, not on every render.
   rerender({ page: 4, query: 'a' });
+
   expect(onPageChange).toHaveBeenCalledTimes(1);
 
   // Nothing to ask on page 1.
   rerender({ page: 1, query: 'a' });
   rerender({ page: 1, query: 'ab' });
+
   expect(onPageChange).toHaveBeenCalledTimes(1);
 });
 
@@ -197,10 +208,12 @@ test('a resetPageOn with more or fewer values counts as a change', () => {
   );
   act(() => result.current.props.onPageChange(3));
   rerender({ resetPageOn: ['a', 'b'] });
+
   expect(result.current.props.page).toBe(1);
 
   act(() => result.current.props.onPageChange(3));
   rerender({ resetPageOn: ['a'] });
+
   expect(result.current.props.page).toBe(1);
 });
 
@@ -343,7 +356,9 @@ test.each([
 
     expect(screen.getByRole('status')).toHaveTextContent(rows.join(','));
     expect(screen.getByText(/to/).parentElement).toHaveTextContent(range);
+
     const field = screen.getByRole('spinbutton');
+
     expect(field).toHaveValue(
       String(Number.isFinite(page) ? Math.max(1, Math.floor(page)) : 1),
     );
@@ -440,10 +455,12 @@ test('<PaginationControls /> moves between pages', async () => {
 
   await userEvent.click(screen.getByRole('button', { name: 'Increase' }));
   await userEvent.click(screen.getByRole('button', { name: 'Increase' }));
+
   expect(range).toHaveTextContent('21 to 25 of 25');
   expect(screen.getByRole('button', { name: 'Increase' })).toBeDisabled();
 
   await userEvent.click(screen.getByRole('button', { name: 'Decrease' }));
+
   expect(range).toHaveTextContent('11 to 20 of 25');
 });
 
@@ -454,10 +471,12 @@ test('<PaginationControls /> lets the user clear the field and type a page', asy
   const range = screen.getByText(/to/).parentElement!;
 
   await user.clear(input);
+
   expect(input).toHaveValue('');
   expect(range).toHaveTextContent('1 to 10 of 25');
 
   await user.type(input, '2');
+
   expect(input).toHaveValue('2');
   expect(range).toHaveTextContent('11 to 20 of 25');
 });
@@ -476,22 +495,26 @@ test('<PaginationControls /> only changes to whole pages', async () => {
 
   await user.clear(input);
   await user.type(input, '2.5');
+
   // The field keeps the text, so the user can fix it. "2" and "2." are
   // page 2, "2.5" is not a page.
   expect(input).toHaveValue('2.5');
   expect(pages()).toEqual([2, 2]);
 
   await user.type(input, '{Backspace}{Backspace}');
+
   expect(input).toHaveValue('2');
   expect(pages()).toEqual([2, 2, 2, 2]);
 
   await user.clear(input);
   await user.paste('3.5');
+
   expect(input).toHaveValue('3.5');
   expect(pages()).toEqual([2, 2, 2, 2]);
 
   // On blur the field shows the page again.
   await user.tab();
+
   expect(input).toHaveValue('2');
 });
 
@@ -508,17 +531,22 @@ test('<PaginationControls /> goes to the nearest page on blur when the typed pag
 
   await user.clear(input);
   await user.type(input, '9');
+
   expect(input).toHaveValue('9');
   expect(pages()).toEqual([]);
 
   await user.tab();
+
   expect(input).toHaveValue('3');
   expect(pages()).toEqual([3]);
 
   await user.clear(input);
   await user.type(input, '0');
+
   expect(pages()).toEqual([3]);
+
   await user.tab();
+
   expect(input).toHaveValue('1');
   expect(pages()).toEqual([3, 1]);
 });
@@ -535,6 +563,7 @@ test('<PaginationControls /> keeps a page from the app when the user only tabs t
 
   await user.click(input);
   await user.tab();
+
   expect(input).toHaveValue('5');
   expect(onPageChange).not.toHaveBeenCalled();
 });
@@ -549,18 +578,22 @@ test('keeps the page while the total is not known', () => {
   act(() => result.current.props.onPageChange(3));
 
   rerender({ total: null });
+
   expect(result.current.props).toMatchObject({ page: 3, total: 42 });
 
   // Changing the limit does not move the page either.
   act(() => result.current.props.onLimitChange(50));
+
   expect(result.current.props.page).toBe(3);
   expect(onPageChange).toHaveBeenCalledTimes(1);
 
   rerender({ total: 120 });
+
   expect(result.current.props).toMatchObject({ page: 3, total: 120 });
 
   // A known smaller total still moves the page, and says so.
   rerender({ total: 20 });
+
   expect(result.current.props.page).toBe(1);
   expect(onPageChange).toHaveBeenLastCalledWith(1);
   expect(onPageChange).toHaveBeenCalledTimes(2);
@@ -573,6 +606,7 @@ test('a total that is not a number counts as not known', () => {
       usePaginationControls(total, { onPageChange }),
     { initialProps: { total: NaN as number | null } },
   );
+
   expect(result.current.props).toMatchObject({ page: 1, total: 0 });
 
   rerender({ total: 42 });
@@ -580,18 +614,22 @@ test('a total that is not a number counts as not known', () => {
 
   // For example `Number(header)` when the header is missing.
   rerender({ total: NaN });
+
   expect(result.current.props).toMatchObject({ page: 3, total: 42 });
 
   rerender({ total: Infinity });
+
   expect(result.current.props).toMatchObject({ page: 3, total: 42 });
 
   rerender({ total: 120 });
+
   expect(result.current.props).toMatchObject({ page: 3, total: 120 });
   expect(onPageChange).toHaveBeenCalledTimes(1);
 });
 
 test('a negative total counts as 0', () => {
   const { result } = renderHook(() => usePaginationControls(-5));
+
   expect(result.current.props).toMatchObject({ page: 1, total: 0 });
 });
 
@@ -614,9 +652,11 @@ test('<PaginationControls /> changes the page size from the menu', async () => {
   render(<Pagination total={25} />);
 
   await userEvent.click(screen.getByRole('button', { name: '10 per page' }));
+
   expect(
     await screen.findByRole('menuitemradio', { name: '10 per page' }),
   ).toHaveAttribute('aria-checked', 'true');
+
   await userEvent.click(
     screen.getByRole('menuitemradio', { name: '20 per page' }),
   );
@@ -642,7 +682,9 @@ test('<PaginationControls /> takes its own page sizes', async () => {
   );
 
   expect(screen.getByText(/to/).parentElement).toHaveTextContent('1 to 3 of 3');
+
   await userEvent.click(screen.getByRole('button', { name: '5 per page' }));
+
   expect(
     await screen.findByRole('menuitemradio', { name: '15 per page' }),
   ).toBeInTheDocument();
@@ -663,10 +705,12 @@ test('<PaginationControlsRowLimitSelect /> picks a row limit', async () => {
   );
 
   const select = screen.getByRole('combobox');
+
   expect(select).toHaveValue('20');
   expect(screen.getByRole('option', { name: '10 rows' })).toBeInTheDocument();
 
   await user.selectOptions(select, '10 rows');
+
   expect(onChange).toHaveBeenCalledWith(10);
 
   rerender(
@@ -676,6 +720,7 @@ test('<PaginationControlsRowLimitSelect /> picks a row limit', async () => {
       options={[10, 20]}
     />,
   );
+
   expect(screen.getByRole('combobox')).toBeInTheDocument();
 });
 
@@ -717,6 +762,7 @@ test('<PaginationControlsRowLimitSelect /> has a name and keeps your props', () 
     />,
   );
   const select = screen.getByRole('combobox', { name: 'Show' });
+
   expect(select).not.toHaveAttribute('aria-label');
 });
 
@@ -740,6 +786,7 @@ test.each([
       />
     </LocaleProvider>,
   );
+
   expect(container).toHaveTextContent(text);
 });
 
@@ -751,6 +798,7 @@ test('a {count} in the texts is English without a locale', () => {
       options={[1, 1234]}
     />,
   );
+
   expect(
     screen.getByRole('option', { name: '1,234 rows' }),
   ).toBeInTheDocument();
@@ -766,6 +814,7 @@ test('the plural form is picked from the number, not the formatted text', () => 
       />
     </LocaleProvider>,
   );
+
   expect(screen.getByRole('option', { name: '1 rad' })).toBeInTheDocument();
   expect(
     screen.getByRole('option', { name: '1\u00a0234 rader' }),
@@ -786,6 +835,7 @@ test('<PaginationControls /> adds no field to a form around it', () => {
   );
 
   const form = screen.getByRole('form', { name: 'Filters' });
+
   expect([...new FormData(form as HTMLFormElement).keys()]).toEqual([]);
   expect(screen.getByRole('spinbutton', { name: 'Page' })).toHaveValue('2');
 });

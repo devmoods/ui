@@ -26,6 +26,7 @@ export class FormulaError {
   constructor(code: FormulaErrorCode) {
     this.code = code;
   }
+
   toString() {
     return this.code;
   }
@@ -88,6 +89,7 @@ function sticky(regex: RegExp, text: string, index: number) {
 function tokenize(text: string): Token[] {
   const tokens: Token[] = [];
   let i = 0;
+
   while (i < text.length) {
     const char = text[i];
     if (/\s/.test(char)) {
@@ -97,6 +99,7 @@ function tokenize(text: string): Token[] {
     if (char === '"') {
       let value = '';
       let j = i + 1;
+
       for (;;) {
         if (j >= text.length) {
           throw new FormulaSyntaxError('Missing "');
@@ -256,10 +259,12 @@ function parse(text: string, row: number, col: number) {
   });
 
   const peek = () => tokens[pos];
+
   const isOp = (value: string) => {
     const token = tokens[pos];
     return token?.type === 'op' && token.value === value;
   };
+
   const expect = (value: string) => {
     if (!isOp(value)) {
       throw new FormulaSyntaxError(`Expected ${value}`);
@@ -271,6 +276,7 @@ function parse(text: string, row: number, col: number) {
     (ops: Set<string>, next: () => Node): (() => Node) =>
     () => {
       let a = next();
+
       for (;;) {
         const token = peek();
         if (token?.type !== 'op' || !ops.has(token.value)) {
@@ -368,6 +374,7 @@ function parse(text: string, row: number, col: number) {
 
   const postfix = (): Node => {
     let a = primary();
+
     while (isOp('%')) {
       pos++;
       a = { t: 'unary', op: '%', a };
@@ -699,6 +706,7 @@ const isRange = (arg: Arg): arg is RangeArg =>
 /** Numbers in the arguments. In ranges, text and empty cells are skipped. */
 function numbers(args: Arg[]): number[] {
   const result: number[] = [];
+
   for (const arg of args) {
     if (isRange(arg)) {
       arg.forEach((value) => {
@@ -839,6 +847,7 @@ function charCount(arg: Arg | undefined) {
  */
 function logicalValues(args: Arg[]): boolean[] {
   const result: boolean[] = [];
+
   for (const arg of args) {
     if (isRange(arg)) {
       arg.forEach((value) => {
@@ -862,6 +871,7 @@ function logicalValues(args: Arg[]): boolean[] {
 /** The value that wins `better` against all others, or 0 for none. */
 function extreme(values: number[], better: (a: number, b: number) => boolean) {
   let result = values.length === 0 ? 0 : values[0];
+
   for (const value of values) {
     if (better(value, result)) {
       result = value;
@@ -920,6 +930,7 @@ const functions: Record<string, FormulaFunction> = {
   MAX: (args) => extreme(numbers(args), (a, b) => a > b),
   COUNT: (args) => {
     let count = 0;
+
     for (const arg of args) {
       if (isRange(arg)) {
         arg.forEach((value) => {
@@ -935,6 +946,7 @@ const functions: Record<string, FormulaFunction> = {
   },
   COUNTA: (args) => {
     let count = 0;
+
     for (const arg of args) {
       if (isRange(arg)) {
         // Only cells with something in them.
@@ -1003,6 +1015,7 @@ const functions: Record<string, FormulaFunction> = {
   NOT: (args) => !toBoolean(scalar(args[0])),
   CONCAT: (args) => {
     let result = '';
+
     for (const arg of args) {
       if (isRange(arg)) {
         arg.forEach((value) => {
@@ -1254,6 +1267,7 @@ class Engine implements SpreadsheetEngine {
         work.push(reader);
       }
     };
+
     while (work.length > 0) {
       budget -= readers.areaCount + 1;
       if (budget < 0) {
@@ -1314,6 +1328,7 @@ class Engine implements SpreadsheetEngine {
   // they still give right values for their data.
   private mergeChain() {
     const chain: Engine[] = [this];
+
     for (let engine = this.previous; engine; engine = engine.previous) {
       chain.push(engine);
     }
@@ -1328,6 +1343,7 @@ class Engine implements SpreadsheetEngine {
     dropLate(chain[chain.length - 1], chain[chain.length - 2].previousWrites);
     for (let i = chain.length - 2; i >= 0; i--) {
       const engine = chain[i];
+
       for (const cellKey of engine.invalid!) {
         merged.delete(cellKey);
       }
@@ -1419,12 +1435,14 @@ class Engine implements SpreadsheetEngine {
   // rows and cells that exist, so A1:A1000000 is fast on a small sheet.
   private forEachFormula(dep: Area, fn: (cellKey: number) => void) {
     const lastRow = Math.min(dep.r2, this.data.length - 1);
+
     for (let r = dep.r1; r <= lastRow; r++) {
       const cells = this.data[r];
       if (!cells) {
         continue;
       }
       const lastCol = Math.min(dep.c2, cells.length - 1, COLUMNS_PER_KEY - 1);
+
       for (let c = dep.c1; c <= lastCol; c++) {
         if (isFormula(cells[c])) {
           fn(key(r, c));
@@ -1461,6 +1479,7 @@ class Engine implements SpreadsheetEngine {
       );
       const areas = parsed.deps.map((dep) => resolve(dep, row, col));
       const deps: number[] = [];
+
       for (const area of areas) {
         this.forEachFormula(area, (depKey) => deps.push(depKey));
       }
@@ -1508,11 +1527,13 @@ class Engine implements SpreadsheetEngine {
       // read outside the group is done.
       const members: number[] = [];
       let member: number;
+
       do {
         member = group.pop()!;
         members.push(member);
       } while (member !== frame.cellKey);
       const cycle = members.length > 1 || readsItself.has(frame.cellKey);
+
       for (const cellKey of members) {
         const value = cycle
           ? errors.cycle
@@ -1576,12 +1597,14 @@ class Engine implements SpreadsheetEngine {
       usedRows: Math.max(0, Math.min(r2, this.data.length - 1) - r1 + 1),
       forEach: (fn) => {
         const lastRow = Math.min(r2, this.data.length - 1);
+
         for (let r = r1; r <= lastRow; r++) {
           const cells = this.data[r];
           if (!cells) {
             continue;
           }
           const lastCol = Math.min(c2, cells.length - 1);
+
           for (let c = c1; c <= lastCol; c++) {
             if (cells[c] != null && cells[c] !== '') {
               fn(this.read(r, c));
@@ -1592,8 +1615,10 @@ class Engine implements SpreadsheetEngine {
       forEachCell: (fn) => {
         let visited = 0;
         const lastRow = Math.min(r2, this.data.length - 1);
+
         for (let r = r1; r <= lastRow; r++) {
           const lastCol = Math.min(c2, (this.data[r]?.length ?? 0) - 1);
+
           for (let c = c1; c <= lastCol; c++) {
             fn(this.read(r, c), r - r1, c - c1);
             visited++;
@@ -1746,6 +1771,7 @@ export function commitSpreadsheetEngine(engine: SpreadsheetEngine) {
 export function dependencyCount(engine: SpreadsheetEngine) {
   const { readers } = engine as unknown as { readers: Readers };
   let count = readers.areaCount;
+
   for (const set of readers.cells.values()) {
     count += set.size;
   }
@@ -1761,6 +1787,7 @@ function changedKeys(
 ): number[] | null {
   const keys: number[] = [];
   const rows = Math.max(before.length, after.length);
+
   for (let row = 0; row < rows; row++) {
     const a = before[row];
     const b = after[row];
@@ -1771,6 +1798,7 @@ function changedKeys(
       COLUMNS_PER_KEY,
       Math.max(a?.length ?? 0, b?.length ?? 0),
     );
+
     for (let col = 0; col < cols; col++) {
       const x = a?.[col];
       const y = b?.[col];
@@ -1817,6 +1845,7 @@ export function shiftFormula(
   }
   let result = '';
   let last = 0;
+
   for (let i = 0; i < tokens.length; i++) {
     const token = tokens[i];
     if (token.type !== 'ref') {

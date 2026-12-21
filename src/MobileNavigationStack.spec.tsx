@@ -71,15 +71,22 @@ test.each(['finish', 'cancel'] as const)(
     const panel = movingPanel(draft);
     const slide = holdSlide(panel);
     rerender(stack(false));
+
     expect(open).toHaveFocus();
     expect(panel).toBeInTheDocument();
     expect(panel.firstElementChild).toHaveAttribute('inert');
     expect(draft).toBeInTheDocument();
+
     await user.click(panel);
+
     expect(open).toHaveFocus();
+
     rerender(stack(false));
+
     expect(panel).toBeInTheDocument();
+
     await act(async () => slide[outcome]());
+
     expect(panel).not.toBeInTheDocument();
     expect(onBack).not.toHaveBeenCalled();
   },
@@ -94,14 +101,20 @@ test('turning off animation ends a pop immediately and skips future slides', asy
   const panel = movingPanel(screen.getByText('Back'));
   const slide = holdSlide(panel);
   rerender(stack(views));
+
   expect(panel).toBeInTheDocument();
+
   rerender(stack(views, false));
+
   expect(panel).not.toBeInTheDocument();
+
   rerender(stack([list, preview], false));
   const next = movingPanel(screen.getByText('Back'));
   holdSlide(next);
   rerender(stack(views, false));
+
   expect(next).not.toBeInTheDocument();
+
   await act(async () => slide.cancel());
 });
 
@@ -113,11 +126,14 @@ test('replacing the parent or resetting the stack skips the pop', () => {
   const panel = movingPanel(screen.getByText('Back'));
   holdSlide(panel);
   rerender(stack([list, { ...detail, key: 'other' }]));
+
   expect(panel).not.toBeInTheDocument();
+
   rerender(stack([list, detail, preview]));
   const next = movingPanel(screen.getByText('Back'));
   holdSlide(next);
   rerender(stack([list]));
+
   expect(next).not.toBeInTheDocument();
 });
 
@@ -141,13 +157,20 @@ test('a delayed pop after a completed swipe does not start another slide', async
   const slide = holdSlide(panel);
   drag(panel);
   await act(async () => slide.finish());
+
   expect(onBack).toHaveBeenCalledOnce();
+
   rerender(stack(true));
+
   expect(panel.firstElementChild).toHaveAttribute('inert');
+
   holdSlide(panel);
   rerender(stack(false));
+
   expect(panel).not.toBeInTheDocument();
+
   await act(async () => resolve());
+
   expect(onBack).toHaveBeenCalledOnce();
 });
 
@@ -167,18 +190,25 @@ test('a late slide cannot remove a reopened view or finish a later pop', async (
   rerender(stack(false));
   const push = holdSlide(panel);
   rerender(stack(true));
+
   expect(panel.firstElementChild).not.toHaveAttribute('inert');
+
   // The right edge in jsdom is at x = 0.
   drag(panel, -5, -185);
+
   expect(onBack).not.toHaveBeenCalled();
+
   const second = holdSlide(panel);
   rerender(stack(false));
   await act(async () => {
     first.finish();
     push.cancel();
   });
+
   expect(panel).toBeInTheDocument();
+
   await act(async () => second.finish());
+
   expect(panel).not.toBeInTheDocument();
   expect(onBack).not.toHaveBeenCalled();
 });
@@ -194,17 +224,24 @@ test('only inactive panels cancel touch starts, until reactivated or removed', a
   const parent = movingPanel(screen.getByText('Open'));
   const touch = (panel: HTMLElement) =>
     fireEvent.touchStart(panel, { cancelable: true });
+
   expect(touch(parent)).toBe(true);
+
   rerender(stack(true));
   const child = movingPanel(screen.getByText('Back'));
+
   expect(fireEvent.touchStart(parent, { cancelable: false })).toBe(true);
   expect(touch(parent)).toBe(false);
   expect(touch(child)).toBe(true);
+
   const slide = holdSlide(child);
   rerender(stack(false));
+
   expect(touch(parent)).toBe(true);
   expect(touch(child)).toBe(false);
+
   await act(async () => slide.finish());
+
   expect(touch(child)).toBe(true);
 });
 
@@ -222,9 +259,12 @@ test('the exposed editor waits for the pop to finish before accepting a swipe', 
   const editor = movingPanel(screen.getByRole('textbox', { hidden: true }));
   rerender(stack(false));
   drag(editor);
+
   expect(onBack).not.toHaveBeenCalled();
+
   await act(async () => slide.finish());
   drag(editor);
+
   expect(onBack).toHaveBeenCalledOnce();
 });
 
@@ -277,26 +317,39 @@ test('keeps state and focus by key until the app removes a view', async () => {
     );
   }
   render(<App />);
+
   expect(ref.current).toHaveClass('app');
   expect(ref.current).toHaveStyle({ height: '400px' });
   expect(document.body).toHaveFocus();
+
   const open = screen.getByRole('button');
   await user.click(open);
+
   expect(open.closest('[inert]')).not.toBeNull();
+
   const draft = screen.getByRole('textbox');
   await user.type(draft, 'Meet at noon');
   const show = screen.getByText('Preview');
   await user.click(show);
+
   expect(draft.closest('[inert]')).not.toBeNull();
+
   await user.tab();
+
   expect(screen.getByRole('button', { name: 'Back' })).toHaveFocus();
+
   await user.keyboard('{Enter}');
+
   expect(show).toHaveFocus();
   expect(draft).toHaveValue('Meet at noon');
+
   await user.click(screen.getByText('Close'));
+
   expect(open).toHaveFocus();
   expect(draft).not.toBeInTheDocument();
+
   await user.click(open);
+
   expect(screen.getByRole('textbox')).toHaveValue('');
   expect(onBack).not.toHaveBeenCalled();
 });
@@ -324,8 +377,11 @@ test('a modal in a nested stack keeps its draft when the outer view returns', as
   const { rerender } = render(stack(false));
   await user.type(await screen.findByRole('textbox'), 'Keep this');
   rerender(stack(true));
+
   expect(screen.queryByRole('dialog')).toBeNull();
+
   rerender(stack(false));
+
   expect(await screen.findByRole('textbox')).toHaveValue('Keep this');
 });
 
@@ -376,9 +432,12 @@ test('only an enabled touch from the leading edge requests Back, once', () => {
   drag(target, 5, 190, 100, 'mouse');
   drag(target, 5, 190, 350);
   drag(target, 5, 12);
+
   expect(onBack).not.toHaveBeenCalled();
+
   drag(target);
   fireEvent.pointerUp(target, pointer);
+
   expect(onBack).toHaveBeenCalledTimes(1);
   expect(target).toBeInTheDocument();
 });
@@ -415,6 +474,7 @@ test('leaves gestures to fields, horizontal scrolling and dialogs including port
   const dialog = screen.getByText('Dialog');
   dialog.setAttribute('open', '');
   drag(dialog);
+
   expect(onBack).not.toHaveBeenCalled();
 });
 
@@ -436,6 +496,7 @@ test('a cancelled drag does not swallow the next ordinary tap', async () => {
   const target = screen.getByText('Link');
   drag(target, 5, 16);
   await user.click(target);
+
   expect(onClick).toHaveBeenCalledTimes(1);
   expect(onBack).not.toHaveBeenCalled();
 });
@@ -465,11 +526,14 @@ test('a portaled dialog blocks a swipe only in the stack that owns it', async ()
   await screen.findByRole('dialog');
   drag(screen.getByText('Edge'));
   drag(screen.getByText('Back'));
+
   expect(back).not.toHaveBeenCalled();
   expect(other).toHaveBeenCalledOnce();
+
   await user.keyboard('{Escape}');
   await waitFor(() => expect(screen.queryByText('Draft')).toBeNull());
   drag(screen.getByText('Edge'));
+
   expect(back).toHaveBeenCalledOnce();
 });
 
@@ -499,15 +563,20 @@ test('a pending Back without a transition cannot be repeated or clear a later sw
   const target = screen.getByText('Back');
   drag(target);
   drag(target);
+
   expect(back).toHaveBeenCalledOnce();
+
   rerender(stack(false));
   rerender(stack(true));
   drag(target);
   await act(async () => resolve());
   drag(target);
+
   expect(back).toHaveBeenCalledTimes(2);
+
   await act(async () => reject(new Error('Cancelled')));
   drag(target);
+
   expect(back).toHaveBeenCalledTimes(3);
 });
 
@@ -526,6 +595,7 @@ test('a tooltip in a portal still lets the user swipe back', async () => {
   await user.tab({ shift: true });
   await screen.findByRole('tooltip');
   drag(screen.getByText('Help'));
+
   expect(back).toHaveBeenCalledOnce();
 });
 
@@ -558,7 +628,9 @@ test('leaves focus outside and ignores focus in portals when returning', async (
   const outside = screen.getByText('Outside');
   await user.click(outside);
   rerender(stack(2));
+
   expect(outside).toHaveFocus();
+
   rerender(stack(1));
   const start = screen.getByText('Start');
   await user.click(start);
@@ -566,8 +638,11 @@ test('leaves focus outside and ignores focus in portals when returning', async (
   rerender(stack(2));
   await user.click(screen.getByRole('textbox'));
   rerender(stack(1));
+
   expect(start).toHaveFocus();
+
   rerender(stack(0));
+
   expect(start).not.toBeInTheDocument();
 });
 
@@ -583,8 +658,11 @@ test('the leading edge of an RTL view is on the right', () => {
     new DOMRect(30, 0, 300, 600),
   );
   drag(target, 50, 200);
+
   expect(onBack).not.toHaveBeenCalled();
+
   drag(target, 324, 145);
+
   expect(onBack).toHaveBeenCalledTimes(1);
 });
 
@@ -608,7 +686,9 @@ test.each(['rerender', 'cover', 'disable', 'unmount'])(
       ],
     });
     drag(panel);
+
     expect(first).not.toHaveBeenCalled();
+
     if (change === 'unmount') {
       unmount();
     } else {
@@ -624,6 +704,7 @@ test.each(['rerender', 'cover', 'disable', 'unmount'])(
       finish();
       await finished;
     });
+
     expect(first).not.toHaveBeenCalled();
     expect(next).toHaveBeenCalledTimes(change === 'rerender' ? 1 : 0);
   },
@@ -673,6 +754,7 @@ test.each(['cancel', 'decline', 'reject', 'throw', 'unmount'])(
         unmount();
       }
       await act(async () => vi.runAllTimersAsync());
+
       expect(onBack).toHaveBeenCalledTimes(outcome === 'cancel' ? 0 : 1);
       expect(panel.style.transform).toBe('');
       expect(panel.style.transition).toBe('');
@@ -719,28 +801,38 @@ test('a view focused after a tap hides its focus ring until a key', async () => 
     screen.getByRole('button', { name: 'Back' }).parentElement!;
   await user.click(open);
   let shown = detailView();
+
   expect(shown).toHaveFocus();
   expect(shown).toHaveAttribute('data-pointer-focus');
+
   await user.keyboard('{ArrowDown}');
+
   expect(shown).not.toHaveAttribute('data-pointer-focus');
 
   // Back to the control the user came from: the view is not focused.
   await user.click(screen.getByRole('button', { name: 'Back' }));
+
   expect(open).toHaveFocus();
   expect(listView).not.toHaveAttribute('data-pointer-focus');
 
   await user.click(open);
   shown = detailView();
+
   expect(shown).toHaveAttribute('data-pointer-focus');
+
   act(() => screen.getByRole('button', { name: 'Outside' }).focus());
+
   expect(shown).not.toHaveAttribute('data-pointer-focus');
 
   // With the keyboard, the browser decides as usual.
   act(() => screen.getByRole('button', { name: 'Back' }).focus());
   await user.keyboard('{Enter}');
+
   expect(open).toHaveFocus();
+
   await user.keyboard('{Enter}');
   shown = detailView();
+
   expect(shown).toHaveFocus();
   expect(shown).not.toHaveAttribute('data-pointer-focus');
 });
@@ -750,6 +842,7 @@ test('hides the focus ring after a tap when `as` drops the ref', async () => {
   function Section({ children }: { children?: ReactNode }) {
     return <section>{children}</section>;
   }
+
   function App() {
     const [open, setOpen] = useState(false);
     const views = [
@@ -774,6 +867,7 @@ test('hides the focus ring after a tap when `as` drops the ref', async () => {
   render(<App />);
   await user.click(screen.getByRole('button', { name: 'Open' }));
   const view = screen.getByText('Detail');
+
   expect(view).toHaveFocus();
   expect(view).toHaveAttribute('data-pointer-focus');
 });
@@ -790,6 +884,7 @@ test('ordinary focus entering a view ignores an earlier pointer event', async ()
   const view = screen.getByText('Open').parentElement!;
   // Tab from another document brings focus here without a local keydown.
   act(() => view.focus());
+
   expect(view).toHaveFocus();
   expect(view).not.toHaveAttribute('data-pointer-focus');
 });
@@ -810,10 +905,13 @@ test('a keyboard return shows the ring even if an old mark was left', async () =
   act(() => listView.focus());
   await user.keyboard('{Shift}');
   rerender(stack(2));
+
   expect(screen.getByText('Detail')).toHaveFocus();
+
   // Like focus that left an inert view without a blur event.
   listView.setAttribute('data-pointer-focus', '');
   rerender(stack(1));
+
   expect(listView).toHaveFocus();
   expect(listView).not.toHaveAttribute('data-pointer-focus');
 });
@@ -824,14 +922,20 @@ test('a pointer on a view focused with the keyboard hides its ring', async () =>
   const button = screen.getByRole('button', { name: 'Open' });
   const view = button.parentElement!;
   await user.click(button);
+
   expect(view).not.toHaveAttribute('data-pointer-focus');
 
   await user.tab({ shift: true });
+
   expect(view).toHaveFocus();
   expect(view).not.toHaveAttribute('data-pointer-focus');
+
   fireEvent.pointerDown(view, pointer);
+
   expect(view).toHaveAttribute('data-pointer-focus');
+
   await user.keyboard('{ArrowDown}');
+
   expect(view).not.toHaveAttribute('data-pointer-focus');
 });
 
@@ -858,16 +962,24 @@ test('touching the outer view hides only a focused navigation view inside it', a
   const inner = field.parentElement!;
   await user.tab();
   await user.tab();
+
   expect(inner).toHaveFocus();
+
   fireEvent.pointerDown(outside, pointer);
+
   expect(inner).not.toHaveAttribute('data-pointer-focus');
+
   fireEvent.pointerDown(edge, pointer);
+
   expect(inner).toHaveAttribute('data-pointer-focus');
   expect(edge.parentElement).not.toHaveAttribute('data-pointer-focus');
 
   await user.tab();
+
   expect(field).toHaveFocus();
+
   fireEvent.pointerDown(edge, pointer);
+
   expect(field).not.toHaveAttribute('data-pointer-focus');
 });
 
@@ -901,15 +1013,22 @@ test('a nested view focused again after a tap has no ring until a key', async ()
   rerender(stack(true));
   const show = screen.getByRole('button', { name: 'Show preview' });
   const itemView = show.parentElement!;
+
   expect(itemView).toHaveFocus();
+
   await user.click(show);
   rerender(stack(true, true));
   const back = screen.getByRole('button', { name: 'Back' });
+
   expect(back.parentElement).toHaveFocus();
+
   await user.click(back);
   rerender(stack(true));
+
   expect(itemView).toHaveFocus();
   expect(itemView).toHaveAttribute('data-pointer-focus');
+
   await user.keyboard('{ArrowDown}');
+
   expect(itemView).not.toHaveAttribute('data-pointer-focus');
 });

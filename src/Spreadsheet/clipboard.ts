@@ -66,6 +66,7 @@ export function parseTsv(text: string): string[][] {
 // after all, like `"5" tall`.
 function findQuoteEnd(text: string, from: number) {
   let i = from;
+
   while (i < text.length) {
     if (text[i] === '"') {
       if (text[i + 1] === '"') {

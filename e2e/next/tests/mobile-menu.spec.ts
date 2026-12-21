@@ -7,6 +7,7 @@ test.use({
   hasTouch: true,
   isMobile: true,
 });
+
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'platform', { get: () => 'iPhone' });
@@ -17,6 +18,7 @@ test.beforeEach(async ({ page }) => {
   });
   await expectCleanHydration(page, '/mobile-menu');
 });
+
 test('Tab cycles in the mobile menu and outside controls are inert until Escape', async ({
   page,
 }) => {
@@ -27,32 +29,48 @@ test('Tab cycles in the mobile menu and outside controls are inert until Escape'
   const last = dialog.getByRole('button', { name: 'Update page' });
   await last.focus();
   await page.keyboard.press('Tab');
+
   await expect(first).toBeFocused();
+
   await page.keyboard.press('Shift+Tab');
+
   await expect(last).toBeFocused();
+
   const outside = page.locator('#outside');
   await outside.focus();
+
   await expect(last).toBeFocused();
+
   await page.keyboard.press('Escape');
+
   await expect(opener).toBeFocused();
+
   await outside.focus();
+
   await expect(outside).toBeFocused();
 });
+
 test('toasts in main stay usable while the drawer covers the page', async ({
   page,
 }) => {
   await page.getByRole('button', { name: 'Save' }).click();
   await page.getByRole('button', { name: 'Menu' }).first().press('Enter');
   const undo = page.getByRole('button', { name: 'Undo' });
+
   await expect(undo).toBeVisible();
+
   await undo.tap();
   const menu = page.getByRole('dialog', { name: 'Menu' });
+
   await expect(menu).toBeVisible();
+
   await menu.press('Escape');
+
   await expect(
     page.getByRole('button', { name: 'Save', exact: true }),
   ).toBeVisible();
 });
+
 test('menu items and sections use the theme focus ring and cursor', async ({
   page,
   browserName,
@@ -68,16 +86,20 @@ test('menu items and sections use the theme focus ring and cursor', async ({
   if (browserName === 'webkit') {
     await section.focus();
   }
+
   await expect(section).toBeFocused();
   await expect.soft(section).toHaveCSS('cursor', 'default');
   await expect.soft(section).toHaveCSS('outline-width', '4px');
+
   await page.keyboard.press('Tab');
   const orders = page.getByRole('link', { name: 'Orders' });
   if (browserName === 'webkit') {
     await orders.focus();
   }
+
   await expect(orders).toHaveCSS('outline-width', '4px');
 });
+
 test('a palette resize tolerates the highlighted option disappearing', async ({
   page,
 }) => {
@@ -86,7 +108,9 @@ test('a palette resize tolerates the highlighted option disappearing', async ({
   await page.getByRole('button', { name: 'Commands' }).tap();
   const list = page.getByRole('listbox');
   const active = list.locator('[data-default-active]');
+
   await expect(active).toBeVisible();
+
   await list.evaluate(async (el) => {
     const resized = new Promise<void>((resolve) => {
       const observer = new ResizeObserver(() => {
@@ -103,8 +127,10 @@ test('a palette resize tolerates the highlighted option disappearing', async ({
     el.style.maxHeight = '20px';
     await resized;
   });
+
   expect(errors).toEqual([]);
 });
+
 test('a disabled command does not highlight on press', async ({
   page,
   browserName,
@@ -113,9 +139,12 @@ test('a disabled command does not highlight on press', async ({
     browserName !== 'chromium',
     'Forcing :active needs the Chrome DevTools Protocol',
   );
+
   await page.getByRole('button', { name: 'Commands' }).tap();
   const disabled = page.getByRole('option', { name: 'Edit' });
+
   await expect(disabled).toHaveAttribute('aria-disabled', 'true');
+
   const before = await disabled.evaluate(
     (e) => getComputedStyle(e).backgroundColor,
   );
@@ -131,6 +160,7 @@ test('a disabled command does not highlight on press', async ({
     nodeId,
     forcedPseudoClasses: ['active'],
   });
+
   await expect(disabled).toHaveCSS('background-color', before);
 });
 
@@ -143,13 +173,20 @@ test('a mounted modal opens from the menu and gives focus back on Escape', async
   const modal = page.getByRole('dialog', { name: 'Preferences' });
   const apply = modal.getByRole('button', { name: 'Apply' });
   await apply.focus();
+
   await expect(apply).toBeFocused();
+
   await apply.tap();
+
   await expect(modal.getByRole('button', { name: 'Applied' })).toBeVisible();
+
   await page.keyboard.press('Escape');
+
   await expect(modal).toBeHidden();
   await expect(settings).toBeFocused();
+
   await page.keyboard.press('Escape');
+
   await expect(page.getByRole('button', { name: 'Save' })).toBeVisible();
 });
 
@@ -161,6 +198,7 @@ test('updates behind the drawer cannot take focus or lose their own inert state'
   const update = page.getByRole('button', { name: 'Update page' });
   await update.press('Enter');
   const added = page.locator('#added');
+
   await expect(added).toBeAttached();
   await expect(page.getByRole('dialog', { name: 'Menu' })).toContainText(
     'Update page',
@@ -170,16 +208,24 @@ test('updates behind the drawer cannot take focus or lose their own inert state'
       .locator('aside')
       .evaluate((e) => e.contains(document.activeElement)),
   ).toBe(true);
+
   await added.focus();
+
   await expect(added).not.toBeFocused();
+
   await page.getByRole('button', { name: 'Undo' }).tap();
   await update.press('Escape');
+
   await expect(
     page.getByRole('button', { name: 'Save', exact: true }),
   ).toBeVisible();
+
   await added.focus();
+
   await expect(added).toBeFocused();
+
   await page.locator('#outside').focus();
+
   await expect(added).toBeFocused();
 });
 
@@ -196,11 +242,16 @@ for (const [trigger, action, result] of [
     await ask.press('Enter');
     const answer = page.getByRole('button', { name: action, exact: true });
     await answer.tap();
+
     await expect(ask).toBeFocused();
     await expect(menu.getByLabel('Answer')).toHaveText(result);
+
     await ask.press('Enter');
+
     await expect(answer).toBeVisible();
+
     await page.keyboard.press('Escape');
+
     await expect(ask).toBeFocused();
     await expect(menu.getByLabel('Answer')).toHaveText('Cancelled');
   });
@@ -215,10 +266,15 @@ test('the drawer keeps a new toast in a blocked page usable', async ({
   const sent = page.getByRole('button', { name: 'Sent' });
   const adjacent = page.locator('#adjacent');
   await adjacent.focus();
+
   await expect(sent).toBeFocused();
+
   await page.getByRole('button', { name: 'Undo message' }).tap();
+
   await expect(notify).toBeVisible();
+
   await adjacent.focus();
+
   await expect(adjacent).not.toBeFocused();
 });
 
@@ -239,12 +295,17 @@ test('the inert fallback follows page controls in both directions', async ({
   await release.press('Enter');
   const released = page.locator('#released');
   await released.focus();
+
   await expect(release).toBeFocused();
+
   const update = page.getByRole('button', { name: 'Update page' });
   await update.press('Enter');
   await update.press('Escape');
   await released.focus();
+
   await expect(released).toBeFocused();
+
   await page.locator('#outside').focus();
+
   await expect(released).toBeFocused();
 });

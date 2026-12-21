@@ -18,7 +18,9 @@ test('<Switch /> toggles with useSwitchState', async () => {
   const input = screen.getByRole('switch', { name: 'Dark mode' });
 
   expect(input).toBeChecked();
+
   await user.click(input);
+
   expect(input).not.toBeChecked();
 });
 
@@ -28,6 +30,7 @@ test('<Switch error /> is marked as invalid', () => {
   expect(screen.getByRole('switch')).toHaveAttribute('aria-invalid', 'true');
 
   rerender(<Switch>Dark mode</Switch>);
+
   expect(screen.getByRole('switch')).toHaveAttribute('aria-invalid', 'false');
 });
 
@@ -54,6 +57,7 @@ test('<Switch description /> describes the switch, and the label names it', asyn
 
   // A tap on the description flips the switch too.
   await user.click(screen.getByText('Every Sunday'));
+
   expect(input).toBeChecked();
 });
 
@@ -90,6 +94,7 @@ test('<Switch labelPosition="start" /> puts the label before the toggle', () => 
   expect(label).toHaveAttribute('data-label-position', 'end');
 
   rerender(<Switch labelPosition="start">Dark mode</Switch>);
+
   expect(label).toHaveAttribute('data-label-position', 'start');
   expect(screen.getByRole('switch', { name: 'Dark mode' })).toBeInTheDocument();
 });
@@ -140,6 +145,7 @@ test('<Switch /> in a CheckboxGroup is marked, and a Switch alone is not', () =>
 
 test('<Switch /> is a native switch, so iOS ticks when it is toggled', () => {
   render(<Switch>Wi-Fi</Switch>);
+
   expect(screen.getByRole('switch')).toHaveAttribute('switch', '');
 });
 
@@ -153,6 +159,7 @@ test('<Switch /> ticks with the HapticsProvider when the user toggles it', async
     </HapticsProvider>,
   );
   const input = screen.getByRole('switch', { name: 'Wi-Fi' });
+
   // Not the native switch too, or iOS ticks twice.
   expect(input).not.toHaveAttribute('switch');
 
@@ -179,10 +186,12 @@ test('<Switch /> does not tick when its onChange stops the change in a group', a
   );
 
   await user.click(screen.getByRole('switch', { name: 'Wi-Fi' }));
+
   expect(onGroupChange).not.toHaveBeenCalled();
   expect(haptic).not.toHaveBeenCalled();
 
   await user.click(screen.getByRole('switch', { name: 'Bluetooth' }));
+
   expect(onGroupChange).toHaveBeenCalledTimes(1);
   expect(haptic).toHaveBeenCalledExactlyOnceWith('selection');
 });

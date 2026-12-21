@@ -38,12 +38,14 @@ test.describe('phone pickers', () => {
     isMobile: true,
     viewport: { width: 390, height: 844 },
   });
+
   test('the picker width applies to the whole control', async ({ page }) => {
     await expectCleanHydration(page, '/times');
     for (const field of await page.locator('[data-sized] > *').all()) {
       expect((await field.boundingBox())!.width).toBeCloseTo(180);
     }
   });
+
   test('time actions stay reachable beside the field in a short visual viewport', async ({
     page,
   }) => {
@@ -52,7 +54,9 @@ test.describe('phone pickers', () => {
     await field.scrollIntoViewIfNeeded();
     await field.tap();
     const dialog = page.getByRole('dialog');
+
     await expect(dialog).toBeVisible();
+
     const box = (await field.boundingBox())!;
     await page.evaluate((top) => {
       const viewport = window.visualViewport!;
@@ -64,6 +68,7 @@ test.describe('phone pickers', () => {
       });
       viewport.dispatchEvent(new Event('resize'));
     }, box.y - 8);
+
     await expect
       .poll(async () => {
         const popup = (await dialog.boundingBox())!;
@@ -75,17 +80,22 @@ test.describe('phone pickers', () => {
         );
       })
       .toBe(true);
+
     const ok = dialog.getByRole('button', { name: 'OK' });
     await ok.tap();
+
     await expect(dialog).toBeHidden();
   });
+
   test('unavailable Now has a disabled cursor', async ({ page }) => {
     await expectCleanHydration(page, '/times');
     await page.getByRole('combobox', { name: 'Closed' }).tap();
     const now = page.getByRole('button', { name: 'Now' });
+
     await expect(now).toBeDisabled();
     await expect(now).toHaveCSS('cursor', 'not-allowed');
   });
+
   test('the close target stays above search without a visible title', async ({
     page,
   }) => {
@@ -93,6 +103,7 @@ test.describe('phone pickers', () => {
     await page.getByLabel('Zone', { exact: true }).tap();
     const dialog = page.getByRole('dialog', { name: 'Zone' });
     const close = dialog.getByRole('button', { name: 'Close' });
+
     await expect(close).toBeVisible();
     expect(
       await close.evaluate((button) => {

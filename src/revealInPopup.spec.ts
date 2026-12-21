@@ -25,6 +25,7 @@ test('scrolls down to a day below the popup', () => {
   const { popup, day } = renderPopup();
   setTop(day, 320, 40);
   revealFocusInPopup(popup);
+
   expect(popup.scrollTop).toBe(110);
 });
 
@@ -32,6 +33,7 @@ test('scrolls up to a day above the popup', () => {
   const { popup, day } = renderPopup();
   setTop(day, 80, 40);
   revealFocusInPopup(popup);
+
   expect(popup.scrollTop).toBe(30);
 });
 
@@ -39,6 +41,7 @@ test('shows the top of an element higher than the popup', () => {
   const { popup, day } = renderPopup();
   setTop(day, 150, 400);
   revealFocusInPopup(popup);
+
   expect(popup.scrollTop).toBe(100);
 });
 
@@ -47,11 +50,13 @@ test('keeps the padding of the popup around the day, in whole pixels', () => {
   popup.style.padding = '8px';
   setTop(day, 280.5, 40);
   revealFocusInPopup(popup);
+
   // 320.5 - (300 - 8) = 28.5, rounded up.
   expect(popup.scrollTop).toBe(79);
 
   setTop(day, 100.5, 40);
   revealFocusInPopup(popup);
+
   // (100 + 8) - 100.5 = 7.5, rounded up.
   expect(popup.scrollTop).toBe(71);
 });
@@ -60,6 +65,7 @@ test('leaves a visible day alone', () => {
   const { popup, day } = renderPopup();
   setTop(day, 150, 40);
   revealFocusInPopup(popup);
+
   expect(popup.scrollTop).toBe(50);
 });
 
@@ -71,11 +77,13 @@ test('does nothing when focus is outside the popup, or on it', () => {
   onTestFinished(() => outside.remove());
   outside.focus();
   revealFocusInPopup(popup);
+
   expect(popup.scrollTop).toBe(50);
 
   popup.tabIndex = -1;
   popup.focus();
   revealFocusInPopup(popup);
+
   expect(popup.scrollTop).toBe(50);
 
   revealFocusInPopup(null);
@@ -93,6 +101,7 @@ test('scrolls a popup inside a shadow root', () => {
   setTop(popup, 100, 200);
   setTop(day, 320, 40);
   day.focus();
+
   // The document only knows the host.
   expect(document.activeElement).toBe(host);
 

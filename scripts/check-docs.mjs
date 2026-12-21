@@ -138,6 +138,7 @@ export default function Link(props: ComponentProps<'a'> & { href: string }) {
 );
 
 let count = 0;
+
 for (const file of files) {
   const blocks = fs
     .readFileSync(file, 'utf8')

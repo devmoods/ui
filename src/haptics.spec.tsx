@@ -51,6 +51,7 @@ test('without vibrate, it toggles a hidden native switch, once in the page', () 
   const switches = document.querySelectorAll<HTMLInputElement>(
     'label[hidden] > input[switch]',
   );
+
   expect(switches).toHaveLength(1);
   // Toggled twice.
   expect(switches[0].checked).toBe(false);

@@ -75,6 +75,7 @@ test('a focused sort button shows an outline in forced colors', async ({
     }
     await page.keyboard.press('Tab');
   }
+
   await expect(name).toBeFocused();
 
   const ring = await name.evaluate((el) => {
@@ -85,6 +86,7 @@ test('a focused sort button shows an outline in forced colors', async ({
       width: parseFloat(style.outlineWidth),
     };
   });
+
   expect(ring).toMatchObject({ focusVisible: true, style: 'solid' });
   expect(ring.width).toBeGreaterThan(0);
 });
@@ -97,12 +99,15 @@ test('a sort button in a plain table only covers its own header', async ({
   const outside = page.locator('#outside');
 
   await clickCenter(page, page.locator('#plain-name'));
+
   await expect(sort).toHaveText('name');
 
   await clickCenter(page, page.locator('#plain-age'));
+
   await expect(sort).toHaveText('age');
 
   await clickCenter(page, outside);
+
   await expect(outside).toHaveText('Outside (1)');
   await expect(sort).toHaveText('age');
 });

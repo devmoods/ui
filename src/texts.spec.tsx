@@ -90,8 +90,10 @@ describe('the Norwegian texts', () => {
     '%s has the same values as the English text, in bokmål and nynorsk',
     (key) => {
       const [expected] = placeholders(enTexts[key]);
+
       for (const texts of [nbTexts, nnTexts]) {
         expect(Object.keys(texts)).toHaveLength(Object.keys(enTexts).length);
+
         for (const actual of placeholders(texts[key])) {
           expect(actual).toEqual(expected);
         }
@@ -110,10 +112,12 @@ describe('the Norwegian texts', () => {
       'spreadsheet.readOnlyCell': '{address} kan ikkje endrast',
       'timePicker.now': 'No',
     };
+
     for (const [key, text] of Object.entries(nynorsk)) {
       expect(nnTexts[key as keyof ComponentTexts]).toBe(text);
       expect(nbTexts[key as keyof ComponentTexts]).not.toBe(text);
     }
+
     // Same words, and the same plural forms.
     expect(nnTexts['picker.noMatches']).toBe('Ingen treff');
     expect(nnTexts['pagination.rows']).toEqual(nbTexts['pagination.rows']);
@@ -132,6 +136,7 @@ describe('the Norwegian texts', () => {
       nnTexts,
       'nn-NO',
     );
+
     expect(button('Førre månad')).toBeVisible();
     expect(screen.getByRole('option', { name: '1 rad' })).toBeInTheDocument();
     expect(
@@ -141,6 +146,7 @@ describe('the Norwegian texts', () => {
 
   test('Alert', () => {
     renderWithTexts(<Alert onClose={noop}>Hei</Alert>);
+
     expect(button('Lukk')).toBeVisible();
   });
 
@@ -159,7 +165,9 @@ describe('the Norwegian texts', () => {
       </ToastProvider>,
     );
     await userEvent.click(button('Lagre'));
+
     expect(button('Lukk')).toBeVisible();
+
     // The toast measures its height in the next frame.
     await act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
   });
@@ -171,6 +179,7 @@ describe('the Norwegian texts', () => {
         <CircularProgress />
       </>,
     );
+
     expect(screen.getByRole('status', { name: 'Laster' })).toBeInTheDocument();
     expect(
       screen.getByRole('progressbar', { name: 'Laster' }),
@@ -179,6 +188,7 @@ describe('the Norwegian texts', () => {
 
   test('Calendar', () => {
     renderWithTexts(<Calendar value={new Date()} />);
+
     expect(screen.getByRole('group', { name: 'Kalender' })).toBeVisible();
     expect(button('Forrige måned')).toBeVisible();
     expect(button('Neste måned')).toBeVisible();
@@ -190,6 +200,7 @@ describe('the Norwegian texts', () => {
   test('a day in another month in Calendar', () => {
     // August 2026 ends on a Monday.
     renderWithTexts(<Calendar value={new Date(2026, 7, 15)} />);
+
     expect(
       screen.getAllByRole('gridcell', { name: /, utenfor denne måneden$/ })
         .length,
@@ -205,6 +216,7 @@ describe('the Norwegian texts', () => {
     const calendar = screen.getByRole('group', { name: 'Datoperiode' });
     const day = (name: RegExp) =>
       within(calendar).getByRole('gridcell', { name });
+
     expect(day(/, start på perioden$/)).toBeInTheDocument();
     expect(day(/, i perioden$/)).toBeInTheDocument();
     expect(day(/, slutt på perioden$/)).toBeInTheDocument();
@@ -226,6 +238,7 @@ describe('the Norwegian texts', () => {
     }
     renderWithTexts(<Example />);
     await userEvent.type(screen.getByLabelText('Vare'), 'a');
+
     // In the list, and in the status for screen readers.
     expect(
       await screen.findAllByText('10 til. Skriv for å begrense listen.'),
@@ -235,6 +248,7 @@ describe('the Norwegian texts', () => {
 
   test('Counter', () => {
     renderWithTexts(<Counter aria-label="Antall" />);
+
     expect(button('Reduser')).toBeVisible();
     expect(button('Øk')).toBeVisible();
   });
@@ -247,15 +261,20 @@ describe('the Norwegian texts', () => {
     );
     const user = userEvent.setup();
     await user.hover(button('Mørk modus'));
+
     expect(await screen.findByText('Bytt til mørk modus')).toBeInTheDocument();
+
     await user.click(button('Mørk modus'));
+
     expect(await screen.findByText('Bytt til lys modus')).toBeInTheDocument();
+
     await user.click(button('Mørk modus'));
   });
 
   test('DatePicker', async () => {
     renderWithTexts(<DatePicker label="Dato" value={new Date()} />);
     await userEvent.click(button('Velg dato'));
+
     expect(screen.getByRole('dialog', { name: 'Dato' })).toBeVisible();
     expect(screen.getByRole('group', { name: 'Dato' })).toBeVisible();
   });
@@ -263,6 +282,7 @@ describe('the Norwegian texts', () => {
   test('Dialog', async () => {
     renderWithTexts(<Dialog isOpen>Sikker?</Dialog>);
     await dialogIsReady();
+
     expect(button('Bekreft')).toBeInTheDocument();
     expect(button('Avbryt')).toBeInTheDocument();
   });
@@ -280,6 +300,7 @@ describe('the Norwegian texts', () => {
       </ConfirmProvider>,
     );
     await userEvent.click(button('Slett'));
+
     expect(
       await screen.findByRole('button', { name: 'Bekreft' }),
     ).toBeInTheDocument();
@@ -288,6 +309,7 @@ describe('the Norwegian texts', () => {
 
   test('DropdownMenu', () => {
     renderWithTexts(<DropdownMenu items={[]} />);
+
     expect(button('Meny')).toBeVisible();
   });
 
@@ -301,8 +323,10 @@ describe('the Norwegian texts', () => {
         <Broken />
       </ErrorBoundary>,
     );
+
     expect(screen.getByText('Feil')).toBeVisible();
     expect(screen.getByText('Det oppstod en feil')).toBeVisible();
+
     error.mockRestore();
   });
 
@@ -317,6 +341,7 @@ describe('the Norwegian texts', () => {
       />,
     );
     await dialogIsReady();
+
     expect(screen.getByRole('dialog')).toHaveAccessibleName('Bildevisning');
     expect(screen.getByAltText('Bilde 2 av 2')).toBeInTheDocument();
     expect(button('Forrige bilde')).toBeInTheDocument();
@@ -347,6 +372,7 @@ describe('the Norwegian texts', () => {
       dictionary,
     );
     await dialogIsReady();
+
     // The library's texts for the locale fill in.
     expect(screen.getByRole('group', { name: 'Zoom' })).toBeInTheDocument();
     expect(button('Zoom inn')).toBeInTheDocument();
@@ -375,6 +401,7 @@ describe('the Norwegian texts', () => {
       />,
       dictionary,
     );
+
     // The library's texts for the locale fill in.
     expect(button('Velg datoer')).toBeInTheDocument();
     expect(button('Tøm datoene')).toBeInTheDocument();
@@ -394,6 +421,7 @@ describe('the Norwegian texts', () => {
       <CommandPalette items={[]} isOpen onDismiss={noop} />,
       dictionary,
     );
+
     // The library's texts for the locale fill in.
     expect(
       await screen.findByRole('dialog', { name: 'Kommandoer' }),
@@ -421,6 +449,7 @@ describe('the Norwegian texts', () => {
       />,
       dictionary,
     );
+
     // The library's texts for the locale fill in.
     expect(
       screen.getByRole('checkbox', { name: 'Velg alle rader på denne siden' }),
@@ -432,9 +461,12 @@ describe('the Norwegian texts', () => {
 
   test('PaginationControls', async () => {
     const { container } = renderWithTexts(pagination());
+
     expect(container).toHaveTextContent('1 til 10 av 50');
     expect(screen.getByRole('spinbutton', { name: 'Side' })).toBeVisible();
+
     await userEvent.click(button('10 per side'));
+
     expect(
       await screen.findByRole('menuitemradio', { name: '50 per side' }),
     ).toBeVisible();
@@ -448,6 +480,7 @@ describe('the Norwegian texts', () => {
         options={[1, 10]}
       />,
     );
+
     expect(screen.getByRole('option', { name: '1 rad' })).toBeInTheDocument();
     expect(
       screen.getByRole('option', { name: '10 rader' }),
@@ -461,6 +494,7 @@ describe('the Norwegian texts', () => {
     const names = screen
       .getAllByRole('radio')
       .map((radio) => radio.getAttribute('aria-label'));
+
     expect(names).toEqual([
       'Ingen vurdering',
       '1 stjerne, Dårlig',
@@ -471,6 +505,7 @@ describe('the Norwegian texts', () => {
 
   test('SearchInput', () => {
     renderWithTexts(<SearchInput label="Søk" value="a" onChange={noop} />);
+
     expect(button('Tøm søket')).toBeVisible();
   });
 
@@ -478,11 +513,16 @@ describe('the Norwegian texts', () => {
     const user = userEvent.setup();
     renderWithTexts(<ShareButton title="Oppskrift" url="https://a.no" />);
     await user.hover(button('Del'));
+
     expect(await screen.findByText('Del')).toBeInTheDocument();
+
     await user.click(button('Del'));
+
     expect(await screen.findByText('Del Oppskrift')).toBeInTheDocument();
     expect(screen.getByLabelText('Lenke')).toBeInTheDocument();
+
     await user.click(button('Kopier lenken'));
+
     expect(
       await screen.findByRole('button', { name: 'Kopiert!' }),
     ).toBeInTheDocument();
@@ -506,14 +546,17 @@ describe('the Norwegian texts', () => {
         Innhold
       </ResponsiveSidebarAppLayout>,
     );
+
     // One in the header and one in the closed menu.
     expect(screen.getAllByRole('button', { name: 'Meny' })).toHaveLength(2);
+
     spy.mockRestore();
   });
 
   test('TableFilterPanel', async () => {
     renderWithTexts(<TableFilterPanel>Valg</TableFilterPanel>);
     await userEvent.click(button('Filtre'));
+
     expect(
       await screen.findByRole('heading', { name: 'Filtre' }),
     ).toBeInTheDocument();
@@ -528,6 +571,7 @@ describe('the Norwegian texts', () => {
         onChange={noop}
       />,
     );
+
     expect(screen.getByText('Knapp')).toBeInTheDocument();
   });
 
@@ -535,9 +579,11 @@ describe('the Norwegian texts', () => {
     Element.prototype.scrollIntoView = vi.fn();
     renderWithTexts(<TimePicker label="Tid" showSeconds value="14:30" />);
     await userEvent.click(button('Velg klokkeslett'));
+
     expect(
       screen.getByRole('dialog', { name: 'Klokkeslett' }),
     ).toBeInTheDocument();
+
     for (const name of ['TT', 'MM', 'SS']) {
       expect(screen.getByRole('listbox', { name })).toBeInTheDocument();
     }
@@ -550,6 +596,7 @@ describe('the Norwegian texts', () => {
     Element.prototype.scrollIntoView = vi.fn();
     renderWithTexts(<TimePicker label="Tid" use12Hour value="14:30" />);
     await userEvent.click(button('Velg klokkeslett'));
+
     expect(screen.getByRole('listbox', { name: 'Time' })).toBeInTheDocument();
     expect(screen.getByText('Del av døgnet')).toBeInTheDocument();
   });
@@ -569,6 +616,7 @@ describe('where a text comes from', () => {
       const { container } = render(
         <LocaleProvider locale={locale}>{pagination()}</LocaleProvider>,
       );
+
       expect(container).toHaveTextContent(text);
     },
   );
@@ -579,6 +627,7 @@ describe('where a text comes from', () => {
         <Rating value={1} max={1} onChange={noop} />
       </LocaleProvider>,
     );
+
     expect(screen.getByLabelText('1 stjerne')).toBeInTheDocument();
   });
 
@@ -594,6 +643,7 @@ describe('where a text comes from', () => {
         <Rating value={1} max={1} onChange={noop} />
       </LocaleProvider>,
     );
+
     expect(screen.getByLabelText('1 star')).toBeInTheDocument();
   });
 
@@ -603,6 +653,7 @@ describe('where a text comes from', () => {
         {pagination()}
       </LocaleProvider>,
     );
+
     expect(container).toHaveTextContent('1 to 10 of 50');
   });
 
@@ -611,6 +662,7 @@ describe('where a text comes from', () => {
       'counter.increase': 'Mer',
       'counter.decrease': undefined,
     });
+
     expect(button('Mer')).toBeVisible();
     expect(button('Reduser')).toBeVisible();
   });
@@ -621,6 +673,7 @@ describe('where a text comes from', () => {
       { 'counter.increase': 'More' },
       'en-GB',
     );
+
     expect(button('More')).toBeVisible();
     expect(button('Decrease')).toBeVisible();
   });
@@ -633,6 +686,7 @@ describe('where a text comes from', () => {
         </LocaleProvider>
       </LocaleProvider>,
     );
+
     expect(button('Increase')).toBeVisible();
   });
 
@@ -645,6 +699,7 @@ describe('where a text comes from', () => {
         <Counter aria-label="Gjester" />
       </LocaleProvider>,
     );
+
     expect(button('Flere gjester')).toBeVisible();
     expect(button('Reduser')).toBeVisible();
   });
@@ -655,17 +710,21 @@ describe('where a text comes from', () => {
         <Rating value={1} max={1} onChange={noop} />
       </LocaleProvider>,
     );
+
     expect(screen.getByLabelText('1 stjerne')).toBeInTheDocument();
   });
 
   test('the texts follow a change of language', () => {
     const { rerender } = renderWithTexts(<Counter aria-label="Antall" />);
+
     expect(button('Øk')).toBeVisible();
+
     rerender(
       <LocaleProvider locale="en-GB" texts={enTexts}>
         <Counter aria-label="Antall" />
       </LocaleProvider>,
     );
+
     expect(button('Increase')).toBeVisible();
   });
 
@@ -694,6 +753,7 @@ describe('where a text comes from', () => {
     ]) {
       expect(screen.getByLabelText(label)).toBeInTheDocument();
     }
+
     expect(screen.getByText('Handlinger')).toBeInTheDocument();
   });
 });
@@ -721,6 +781,7 @@ describe('plurals and values', () => {
       // `5` is "many" in Polish. It is left out, so `other` is used.
       'pl',
     );
+
     expect(starNames()).toEqual([
       '1 gwiazdka',
       '2 gwiazdki',
@@ -738,6 +799,7 @@ describe('plurals and values', () => {
       polishTexts,
       'pl',
     );
+
     // Japanese has only `other`.
     expect(starNames()).toEqual(['1 gwiazdka', '2 gwiazdki']);
   });
@@ -748,6 +810,7 @@ describe('plurals and values', () => {
         <Rating value={1} max={2} onChange={noop} />
       </LocaleProvider>,
     );
+
     expect(starNames()).toEqual(['1 star', '2 stars']);
   });
 
@@ -762,6 +825,7 @@ describe('plurals and values', () => {
           <Rating value={1} max={2} onChange={noop} />
         </LocaleProvider>,
       );
+
       expect(starNames()).toEqual(['one', 'more']);
     },
   );
@@ -770,6 +834,7 @@ describe('plurals and values', () => {
     const { container } = renderWithTexts(pagination(), {
       'pagination.range': '{total} in total, {from}-{to}',
     });
+
     expect(container).toHaveTextContent('50 in total, 1-10');
   });
 
@@ -778,6 +843,7 @@ describe('plurals and values', () => {
       'pagination.range': '{from} {until}',
       'pagination.perPage': '{count} {rows}',
     });
+
     expect(container).toHaveTextContent('1 {until}');
     expect(button('10 {rows}')).toBeVisible();
   });
@@ -785,6 +851,7 @@ describe('plurals and values', () => {
   test('braces and dollar signs in a value are kept', async () => {
     renderWithTexts(<ShareButton title="{title} $& {a}" url="https://a.no" />);
     await userEvent.click(button('Del'));
+
     expect(await screen.findByText('Del {title} $& {a}')).toBeInTheDocument();
   });
 });

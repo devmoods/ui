@@ -185,6 +185,7 @@ test('navigating to an uncached page keeps the previous page visible until the n
   await act(async () => {
     alpha.resolve({ title: 'Alpha Page' });
   });
+
   expect(
     screen.getByRole('heading', { level: 1, name: 'Alpha Page' }),
   ).toBeInTheDocument();
@@ -214,6 +215,7 @@ test('navigating to an uncached page keeps the previous page visible until the n
   await act(async () => {
     await user.click(screen.getByRole('link', { name: 'Alpha' }));
   });
+
   expect(
     screen.getByRole('heading', { level: 1, name: 'Alpha Page' }),
   ).toBeInTheDocument();
@@ -233,6 +235,7 @@ test('replacing a loader function after success loads the updated story (Fast Re
   await act(async () => {
     await user.click(screen.getByRole('link', { name: 'Badge' }));
   });
+
   expect(
     screen.getByRole('heading', { level: 1, name: 'Badge v1' }),
   ).toBeInTheDocument();
@@ -249,6 +252,7 @@ test('replacing a loader function after success loads the updated story (Fast Re
   await act(async () => {
     await user.click(screen.getByRole('link', { name: 'Badge' }));
   });
+
   expect(loadV2).toHaveBeenCalledTimes(1);
   expect(
     screen.getByRole('heading', { level: 1, name: 'Badge v2' }),
@@ -270,6 +274,7 @@ test('replacing a loader while the first request is pending keeps the new result
   await act(async () => {
     await user.click(screen.getByRole('link', { name: 'Badge' }));
   });
+
   expect(loadV1).toHaveBeenCalledTimes(1);
   expect(
     screen.getByRole('heading', { level: 1, name: 'Home' }),
@@ -279,11 +284,13 @@ test('replacing a loader while the first request is pending keeps the new result
   await act(async () => {
     view.rerender(<TestApp pages={{ Badge: loadV2 }} initialPath="/" />);
   });
+
   expect(loadV2).toHaveBeenCalledTimes(1);
 
   await act(async () => {
     v2.resolve({ title: 'Badge v2' });
   });
+
   expect(
     screen.getByRole('heading', { level: 1, name: 'Badge v2' }),
   ).toBeInTheDocument();
@@ -292,6 +299,7 @@ test('replacing a loader while the first request is pending keeps the new result
   await act(async () => {
     v1.resolve({ title: 'Badge v1 stale' });
   });
+
   expect(
     screen.getByRole('heading', { level: 1, name: 'Badge v2' }),
   ).toBeInTheDocument();
@@ -303,6 +311,7 @@ test('replacing a loader while the first request is pending keeps the new result
   await act(async () => {
     await user.click(screen.getByRole('link', { name: 'Badge' }));
   });
+
   expect(
     screen.getByRole('heading', { level: 1, name: 'Badge v2' }),
   ).toBeInTheDocument();
@@ -329,6 +338,7 @@ test('replacing a loader while the first request is pending keeps the new result
   await act(async () => {
     v4.resolve({ title: 'Badge v4' });
   });
+
   expect(
     screen.getByRole('heading', { level: 1, name: 'Badge v4' }),
   ).toBeInTheDocument();
@@ -336,6 +346,7 @@ test('replacing a loader while the first request is pending keeps the new result
   await act(async () => {
     v3.reject(new Error('Stale loader failed'));
   });
+
   expect(
     screen.getByRole('heading', { level: 1, name: 'Badge v4' }),
   ).toBeInTheDocument();
@@ -353,6 +364,7 @@ test('rapid navigation skips an earlier slow page and keeps the latest destinati
       <TestApp pages={{ Slow: loadSlow, Fast: loadFast }} initialPath="/" />,
     );
   });
+
   expect(
     screen.getByRole('heading', { level: 1, name: 'Home' }),
   ).toBeInTheDocument();
@@ -364,6 +376,7 @@ test('rapid navigation skips an earlier slow page and keeps the latest destinati
   await act(async () => {
     await user.click(screen.getByRole('link', { name: 'Slow' }));
   });
+
   expect(loadSlow).toHaveBeenCalledTimes(1);
   expect(
     screen.getByRole('heading', { level: 1, name: 'Home' }),
@@ -386,6 +399,7 @@ test('rapid navigation skips an earlier slow page and keeps the latest destinati
   await act(async () => {
     slow.resolve({ title: 'Slow Page' });
   });
+
   expect(
     screen.getByRole('heading', { level: 1, name: 'Fast Page' }),
   ).toBeInTheDocument();
@@ -393,6 +407,7 @@ test('rapid navigation skips an earlier slow page and keeps the latest destinati
   await act(async () => {
     await user.click(screen.getByRole('link', { name: 'Slow' }));
   });
+
   expect(
     screen.getByRole('heading', { level: 1, name: 'Slow Page' }),
   ).toBeInTheDocument();
@@ -416,6 +431,7 @@ test('a failed load stays stable across re-renders and retries after navigating 
   await act(async () => {
     await user.click(screen.getByRole('link', { name: 'Flaky' }));
   });
+
   // Home stays visible while the first attempt is pending.
   expect(
     screen.getByRole('heading', { level: 1, name: 'Home' }),
@@ -424,6 +440,7 @@ test('a failed load stays stable across re-renders and retries after navigating 
   await act(async () => {
     firstAttempt.reject(new Error('Network error'));
   });
+
   expect(screen.getByRole('alert')).toHaveTextContent('Could not load Flaky');
   expect(loadFlaky).toHaveBeenCalledTimes(1);
 
@@ -431,6 +448,7 @@ test('a failed load stays stable across re-renders and retries after navigating 
   await act(async () => {
     await user.click(screen.getByRole('button', { name: /Rerender/ }));
   });
+
   expect(screen.getByRole('alert')).toHaveTextContent('Could not load Flaky');
   expect(loadFlaky).toHaveBeenCalledTimes(1);
 
@@ -438,6 +456,7 @@ test('a failed load stays stable across re-renders and retries after navigating 
   await act(async () => {
     await user.click(screen.getByRole('link', { name: 'Home' }));
   });
+
   expect(
     screen.getByRole('heading', { level: 1, name: 'Home' }),
   ).toBeInTheDocument();
@@ -445,6 +464,7 @@ test('a failed load stays stable across re-renders and retries after navigating 
   await act(async () => {
     await user.click(screen.getByRole('link', { name: 'Flaky' }));
   });
+
   expect(loadFlaky).toHaveBeenCalledTimes(2);
   expect(
     screen.getByRole('heading', { level: 1, name: 'Home' }),
@@ -453,6 +473,7 @@ test('a failed load stays stable across re-renders and retries after navigating 
   await act(async () => {
     secondAttempt.resolve({ title: 'Recovered Flaky' });
   });
+
   expect(
     screen.getByRole('heading', { level: 1, name: 'Recovered Flaky' }),
   ).toBeInTheDocument();
@@ -482,6 +503,7 @@ test('an abandoned failing load does not poison a later visit', async () => {
   await act(async () => {
     await user.click(screen.getByRole('link', { name: 'Ok' }));
   });
+
   expect(
     screen.getByRole('heading', { level: 1, name: 'Ok Page' }),
   ).toBeInTheDocument();
@@ -490,6 +512,7 @@ test('an abandoned failing load does not poison a later visit', async () => {
   await act(async () => {
     firstAttempt.reject(new Error('Transient failure'));
   });
+
   expect(
     screen.getByRole('heading', { level: 1, name: 'Ok Page' }),
   ).toBeInTheDocument();
@@ -498,11 +521,13 @@ test('an abandoned failing load does not poison a later visit', async () => {
   await act(async () => {
     await user.click(screen.getByRole('link', { name: 'Flaky' }));
   });
+
   expect(loadFlaky).toHaveBeenCalledTimes(2);
 
   await act(async () => {
     secondAttempt.resolve({ title: 'Flaky Now Works' });
   });
+
   expect(
     screen.getByRole('heading', { level: 1, name: 'Flaky Now Works' }),
   ).toBeInTheDocument();
@@ -522,12 +547,14 @@ test('a direct visit that fails or throws synchronously stays stable across re-r
       />,
     );
   });
+
   expect(screen.getByRole('alert')).toHaveTextContent('Could not load Broken');
   expect(loadSyncFail).toHaveBeenCalledTimes(1);
 
   await act(async () => {
     await user.click(screen.getByRole('button', { name: /Rerender/ }));
   });
+
   expect(screen.getByRole('alert')).toHaveTextContent('Could not load Broken');
   expect(loadSyncFail).toHaveBeenCalledTimes(1);
 });
@@ -549,6 +576,7 @@ test('a synchronous throw during navigation is reported as a load failure and re
   await act(async () => {
     await user.click(screen.getByRole('link', { name: 'Broken' }));
   });
+
   expect(screen.getByRole('alert')).toHaveTextContent('Could not load Broken');
   expect(loadBroken).toHaveBeenCalledTimes(1);
 
@@ -556,6 +584,7 @@ test('a synchronous throw during navigation is reported as a load failure and re
   await act(async () => {
     await user.click(screen.getByRole('button', { name: /Rerender/ }));
   });
+
   expect(loadBroken).toHaveBeenCalledTimes(1);
 
   // Navigating away and back retries.
@@ -566,6 +595,7 @@ test('a synchronous throw during navigation is reported as a load failure and re
   await act(async () => {
     await user.click(screen.getByRole('link', { name: 'Broken' }));
   });
+
   expect(
     screen.getByRole('heading', { level: 1, name: 'Fixed Page' }),
   ).toBeInTheDocument();
@@ -598,16 +628,21 @@ test('shows a delayed pending indicator only when a route transition takes longe
     await act(async () => {
       await vi.advanceTimersByTimeAsync(150);
     });
+
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+
     await act(async () => {
       fast.resolve({ title: 'Fast Page' });
     });
+
     expect(
       screen.getByRole('heading', { level: 1, name: 'Fast Page' }),
     ).toBeInTheDocument();
+
     await act(async () => {
       await vi.advanceTimersByTimeAsync(300);
     });
+
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
 
     // Slow transition shows the indicator after 300ms while keeping Fast visible.
@@ -617,6 +652,7 @@ test('shows a delayed pending indicator only when a route transition takes longe
     await act(async () => {
       await vi.advanceTimersByTimeAsync(200);
     });
+
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
     expect(
       screen.getByRole('heading', { level: 1, name: 'Fast Page' }),
@@ -625,6 +661,7 @@ test('shows a delayed pending indicator only when a route transition takes longe
     await act(async () => {
       await vi.advanceTimersByTimeAsync(150);
     });
+
     expect(screen.getByRole('progressbar')).toBeInTheDocument();
     expect(
       screen.getByRole('heading', { level: 1, name: 'Fast Page' }),
@@ -634,6 +671,7 @@ test('shows a delayed pending indicator only when a route transition takes longe
     await act(async () => {
       await user.click(screen.getByRole('link', { name: 'Home' }));
     });
+
     expect(
       screen.getByRole('heading', { level: 1, name: 'Home' }),
     ).toBeInTheDocument();
@@ -646,10 +684,13 @@ test('shows a delayed pending indicator only when a route transition takes longe
     await act(async () => {
       await vi.advanceTimersByTimeAsync(350);
     });
+
     expect(screen.getByRole('progressbar')).toBeInTheDocument();
+
     await act(async () => {
       flaky.reject(new Error('Timeout'));
     });
+
     expect(screen.getByRole('alert')).toHaveTextContent('Could not load Flaky');
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
 
@@ -657,6 +698,7 @@ test('shows a delayed pending indicator only when a route transition takes longe
     await act(async () => {
       slow.resolve({ title: 'Slow Page' });
     });
+
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
   } finally {
     vi.useRealTimers();
@@ -680,6 +722,7 @@ test('direct initial load does not show the transition progress bar, and leaving
     await act(async () => {
       await vi.advanceTimersByTimeAsync(400);
     });
+
     expect(screen.getByRole('status')).toHaveTextContent('Loading…');
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
 
@@ -690,11 +733,13 @@ test('direct initial load does not show the transition progress bar, and leaving
     await act(async () => {
       await user.click(screen.getByRole('link', { name: 'Slow' }));
     });
+
     expect(loadSlow).toHaveBeenCalledTimes(1);
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(350);
     });
+
     expect(screen.getByRole('progressbar')).toBeInTheDocument();
 
     // Unmounting while a pending timer is active cleans up cleanly.

@@ -18,12 +18,14 @@ test('<Footer /> shows the brand, columns of links and the bottom line', () => {
   );
 
   const footer = screen.getByRole('contentinfo');
+
   expect(footer).toHaveClass('custom');
   expect(screen.getByText('Delemarked')).toBeInTheDocument();
   expect(screen.getByText('A marketplace.')).toBeInTheDocument();
   expect(screen.getByText('© 2026')).toBeInTheDocument();
 
   const nav = screen.getByRole('navigation', { name: 'Help' });
+
   expect(nav.querySelectorAll('li')).toHaveLength(2);
   expect(screen.getByRole('link', { name: 'Contact' })).toBeInTheDocument();
 });
@@ -37,6 +39,7 @@ test('<Footer /> leaves out the parts that are not given', () => {
   expect(footer.firstElementChild!.children).toHaveLength(1);
 
   const { container: empty } = render(<Footer />);
+
   expect((empty.firstChild as HTMLElement).children).toHaveLength(0);
 });
 
@@ -44,6 +47,7 @@ test('<Footer /> with only a bottom line has no empty block above it', () => {
   render(<Footer bottom="© 2026" />);
 
   const footer = screen.getByRole('contentinfo');
+
   expect(footer.children).toHaveLength(1);
   expect(footer.firstElementChild).toHaveTextContent('© 2026');
 });
@@ -65,6 +69,7 @@ test('<FooterColumn /> forwards className, style, ref and HTML props', () => {
   );
 
   const col = screen.getByTestId('col');
+
   expect(ref.current).toBe(col);
   expect(col).toHaveClass('custom-col');
   expect(col).toHaveStyle({ marginTop: '8px' });

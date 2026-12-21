@@ -12,7 +12,9 @@ test.beforeEach(async ({ page }) => {
 const tooltipLook = async (page: Page, name: string) => {
   await page.getByRole('button', { name }).hover();
   const tooltip = page.getByRole('tooltip', { name });
+
   await expect(tooltip).toBeVisible();
+
   const look = await tooltip.evaluate((element) => {
     const css = getComputedStyle(element);
     return [css.backgroundColor, css.color, css.fontSize];
@@ -34,9 +36,11 @@ test('the list of a Combobox in a Popover is not cut off', async ({ page }) => {
   const popover = page.getByRole('dialog', { name: 'Filter' });
   await popover.getByRole('combobox', { name: 'City' }).fill('o');
   const last = page.getByRole('option', { name: 'Bodø' });
+
   await expect(last).toBeVisible();
 
   const box = (await popover.boundingBox())!;
+
   expect((await last.boundingBox())!.y).toBeGreaterThan(box.y + box.height);
 
   // What is at the option's place on the screen. Not `click()`, which would
@@ -46,5 +50,6 @@ test('the list of a Combobox in a Popover is not cut off', async ({ page }) => {
     const hit = document.elementFromPoint(x + width / 2, y + height / 2);
     return !!hit && option.contains(hit);
   });
+
   expect(isOnTop).toBe(true);
 });

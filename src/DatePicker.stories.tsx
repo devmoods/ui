@@ -293,6 +293,7 @@ export function RescheduleInADialog() {
   const [appointment, setAppointment] = useState(() => {
     // A week from now, moved past a weekend.
     let date = addDays(new Date(), 7);
+
     while (isWeekend(date)) {
       date = addDays(date, 1);
     }

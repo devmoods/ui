@@ -56,6 +56,7 @@ test('an app object with the formatters from before still fits Formatters', () =
     formatCurrency: () => 'currency',
     formatNumber: () => 'number',
   };
+
   expect(before.formatRelativeTime).toBeUndefined();
 });
 
@@ -93,10 +94,12 @@ test('gives the same functions until the locale changes', () => {
   const first = result.current;
 
   rerender();
+
   expect(result.current).toBe(first);
 
   locale = 'en-US';
   rerender();
+
   expect(result.current).not.toBe(first);
   expect(result.current.formatDate(date)).toBe('10/20/2026');
 });

@@ -66,10 +66,12 @@ test('checking and unchecking options updates the value', async () => {
   expect(screen.getByRole('status')).toHaveTextContent('cheese');
 
   await user.click(screen.getByLabelText('Ham'));
+
   expect(screen.getByLabelText('Ham')).toBeChecked();
   expect(screen.getByRole('status')).toHaveTextContent('cheese,ham');
 
   await user.click(screen.getByLabelText('Cheese'));
+
   expect(screen.getByLabelText('Cheese')).not.toBeChecked();
   expect(screen.getByRole('status')).toHaveTextContent(/^ham$/);
 });
@@ -116,15 +118,18 @@ test('chips pick many, and pressing one again turns it off', async () => {
   render(<TagFilter />);
 
   const group = screen.getByRole('group', { name: 'Tags' });
+
   expect(group).toHaveAttribute('data-variant', 'chips');
   expect(group).toHaveClass('filter');
 
   await user.click(screen.getByText('Vegan (3)'));
   await user.click(screen.getByText('Cheap'));
+
   expect(screen.getByRole('checkbox', { name: 'Vegan (3)' })).toBeChecked();
   expect(screen.getByRole('status')).toHaveTextContent('vegan,cheap');
 
   await user.click(screen.getByText('Vegan (3)'));
+
   expect(screen.getByRole('checkbox', { name: 'Vegan (3)' })).not.toBeChecked();
   expect(screen.getByRole('status')).toHaveTextContent(/^cheap$/);
 });
@@ -133,6 +138,7 @@ test('chips have no check box', () => {
   render(<TagFilter />);
 
   const label = screen.getByText('Cheap').closest('label')!;
+
   expect(label.querySelectorAll('span')).toHaveLength(1);
 });
 
@@ -181,6 +187,7 @@ test.each(['normal', 'chips'] as const)(
     expect(screen.getByLabelText('Large')).toBeValid();
 
     rerender(group(false));
+
     expect(screen.getByLabelText('Cheese')).toBeValid();
     expect(screen.getByLabelText('Extra')).toBeValid();
   },
@@ -203,10 +210,12 @@ test("an option's own onChange runs, and the group still updates", async () => {
   );
 
   await user.click(screen.getByLabelText('Cheese'));
+
   expect(onCheese).toHaveBeenCalledTimes(1);
   expect(onGroupChange).toHaveBeenLastCalledWith(['cheese']);
 
   await user.click(screen.getByLabelText('Extra'));
+
   expect(onExtra).toHaveBeenCalledTimes(1);
   expect(onGroupChange).toHaveBeenLastCalledWith(['extra']);
 });
@@ -223,6 +232,7 @@ test('an option can stop the group change with preventDefault', async () => {
   );
 
   await user.click(screen.getByLabelText('Cheese'));
+
   expect(onGroupChange).not.toHaveBeenCalled();
 });
 
@@ -243,10 +253,12 @@ test('options with number values show as checked', async () => {
 
   await user.click(one);
   await user.click(two);
+
   expect(one).toBeChecked();
   expect(two).toBeChecked();
 
   await user.click(one);
+
   expect(one).not.toBeChecked();
   expect(two).toBeChecked();
 });
@@ -261,9 +273,11 @@ test('a number in the value checks the option with that value', async () => {
       <Checkbox value="2">Two</Checkbox>
     </CheckboxGroup>,
   );
+
   expect(screen.getByRole('checkbox', { name: 'One' })).toBeChecked();
 
   await user.click(screen.getByRole('checkbox', { name: 'One' }));
+
   expect(onChange).toHaveBeenLastCalledWith([]);
 });
 

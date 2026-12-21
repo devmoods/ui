@@ -24,6 +24,7 @@ test('<Image /> shows the image with alt text and fit', () => {
   render(<Image src="kari.jpg" alt="Kari" fit="cover" className="custom" />);
 
   const image = screen.getByRole('img', { name: 'Kari' });
+
   expect(image).toHaveAttribute('src', 'kari.jpg');
   expect(image).toHaveAttribute('data-fit', 'cover');
   expect(image).toHaveClass('custom');
@@ -95,6 +96,7 @@ test('<Image /> is marked as loading on the client until it loads', () => {
   const onLoad = vi.fn();
   render(<Image src="kari.jpg" alt="Kari" onLoad={onLoad} />);
   const image = screen.getByRole('img');
+
   expect(image).toHaveAttribute('data-state', 'loading');
 
   fireEvent.load(image);
@@ -122,11 +124,13 @@ test('<Image fallback /> shows the fallback once when the image fails', () => {
   const image = screen.getByRole('img');
 
   fireEvent.error(image);
+
   expect(image).toHaveAttribute('src', 'fallback.jpg');
 
   // The fallback also fails. Do not try it again and again.
   image.setAttribute('src', 'broken.jpg');
   fireEvent.error(image);
+
   expect(image).toHaveAttribute('src', 'broken.jpg');
   expect(image).toHaveAttribute('data-state', 'error');
 });
@@ -171,17 +175,20 @@ test('<Image fallback srcSet /> puts srcset and sizes back for a new src', () =>
 
   // A new src and srcSet, but the same sizes.
   rerender(image('kari'));
+
   expect(img).toHaveAttribute('src', 'kari.jpg');
   expect(img).toHaveAttribute('srcset', 'kari-800.jpg 800w');
   expect(img).toHaveAttribute('sizes', '50vw');
 
   // The new image can fall back too.
   fireEvent.error(img);
+
   expect(img).not.toHaveAttribute('srcset');
   expect(img.getAttribute('src')).toMatch(/fallback\.jpg$/);
 
   // A new src, but the same srcSet.
   rerender(image('ola', 'kari-800.jpg 800w'));
+
   expect(img).toHaveAttribute('src', 'ola.jpg');
   expect(img).toHaveAttribute('srcset', 'kari-800.jpg 800w');
   expect(img).toHaveAttribute('sizes', '50vw');
@@ -196,9 +203,11 @@ test('<Image fallback /> keeps the fallback until src changes', () => {
   fireEvent.error(img);
 
   rerender(<Image src="missing.jpg" fallback="fallback.jpg" alt="Ola" />);
+
   expect(img).toHaveAttribute('src', 'fallback.jpg');
 
   rerender(<Image src="ola.jpg" fallback="fallback.jpg" alt="Ola" />);
+
   expect(img).toHaveAttribute('src', 'ola.jpg');
   expect(img).not.toHaveAttribute('srcset');
 });
@@ -213,6 +222,7 @@ test('<Image /> passes the ref to the img and still sets the state', () => {
   expect(image).toHaveAttribute('data-state', 'loaded');
 
   fireEvent.error(image);
+
   expect(image).toHaveAttribute('data-state', 'error');
 });
 
@@ -245,6 +255,7 @@ test('<ImageContainer /> renders a div and keeps the className', () => {
   render(<ImageContainer className="custom">Content</ImageContainer>);
 
   const container = screen.getByText('Content');
+
   expect(container.tagName).toBe('DIV');
   expect(container).toHaveClass('custom');
 });
@@ -260,10 +271,12 @@ test('<Image /> updates data-state when src changes without remounting', () => {
   const { rerender } = render(<Image src="a.jpg" alt="Photo" />);
   const image = screen.getByRole('img');
   fireEvent.error(image);
+
   expect(image).toHaveAttribute('data-state', 'error');
 
   completeSpy.mockReturnValue(false);
   rerender(<Image src="b.jpg" alt="Photo" />);
+
   expect(image).toHaveAttribute('data-state', 'loading');
 });
 

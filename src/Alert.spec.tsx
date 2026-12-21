@@ -67,11 +67,13 @@ test.each([
   ['info', 'status'],
 ] as const)('<Alert intent="%s" /> is announced as %s', (intent, role) => {
   render(<Alert intent={intent} title="Heads up" />);
+
   expect(screen.getByRole(role)).toHaveTextContent('Heads up');
 });
 
 test('<Alert intent="none" /> is not a live region', () => {
   const { container } = render(<Alert title="Note" />);
+
   expect(container.firstChild).not.toHaveAttribute('role');
 });
 
@@ -79,16 +81,19 @@ test('<Alert role /> lets the caller pick the role', () => {
   const { container } = render(
     <Alert intent="error" role="none" title="Inline error" />,
   );
+
   expect(container.firstChild).toHaveAttribute('role', 'none');
 });
 
 test('<Alert onClose /> makes room for the close button', () => {
   const { container, rerender } = render(<Alert title="Saved" />);
+
   expect((container.firstChild as HTMLElement).className).not.toMatch(
     /dismissible/,
   );
 
   rerender(<Alert title="Saved" onClose={() => {}} />);
+
   expect((container.firstChild as HTMLElement).className).toMatch(
     /dismissible/,
   );
@@ -101,11 +106,13 @@ test.each([
   ['an empty string', ''],
 ])('<Alert /> has no content box when children is %s', (_, children) => {
   const { container } = render(<Alert title="Saved">{children}</Alert>);
+
   expect(container.firstChild!.childNodes).toHaveLength(1);
 });
 
 test('<Alert /> shows 0 as content', () => {
   const { container } = render(<Alert title="Errors">{0}</Alert>);
+
   expect(container.firstChild!.childNodes).toHaveLength(2);
   expect(container.firstChild!.lastChild).toHaveTextContent('0');
 });
@@ -126,6 +133,7 @@ test('<Alert /> keeps a title with text and elements together, apart from the ic
   // One element holds the whole title, so it flows as text next to the
   // icon. In the flex row, each piece would lose the spaces at its edges.
   const text = screen.getByText('Order 42').parentElement!;
+
   expect(text.tagName).toBe('SPAN');
   expect(text).toHaveTextContent('Payment for Order 42 failed');
   expect(screen.getByTestId('own-icon').parentElement).toBe(text);
@@ -136,6 +144,7 @@ test('<Alert /> without a title puts the text next to the icon', () => {
   const { container, rerender } = render(
     <Alert intent="error">Could not save</Alert>,
   );
+
   expect((container.firstChild as HTMLElement).className).toMatch(/noTitle/);
 
   rerender(
@@ -143,6 +152,7 @@ test('<Alert /> without a title puts the text next to the icon', () => {
       Could not save
     </Alert>,
   );
+
   expect((container.firstChild as HTMLElement).className).not.toMatch(
     /noTitle/,
   );
@@ -153,7 +163,9 @@ test('<Alert /> hides its icons from screen readers', () => {
     <Alert {...defaultProps} title="Saved" onClose={() => {}} />,
   );
   const icons = container.querySelectorAll('svg');
+
   expect(icons).toHaveLength(2);
+
   for (const icon of icons) {
     expect(icon).toHaveAttribute('aria-hidden', 'true');
   }

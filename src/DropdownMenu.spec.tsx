@@ -22,6 +22,7 @@ test('<DropdownMenu /> opens and runs the action of an item', async () => {
   );
 
   await user.click(screen.getByRole('button', { name: 'Menu' }));
+
   expect(await screen.findByRole('menu')).toBeVisible();
   expect(screen.getByRole('separator')).toBeInTheDocument();
   expect(screen.getByRole('menuitem', { name: 'Delete' })).toHaveAttribute(
@@ -30,6 +31,7 @@ test('<DropdownMenu /> opens and runs the action of an item', async () => {
   );
 
   await user.click(screen.getByRole('menuitem', { name: 'Edit' }));
+
   expect(onEdit).toHaveBeenCalledTimes(1);
 });
 
@@ -37,6 +39,7 @@ test('<DropdownMenu label arrow={false} /> shows only the label', () => {
   render(<DropdownMenu label="Options" arrow={false} items={[]} />);
 
   const button = screen.getByRole('button', { name: 'Options' });
+
   expect(button.querySelector('svg')).toBeNull();
 });
 
@@ -62,11 +65,13 @@ test('<DropdownMenu buttonProps /> passes ARIA and other props to the button', a
   const button = screen.getByRole('button', {
     name: 'Actions for invoice 1043',
   });
+
   expect(button).toHaveClass('custom');
   expect(button.className).toMatch(/size-s/);
   expect(button.style.color).toBe('red');
 
   await user.click(button);
+
   expect(onClick).toHaveBeenCalledTimes(1);
   expect(await screen.findByRole('menu')).toBeVisible();
 });
@@ -92,14 +97,18 @@ test('<DropdownMenu buttonProps /> takes the icons of a Button', () => {
   );
 
   const sort = screen.getByRole('button', { name: 'Sort' });
+
   expect(sort).toContainElement(screen.getByTestId('start'));
   expect(sort).toContainElement(screen.getByTestId('end'));
   expect(sort).not.toHaveAttribute('startIcon');
+
   const more = screen.getByRole('button', { name: 'More' });
+
   expect(more).toContainElement(screen.getByTestId('icon'));
   expect(more.className).toMatch(/iconOnly/);
   // React warns about props it does not know on a DOM element.
   expect(error).not.toHaveBeenCalled();
+
   error.mockRestore();
 });
 
@@ -113,6 +122,7 @@ test('<DropdownMenu buttonProps={{ isPending }} /> keeps focus and does not open
   );
   const button = screen.getByRole('button', { name: 'Export' });
   await user.tab();
+
   expect(button).toHaveFocus();
 
   rerender(
@@ -122,12 +132,14 @@ test('<DropdownMenu buttonProps={{ isPending }} /> keeps focus and does not open
       items={[{ label: 'CSV', action: () => {} }]}
     />,
   );
+
   expect(button).toHaveAttribute('data-state', 'pending');
   expect(button).toHaveAttribute('aria-disabled', 'true');
   expect(button).toHaveFocus();
 
   await user.click(button);
   await user.keyboard('{Enter}{ArrowDown}');
+
   expect(screen.queryByRole('menu')).toBeNull();
 });
 
@@ -151,6 +163,7 @@ test('<DropdownMenu /> items take intent, icon and disabled', async () => {
 
   await user.click(screen.getByRole('button', { name: 'Menu' }));
   const archive = await screen.findByRole('menuitem', { name: 'Archive' });
+
   expect(archive).toHaveAttribute('aria-disabled', 'true');
   expect(screen.getByTestId('archive-icon').parentElement).toHaveAttribute(
     'aria-hidden',
@@ -160,8 +173,11 @@ test('<DropdownMenu /> items take intent, icon and disabled', async () => {
   expect(onArchive).not.toHaveBeenCalled();
 
   const remove = screen.getByRole('menuitem', { name: 'Delete' });
+
   expect(remove).toHaveAttribute('data-intent', 'danger');
+
   await user.click(remove);
+
   expect(onDelete).toHaveBeenCalledTimes(1);
 });
 
@@ -182,20 +198,25 @@ test('<DropdownMenu /> tells screen readers which items are selected', async () 
 
   await user.click(screen.getByRole('button', { name: 'Sort' }));
   const name = await screen.findByRole('menuitemcheckbox', { name: 'Name' });
+
   expect(name).toHaveAttribute('aria-checked', 'true');
   expect(name.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
 
   const date = screen.getByRole('menuitemcheckbox', { name: 'Date' });
+
   expect(date).toHaveAttribute('aria-checked', 'false');
   expect(date.querySelector('svg')).toBeNull();
 
   // A plain action has no checked state.
   const reset = screen.getByRole('menuitem', { name: 'Reset' });
+
   expect(reset).not.toHaveAttribute('aria-checked');
 
   // Choosing an item runs its action and closes the menu, like any item.
   await user.click(date);
+
   expect(onSort).toHaveBeenCalledWith('date');
+
   await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
 });
 
@@ -213,6 +234,7 @@ test('<DropdownMenu /> reads one choice of many as radio items', async () => {
 
   await user.click(screen.getByRole('button', { name: 'Size' }));
   const large = await screen.findByRole('menuitemradio', { name: 'Large' });
+
   expect(large).toHaveAttribute('aria-checked', 'true');
   expect(screen.getByRole('menuitemradio', { name: 'Small' })).toHaveAttribute(
     'aria-checked',
@@ -231,6 +253,7 @@ test('<DropdownMenu /> puts the open menu outside its parent, so overflow does n
 
   await user.click(screen.getByRole('button', { name: 'Menu' }));
   const menu = await screen.findByRole('menu');
+
   expect(container).not.toContainElement(menu);
 
   await user.keyboard('{Escape}');
@@ -276,16 +299,20 @@ describe('<DropdownMenu /> in a portal', () => {
     button.focus();
     await user.keyboard('{Enter}');
     const menu = await screen.findByRole('menu');
+
     expect(screen.getByTestId('panel')).not.toContainElement(menu);
+
     await waitFor(() =>
       expect(screen.getByRole('menuitem', { name: 'Edit' })).toHaveFocus(),
     );
     await user.keyboard('{ArrowDown}');
+
     expect(screen.getByRole('menuitem', { name: 'Delete' })).toHaveFocus();
 
     // Escape closes it and gives focus back to the button.
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+
     expect(button).toHaveFocus();
 
     // Ariakit moves focus back to the button once more in a later frame.
@@ -297,7 +324,9 @@ describe('<DropdownMenu /> in a portal', () => {
       expect(screen.getByRole('menuitem', { name: 'Edit' })).toHaveFocus(),
     );
     await user.keyboard('{ArrowDown}{Enter}');
+
     expect(onDelete).toHaveBeenCalledTimes(1);
+
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
   });
 
@@ -313,11 +342,13 @@ describe('<DropdownMenu /> in a portal', () => {
 
     await user.click(screen.getByRole('button', { name: 'Menu' }));
     const menu = await screen.findByRole('menu');
+
     // In the modal's portal, so the modal does not make it inert.
     expect(menu.closest('[inert]')).toBeNull();
 
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+
     expect(onDismiss).not.toHaveBeenCalled();
     expect(screen.getByRole('dialog', { name: 'Route' })).toBeVisible();
 
@@ -325,6 +356,7 @@ describe('<DropdownMenu /> in a portal', () => {
     await act(() => nextFrames(2));
     await user.click(screen.getByRole('button', { name: 'Menu' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+
     expect(onEdit).toHaveBeenCalledTimes(1);
     expect(onDismiss).not.toHaveBeenCalled();
   });
@@ -340,22 +372,29 @@ describe('<DropdownMenu /> in a portal', () => {
 
     await user.click(screen.getByRole('button', { name: 'Menu' }));
     const menu = await screen.findByRole('menu');
+
     expect(screen.getByTestId('native')).toContainElement(menu);
     expect(menu.parentElement).toHaveStyle({ position: 'fixed' });
 
     // Escape closes only the menu. The <dialog> stays open.
     const native = watchDialogEscape(screen.getByTestId('native'));
     await user.keyboard('{Escape}');
+
     expect(native.closed).toEqual([false]);
+
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+
     expect(screen.getByRole('button', { name: 'Menu' })).toHaveFocus();
+
     // With the menu closed, Escape closes the <dialog>.
     await user.keyboard('{Escape}');
+
     expect(native.closed).toEqual([false, true]);
 
     await act(() => nextFrames(2));
     await user.click(screen.getByRole('button', { name: 'Menu' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Edit' }));
+
     expect(onEdit).toHaveBeenCalledTimes(1);
   });
 
@@ -371,6 +410,7 @@ describe('<DropdownMenu /> in a portal', () => {
 
     await user.click(screen.getByRole('button', { name: 'Menu' }));
     const menu = await screen.findByRole('menu');
+
     // Menu items are not form fields, so the menu does not need the form.
     expect(screen.getByTestId('form')).not.toContainElement(menu);
     expect(menu.parentElement).not.toHaveStyle({ position: 'fixed' });
@@ -391,6 +431,7 @@ describe('<DropdownMenu /> in a portal', () => {
 
     await user.click(screen.getByRole('button', { name: 'Menu' }));
     const menu = await screen.findByRole('menu');
+
     expect(screen.getByTestId('scope')).not.toContainElement(menu);
     expect(menu.style.getPropertyValue('--colors-surface')).toBe('#06131c');
     expect(menu.style.colorScheme).toBe('dark');
@@ -405,6 +446,7 @@ test('<DropdownMenu buttonProps={{ disabled }} /> has a disabled button', () => 
       items={[{ label: 'CSV', action: () => {} }]}
     />,
   );
+
   expect(screen.getByRole('button', { name: 'Export' })).toBeDisabled();
 });
 
@@ -425,16 +467,25 @@ test('<DropdownMenu /> stays open after an item with keepOpen', async () => {
   await user.click(
     await screen.findByRole('menuitemcheckbox', { name: 'Wrap' }),
   );
+
   expect(onToggle).toHaveBeenCalledTimes(1);
+
   // Ariakit hides a menu after the click, not at once.
   await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+
   expect(screen.getByRole('menu')).toBeVisible();
+
   await user.keyboard('{Enter}');
+
   expect(onToggle).toHaveBeenCalledTimes(2);
+
   await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+
   expect(screen.getByRole('menu')).toBeVisible();
 
   await user.click(screen.getByRole('menuitem', { name: 'Edit' }));
+
   expect(onEdit).toHaveBeenCalledTimes(1);
+
   await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
 });

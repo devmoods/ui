@@ -23,6 +23,7 @@ test('<Popover /> opens and closes', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Open' }));
 
   const dialog = await screen.findByRole('dialog');
+
   expect(dialog).toHaveTextContent('Popover content');
   expect(dialog).toHaveClass('custom');
   expect(screen.getByRole('heading', { name: 'Title' })).toBeInTheDocument();
@@ -62,6 +63,7 @@ test('<Popover /> controlled', async () => {
   render(<Controlled />);
 
   await userEvent.click(screen.getByRole('button', { name: 'Open' }));
+
   expect(onOpenChange).toHaveBeenCalledWith(true);
 
   await userEvent.click(await screen.findByRole('button', { name: 'Close' }));
@@ -101,10 +103,12 @@ describe('<Popover /> focus on open', () => {
 
     // On a phone, focus in a field opens the keyboard or a picker.
     await waitFor(() => expect(dialog).toHaveFocus());
+
     expect(screen.getByRole('textbox', { name: 'Name' })).not.toHaveFocus();
 
     // Tab moves into the content.
     await user.tab();
+
     expect(screen.getByRole('textbox', { name: 'Name' })).toHaveFocus();
 
     // The same when it opens again.
@@ -142,6 +146,7 @@ describe('<Popover /> focus on open', () => {
       await waitFor(() => expect(field).toHaveFocus());
 
       await user.keyboard('abc');
+
       expect(field).toHaveValue('abc');
     },
   );
@@ -175,6 +180,7 @@ describe('<Popover /> focus on open', () => {
       await waitFor(() => expect(field).toHaveFocus());
 
       await user.keyboard('abc');
+
       expect(field).toHaveValue('abc');
     },
   );
@@ -217,6 +223,7 @@ describe('<Popover /> focus on open', () => {
       const field = await screen.findByRole('textbox', { name: 'Query' });
       await waitFor(() => expect(field).toHaveFocus());
       await user.keyboard('abc');
+
       expect(field).toHaveValue('abc');
     },
   );
@@ -257,6 +264,7 @@ describe('<Popover /> focus on open', () => {
     // The button keeps its own id.
     await user.keyboard('{Escape}');
     await user.click(screen.getByRole('button', { name: 'Help' }));
+
     expect(await screen.findByRole('dialog', { name: 'Help' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Help' })).toHaveAttribute(
       'id',
@@ -290,12 +298,15 @@ describe('<Popover /> in a portal', () => {
 
     await user.click(screen.getByRole('button', { name: 'Settings' }));
     const dialog = await screen.findByRole('dialog', { name: 'Settings' });
+
     expect(screen.getByTestId('panel')).not.toContainElement(dialog);
+
     const field = screen.getByRole('textbox', { name: 'Speed unit' });
     await waitFor(() => expect(field).toHaveFocus());
 
     // Tab goes on from the popover to what comes after its button.
     await user.tab();
+
     expect(screen.getByRole('button', { name: 'Next' })).toHaveFocus();
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
@@ -307,6 +318,7 @@ describe('<Popover /> in a portal', () => {
     );
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
     expect(screen.getByRole('button', { name: 'Settings' })).toHaveFocus();
   });
 
@@ -325,16 +337,20 @@ describe('<Popover /> in a portal', () => {
     const popover = await screen.findByRole('dialog', { name: 'Settings' });
     const field = screen.getByRole('textbox', { name: 'Speed unit' });
     await waitFor(() => expect(field).toHaveFocus());
+
     // In the modal's portal, so the modal does not make it inert.
     expect(popover.closest('[inert]')).toBeNull();
     expect(popover.parentElement).not.toHaveStyle({ position: 'fixed' });
+
     await user.keyboard('km/h');
+
     expect(field).toHaveValue('km/h');
 
     await user.keyboard('{Escape}');
     await waitFor(() =>
       expect(screen.queryByRole('dialog', { name: 'Settings' })).toBeNull(),
     );
+
     expect(onDismiss).not.toHaveBeenCalled();
     expect(screen.getByRole('dialog', { name: 'Calculator' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Open' })).toHaveFocus();
@@ -352,10 +368,12 @@ describe('<Popover /> in a portal', () => {
 
     await user.click(screen.getByRole('button', { name: 'Open' }));
     const popover = await screen.findByRole('dialog', { name: 'Settings' });
+
     // A modal <dialog> makes the rest of the page inert, and is drawn above
     // it. Fixed, so the dialog's own overflow does not cut it off.
     expect(screen.getByTestId('native')).toContainElement(popover);
     expect(popover.parentElement).toHaveStyle({ position: 'fixed' });
+
     await waitFor(() =>
       expect(screen.getByRole('textbox', { name: 'Speed unit' })).toHaveFocus(),
     );
@@ -363,14 +381,18 @@ describe('<Popover /> in a portal', () => {
     // Escape closes only the popover. The <dialog> stays open.
     const native = watchDialogEscape(screen.getByTestId('native'));
     await user.keyboard('{Escape}');
+
     expect(native.closed).toEqual([false]);
+
     await waitFor(() =>
       expect(screen.queryByRole('dialog', { name: 'Settings' })).toBeNull(),
     );
+
     expect(screen.getByRole('button', { name: 'Open' })).toHaveFocus();
 
     // With the popover closed, Escape closes the <dialog>.
     await user.keyboard('{Escape}');
+
     expect(native.closed).toEqual([false, true]);
   });
 
@@ -401,11 +423,13 @@ describe('<Popover /> in a portal', () => {
 
     await user.click(screen.getByRole('button', { name: 'Open' }));
     const popover = await screen.findByRole('dialog', { name: 'Settings' });
+
     expect(screen.getByTestId('form')).toContainElement(popover);
     // Fixed, so the Panel's overflow hidden does not cut it off.
     expect(popover.parentElement).toHaveStyle({ position: 'fixed' });
 
     await user.click(screen.getByRole('button', { name: 'Save' }));
+
     expect(onSubmit).toHaveBeenCalledTimes(1);
     expect(onSubmit).toHaveReturnedWith({ goal: '3:30:00', unit: 'km/h' });
   });
@@ -428,6 +452,7 @@ describe('<Popover /> in a portal', () => {
 
     await user.click(within(container).getByRole('button', { name: 'Open' }));
     const popover = await screen.findByRole('dialog', { name: 'Settings' });
+
     // A Panel-like host with overflow hidden would cut it off in place.
     expect(form).not.toContainElement(popover);
   });
@@ -460,6 +485,7 @@ describe('<Popover /> in a portal', () => {
     await waitFor(() => expect(field).toHaveFocus());
     // In place, so the buttons keep their order in the form.
     await user.keyboard('km/h{Enter}');
+
     expect(onSubmit).toHaveBeenCalledTimes(1);
     expect(onSubmit).toHaveReturnedWith('Apply settings');
   });
@@ -491,9 +517,11 @@ describe('<Popover /> in a portal', () => {
     await user.click(screen.getByRole('button', { name: 'Open' }));
     const field = await screen.findByRole('textbox', { name: 'Unit' });
     const form = screen.getByTestId('form') as HTMLFormElement;
+
     expect(Object.fromEntries(new FormData(form))).toEqual({ unit: 'km/h' });
 
     act(() => screen.getByRole('button', { name: 'Save' }).click());
+
     expect(field).toBeDisabled();
     expect(Object.fromEntries(new FormData(form))).toEqual({});
   });
@@ -512,6 +540,7 @@ describe('<Popover /> in a portal', () => {
 
     await user.click(screen.getByRole('button', { name: 'Open' }));
     const popover = await screen.findByRole('dialog', { name: 'Settings' });
+
     expect(popover.closest('[lang]')).toHaveAttribute('lang', 'en');
   });
 
@@ -529,6 +558,7 @@ describe('<Popover /> in a portal', () => {
     const native = screen.getByTestId('native');
     await user.click(screen.getByRole('button', { name: 'Open' }));
     const popover = await screen.findByRole('dialog', { name: 'Settings' });
+
     expect(native).toContainElement(popover);
   });
 
@@ -573,6 +603,7 @@ describe('<Popover /> in a portal', () => {
           : null;
 
       await user.keyboard('{Escape}');
+
       expect(screen.getByRole('dialog', { name: 'Settings' })).toBeVisible();
       expect(input).toHaveFocus();
 
@@ -580,6 +611,7 @@ describe('<Popover /> in a portal', () => {
       await waitFor(() =>
         expect(screen.queryByRole('dialog', { name: 'Settings' })).toBeNull(),
       );
+
       // The field took the first Escape, the popover the second. The
       // <dialog> around it stays open on both.
       expect(native?.closed ?? [false, false]).toEqual([false, false]);
@@ -604,6 +636,7 @@ describe('<Popover /> in a portal', () => {
     await user.click(screen.getByRole('button', { name: 'Open' }));
     await user.click(await screen.findByRole('button', { name: 'Menu' }));
     const menu = await screen.findByRole('menu');
+
     // In the popover's portal, in the dialog. Fixed, or the dialog's own
     // overflow cuts it off.
     expect(screen.getByTestId('native')).toContainElement(menu);
@@ -614,11 +647,14 @@ describe('<Popover /> in a portal', () => {
     const native = watchDialogEscape(screen.getByTestId('native'));
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+
     expect(screen.getByRole('dialog', { name: 'Settings' })).toBeVisible();
+
     await user.keyboard('{Escape}');
     await waitFor(() =>
       expect(screen.queryByRole('dialog', { name: 'Settings' })).toBeNull(),
     );
+
     expect(native.closed).toEqual([false, false]);
   });
 
@@ -651,7 +687,9 @@ describe('<Popover /> in a portal', () => {
 
     // The field takes Escape, and the popover is closed with its button.
     await user.keyboard('{Escape}');
+
     expect(native.closed).toEqual([false]);
+
     await user.click(screen.getByRole('button', { name: 'Open' }));
     await waitFor(() =>
       expect(screen.queryByRole('dialog', { name: 'Settings' })).toBeNull(),
@@ -683,6 +721,7 @@ describe('<Popover /> in a portal', () => {
 
     await user.click(screen.getByRole('button', { name: 'Open' }));
     const dialog = await screen.findByRole('dialog', { name: 'Settings' });
+
     expect(screen.getByTestId('scope')).not.toContainElement(dialog);
     expect(dialog.style.getPropertyValue('--colors-surface')).toBe('#06131c');
     // Variables and color-scheme set in the scope's style win, like they
@@ -703,6 +742,7 @@ describe('<Popover /> in a portal', () => {
 
     await user.click(screen.getByRole('button', { name: 'Open' }));
     const dialog = await screen.findByRole('dialog', { name: 'Settings' });
+
     expect(dialog.style.getPropertyValue('--colors-surface')).toBe('');
   });
 });

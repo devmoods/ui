@@ -109,6 +109,7 @@ function clickAndLoad(user: UserEvent, element: Element) {
 
 function isVisibleInContainer(element: Element | null, container: Element) {
   let current = element;
+
   while (current && current !== container) {
     if (
       current instanceof HTMLElement &&
@@ -182,11 +183,13 @@ test('navigating between component pages never flashes a blank loading state', a
   const tracker = observeBlankOrLoader(screen.getByRole('main'));
   try {
     await clickAndLoad(user, screen.getByRole('link', { name: 'Alert' }));
+
     expect(await findPageHeading('Alert')).toBeInTheDocument();
     expect(tracker.sawBlankOrLoader()).toBe(false);
 
     // Revisiting a loaded component also switches without blinking.
     await clickAndLoad(user, screen.getByRole('link', { name: 'Badge' }));
+
     expect(await findPageHeading('Badge')).toBeInTheDocument();
     expect(tracker.sawBlankOrLoader()).toBe(false);
   } finally {
@@ -203,6 +206,7 @@ test('navigating from Home to a component page never flashes a blank loading sta
   const tracker = observeBlankOrLoader(screen.getByRole('main'));
   try {
     await clickAndLoad(user, screen.getByRole('link', { name: 'Divider' }));
+
     expect(await findPageHeading('Divider')).toBeInTheDocument();
     expect(tracker.sawBlankOrLoader()).toBe(false);
   } finally {
@@ -217,6 +221,7 @@ test('unknown component routes show an error alert with a link back to Home', as
   expect(screen.getByRole('alert')).toHaveTextContent('Unknown component');
 
   await clickAndLoad(user, screen.getByRole('link', { name: 'Back to Home' }));
+
   expect(await findPageHeading('A UI kit for React')).toBeInTheDocument();
 });
 
@@ -232,11 +237,15 @@ test('in-story URL changes after a direct visit keep story state and do not scro
   const swipeBackSwitch = screen.getByRole('switch', {
     name: 'Enable profile swipe-back',
   });
+
   expect(swipeBackSwitch).not.toBeChecked();
+
   await user.click(swipeBackSwitch);
+
   expect(swipeBackSwitch).toBeChecked();
 
   await user.click(screen.getByRole('link', { name: 'Edit profile' }));
+
   expect(
     await screen.findByRole('textbox', { name: 'Display name' }),
   ).toBeInTheDocument();
@@ -272,6 +281,7 @@ async function withFakeTimers(
 
 test('a story starts to download when the pointer stays on its link', async () => {
   renderApp('/');
+
   expect(await findPageHeading('A UI kit for React')).toBeInTheDocument();
 
   await withFakeTimers(async (user) => {
@@ -291,36 +301,44 @@ test('a story starts to download when the pointer stays on its link', async () =
   });
 
   await waitFor(() => expect(downloads.imports.Stack).toBe(1));
+
   expect(downloads.imports.Skeleton).toBeUndefined();
   expect(downloads.imports.Slider).toBeUndefined();
 });
 
 test('a story starts to download when focus stays on its link', async () => {
   renderApp('/');
+
   expect(await findPageHeading('A UI kit for React')).toBeInTheDocument();
 
   await withFakeTimers(async (user) => {
     act(() => sidebarLink('Stat').focus());
     // Tabbing through the list downloads nothing on the way.
     await act(() => user.tab());
+
     expect(sidebarLink('Switch')).toHaveFocus();
+
     act(() => {
       vi.advanceTimersByTime(200);
     });
     await act(() => user.tab());
+
     expect(sidebarLink('PaginationControls')).toHaveFocus();
+
     act(() => {
       vi.advanceTimersByTime(300);
     });
   });
 
   await waitFor(() => expect(downloads.imports.PaginationControls).toBe(1));
+
   expect(downloads.imports.Stat).toBeUndefined();
   expect(downloads.imports.Switch).toBeUndefined();
 });
 
 test('a story starts to download at once when its link is pressed', async () => {
   renderApp('/');
+
   expect(await findPageHeading('A UI kit for React')).toBeInTheDocument();
   expect(downloads.imports.Counter).toBeUndefined();
 
@@ -335,6 +353,7 @@ test('a story starts to download at once when its link is pressed', async () => 
   await waitFor(() => expect(downloads.imports.Counter).toBe(1));
 
   await clickAndLoad(userEvent.setup(), sidebarLink('Counter'));
+
   expect(await findPageHeading('Counter')).toBeInTheDocument();
   expect(screen.getByText('Counter story')).toBeInTheDocument();
   expect(downloads.imports.Counter).toBe(1);
@@ -342,6 +361,7 @@ test('a story starts to download at once when its link is pressed', async () => 
 
 test('a finger on a link does not download its story before the tap', async () => {
   renderApp('/');
+
   expect(await findPageHeading('A UI kit for React')).toBeInTheDocument();
 
   // A finger down may start a scroll, so nothing loads, also after a while.
@@ -355,6 +375,7 @@ test('a finger on a link does not download its story before the tap', async () =
   });
   // Real time, in act: the app is still on the page.
   await act(() => new Promise((resolve) => setTimeout(resolve, 200)));
+
   expect(downloads.imports.Tooltip).toBeUndefined();
 
   // The tap's click loads and opens the story.
@@ -362,12 +383,14 @@ test('a finger on a link does not download its story before the tap', async () =
   await actUser(() =>
     user.pointer({ keys: '[TouchA]', target: sidebarLink('Tooltip') }),
   );
+
   expect(await findPageHeading('Tooltip')).toBeInTheDocument();
   expect(screen.getByText('Tooltip story')).toBeInTheDocument();
 });
 
 test('a story does not download when the sidebar is gone before the wait ends', async () => {
   const { unmount } = renderApp('/');
+
   expect(await findPageHeading('A UI kit for React')).toBeInTheDocument();
 
   await withFakeTimers(async (user) => {
@@ -381,12 +404,14 @@ test('a story does not download when the sidebar is gone before the wait ends', 
   // A download would have started by now. The wait can only make a broken
   // version pass on a very slow machine, never make this one fail.
   await new Promise((resolve) => setTimeout(resolve, 200));
+
   expect(downloads.imports.Text).toBeUndefined();
 });
 
 test('keyboard users can open a story they tabbed to', async () => {
   const user = userEvent.setup();
   renderApp('/');
+
   expect(await findPageHeading('A UI kit for React')).toBeInTheDocument();
 
   // Filter first, so tabbing does not pass other stories on the way.
@@ -398,10 +423,13 @@ test('keyboard users can open a story they tabbed to', async () => {
   ) {
     await user.tab();
   }
+
   expect(sidebarLink('Rating')).toHaveFocus();
+
   await waitFor(() => expect(downloads.imports.Rating).toBe(1));
 
   await actUser(() => user.keyboard('{Enter}'));
+
   expect(await findPageHeading('Rating')).toBeInTheDocument();
   expect(screen.getByText('Rating story')).toBeInTheDocument();
 });
@@ -409,7 +437,9 @@ test('keyboard users can open a story they tabbed to', async () => {
 test('a failed early download is tried again when the story opens', async () => {
   const user = userEvent.setup();
   renderApp('/');
+
   expect(await findPageHeading('A UI kit for React')).toBeInTheDocument();
+
   downloads.failNext.add('Sparkline');
 
   // The failure is caught: an unhandled rejection fails the test run.
@@ -417,6 +447,7 @@ test('a failed early download is tried again when the story opens', async () => 
   await waitFor(() => expect(downloads.imports.Sparkline).toBe(1));
 
   await clickAndLoad(user, screen.getByRole('link', { name: 'Sparkline' }));
+
   expect(await findPageHeading('Sparkline')).toBeInTheDocument();
   expect(screen.getByText('Sparkline story')).toBeInTheDocument();
   expect(downloads.imports.Sparkline).toBe(2);

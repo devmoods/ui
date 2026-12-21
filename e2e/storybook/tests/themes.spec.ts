@@ -62,6 +62,7 @@ async function findProblems(page: Page, phone: boolean) {
 
   const problems: Problems = {};
   const details: string[] = [];
+
   for (const violation of violations) {
     problems[violation.id] = violation.nodes.length;
     for (const node of violation.nodes.slice(0, 5)) {
@@ -100,9 +101,11 @@ for (const theme of canaryThemes) {
       const phone = testInfo.project.name === 'phone';
       const mode = await theme.use(page);
       await page.goto(path);
+
       await expect(page.locator('main h1').first()).toHaveText(heading);
       // A fresh visit should follow the system without touching the switch.
       await expect(page.locator('body')).toHaveAttribute('data-mode', mode);
+
       await page.waitForLoadState('networkidle');
 
       const key = `${testInfo.project.name} ${theme.name} ${story}`;
@@ -121,6 +124,7 @@ for (const theme of canaryThemes) {
         // the page a little earlier or later does not fail.
         await page.waitForTimeout(1000);
         const again = (await findProblems(page, phone)).problems;
+
         for (const [rule, count] of Object.entries(again)) {
           problems[rule] = Math.max(problems[rule] ?? 0, count);
         }
@@ -139,6 +143,7 @@ for (const theme of canaryThemes) {
       }
 
       const added = newProblems(problems);
+
       expect(added, `New problems:\n${details.join('\n')}`).toEqual([]);
     });
   }
@@ -149,6 +154,7 @@ for (const theme of canaryThemes) {
     await theme.use(page);
     await page.goto('/components/Forms');
     const row = page.getByTestId('field-row');
+
     await expect(row).toBeVisible();
 
     const heights = await row.evaluate((element) =>
@@ -163,8 +169,11 @@ for (const theme of canaryThemes) {
         return `${label}: ${box ? Math.round(box.getBoundingClientRect().height) : 'no field'}`;
       }),
     );
+
     expect(heights).toHaveLength(8);
+
     const first = heights[0].split(': ')[1];
+
     expect(heights).toEqual(
       heights.map((height) => `${height.split(': ')[0]}: ${first}`),
     );
