@@ -12,7 +12,7 @@ import {
   useEffect,
   useState,
 } from 'react';
-import { hydrateRoot } from 'react-dom/client';
+import { hydrateRoot, type Root } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { BrowserRouter, NavLink, Route, Routes } from 'react-router';
 import { compile } from 'sass';
@@ -2015,17 +2015,36 @@ describe('pull to refresh', () => {
     const container = document.createElement('div');
     container.innerHTML = renderToString(app);
     document.body.appendChild(container);
-    onTestFinished(() => container.remove());
+    // Testing Library does not know this root. Unmount it, also when an
+    // expect fails, so the spinner timer does not update a removed page.
+    let root: Root | undefined;
+    onTestFinished(() => {
+      act(() => root?.unmount());
+      container.remove();
+    });
     const field = screen.getByRole('textbox', { name: 'Name' });
+    vi.useFakeTimers();
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
 
     const onRecoverableError = vi.fn();
     await act(async () => {
-      hydrateRoot(container, app, { onRecoverableError });
+      root = hydrateRoot(container, app, { onRecoverableError });
     });
+
     pull(field);
 
     expect(onRecoverableError).not.toHaveBeenCalled();
     expect(screen.getByRole('textbox', { name: 'Name' })).toBe(field);
     expect(onRefresh).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('main')).toHaveAttribute('aria-busy', 'true');
+
+    const timers = vi.getTimerCount();
+    act(() => root!.unmount());
+    root = undefined;
+
+    // The spinner timer is cleared with the page.
+    expect(vi.getTimerCount()).toBeLessThan(timers);
   });
 });
