@@ -140,7 +140,7 @@ export const PullToRefresh = withAs<PullToRefreshProps, 'div'>(
           }
           // A touch move keeps its original target. Only inspect layout
           // for a downward drag, never for a tap or a sideways scroll.
-          if (!isAtTop(e.target as Element, root)) {
+          if (!isAtTop(e.composedPath(), root)) {
             gesture = null;
             return;
           }
@@ -264,22 +264,30 @@ export const PullToRefresh = withAs<PullToRefreshProps, 'div'>(
 // component is scrolled down, so a pull down cannot scroll anything. Scroll
 // areas further out, like the page around a scrolling list, do not matter.
 // A box with `overflow: auto` that is as tall as its content is not a scroll
-// area, and neither is one that only scrolls sideways. A pull in a dialog
-// or popover inside the component, like a native `<dialog>` in a page of
-// a layout, or a `Popover` that stays in place in a form, does not refresh
-// what is behind it.
+// area, and neither is one that only scrolls sideways.
+//
+// Some parts inside the component keep the pull to themselves:
+// - Sliders, canvases and controls with `touch-action: none`.
+// - A dialog or popover, like a native `<dialog>` in a page of a layout, or
+//   a `Popover` that stays in place in a form. A pull there must not
+//   refresh what is behind it.
+// - A scroll area with `overscroll-behavior-y: contain` or `none`, like the
+//   grid of a Spreadsheet. It keeps its scrolling to itself, also at the
+//   top.
+// `path` is the event's `composedPath()`, so a dialog in a shadow root, or
+// the slot a child is shown in, is seen too.
 const POPUPS = 'dialog, [popover], [role="dialog"], [role="alertdialog"]';
 
-function isAtTop(target: Element, root: Element) {
+function isAtTop(path: EventTarget[], root: Element) {
   let insideRoot = true;
 
-  for (let element: Element | null = target; element;) {
-    if (
-      insideRoot &&
-      (element.matches('input[type="range"], [role="slider"], canvas') ||
-        getComputedStyle(element).touchAction === 'none' ||
-        (element !== root && element.matches(POPUPS)))
-    ) {
+  for (const target of path) {
+    // Skip the shadow roots, the document and the window.
+    if ((target as Node).nodeType !== Node.ELEMENT_NODE) {
+      continue;
+    }
+    const element = target as Element;
+    if (insideRoot && keepsPull(element, root)) {
       return false;
     }
     if (element.scrollTop > 0) {
@@ -295,7 +303,25 @@ function isAtTop(target: Element, root: Element) {
     ) {
       return true;
     }
-    element = element.parentElement;
   }
   return window.scrollY <= 0;
+}
+
+// True for a part inside the component that keeps the pull to itself, see
+// `isAtTop`.
+function keepsPull(element: Element, root: Element) {
+  const style = getComputedStyle(element);
+  if (
+    element.matches('input[type="range"], [role="slider"], canvas') ||
+    style.touchAction === 'none'
+  ) {
+    return true;
+  }
+  // The component itself can be a dialog or its own scroll area.
+  return (
+    element !== root &&
+    (element.matches(POPUPS) ||
+      (/auto|scroll/.test(style.overflowY) &&
+        /contain|none/.test(style.overscrollBehaviorY)))
+  );
 }

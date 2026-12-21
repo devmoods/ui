@@ -635,6 +635,92 @@ test('leaves a pull in a Popover that stays in place in a form to it', () => {
   expect(onRefresh).not.toHaveBeenCalled();
 });
 
+describe('in a web component', () => {
+  function renderShadowDialog(onRefresh: () => void) {
+    const { container } = render(
+      <PullToRefresh onRefresh={onRefresh}>
+        <div data-testid="host">
+          <b>Slotted</b>
+        </div>
+      </PullToRefresh>,
+    );
+    const host = container.querySelector('[data-testid=host]')!;
+    const shadow = host.attachShadow({ mode: 'open' });
+    shadow.innerHTML = '<dialog open><slot></slot><span>Item</span></dialog>';
+    return { inner: shadow.querySelector('span')!, slotted: host.firstChild! };
+  }
+
+  test('leaves a pull in a dialog in its shadow root to it', () => {
+    const onRefresh = vi.fn();
+    const { inner } = renderShadowDialog(onRefresh);
+
+    expect(pull(inner, [15, 100])).toEqual([true, true]);
+    expect(onRefresh).not.toHaveBeenCalled();
+  });
+
+  test('leaves a pull on a child shown in a slot of a dialog to it', () => {
+    const onRefresh = vi.fn();
+    const { slotted } = renderShadowDialog(onRefresh);
+
+    expect(pull(slotted as Element, [15, 100])).toEqual([true, true]);
+    expect(onRefresh).not.toHaveBeenCalled();
+  });
+});
+
+test.each(['contain', 'none'] as const)(
+  'leaves a pull in a scroll area with overscroll-behavior %s to it',
+  (overscrollBehaviorY) => {
+    const onRefresh = vi.fn();
+    render(
+      <PullToRefresh onRefresh={onRefresh}>
+        <div style={{ overflowY: 'auto', overscrollBehaviorY }}>
+          <span>Grid</span>
+        </div>
+        <span>Outside</span>
+      </PullToRefresh>,
+    );
+
+    expect(pull(screen.getByText('Grid'), [15, 100])).toEqual([true, true]);
+    expect(onRefresh).not.toHaveBeenCalled();
+
+    // Next to it, with the page at the top too, the pull still refreshes.
+    pull(screen.getByText('Outside'), [15, 100]);
+
+    expect(onRefresh).toHaveBeenCalledTimes(1);
+  },
+);
+
+test('pulls when the PullToRefresh is a contained scroll area itself', () => {
+  const onRefresh = vi.fn();
+  render(
+    <PullToRefresh
+      onRefresh={onRefresh}
+      style={{ overflowY: 'auto', overscrollBehaviorY: 'contain' }}
+    >
+      <span>Item</span>
+    </PullToRefresh>,
+  );
+
+  pull(screen.getByText('Item'), [15, 100]);
+
+  expect(onRefresh).toHaveBeenCalledTimes(1);
+});
+
+test('a scroll area with overscroll-behavior that does not scroll still pulls', () => {
+  const onRefresh = vi.fn();
+  render(
+    <PullToRefresh onRefresh={onRefresh}>
+      <div style={{ overscrollBehaviorY: 'contain' }}>
+        <span>Item</span>
+      </div>
+    </PullToRefresh>,
+  );
+
+  pull(screen.getByText('Item'), [15, 100]);
+
+  expect(onRefresh).toHaveBeenCalledTimes(1);
+});
+
 test('pulls inside a PullToRefresh that is a dialog itself', () => {
   const onRefresh = vi.fn();
   render(
