@@ -1,6 +1,6 @@
 // Makes one page per ```tsx example in llms.txt, so every example is built,
-// server rendered and hydrated by the tests. Reads the blocks the same way as
-// scripts/check-docs.mjs in the library.
+// server rendered and hydrated by the tests. Finds the blocks and components
+// with scripts/docs-examples.mjs in the library, like scripts/check-docs.mjs.
 //
 // - examples/exN.tsx: the example as written. The CSS imports are removed,
 //   since app/layout.tsx imports the CSS.
@@ -21,6 +21,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+import {
+  exampleBlocks,
+  exportedComponents,
+  hasDefaultExport,
+  isRootLayout,
+} from '../../../scripts/docs-examples.mjs';
+
 const root = path.resolve(import.meta.dirname, '..');
 const guide = path.join(root, '..', '..', 'llms.txt');
 const examplesDir = path.join(root, 'examples');
@@ -30,24 +37,20 @@ fs.rmSync(examplesDir, { recursive: true, force: true });
 fs.rmSync(pagesDir, { recursive: true, force: true });
 fs.mkdirSync(examplesDir, { recursive: true });
 
-const blocks = [
-  ...fs.readFileSync(guide, 'utf8').matchAll(/```tsx\n([\s\S]*?)```/g),
-].map(([, code]) => code);
+const blocks = exampleBlocks(fs.readFileSync(guide, 'utf8'));
 
 const manifest = [];
 blocks.forEach((code, n) => {
   const source = code.replace(/^import '@devmoods\/ui\/[^']*\.css';.*\n/gm, '');
   fs.writeFileSync(path.join(examplesDir, `ex${n}.tsx`), source);
-  if (/<html[\s>]/.test(source)) {
+  if (isRootLayout(source)) {
     return;
   }
 
   const modulePath = `../../../examples/ex${n}`;
-  const exported = [
-    ...source.matchAll(/^export function ([A-Z]\w*)\((.)/gm),
-  ].map(([, name, next]) => ({ name, hasProps: next !== ')' }));
+  const exported = exportedComponents(source);
   let page;
-  if (/^export default /m.test(source)) {
+  if (hasDefaultExport(source)) {
     page = `export { default } from '${modulePath}';\n`;
   } else {
     // Components with no parameters are rendered without props.

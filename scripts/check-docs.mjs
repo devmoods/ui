@@ -16,8 +16,15 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
-import ts from '@typescript/typescript6';
 import * as esbuild from 'esbuild';
+
+import {
+  exampleBlocks,
+  exportedComponents,
+  hasDefaultExport,
+  isRootLayout,
+} from './docs-examples.mjs';
+import { propsKeys } from './docs-props-keys.mjs';
 
 // Exports that apps do not need. Types are not checked.
 const notInGuide = new Set([
@@ -119,70 +126,24 @@ async function checkExportsInGuide(guide) {
   }
 }
 
-// The keys of `export const props = { … }` in e2e/next/docs-props.tsx,
-// which the pages made by gen-docs.mjs read as `props.<Name>`.
-function propsKeys(file) {
-  const source = ts.createSourceFile(
-    file,
-    fs.readFileSync(file, 'utf8'),
-    ts.ScriptTarget.Latest,
-    true,
-    ts.ScriptKind.TSX,
-  );
-  for (const statement of source.statements) {
-    const exported = ts
-      .getModifiers(statement)
-      ?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword);
-    if (!ts.isVariableStatement(statement) || !exported) {
-      continue;
-    }
-    for (const declaration of statement.declarationList.declarations) {
-      if (declaration.name.getText(source) !== 'props') {
-        continue;
-      }
-      let object = declaration.initializer;
-      while (
-        object &&
-        (ts.isSatisfiesExpression(object) ||
-          ts.isAsExpression(object) ||
-          ts.isParenthesizedExpression(object))
-      ) {
-        object = object.expression;
-      }
-      if (!object || !ts.isObjectLiteralExpression(object)) {
-        break;
-      }
-      if (object.properties.some(ts.isSpreadAssignment)) {
-        throw new Error(
-          `${file}: name each example in \`props\`, not with a spread, so check:docs can read them.`,
-        );
-      }
-      return new Set(object.properties.map((p) => p.name.getText(source)));
-    }
-  }
-  throw new Error(`${file} has no \`export const props = { … }\`.`);
-}
-
 // e2e/next/scripts/gen-docs.mjs makes a page per example and a module per
 // exported component, and renders a component with parameters with its props
 // from e2e/next/docs-props.tsx. Find a clash or missing props here, not only
 // after the long `pnpm test:e2e:next` build.
 function checkExamplesForNext(guide) {
-  const exported = [...guide.matchAll(/```tsx\n([\s\S]*?)```/g)]
-    .filter(([, code]) => !/<html[\s>]/.test(code))
-    .flatMap(([, code]) =>
-      [...code.matchAll(/^export function ([A-Z]\w*)\((.)/gm)].map(
-        ([, name, next]) => ({
-          name,
-          // A block with a default export is a page itself, with no props.
-          hasProps: next !== ')' && !/^export default /m.test(code),
-        }),
-      ),
+  const exported = exampleBlocks(guide)
+    .filter((code) => !isRootLayout(code))
+    .flatMap((code) =>
+      exportedComponents(code).map(({ name, hasProps }) => ({
+        name,
+        // A block with a default export is a page itself, with no props.
+        hasProps: hasProps && !hasDefaultExport(code),
+      })),
     );
   const names = exported.map((e) => e.name);
   const twice = [...new Set(names.filter((n, i) => names.indexOf(n) !== i))];
   const propsFile = path.join('e2e', 'next', 'docs-props.tsx');
-  const withProps = propsKeys(propsFile);
+  const withProps = propsKeys(fs.readFileSync(propsFile, 'utf8'), propsFile);
   const noProps = exported
     .filter((e) => e.hasProps && !withProps.has(e.name))
     .map((e) => e.name);
@@ -224,11 +185,7 @@ export default function Link(props: ComponentProps<'a'> & { href: string }) {
 let count = 0;
 
 for (const file of files) {
-  const blocks = fs
-    .readFileSync(file, 'utf8')
-    .matchAll(/```tsx\n([\s\S]*?)```/g);
-
-  for (const [, code] of blocks) {
+  for (const code of exampleBlocks(fs.readFileSync(file, 'utf8'))) {
     // The CSS is not built here. scripts/check-package-types.mjs checks
     // the README with its CSS imports, against the packed package.
     const source = code

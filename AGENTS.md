@@ -44,6 +44,8 @@ worktree's own port. Components are at `/components/<Name>`, for example
 - `vite.config.ts`: Vite and Vitest config.
 - `llms.txt`: the usage guide for app builders, shipped in the package.
 - `scripts/check-docs.mjs`: type-checks the examples in `llms.txt`.
+- `scripts/docs-examples.mjs`: finds the examples and the components they
+  export, for `check-docs.mjs` and `e2e/next/scripts/gen-docs.mjs`.
 - `rollup.config.*` and `postbuild.sh`: library build and package check.
   `dist/` has one file per source file, so apps only get what they import.
   `postbuild.sh` checks the `'use client'` lines
