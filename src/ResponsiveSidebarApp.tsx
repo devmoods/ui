@@ -429,18 +429,30 @@ export function ResponsiveSidebarAppLayout({
     let down = false;
     // Where the page last turned, up or down.
     let turn = last;
+    // Where the page is while it is locked, and on its way back after.
+    let locked: number | null = null;
     let frame = 0;
 
     const update = () => {
       frame = 0;
       const top = scrollTop();
-      // On iOS a Modal locks the page with a fixed body. The page then
-      // jumps to the top, and back when it closes. Not a scroll by the
-      // user, so the header stays as it was.
-      if (
-        top === last ||
-        getComputedStyle(document.body).position === 'fixed'
-      ) {
+
+      // On iOS a Modal locks the page with a fixed body. The page jumps to
+      // the top, and back when it closes, in one step or smoothly. Not a
+      // scroll by the user, so the header stays as it was until the page
+      // is back, or moves away from where it was.
+      if (getComputedStyle(document.body).position === 'fixed') {
+        locked = top;
+        return;
+      }
+      if (locked !== null) {
+        const closer = Math.abs(last - top) < Math.abs(last - locked);
+        locked = closer && top !== last ? top : null;
+        if (closer) {
+          return;
+        }
+      }
+      if (top === last) {
         return;
       }
 

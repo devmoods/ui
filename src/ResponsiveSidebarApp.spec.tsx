@@ -2027,6 +2027,55 @@ describe('hideHeaderOnScroll', () => {
     expect(root).toHaveAttribute('data-header-hidden');
   });
 
+  test('leaves the header as it was when the page scrolls back smoothly after the lock', () => {
+    mockScreenWidth(400);
+    mockPage();
+    const frames = mockFrames();
+    const { root } = renderApp();
+    onTestFinished(() => {
+      document.body.style.position = '';
+    });
+
+    scrollTo(frames, 500);
+    scrollTo(frames, 470);
+    document.body.style.position = 'fixed';
+    scrollTo(frames, 0);
+    document.body.style.position = '';
+    scrollTo(frames, 120);
+    scrollTo(frames, 300);
+    scrollTo(frames, 470);
+
+    expect(root).not.toHaveAttribute('data-header-hidden');
+
+    // Back where it was, so a scroll down hides it again.
+    scrollTo(frames, 500);
+
+    expect(root).toHaveAttribute('data-header-hidden');
+  });
+
+  test('takes a move away from where the page was, after the lock, as a scroll', () => {
+    mockScreenWidth(400);
+    mockPage();
+    const frames = mockFrames();
+    const { root } = renderApp();
+    onTestFinished(() => {
+      document.body.style.position = '';
+    });
+
+    scrollTo(frames, 500);
+    document.body.style.position = 'fixed';
+    scrollTo(frames, 0);
+    document.body.style.position = '';
+    scrollTo(frames, 300);
+
+    expect(root).toHaveAttribute('data-header-hidden');
+
+    // The user scrolls up on the way back.
+    scrollTo(frames, 250);
+
+    expect(root).not.toHaveAttribute('data-header-hidden');
+  });
+
   test('keeps the header on larger screens, and shows it when the screen grows', () => {
     mockScreenWidth(400);
     mockPage();
