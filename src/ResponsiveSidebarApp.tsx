@@ -252,7 +252,7 @@ export function ResponsiveSidebarAppLayout({
   onRefresh = reloadPage,
 }: ResponsiveSidebarAppLayoutProps) {
   const isMobile = useResponsiveValue(MOBILE);
-  const isStandalone = useIsStandalone();
+  const pullable = useIsStandalone() && pullToRefresh;
   const t = useText();
   // Before hydration the screen size is not known. The menu state is left
   // out, and the CSS shows the sidebar on large screens only.
@@ -566,9 +566,9 @@ export function ResponsiveSidebarAppLayout({
             PullToRefresh in the page takes the pull first. */}
           <PullToRefresh
             as="main"
-            className={styles.contentContainer}
+            className={cx(styles.contentContainer, pullable && styles.pullable)}
             onRefresh={onRefresh}
-            disabled={!pullToRefresh || !isStandalone}
+            disabled={!pullable}
           >
             <div className={styles.content}>{children}</div>
           </PullToRefresh>

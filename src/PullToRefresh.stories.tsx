@@ -105,6 +105,15 @@ export function Playground() {
         a promise, and the spinner shows until it is done. Pulling is hidden
         from mouse and keyboard users, so give them a button too.
       </Intro>
+      <Intro>
+        Added to the home screen, an app has no reload button.{' '}
+        <code>ResponsiveSidebarAppLayout</code> then lets the user pull down at
+        the top of the page to reload it, also from the empty space under a
+        short page. Pass <code>onRefresh</code> to the layout to load data again
+        instead, or <code>pullToRefresh={'{false}'}</code> to turn it off. A{' '}
+        <code>PullToRefresh</code> in the page, like this one, takes the pull
+        first.
+      </Intro>
       <PlaygroundLayout
         code={code}
         controls={
