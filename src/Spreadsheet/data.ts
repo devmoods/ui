@@ -121,10 +121,12 @@ export function* tileCells(
   // Without copies side by side, the columns of a row run in order, so
   // the rest of a short row can be skipped at once.
   const oneWide = target.end.col - target.start.col < width;
+
   for (let row = target.start.row; row <= target.end.row; row++) {
     const i = mod(row - alignAt.row, height);
     const source = cells[i];
     const lastUsedCol = data ? (data[row]?.length ?? 0) - 1 : Infinity;
+
     for (let col = target.start.col; col <= target.end.col; col++) {
       const j = mod(col - alignAt.col, width);
       if (j >= source.length && data && !hasContent(data, row, col)) {

@@ -111,6 +111,7 @@ describe('the Norwegian texts', () => {
       'spreadsheet.readOnlyCell': '{address} kan ikkje endrast',
       'timePicker.now': 'No',
     };
+
     for (const [key, text] of Object.entries(nynorsk)) {
       expect(nnTexts[key as keyof ComponentTexts]).toBe(text);
       expect(nbTexts[key as keyof ComponentTexts]).not.toBe(text);

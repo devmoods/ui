@@ -174,6 +174,7 @@ test('changes from other tabs win over a value kept in memory', () => {
 
     expect(result.current[0]).toBe(value);
   };
+
   const sendStorageEvent = (key: string | null, newValue: string | null) =>
     act(() => {
       window.dispatchEvent(
@@ -394,6 +395,7 @@ test('a child layout effect saves with the new key and default', () => {
     }, [enabled, save]);
     return null;
   }
+
   function Parent({ name }: { name: string }) {
     const [, save] = useStorageState(name, name);
     return <Child enabled={name === 'new'} save={save} />;

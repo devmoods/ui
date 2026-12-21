@@ -342,6 +342,7 @@ test('<Table /> counts the header cells again when the header changes', async ()
       <td colSpan={numColumns}>Footer</td>
     </tr>
   );
+
   const threeColumns = () => (
     <tr>
       <th>Name</th>

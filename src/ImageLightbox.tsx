@@ -506,6 +506,7 @@ export function ImageLightbox({
   // nothing may ask to close a second time.
   const isDismissing = () =>
     !!containerRef.current?.hasAttribute('data-dismissing');
+
   // Also the click a browser can make from a finger of a pinch, on a
   // button under it. Not a click from the keyboard, which has no detail.
   const blockClicks: MouseEventHandler<HTMLDivElement> = (event) => {

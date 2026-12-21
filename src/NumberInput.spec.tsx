@@ -1038,6 +1038,7 @@ describe('NumberInput with a locale', () => {
     const pattern = screen.getByRole('textbox').getAttribute('pattern')!;
     // Browsers read `pattern` with the `v` flag.
     const regex = new RegExp(`^(?:${pattern})$`, 'v');
+
     for (const text of valid) {
       expect(regex.test(text)).toBe(true);
     }

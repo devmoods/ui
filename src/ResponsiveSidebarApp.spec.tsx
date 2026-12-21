@@ -1016,6 +1016,7 @@ describe('on a phone', () => {
           ? bar.style.getPropertyValue('--safari-bar-progress')
           : 'hidden',
       );
+
     // Stops after a few frames without change.
     const settle = () => {
       for (let i = 0; i < 10; i++) {
@@ -1352,6 +1353,7 @@ describe('on a phone', () => {
         </button>
       );
     }
+
     function Page({ header }: { header: ReactNode }) {
       return (
         <ResponsiveSidebarAppLayout header={header} sidebar="Sidebar">

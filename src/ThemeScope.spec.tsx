@@ -101,6 +101,7 @@ test('a nested theme without decorations resets the outer hero and button styles
 
   const decorated = screen.getByText('Outer').style;
   const nested = screen.getByText('Plain').style;
+
   for (const [name, value, fallback] of [
     ['--theme-hero-background', 'linear-gradient(red, blue)', 'initial'],
     ['--theme-hero-title-weight', '400', 'initial'],
@@ -130,6 +131,7 @@ test('segmentedControl tokens are variables, and a nested theme without them get
 
   const decorated = screen.getByText('Outer').style;
   const nested = screen.getByText('Plain').style;
+
   for (const [name, value] of [
     ['--segmented-control-background', '#e7eaef'],
     ['--segmented-control-height-s', '44px'],

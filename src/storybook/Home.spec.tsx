@@ -86,6 +86,7 @@ test('a price edit can be dismissed, corrected and saved, including zero', async
   expect(field).toHaveDisplayValue('149');
 
   const save = within(dialog).getByRole('button', { name: 'Save price' });
+
   for (const invalid of ['', '-1', '0.5', '100000', '1,2,3', '1e999']) {
     await user.clear(field);
     if (invalid) {

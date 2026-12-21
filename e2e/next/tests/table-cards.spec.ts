@@ -430,6 +430,7 @@ test.describe('on a desktop', () => {
     const cells = await Promise.all(
       [1, 2, 3, 4, 5].map((n) => box(zoe.locator(`td:nth-child(${n})`))),
     );
+
     for (const cell of cells) {
       expect(Math.abs(cell.y - cells[0].y)).toBeLessThan(1);
     }

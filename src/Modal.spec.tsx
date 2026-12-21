@@ -841,6 +841,7 @@ describe('placement', () => {
     const outer = screen
       .getByText('Outer')
       .closest<HTMLElement>('[role="dialog"]')!;
+
     for (const target of [
       screen.getByText('Inner'),
       screen.getByText('Team').closest('header')!,

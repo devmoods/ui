@@ -566,6 +566,7 @@ describe.each(overlays)('$name', (overlay) => {
     expect(native.closed).toEqual([false]);
 
     const fieldEscapes = Array<boolean>(overlay.fieldEscapes ?? 0).fill(false);
+
     for (let i = 0; i < fieldEscapes.length; i++) {
       await user.keyboard('{Escape}');
     }
@@ -652,6 +653,7 @@ describe.each(
     const user = userEvent.setup();
     const undo = vi.fn();
     let showToast = () => {};
+
     function Toaster() {
       const toast = useToast();
       showToast = () =>

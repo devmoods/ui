@@ -1096,6 +1096,7 @@ test.each([
   (surface) => {
     const { gray } = createTheme({ colors: { surface } }).tokens.colors;
     const order = lightnessOrder(gray);
+
     for (let i = 1; i < order.length; i++) {
       expect(
         order[i],
@@ -1228,6 +1229,7 @@ describe('convertToDarkTheme', () => {
         }),
       ).tokens;
       const surface = hexToRGBA(colors.surface);
+
       for (const background of [
         colors.formsBackground,
         colors.formsBackgroundHover,
@@ -1255,6 +1257,7 @@ describe('convertToDarkTheme', () => {
       const { colors } = convertToDarkTheme(
         createTheme({ colors: themeColors }),
       ).tokens;
+
       for (const state of [
         colors.primary,
         colors.primaryDark,
@@ -1429,6 +1432,7 @@ describe('convertToDarkTheme', () => {
     expect(variables).not.toHaveProperty('colors-primary-text');
 
     const scope = document.createElement('div');
+
     for (const [key, value] of Object.entries(variables)) {
       scope.style.setProperty(`--${key}`, String(value));
     }
@@ -2493,6 +2497,7 @@ test.each(['transparent', '#00000000', 'rgb(0 0 0 / 0)'])(
     // Also in dark mode: no colors are measured against it.
     const dark = convertToDarkTheme(theme);
     const unknownDark = convertToDarkTheme(unknown);
+
     for (const key of [
       'dangerText',
       'warningText',
@@ -3217,6 +3222,7 @@ function alertContrast(text: string, status: string, surface: string) {
       const linear = v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
       return sum + linear * [0.2126, 0.7152, 0.0722][i];
     }, 0);
+
   const ratio = (a: number[], b: number[]) => {
     const [x, y] = [luminance(a), luminance(b)];
     return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
@@ -3257,6 +3263,7 @@ describe('derived text colors are readable', () => {
       `rgba(${r * a + br * (1 - a)}, ${g * a + bg2 * (1 - a)}, ${b * a + bb * (1 - a)}, 1)`,
     );
   };
+
   const failures = (theme: Theme) => {
     const c = theme.tokens.colors;
     const pairs: [string, string, string][] = [

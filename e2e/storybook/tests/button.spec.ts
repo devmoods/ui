@@ -19,6 +19,7 @@ function seen(button: Locator) {
     // The page background is on <html>. Without one, the page is white.
     let parent = node.parentElement;
     let behind = 'white';
+
     while (parent) {
       const color = getComputedStyle(parent).backgroundColor;
       context.clearRect(0, 0, 1, 1);

@@ -62,6 +62,7 @@ async function findProblems(page: Page, phone: boolean) {
 
   const problems: Problems = {};
   const details: string[] = [];
+
   for (const violation of violations) {
     problems[violation.id] = violation.nodes.length;
     for (const node of violation.nodes.slice(0, 5)) {
@@ -123,6 +124,7 @@ for (const theme of canaryThemes) {
         // the page a little earlier or later does not fail.
         await page.waitForTimeout(1000);
         const again = (await findProblems(page, phone)).problems;
+
         for (const [rule, count] of Object.entries(again)) {
           problems[rule] = Math.max(problems[rule] ?? 0, count);
         }

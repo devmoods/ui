@@ -246,6 +246,7 @@ function* skipLocked(
 function findColumn(offsets: number[], x: number) {
   let low = 0;
   let high = offsets.length - 2;
+
   while (low < high) {
     const middle = (low + high + 1) >> 1;
     if (offsets[middle] <= x) {
@@ -474,6 +475,7 @@ function SpreadsheetContent({
   const offsets = useMemo(() => {
     const widths = JSON.parse(widthsKey) as (number | null)[];
     const result = [0];
+
     for (let col = 0; col < colCount; col++) {
       const width =
         resized[col] ?? Math.max(MIN_COLUMN_WIDTH, widths[col] ?? columnWidth);
@@ -552,6 +554,7 @@ function SpreadsheetContent({
       return;
     }
     const rows: string[] = [];
+
     for (let row = firstRow; row <= endRow; row++) {
       let flags = '';
       for (let col = firstCol; col <= endCol; col++) {
@@ -888,6 +891,7 @@ function SpreadsheetContent({
   const clearSelection = () => {
     const updates: CellUpdate[] = [];
     const lastRow = Math.min(range.end.row, size.rows - 1);
+
     for (let row = range.start.row; row <= lastRow; row++) {
       const lastCol = Math.min(range.end.col, (data[row]?.length ?? 0) - 1);
       for (let col = range.start.col; col <= lastCol; col++) {
@@ -1008,6 +1012,7 @@ function SpreadsheetContent({
     const height = cells.length;
     // A loop, since Math.max(...rows) fails with 100 000 rows.
     let width = 0;
+
     for (const row of cells) {
       width = Math.max(width, row.length);
     }
@@ -1367,6 +1372,7 @@ function SpreadsheetContent({
         );
       }
     };
+
     const stop = () => {
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
@@ -1376,11 +1382,13 @@ function SpreadsheetContent({
       setFillTarget(null);
       setSelecting(false);
     };
+
     const onCancel = (event: globalThis.PointerEvent) => {
       if (event.pointerId === pointerId) {
         stop();
       }
     };
+
     // A change to the data or the size stops the drag first, so the state
     // this function sees is still current. The locks can change during the
     // drag, so the latest `commit` writes the cells.
@@ -1581,6 +1589,7 @@ function SpreadsheetContent({
         current[col] === width ? current : { ...current, [col]: width },
       );
     };
+
     const end = (commitWidth: boolean) => {
       resizePointerRef.current = null;
       handle.removeEventListener('pointermove', onMove);
@@ -1591,6 +1600,7 @@ function SpreadsheetContent({
         onColumnResize?.(col, width);
       }
     };
+
     const onUp = (upEvent: globalThis.PointerEvent) => {
       if (upEvent.pointerId === event.pointerId) {
         end(true);
@@ -1670,6 +1680,7 @@ function SpreadsheetContent({
       return null;
     }
     const stats = { sum: 0, numbers: 0, count: 0 };
+
     for (let row = top; row <= lastStatsRow; row++) {
       addRowStats(stats, engine, data, row, left, right);
     }
@@ -1737,6 +1748,7 @@ function SpreadsheetContent({
   }).trim();
 
   const rows: ReactNode[] = [];
+
   for (let row = visible.firstRow; row <= visible.lastRow; row++) {
     const rowSelected = row >= range.start.row && row <= range.end.row;
     rows.push(
@@ -1760,6 +1772,7 @@ function SpreadsheetContent({
   }
 
   const columnHeaders: ReactNode[] = [];
+
   for (let col = visible.firstCol; col <= visible.lastCol; col++) {
     const selected = col >= range.start.col && col <= range.end.col;
     const title = columns?.[col]?.title;

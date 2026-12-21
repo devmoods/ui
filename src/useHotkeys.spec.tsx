@@ -615,6 +615,7 @@ describe('useHotkeys', () => {
         </div>
       );
     }
+
     function Scoped({ scope }: { scope: RefObject<HTMLDivElement | null> }) {
       useHotkeys('escape', () => order.push('panel'), { target: scope });
       return null;
@@ -641,6 +642,7 @@ describe('useHotkeys', () => {
         </div>
       );
     }
+
     function Scoped({ scope }: { scope: RefObject<HTMLDivElement | null> }) {
       useHotkeys('escape', () => order.push('inner'), { target: scope });
       return null;
@@ -942,6 +944,7 @@ describe('useHotkeys', () => {
           </>
         );
       }
+
       function ModalForm({ onKey }: { onKey: () => void }) {
         const ref = useRef<HTMLFormElement>(null);
         useHotkeys('n', onKey, { target: ref });

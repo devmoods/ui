@@ -105,6 +105,7 @@ const cutBy = (outer: Locator, inner: string) =>
     const target = element.querySelector(selector)!;
     const box = target.getBoundingClientRect();
     const cuts: string[] = [];
+
     for (
       let parent = target.parentElement;
       parent && element.contains(parent);
@@ -180,6 +181,7 @@ for (const width of [390, 1280]) {
             ...[...range.getClientRects()].map((rect) => rect.right),
           );
           let clipRight = Infinity;
+
           for (
             let parent: Element | null = text;
             parent && (parent === element || element.contains(parent));
@@ -248,6 +250,7 @@ test.describe('on a 320px phone', () => {
       await expect(days).toHaveCount(7);
 
       const cardBox = (await card.boundingBox())!;
+
       for (const index of [0, 6]) {
         const box = (await days.nth(index).boundingBox())!;
 
@@ -339,6 +342,7 @@ test('stacked small SegmentedControls in a dense theme do not share taps', async
       const rect = el.querySelector('label')!.getBoundingClientRect();
       return [rect.left + rect.width / 2, rect.top + rect.height / 2];
     };
+
     const owner = (x: number, y: number) =>
       document
         .elementFromPoint(x, y)

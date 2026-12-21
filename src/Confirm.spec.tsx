@@ -109,6 +109,7 @@ test('inline translations do not restart an effect that asks for confirmation', 
       <button onClick={() => confirm({ title: 'Fortsette?' })}>Ask</button>
     );
   }
+
   function App({ norwegian = false }) {
     return (
       <ConfirmProvider>
@@ -142,6 +143,7 @@ test('an inline theme keeps the question open and the next request uses the new 
     }, [confirm, title]);
     return null;
   }
+
   function App({ dark = false }) {
     return (
       <ConfirmProvider>
@@ -643,6 +645,7 @@ test('keeps the question when Suspense shows its fallback', async () => {
   function Data() {
     return use(data);
   }
+
   const app = (isLoading: boolean) => (
     <Suspense fallback="Loading">
       <ConfirmProvider>

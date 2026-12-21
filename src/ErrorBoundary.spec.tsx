@@ -140,10 +140,12 @@ test('another FallbackComponent starts with its own state', async () => {
       </button>
     );
   }
+
   function Second() {
     const [text] = useState('fresh');
     return <p>Second {text}</p>;
   }
+
   function App() {
     const [second, setSecond] = useState(false);
     return (
@@ -177,6 +179,7 @@ test('FallbackComponent keeps its state when the page renders again', async () =
       </button>
     );
   }
+
   function App() {
     const [renders, setRenders] = useState(0);
     return (
@@ -442,6 +445,7 @@ describe('useErrorHandler', () => {
       useErrorHandler(thrown as never);
       return <p>All good</p>;
     }
+
     function Later() {
       const handleError = useErrorHandler();
       return (

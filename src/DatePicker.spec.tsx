@@ -1088,6 +1088,7 @@ describe('<DatePicker /> in a portal', () => {
   // The popup around the calendar grid.
   const findCalendar = async () =>
     (await screen.findByRole('grid')).closest<HTMLElement>('[role="dialog"]')!;
+
   const waitForCalendarClose = () =>
     waitFor(() => expect(screen.queryByRole('grid')).toBeNull());
 

@@ -36,6 +36,7 @@ function optionColors(label: Locator) {
     };
     let parent = node.parentElement;
     let behind = 'white';
+
     while (parent) {
       const color = getComputedStyle(parent).backgroundColor;
       context.clearRect(0, 0, 1, 1);

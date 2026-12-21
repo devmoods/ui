@@ -436,6 +436,7 @@ test('ticks with a switch where vibrate is missing', async () => {
   // @ts-expect-error iOS has no vibrate
   delete navigator.vibrate;
   const onEvent = vi.fn();
+
   for (const type of ['click', 'input', 'change']) {
     document.addEventListener(type, onEvent);
   }

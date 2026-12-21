@@ -257,6 +257,7 @@ async function checkKeyboardExit(
         )!;
       slide.currentTime = Number(slide.effect!.getComputedTiming().endTime) / 2;
       const viewport = window.visualViewport!;
+
       for (const key of ['height', 'offsetTop', 'scale']) {
         Reflect.deleteProperty(viewport, key);
       }
@@ -1815,6 +1816,7 @@ function smallTapTargets(): string[] {
       .slice(0, 30);
 
   const found: string[] = [];
+
   for (const viewport of document.querySelectorAll(
     'main [class*="_viewport_"]',
   )) {

@@ -474,6 +474,7 @@ describe('<Dialog />', () => {
     });
 
     const header = dialog.querySelector('header')!;
+
     for (const [type, clientY] of [
       ['pointerDown', 0],
       ['pointerMove', 200],

@@ -79,6 +79,7 @@ for (const forcedColors of ['none', 'active'] as const) {
     const input = page.getByRole('checkbox', { name: 'Some' });
     const background = async (label: string) =>
       (await look(chip(page, 'partly', label)))[0];
+
     const mark = () =>
       some.evaluate((element) => getComputedStyle(element, '::after').content);
 

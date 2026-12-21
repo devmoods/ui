@@ -150,10 +150,12 @@ test.describe('touch', () => {
     const session = await page.context().newCDPSession(page);
     const cell = (row: number) =>
       page.locator(`[role=grid] [data-row="${row}"] [data-col="1"]`);
+
     const center = async (target: Locator) => {
       const box = (await target.boundingBox())!;
       return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
     };
+
     const tap = async () =>
       session.send('Input.synthesizeTapGesture', {
         ...(await center(cell(0))),
@@ -248,6 +250,7 @@ test.describe('touch', () => {
     const cancelled = await list.evaluate((el) => {
       const touch = (y: number) =>
         new Touch({ target: el, identifier: 1, clientX: 100, clientY: y });
+
       const send = (type: string, y: number, cancelable = true) =>
         el.dispatchEvent(
           new TouchEvent(type, {

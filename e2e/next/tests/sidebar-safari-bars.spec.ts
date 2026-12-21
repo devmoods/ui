@@ -149,6 +149,7 @@ test.describe('in WebKit', () => {
         document.elementFromPoint(x, innerHeight - 4),
         document.elementFromPoint(x, innerHeight - 8),
       ].map((element) => (elements as Element[]).indexOf(element!));
+
       for (const element of elements as HTMLElement[]) {
         element.style.pointerEvents = '';
       }
@@ -217,6 +218,7 @@ test.describe('in WebKit', () => {
             --count ? requestAnimationFrame(frame) : resolve();
           requestAnimationFrame(frame);
         });
+
       const read = () => ({
         progress: top.style.getPropertyValue('--safari-bar-progress'),
         display: [top, bottom].map((bar) => getComputedStyle(bar).display),
@@ -240,10 +242,12 @@ test.describe('in WebKit', () => {
       const animations = [overlay, sidebar].flatMap((element) =>
         element.getAnimations(),
       );
+
       for (const animation of animations) {
         animation.pause();
       }
       const held = [];
+
       for (const time of [20, 40, 70, 110, 299]) {
         for (const animation of animations) {
           animation.currentTime = time;
@@ -351,6 +355,7 @@ test.describe('in WebKit', () => {
       const animations = [overlay, sidebar].flatMap((element) =>
         element.getAnimations(),
       );
+
       for (const animation of animations) {
         animation.pause();
         const duration = Number(animation.effect!.getTiming().duration);

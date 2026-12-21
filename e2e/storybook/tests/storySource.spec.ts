@@ -18,6 +18,7 @@ test('a text fragment link keeps its match marked in a source block', async ({
         const target = record.target as Element;
         const inDetails = target.closest?.('details');
         const inPre = target.closest?.('details pre');
+
         for (const node of record.removedNodes) {
           const isPre = inDetails && node.nodeName === 'PRE';
           if (isPre || (inPre && node.nodeType === Node.TEXT_NODE)) {

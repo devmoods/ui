@@ -147,6 +147,7 @@ function getCountries(): PickerOption[] {
   const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
   const notCountries = new Set(['EU', 'EZ', 'UN', 'QO', 'XA', 'XB', 'ZZ']);
   const countries: PickerOption[] = [];
+
   for (const first of letters) {
     for (const second of letters) {
       const code = first + second;

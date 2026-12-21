@@ -842,6 +842,7 @@ test('hides the focus ring after a tap when `as` drops the ref', async () => {
   function Section({ children }: { children?: ReactNode }) {
     return <section>{children}</section>;
   }
+
   function App() {
     const [open, setOpen] = useState(false);
     const views = [

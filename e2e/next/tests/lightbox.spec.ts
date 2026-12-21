@@ -24,6 +24,7 @@ async function drag(
     });
   await touch('touchStart', from.x, from.y);
   const steps = 10;
+
   for (let step = 1; step <= steps; step++) {
     await touch(
       'touchMove',
@@ -178,6 +179,7 @@ test.describe('zoom', () => {
     await send('touchStart', points(from).slice(0, 1));
     await send('touchStart', points(from));
     const steps = 10;
+
     for (let step = 1; step <= steps; step++) {
       await send('touchMove', points(from + ((to - from) * step) / steps));
     }
@@ -238,6 +240,7 @@ test.describe('zoom', () => {
     // touchEnd lists the fingers that are lifted.
     await send('touchEnd', [[280, y, 2]]);
     const before = (await image.boundingBox())!;
+
     for (let step = 1; step <= 10; step++) {
       await send('touchMove', [[110 - step * 25, y, 1]]);
     }
@@ -277,6 +280,7 @@ test.describe('zoom', () => {
     const { image } = await openZoom(page);
     const fit = (await image.boundingBox())!;
     const { cdp, send } = await fingers(page);
+
     for (const dx of [-15, 15]) {
       await send('touchStart', [[150, 300, 1]]);
       await send('touchStart', [

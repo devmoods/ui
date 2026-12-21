@@ -14,6 +14,7 @@ export interface CellRange {
 export function columnName(col: number): string {
   let name = '';
   let n = col + 1;
+
   while (n > 0) {
     const rest = (n - 1) % 26;
     name = String.fromCharCode(65 + rest) + name;

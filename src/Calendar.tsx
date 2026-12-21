@@ -221,6 +221,7 @@ function nearestAllowedDay(
   }
   const min = minDate ? normalizeDay(minDate) : undefined;
   const max = maxDate ? normalizeDay(maxDate) : undefined;
+
   for (let offset = 1; offset <= NEAREST_ALLOWED_DAY_LIMIT; offset++) {
     const after = addDays(start, offset);
     const before = addDays(start, -offset);
@@ -237,6 +238,7 @@ function nearestAllowedDay(
       isSameMonth(before, start) && !isSameMonth(after, start)
         ? [before, after]
         : [after, before];
+
     for (const candidate of candidates) {
       if (candidate === after ? !canAfter : !canBefore) {
         continue;
@@ -398,6 +400,7 @@ function getWeeks(
 
   const days: DayCell[] = [];
   let current = start;
+
   while (current <= end) {
     days.push({
       date: current,
@@ -410,6 +413,7 @@ function getWeeks(
   }
 
   const weeks: DayCell[][] = [];
+
   for (let i = 0; i < days.length; i += 7) {
     weeks.push(days.slice(i, i + 7));
   }

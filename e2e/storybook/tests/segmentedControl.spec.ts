@@ -163,6 +163,7 @@ function intentCountContrasts(group: Locator) {
       }
       return [...context.getImageData(0, 0, 1, 1).data.slice(0, 3)];
     };
+
     const luminance = (rgb: number[]) => {
       const [r, g, b] = rgb.map((channel) => {
         const c = channel / 255;
@@ -170,10 +171,12 @@ function intentCountContrasts(group: Locator) {
       });
       return 0.2126 * r + 0.7152 * g + 0.0722 * b;
     };
+
     const contrast = (a: number[], b: number[]) => {
       const [x, y] = [luminance(a), luminance(b)];
       return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
     };
+
     const alpha = (color: string) => {
       context.clearRect(0, 0, 1, 1);
       context.fillStyle = color;
@@ -182,6 +185,7 @@ function intentCountContrasts(group: Locator) {
     };
     // The first background around the control that can be seen.
     let page = 'white';
+
     for (
       let parent = node.parentElement;
       parent;
@@ -416,6 +420,7 @@ test('stacked controls with a relative font size keep their own taps', async ({
       await page.mouse.click(x, y);
     }
   };
+
   const middle = async (group: typeof layer, label: string) => {
     const box = (await group
       .getByRole('radio', { name: label })
@@ -423,10 +428,12 @@ test('stacked controls with a relative font size keep their own taps', async ({
       .boundingBox())!;
     return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   };
+
   const checked = (group: typeof layer, label: string) =>
     expect(group.getByRole('radio', { name: label })).toBeChecked();
 
   const heights: Record<string, number[]> = {};
+
   for (const fontSize of ['12px', '0.75em', '75%']) {
     await layer.evaluate(async (node, value) => {
       const wrapper = node.parentElement!;

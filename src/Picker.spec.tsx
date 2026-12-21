@@ -2225,6 +2225,7 @@ describe('in a portal', () => {
   // The popup around the list.
   const findPopup = async () =>
     (await listbox()).closest<HTMLElement>('[data-dialog]')!;
+
   const waitForPopupClose = () =>
     waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
 

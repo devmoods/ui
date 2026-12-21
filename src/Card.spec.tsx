@@ -201,6 +201,7 @@ test('<Card /> keeps the state of a child when text next to it comes and goes', 
   function Form() {
     return <input aria-label="Name" />;
   }
+
   const card = (error: boolean) => (
     <Card title="Sign up">
       {error && 'Failed'}

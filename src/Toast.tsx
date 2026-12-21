@@ -116,6 +116,7 @@ function useToastRegion() {
       }
       showOnTop(element);
     };
+
     // A <dialog> that opens or closes. The region itself is not one, and
     // also sends toggle when it is shown.
     const onToggle = (event: Event) => {
@@ -183,6 +184,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         return prev;
       }
       const next = { ...prev };
+
       for (const key of stale) {
         delete next[Number(key)];
       }
@@ -291,6 +293,7 @@ export function Toast({
     pressedPointers.current.add(pointerId);
     setIsPressed(true);
   };
+
   const release = (pointerId: number) => {
     pressedPointers.current.delete(pointerId);
     setIsPressed(pressedPointers.current.size > 0);

@@ -86,6 +86,7 @@ interface FormControl {
 type Feature = 'readOnly' | 'reset' | 'prevented' | 'error';
 
 const inputValue = (field: HTMLElement) => (field as HTMLInputElement).value;
+
 // The new value from what a field gives `onChange`: an event, or the value.
 const fromChange = (arg: unknown, valueProp: string): unknown => {
   if (arg && typeof arg === 'object' && 'target' in arg) {
@@ -94,6 +95,7 @@ const fromChange = (arg: unknown, valueProp: string): unknown => {
   }
   return arg;
 };
+
 const checked = (field: HTMLElement) =>
   String((field as HTMLInputElement).checked);
 // The checked radio of a group, or nothing.
@@ -775,6 +777,7 @@ describe.each(controls)('$name', (control) => {
     await act(async () => {});
     return result;
   };
+
   const invalidTarget = () => (control.invalidTarget ?? field)();
   const valueProps = control.uncontrolled ?? control.controlled;
 
@@ -1147,6 +1150,7 @@ describe.each(controls)('$name', (control) => {
         .join(' ')
         .split(/\s+/)
         .filter((id) => id && id !== 'null');
+
       for (const id of refs) {
         expect(ids).toContain(id);
       }

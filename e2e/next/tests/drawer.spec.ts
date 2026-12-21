@@ -167,6 +167,7 @@ test('a keyboard can scroll a long title and go on to the form', async ({
   const title = drawer.getByRole('heading');
   const isFocused = (locator: Locator) =>
     locator.evaluate((el) => el === document.activeElement);
+
   // Focus stays in the drawer, so Tab comes round to the title.
   for (let i = 0; i < 6 && !(await isFocused(title)); i++) {
     await page.keyboard.press('Tab');
@@ -186,6 +187,7 @@ test('a keyboard can scroll a long title and go on to the form', async ({
     .toBe(true);
 
   const name = drawer.getByRole('textbox', { name: 'Name' });
+
   for (let i = 0; i < 3 && !(await isFocused(name)); i++) {
     await page.keyboard.press('Tab');
   }

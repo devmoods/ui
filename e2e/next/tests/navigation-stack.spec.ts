@@ -324,6 +324,7 @@ test('only the inner stack handles a drag and both panels settle after cancellat
   const inner = page.getByTestId('inner');
   const item = inner.getByText('Nested item');
   const y = (await inner.boundingBox())!.y + 50;
+
   for (const action of ['cancel', 'end'] as const) {
     const finger = await drag(page, y);
     await finger.move();

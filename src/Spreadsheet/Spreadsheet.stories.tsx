@@ -158,6 +158,7 @@ function makeSales(): SpreadsheetData {
     seed = (seed * 16807) % 2147483647;
     return seed / 2147483647;
   };
+
   for (let i = 1; i <= ROWS; i++) {
     const row = i + 1;
     rows.push([
@@ -219,6 +220,7 @@ export function ControlledWithTotal() {
   const total = useMemo(() => {
     const engine = createSpreadsheetEngine(data);
     let sum = 0;
+
     for (let row = 0; row < data.length; row++) {
       const units = engine.getValue(row, 1);
       const price = engine.getValue(row, 2);

@@ -87,6 +87,7 @@ test.each(Object.keys(themes) as ThemeKey[])(
     for (const { tokens } of [light, dark, convertToDarkTheme(light)]) {
       const { colors } = tokens;
       const surface = compositeOver(colors.surface, '#ffffff');
+
       for (const name of ['danger', 'warning', 'success', 'info'] as const) {
         // Hex, as some themes use oklch()
         const text = compositeOver(
@@ -120,6 +121,7 @@ test.each(Object.keys(themes) as ThemeKey[])(
     const light: Theme = themes[key];
     const hex = (rgb: RGB) => RGBAToHex(`rgb(${rgb.join(', ')})`);
     const failures: string[] = [];
+
     for (const [mode, { tokens }] of [
       ['light', light],
       ['dark', getDarkTheme(key) ?? convertToDarkTheme(light)],
@@ -149,6 +151,7 @@ test.each(Object.keys(themes) as ThemeKey[])(
   (key) => {
     const light: Theme = themes[key];
     const failures: string[] = [];
+
     for (const [mode, { tokens }] of [
       ['light', light],
       ['dark', getDarkTheme(key) ?? convertToDarkTheme(light)],
@@ -236,6 +239,7 @@ test('Avatar initials are readable in the canary themes, light and dark', () => 
   const { css } = compile(path.join(__dirname, '../Avatar.module.scss'));
   const rule = (selector: string) =>
     css.split('}').find((r) => r.trim().startsWith(`${selector} {`)) ?? '';
+
   const declaration = (selector: string, name: string) =>
     rule(selector).match(new RegExp(`\\s${name}: ([^;]+);`))?.[1];
 
@@ -461,6 +465,7 @@ test.each(Object.keys(themes) as ThemeKey[])(
     const { colors } = convertToDarkTheme(themes[key]).tokens;
     const hex = (color: string) => RGBAToHex(color);
     const failures: string[] = [];
+
     for (const name of ['primary', 'primaryDark', 'primaryLight'] as const) {
       const state = hex(colors[name]);
       const onState = compositedContrast(hex(colors.onPrimary), state);

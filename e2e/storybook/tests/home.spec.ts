@@ -60,6 +60,7 @@ for (const theme of ['porcelain', 'melon-soda', 'star-chart']) {
             ([, url]) => url,
           ),
         );
+
         for (const url of urls) {
           const image = new Image();
           image.src = url;

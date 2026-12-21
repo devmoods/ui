@@ -38,6 +38,7 @@ test('a saved dark mode choice shows before hydration (#38)', async ({
     { saved: null, colorScheme: 'light', dark: false },
     { saved: null, colorScheme: 'dark', dark: true },
   ] as const;
+
   for (const { saved, colorScheme, dark } of cases) {
     const page = await browser.newPage({ colorScheme });
     await page.addInitScript((value) => {

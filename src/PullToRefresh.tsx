@@ -205,6 +205,7 @@ export const PullToRefresh = withAs<PullToRefreshProps, 'div'>(
       const onPointerDown = () => {
         wasPulledRef.current = false;
       };
+
       // Only clicks from the pointer. A click from the keyboard, a screen
       // reader or `element.click()` has `detail` 0, and must still work.
       const onClick = (e: MouseEvent) => {

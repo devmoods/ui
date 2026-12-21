@@ -163,6 +163,7 @@ for (const {
   const warnings = await esbuild.formatMessages(result.warnings.slice(0, 3), {
     kind: 'warning',
   });
+
   for (const message of warnings) {
     errors.push(`${label}\n${message}`);
   }
@@ -173,6 +174,7 @@ for (const {
   }
 
   const text = new TextDecoder().decode(output);
+
   for (const words of notIn) {
     if (text.includes(words)) {
       errors.push(`${label}\n  must not have the text "${words}"`);
@@ -202,6 +204,7 @@ for (const {
   const allowed = new Set([entry]);
   const seen = new Set();
   const queue = [uses];
+
   while (queue.length > 0) {
     const file = queue.shift();
     if (seen.has(file)) {

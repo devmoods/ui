@@ -88,6 +88,7 @@ function sticky(regex: RegExp, text: string, index: number) {
 function tokenize(text: string): Token[] {
   const tokens: Token[] = [];
   let i = 0;
+
   while (i < text.length) {
     const char = text[i];
     if (/\s/.test(char)) {
@@ -97,6 +98,7 @@ function tokenize(text: string): Token[] {
     if (char === '"') {
       let value = '';
       let j = i + 1;
+
       for (;;) {
         if (j >= text.length) {
           throw new FormulaSyntaxError('Missing "');
@@ -256,10 +258,12 @@ function parse(text: string, row: number, col: number) {
   });
 
   const peek = () => tokens[pos];
+
   const isOp = (value: string) => {
     const token = tokens[pos];
     return token?.type === 'op' && token.value === value;
   };
+
   const expect = (value: string) => {
     if (!isOp(value)) {
       throw new FormulaSyntaxError(`Expected ${value}`);
@@ -1254,6 +1258,7 @@ class Engine implements SpreadsheetEngine {
         work.push(reader);
       }
     };
+
     while (work.length > 0) {
       budget -= readers.areaCount + 1;
       if (budget < 0) {
@@ -1425,6 +1430,7 @@ class Engine implements SpreadsheetEngine {
         continue;
       }
       const lastCol = Math.min(dep.c2, cells.length - 1, COLUMNS_PER_KEY - 1);
+
       for (let c = dep.c1; c <= lastCol; c++) {
         if (isFormula(cells[c])) {
           fn(key(r, c));
@@ -1461,6 +1467,7 @@ class Engine implements SpreadsheetEngine {
       );
       const areas = parsed.deps.map((dep) => resolve(dep, row, col));
       const deps: number[] = [];
+
       for (const area of areas) {
         this.forEachFormula(area, (depKey) => deps.push(depKey));
       }
@@ -1508,11 +1515,13 @@ class Engine implements SpreadsheetEngine {
       // read outside the group is done.
       const members: number[] = [];
       let member: number;
+
       do {
         member = group.pop()!;
         members.push(member);
       } while (member !== frame.cellKey);
       const cycle = members.length > 1 || readsItself.has(frame.cellKey);
+
       for (const cellKey of members) {
         const value = cycle
           ? errors.cycle
@@ -1582,6 +1591,7 @@ class Engine implements SpreadsheetEngine {
             continue;
           }
           const lastCol = Math.min(c2, cells.length - 1);
+
           for (let c = c1; c <= lastCol; c++) {
             if (cells[c] != null && cells[c] !== '') {
               fn(this.read(r, c));
@@ -1592,6 +1602,7 @@ class Engine implements SpreadsheetEngine {
       forEachCell: (fn) => {
         let visited = 0;
         const lastRow = Math.min(r2, this.data.length - 1);
+
         for (let r = r1; r <= lastRow; r++) {
           const lastCol = Math.min(c2, (this.data[r]?.length ?? 0) - 1);
           for (let c = c1; c <= lastCol; c++) {
@@ -1746,6 +1757,7 @@ export function commitSpreadsheetEngine(engine: SpreadsheetEngine) {
 export function dependencyCount(engine: SpreadsheetEngine) {
   const { readers } = engine as unknown as { readers: Readers };
   let count = readers.areaCount;
+
   for (const set of readers.cells.values()) {
     count += set.size;
   }
@@ -1761,6 +1773,7 @@ function changedKeys(
 ): number[] | null {
   const keys: number[] = [];
   const rows = Math.max(before.length, after.length);
+
   for (let row = 0; row < rows; row++) {
     const a = before[row];
     const b = after[row];
@@ -1771,6 +1784,7 @@ function changedKeys(
       COLUMNS_PER_KEY,
       Math.max(a?.length ?? 0, b?.length ?? 0),
     );
+
     for (let col = 0; col < cols; col++) {
       const x = a?.[col];
       const y = b?.[col];
@@ -1817,6 +1831,7 @@ export function shiftFormula(
   }
   let result = '';
   let last = 0;
+
   for (let i = 0; i < tokens.length; i++) {
     const token = tokens[i];
     if (token.type !== 'ref') {

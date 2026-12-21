@@ -154,6 +154,7 @@ export function useElementSize<T extends Element = Element>({
       );
       ratioQuery?.addEventListener('change', onRatio);
     };
+
     const onRatio = () => {
       if (active) {
         update();

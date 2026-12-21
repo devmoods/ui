@@ -144,6 +144,7 @@ test('backgrounds do not use --colors-white', () => {
 test('visually hidden text stays on one line', () => {
   const found: string[] = [];
   const missing: string[] = [];
+
   for (const { file, root } of sheets) {
     root.walkRules((rule) => {
       let hides = false;
@@ -370,6 +371,7 @@ test('RadioGroup toggleGroup has a disabled style, also when checked', () => {
     );
   });
   const option = '.radioGroup[data-variant=toggleGroup] .root';
+
   for (const disabled of [
     `${option}[data-disabled=true]`,
     `${option}:has(.input:disabled)`,
@@ -1167,6 +1169,7 @@ test('the bars for iOS Safari under the open sidebar menu are found, and paint n
   expect(bar).toMatchObject({ position: 'fixed', left: '0', right: '0' });
 
   const height = px(bar.height) + 2 * px(bar.padding.split(' ')[0]);
+
   for (const [side, edge] of [
     ['top', decls['.safariBarTop'].top],
     ['bottom', decls['.safariBarBottom'].bottom],

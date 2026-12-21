@@ -1422,6 +1422,7 @@ describe('<ImageLightbox zoom />', () => {
       up(image, 1);
       up(image, 2);
     };
+
     for (const dx of [-15, 15]) {
       moveTogether(dx);
 

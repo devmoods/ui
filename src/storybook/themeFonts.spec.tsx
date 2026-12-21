@@ -155,6 +155,7 @@ describe('themeFonts', () => {
           spec.split(':')[0].replace(/\+/g, ' '),
         ),
       );
+
       for (const raw of [theme.tokens.fonts.base, theme.tokens.fonts.heading]) {
         const primary = raw
           .split(',')[0]

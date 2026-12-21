@@ -175,6 +175,7 @@ test.describe('on a phone, actions that fit', () => {
     // The tap area reaches (44px - width) / 2 past each side.
     const reach = (44 - button.width) / 2 - 1;
     const y = middle(button);
+
     for (const x of [button.x - reach, right(button) + reach]) {
       expect(
         await page.evaluate(
@@ -203,6 +204,7 @@ test.describe('an account link with a long name, 320px wide', () => {
     // The text does not paint past the link: in the gap after it, and on
     // the switch, the link is not hit.
     const y = middle(link);
+
     for (const x of [
       right(link) + 1,
       (right(link) + switchBox.x) / 2,

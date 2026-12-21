@@ -13,6 +13,7 @@ test('footer link buttons keep their own text color', async ({ page }) => {
   const color = await page
     .getByText('Buy')
     .evaluate((e) => getComputedStyle(e).color);
+
   for (const name of ['Pay', 'Order']) {
     await expect(page.getByRole('link', { name })).toHaveCSS('color', color);
   }

@@ -718,6 +718,7 @@ test('<Toast /> leaves focus alone when it is not in the toast', async () => {
 test('<ToastProvider /> gives focus back when a toast with focus is pushed out by a sixth', async () => {
   const user = setup();
   let addToast: ReturnType<typeof useToast> = () => {};
+
   function Capture() {
     addToast = useToast();
     return null;
@@ -787,6 +788,7 @@ test('<ToastProvider /> lets clicks through a toast that fades out', async () =>
   await showToast(user, 'Fail');
 
   const fader = screen.getByRole('alert').closest('[style*="opacity:"]')!;
+
   // Nothing around the toast takes clicks itself, only the toast.
   for (
     let element = fader.parentElement;

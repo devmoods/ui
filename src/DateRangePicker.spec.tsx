@@ -389,6 +389,7 @@ test('<DateRangePicker /> uses a custom format and parser', async () => {
     range?.start && range.end
       ? `${range.start.getDate()}..${range.end.getDate()}`
       : '';
+
   // Days in October 2026. A bad end gives an Invalid Date.
   const parseInput = (text: string) => {
     const [start, end] = text.split('..').map(Number);

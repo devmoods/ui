@@ -328,6 +328,7 @@ test.describe('on a phone', () => {
     ).toBe(true);
 
     const rows = page.locator('#text-rows tbody tr');
+
     for (const index of [0, 1]) {
       const box = (await rows.nth(index).boundingBox())!;
 

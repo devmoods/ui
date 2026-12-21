@@ -64,6 +64,7 @@ function mirrorText(field: HTMLTextAreaElement, controlled: boolean) {
     // A final newline needs content on the empty last line.
     mirror.textContent = text.endsWith('\n') ? `${text}\u200b` : text;
   };
+
   const syncStyle = () => {
     mirror.className = field.className;
     mirror.style.cssText = field.style.cssText;

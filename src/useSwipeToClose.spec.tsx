@@ -1251,6 +1251,7 @@ test('stops the browser from scrolling only on the panel and overlay', () => {
   render(<Menu onClose={vi.fn()} />);
   const panel = screen.getByTestId('panel');
   const overlay = screen.getByTestId('overlay');
+
   for (const add of [addToDocument, addToWindow]) {
     expect(add.mock.calls.map(([type]) => type)).not.toContain('touchmove');
   }

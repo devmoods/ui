@@ -34,14 +34,18 @@ const cell = (row: number, col: number) => {
   }
   return el;
 };
+
 const text = (row: number, col: number) => cell(row, col).textContent;
+
 const address = () =>
   (screen.getByRole('textbox', { name: 'Cell address' }) as HTMLInputElement)
     .value;
+
 const formulaBar = () =>
   screen.getAllByRole('textbox', {
     name: 'Cell content',
   })[0] as HTMLInputElement;
+
 const cellEditor = () => screen.getByRole('grid').querySelector('textarea');
 // The hidden text that screen readers read when it changes.
 const announcement = () => document.querySelector('[aria-live="polite"]')!;
@@ -1235,6 +1239,7 @@ describe('Spreadsheet', () => {
         rowCount: 1,
         columnCount: 1,
       });
+
       for (let i = 1; i <= 102; i++) {
         fireEvent.keyDown(grid, { key: String(i % 10) });
         fireEvent.keyDown(cellEditor()!, { key: 'ArrowUp' });
@@ -2523,6 +2528,7 @@ describe('Spreadsheet', () => {
       i < 15_000 ? 2 : 3,
     ]);
     const header = (col: number) => screen.getAllByRole('columnheader')[col];
+
     const selectColumn = (col: number) => {
       fireEvent.pointerDown(header(col), { pointerType: 'mouse', button: 0 });
       fireEvent.pointerUp(document.body);

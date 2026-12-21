@@ -257,6 +257,7 @@ describe('formulas', () => {
     const engine = createSpreadsheetEngine([
       ['=1/0', '=A1+1', '=SUM(A1:B1)', '=A1&"x"', '=A1>1', '=1>A1', '=NOT(A1)'],
     ]);
+
     for (let col = 0; col < 7; col++) {
       expect(code(engine.getValue(0, col))).toBe('#DIV/0!');
     }
@@ -323,6 +324,7 @@ describe('formulas', () => {
       [null, 'y', 2],
     ];
     const start = performance.now();
+
     for (let i = 0; i < 50; i++) {
       expect(evaluate('=COUNTIF(B1:B1000000, "x")', data)).toBe(1);
       expect(evaluate('=SUMIF(B1:B1000000, "y", C1:C1000000)', data)).toBe(2);
@@ -405,6 +407,7 @@ describe('formulas', () => {
       [null, null, 2],
     ];
     const start = performance.now();
+
     for (let i = 0; i < 50; i++) {
       expect(evaluate('=SUMIF(B1:B1000000, "", C1:C1000000)', data)).toBe(2);
       expect(evaluate('=SUMIF(B1:B1000000, "<>x", C1)', data)).toBe(2);
@@ -467,6 +470,7 @@ describe('formulas', () => {
       `=${i}+1`,
     ]);
     const engine = createSpreadsheetEngine(data);
+
     for (let row = 0; row < data.length; row++) {
       expect(engine.getValue(row, 0)).toBe(row + 1);
     }
@@ -618,6 +622,7 @@ describe('updateSpreadsheetEngine', () => {
     }
     return rows;
   }
+
   const set = (
     data: SpreadsheetData,
     row: number,
@@ -698,6 +703,7 @@ describe('updateSpreadsheetEngine', () => {
   it('keeps values right over many edits', () => {
     let data: SpreadsheetData = [[0, '=A1+1', 'x']];
     let engine = createSpreadsheetEngine(data);
+
     for (let i = 1; i <= 40; i++) {
       data = set(data, 0, i % 2 === 0 ? 0 : 2, String(i));
       engine = updateSpreadsheetEngine(engine, data);
@@ -720,6 +726,7 @@ describe('updateSpreadsheetEngine', () => {
     // Also when an expect below fails, so later tests use the real Map.
     onTestFinished(() => writes.mockRestore());
     let most = 0;
+
     // Two merges, at the 16th and 32nd edit.
     for (let i = 0; i < 40; i++) {
       data = set(data, i, 2, `note ${i}`);
@@ -761,6 +768,7 @@ describe('updateSpreadsheetEngine', () => {
   it('does not read values an old engine stored after a new one was made', () => {
     let data: SpreadsheetData = [[0, '=A1*2']];
     let engine = createSpreadsheetEngine(data);
+
     // Over 16 edits, so the chain is merged too.
     for (let i = 1; i <= 40; i++) {
       data = set(data, 0, 0, String(i));
@@ -821,6 +829,7 @@ describe('updateSpreadsheetEngine', () => {
       `=B${row + 1}*$A$1`,
     ]);
     const engine = createSpreadsheetEngine(data);
+
     for (let row = 0; row < rows; row++) {
       engine.getValue(row, 2);
     }
@@ -874,6 +883,7 @@ describe('updateSpreadsheetEngine', () => {
       `=SUM(A$1:A${row + 1})`,
     ]);
     const engine = createSpreadsheetEngine(data);
+
     for (let row = 0; row < rows; row++) {
       expect(engine.getValue(row, 1)).toBe(row + 1);
     }

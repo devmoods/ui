@@ -71,6 +71,7 @@ const up = (pointerId = 1) => fireEvent.pointerUp(grid(), { pointerId });
 function drag(from: number, to: number, options?: PointerOptions) {
   down(from, 100, options);
   const step = from < to ? 10 : -10;
+
   for (let x = from + step; step > 0 ? x <= to : x >= to; x += step) {
     now += 50;
     move(x, 100, options?.pointerId);
