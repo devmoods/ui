@@ -96,6 +96,9 @@ export function Sparkline({
   // The tooltip is fixed to the window, so a parent with `overflow: hidden`,
   // like a Card, does not cut it off. It is placed from the chart's position.
   const [rect, setRect] = useState<DOMRect | null>(null);
+  if (data.length === 0 && active != null) {
+    setActive(null);
+  }
   const isActive = active != null;
   useSafeLayoutEffect(() => {
     setRect(isActive ? ref.current!.getBoundingClientRect() : null);

@@ -589,6 +589,12 @@ menu at once. While an async action, like a save in
 waits for it, with the page out of reach. React shows the transitions
 together.
 
+While the phone menu is open, Tab and Shift+Tab cycle through its controls.
+Buttons inside the menu can open a confirmation or action sheet with the
+providers at the app root. Closing the prompt returns focus to the button.
+Toasts remain available even when a page mounts its `ToastProvider` while
+the menu is open. Escape closes the menu and restores focus to its opener.
+
 Put buttons like a dark mode switch or a user menu in `actions`. They sit
 at the right end of the header, and on phones they stay on one row with the
 menu button and the logo. Keep them few and small on phones, like icon
@@ -1022,7 +1028,9 @@ export function PriceRange() {
   and on Enter, before a form is sent. Text without a number, like "-",
   is cleared then.
   It is as tall as the other fields, so it lines up with them in a form.
-  `compact` makes it 32px tall, for rows in a list or a toolbar.
+  `compact` makes it 32px tall in a list or a toolbar and 44px on touch
+  screens. `label` names the input for screen readers. An explicit
+  `aria-label` takes precedence.
   With `name`, a form gets the text in the field, like `2,5` in `nb`. Use
   `onChange` for the number: `e.target.value` is a number, or text such
   as `''` or `-` while the user types.
@@ -1166,6 +1174,13 @@ export function PriceRange() {
   same when a day is picked. Enter in the field does
   not submit the form. In `DatePicker`, Enter saves a typed date and does
   not submit the form either. Without typed text it submits as usual.
+  A form reset discards unfinished typing and restores the controlled text,
+  even if `onReset` moves focus. If a handler cancels the reset, leaving
+  the field saves a valid edit as usual.
+  `size` limits the width of the whole field, including for `DateRangePicker`.
+  Give `DatePicker` a text label or `aria-label` to name its calendar dialog.
+  `isDateDisabled` receives the local day at midnight. In short windows the
+  time picker scrolls so you can still reach its buttons.
   `className` and `style` go on the outer element of both pickers. They
   are controlled: pass `value`, there is no `defaultValue`. `Calendar`
   and `DateRangeCalendar` put `className`, `style`, `ref` and other HTML
@@ -1225,6 +1240,7 @@ import {
   useInputState,
   useRadioGroupState,
   useSelectState,
+  useSwitchState,
 } from '@devmoods/ui';
 import { useState } from 'react';
 
@@ -1233,7 +1249,7 @@ export function Settings() {
   const country = useSelectState('no');
   const plan = useRadioGroupState('free');
   const newsletter = useCheckboxState(true);
-  const notifications = useCheckboxState(false);
+  const notifications = useSwitchState(false);
   const [birthday, setBirthday] = useState<Date | null>(null);
 
   return (
@@ -1726,9 +1742,11 @@ export function Overlays() {
       </Popover>
 
       <Tooltip title="Prices include tax">
-        <Button variant="text" aria-label="About prices">
-          <HiOutlineInformationCircle />
-        </Button>
+        <Button
+          variant="text"
+          aria-label="About prices"
+          icon={<HiOutlineInformationCircle aria-hidden />}
+        />
       </Tooltip>
     </Stack>
   );
@@ -2491,8 +2509,8 @@ export function MessageList({ onSave }: { onSave: () => void }) {
 }
 ```
 
-- `useHotkeys(keys, callback, options)`. `keys` is one hotkey or an
-  array. `callback(event, hotkey)` gets the hotkey that matched, as you
+- `useHotkeys(keys, callback, options)`. Pass one hotkey or an array.
+  An empty list turns the shortcut off. `callback(event, hotkey)` gets the hotkey that matched, as you
   wrote it.
 - Write a hotkey as modifiers and a key with `+`: `mod+k`,
   `ctrl+shift+p`, `alt+enter`, `escape`, `?`. Case does not matter.
@@ -2658,6 +2676,9 @@ export function Todos({ userId }: { userId: number }) {
 - `useMutation(fn)` gives `mutate`, `isPending`, `error` and `reset`.
   `mutate` and `reset` keep the same identity across renders, so they are
   safe in dependency arrays. `mutate` always calls the latest `fn`.
+  Each call returns its own promise. Only the latest call updates `data`,
+  `error` and `isPending`. A `reset()` clears them and ignores any calls
+  still in flight.
 - `useStorageState(key, default)` is like `useState`, but saved in
   `localStorage` and synced between tabs. The server does not know the
   saved value, so with server rendering the first render uses `default`,
@@ -2733,8 +2754,11 @@ export function PeopleSearch() {
 `PullToRefresh` lets the user pull down at the top of a list and let go to
 load it again, like in phone apps. Wrap the content that scrolls. It works
 when the page scrolls, and when the `PullToRefresh` itself, or a box around
-it, is the scroll area. This inbox enables the gesture only in standalone
-mode so the browser can handle pulling in a tab.
+it, is the scroll area. Pulls leave sliders, canvases and controls with
+`touch-action: none` alone. A child can cancel a refresh with
+`event.preventDefault()` in `onTouchEnd`. Once the browser takes over a
+scroll, the list leaves it to the browser. This inbox enables the gesture
+only in standalone mode so the browser can handle pulling in a tab.
 
 ```tsx
 import {
@@ -3618,7 +3642,9 @@ export function Budget() {
   cancels. Delete clears. Ctrl+Z and Ctrl+Y undo and redo, Ctrl+D fills
   down, Ctrl+A selects all. Alt+Shift and Left or Right makes the column
   of the active cell narrower or wider, and Alt+Shift+0 resets it. On a
-  phone, tap a cell to select it, and tap it again to edit.
+  phone, tap a cell to select it, and tap it again to edit. This also
+  works near the fill handle in narrow columns. Drag the handle to fill
+  the cells beside the selection.
 - Screen readers get a `grid` where the active cell is named by its
   value and address, like "12000 B2". A hidden live region says the
   selected range and a new column width. Change the words with the
@@ -3677,6 +3703,10 @@ import `Helmet` and `HelmetProvider` from there instead.
 
 `createTheme` takes only what you want to change. Everything else gets a
 good default, including light and dark variants of your colors.
+For translucent fields it measures placeholder contrast over the page
+surface in the normal, hovered and focused states. Older themes in a
+`ThemeScope` use their own primary text for missing link and status text
+colors and a default type scale of 1.
 
 ```tsx
 import { createTheme } from '@devmoods/ui';

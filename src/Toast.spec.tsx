@@ -227,7 +227,7 @@ test('<Toast /> stops listening on the window when unmounted while pressed', () 
   );
 });
 
-test('<Toast /> can be swiped away', () => {
+test('<Toast /> can be swiped away without an animation', async () => {
   const { onClose, swipeArea } = renderToast();
 
   fireEvent.pointerDown(swipeArea, {
@@ -243,7 +243,9 @@ test('<Toast /> can be swiped away', () => {
   });
   expect(swipeArea.style.transform).toBe('translateX(150px)');
 
-  fireEvent.pointerUp(swipeArea, { pointerId: 1 });
+  await act(async () => {
+    fireEvent.pointerUp(swipeArea, { pointerId: 1 });
+  });
   expect(onClose).toHaveBeenCalledTimes(1);
 });
 
@@ -973,4 +975,33 @@ test('<Toast /> matches the Alert border radius on its shadow wrapper', async ()
 
   const swipeWrapper = screen.getByRole('alert').parentElement!;
   expect(swipeWrapper.style.borderRadius).toBe('var(--border-radius-m)');
+});
+
+test('a toast stays mounted for its swipe release', async () => {
+  const { onClose, swipeArea } = renderToast();
+  let finish!: () => void;
+  const finished = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  Object.defineProperty(swipeArea, 'getAnimations', {
+    value: () => [{ transitionProperty: 'transform', finished }],
+  });
+  fireEvent.pointerDown(swipeArea, {
+    pointerId: 1,
+    isPrimary: true,
+    clientX: 100,
+    clientY: 100,
+  });
+  fireEvent.pointerMove(swipeArea, {
+    pointerId: 1,
+    clientX: 250,
+    clientY: 100,
+  });
+  fireEvent.pointerUp(swipeArea, { pointerId: 1 });
+  expect(onClose).not.toHaveBeenCalled();
+  await act(async () => {
+    finish();
+    await finished;
+  });
+  expect(onClose).toHaveBeenCalledTimes(1);
 });

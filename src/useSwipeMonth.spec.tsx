@@ -805,3 +805,31 @@ test('useSwipeMonth does nothing to a track that is not there', () => {
 
   expect(onSwipe).toHaveBeenCalledWith(1);
 });
+
+test('a throwing onSwipe still releases the track', () => {
+  function Months() {
+    const viewportRef = useRef<HTMLDivElement>(null);
+    const trackRef = useRef<HTMLDivElement>(null);
+    const { swiping, swipeHandlers } = useSwipeMonth({
+      viewportRef,
+      trackRef,
+      month: value,
+      canGo: () => true,
+      onSwipe() {
+        throw new Error('failed');
+      },
+    });
+    return (
+      <div role="grid" {...swipeHandlers} ref={viewportRef}>
+        <div ref={trackRef}>{swiping ? 'Moving' : 'Still'}</div>
+      </div>
+    );
+  }
+  render(<Months />);
+  drag(250, 100);
+  up();
+  act(() => {
+    expect(() => vi.advanceTimersByTime(400)).toThrow('failed');
+  });
+  expect(screen.getByText('Still').style.transform).toBe('');
+});

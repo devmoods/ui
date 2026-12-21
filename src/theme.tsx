@@ -424,29 +424,17 @@ export function convertToDarkTheme(theme: ThemeWithOptionalSelection): Theme {
   const surface = surfaceToMeasure(colors.surface);
   const surfaceRgba = parseCssColor(surface);
 
-  const visibleOverSurface = (color: unknown) => {
-    const rgba = parseCssColor(String(color));
-    if (rgba == null) {
-      return null;
-    }
-    return rgba[3] < 1 && surfaceRgba != null
-      ? blendColorOver(rgba, surfaceRgba)
-      : rgba;
-  };
   // The placeholder was flipped for a black field. White fields now turn
   // dark gray, so it is made readable on the final field colors, as they
   // are seen: a see-through field shows the surface.
   if (typeof colors.formsTextPlaceholder === 'string') {
     colors.formsTextPlaceholder = readableOn(
       colors.formsTextPlaceholder,
-      [
+      visibleFieldColors(surfaceRgba, [
         colors.formsBackground,
         colors.formsBackgroundHover,
         colors.formsBackgroundFocus,
-      ]
-        .map(visibleOverSurface)
-        .filter((rgba) => rgba != null)
-        .map((rgba) => RGBAArrayToHex(rgba)),
+      ]),
     );
   }
   const isDark = (color: unknown) => {
@@ -455,7 +443,7 @@ export function convertToDarkTheme(theme: ThemeWithOptionalSelection): Theme {
   };
   const needsContrastText = (text: unknown, background: unknown) => {
     const textRgba = parseCssColor(String(text));
-    const visibleBackground = visibleOverSurface(background);
+    const visibleBackground = visibleOverSurface(background, surfaceRgba);
     if (textRgba == null || visibleBackground == null) {
       return false;
     }
@@ -799,6 +787,18 @@ function parseSurfaceColor(surface: string) {
   return rgba == null || rgba[3] === 0 ? null : rgba;
 }
 
+function visibleOverSurface(color: unknown, surface: RGBA | null) {
+  const rgba = parseCssColor(String(color));
+  return rgba && rgba[3] < 1 && surface ? blendColorOver(rgba, surface) : rgba;
+}
+
+function visibleFieldColors(surface: RGBA | null, fields: unknown[]) {
+  return fields
+    .map((field) => visibleOverSurface(field, surface))
+    .filter((rgba) => rgba != null)
+    .map((rgba) => RGBAArrayToHex(rgba));
+}
+
 // The surface to measure other colors on. A surface that can not be read
 // gives a `var()`, which the color helpers can not read either, so they
 // keep their colors as they are.
@@ -956,11 +956,11 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
   // also when the theme sets the field backgrounds.
   const formsTextPlaceholder = readableOn(
     darkSurface ? darkFieldMutedText : gray[50],
-    [
+    visibleFieldColors(surfaceRgba, [
       restColors.formsBackground ?? formsBackground,
       restColors.formsBackgroundHover ?? formsBackgroundHover,
       restColors.formsBackgroundFocus ?? formsBackgroundHover,
-    ].filter((color): color is string => typeof color === 'string'),
+    ]),
   );
 
   const red = {

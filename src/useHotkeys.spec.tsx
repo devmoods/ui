@@ -1096,3 +1096,13 @@ describe('useHotkeys', () => {
     expect(html).toBe('<p>Page</p>');
   });
 });
+
+it('does not warn or listen with an empty list of hotkeys', () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const add = vi.spyOn(window, 'addEventListener');
+  const { rerender, callback } = setup([]);
+  expect(warn).not.toHaveBeenCalled();
+  expect(add.mock.calls.some(([type]) => type === 'keydown')).toBe(false);
+  rerender(<Shortcut keys={['']} callback={callback} />);
+  expect(warn).toHaveBeenCalledTimes(1);
+});

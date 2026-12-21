@@ -1570,7 +1570,11 @@ describe('Spreadsheet', () => {
       fireEvent.pointerCancel(document.body, { pointerId: 2 });
       fireEvent.pointerUp(document.body, { pointerId: 2 });
       expect(document.querySelector('[class*=fillPreview]')).toBeNull();
-      fireEvent.pointerMove(cell(2, 0), { pointerType: 'touch', pointerId: 1 });
+      fireEvent.pointerMove(cell(2, 0), {
+        pointerType: 'touch',
+        pointerId: 1,
+        clientY: 64,
+      });
       expect(document.querySelector('[class*=fillPreview]')).not.toBeNull();
       fireEvent.pointerUp(document.body, { pointerId: 1 });
       expect(lastData(onChange)).toEqual([['a'], ['a'], ['a']]);
@@ -2406,4 +2410,32 @@ describe('Spreadsheet', () => {
       tracked.restore();
     }
   });
+});
+
+test('a grid key consumed during capture leaves the selection alone', async () => {
+  const { grid, user } = setup({ onKeyDownCapture: (e) => e.preventDefault() });
+  await user.click(grid);
+  await user.keyboard('{ArrowRight}');
+  expect(address()).toBe('A1');
+});
+test('inline column and lock settings only redraw rows that change', () => {
+  const prototype: { readonly format: unknown } = Intl.NumberFormat.prototype;
+  const formatted = vi.spyOn(prototype, 'format', 'get');
+  onTestFinished(() => formatted.mockRestore());
+  const sheet = (locked: number, width = 120) => (
+    <Spreadsheet
+      defaultValue={DATA}
+      columns={[{}, { width, format: { minimumFractionDigits: 2 } }]}
+      readOnly={(row) => row === locked}
+    />
+  );
+  const { rerender } = render(sheet(1));
+  expect(text(1, 1)).toBe('49.00');
+  formatted.mockClear();
+  rerender(sheet(1));
+  expect(formatted).not.toHaveBeenCalled();
+  rerender(sheet(2, 180));
+  expect(cell(1, 1)).not.toHaveAttribute('aria-readonly');
+  expect(cell(2, 1)).toHaveAttribute('aria-readonly', 'true');
+  expect(cell(2, 1).style.width).toBe('180px');
 });

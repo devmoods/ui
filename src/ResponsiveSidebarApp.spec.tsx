@@ -28,6 +28,7 @@ import {
   useResponsiveSidebarAppLayoutGlobalSidebar,
 } from './ResponsiveSidebarApp';
 import { ThemeProvider } from './theme';
+import { ToastProvider, useToast } from './Toast';
 
 const originalMatchMedia = window.matchMedia;
 let screenWidth = 1000;
@@ -101,6 +102,19 @@ function getSidebar() {
     screen.queryByRole('dialog', { name: 'Menu' }) ??
     screen.getByRole('complementary', { hidden: true })
   );
+}
+
+// Focus guards can sit between the menu, overlay and Safari bars.
+function getOverlay() {
+  return getSidebar().parentElement!.querySelector<HTMLElement>(
+    ':scope > div[data-open]',
+  )!;
+}
+
+function getTopBar() {
+  return getSidebar().parentElement!.querySelector<HTMLElement>(
+    ':scope > [data-safari-bar="top"]',
+  )!;
 }
 
 function getMenuButtons() {
@@ -265,6 +279,43 @@ describe('on desktop', () => {
 
 describe('on a phone', () => {
   beforeEach(() => mockScreenWidth(400));
+
+  test('a late toast gets out of the inert page until its provider leaves', async () => {
+    const user = userEvent.setup();
+    function Notice() {
+      const toast = useToast();
+      useEffect(() => {
+        toast({
+          title: 'Saved',
+          duration: Infinity,
+          action: { label: 'Undo', onClick: vi.fn() },
+        });
+      }, [toast]);
+      return null;
+    }
+    const view = render(
+      <App>
+        <button type="button">Other</button>
+      </App>,
+    );
+    await openMobileMenu(user);
+    view.rerender(
+      <App>
+        <button type="button">Other</button>
+        <ToastProvider>
+          <Notice />
+        </ToastProvider>
+      </App>,
+    );
+    expect((await screen.findByText('Undo')).closest('[inert]')).toBeNull();
+    expect(screen.getByText('Other').closest('[inert]')).not.toBeNull();
+    view.rerender(
+      <App>
+        <button type="button">Other</button>
+      </App>,
+    );
+    expect(screen.getByText('Other').closest('[inert]')).not.toBeNull();
+  });
 
   test('<ResponsiveSidebarAppLayout /> starts with the menu closed', () => {
     render(<App />);
@@ -571,7 +622,7 @@ describe('on a phone', () => {
     const user = userEvent.setup();
     const { container } = render(<App />);
     await openMobileMenu(user);
-    const overlay = getSidebar().previousElementSibling as HTMLElement;
+    const overlay = getOverlay();
     expect(container.contains(overlay)).toBe(true);
 
     await user.click(overlay);
@@ -882,7 +933,7 @@ describe('on a phone', () => {
         : { opacity: '0', visibility: 'hidden' },
     );
     render(<App />);
-    const top = getSidebar().nextElementSibling as HTMLElement;
+    const top = getTopBar();
     const bottom = top.nextElementSibling as HTMLElement;
     expect(top).toHaveAttribute('data-safari-bar', 'top');
     expect(bottom).toHaveAttribute('data-safari-bar', 'bottom');
@@ -922,13 +973,16 @@ describe('on a phone', () => {
     mockOverlayStyle(() => ({ opacity, visibility }));
     const frames = mockFrames();
     const { unmount } = render(<App />);
-    const overlay = getSidebar().previousElementSibling as HTMLElement;
+    const overlay = getOverlay();
     // A running transition. jsdom has none.
     let running = false;
     overlay.getAnimations = () => (running ? [{} as Animation] : []);
-    const top = getSidebar().nextElementSibling as HTMLElement;
+    const top = getTopBar();
     const bottom = top.nextElementSibling as HTMLElement;
     const insertBefore = vi.spyOn(top.parentNode!, 'insertBefore');
+    // Opening the menu also inserts focus guards next to the sidebar.
+    const moves = () =>
+      insertBefore.mock.calls.filter(([node]) => node === top);
     const runFrame = frames.run;
     const progress = () =>
       [top, bottom].map((bar) =>
@@ -951,23 +1005,23 @@ describe('on a phone', () => {
     visibility = 'visible';
     await openMobileMenu(user);
     expect(progress()).toEqual(['0%', '0%']);
-    expect(insertBefore).not.toHaveBeenCalled();
+    expect(moves()).toHaveLength(0);
 
     // A new color: the top bar is put back, so Safari looks again.
     opacity = '0.304';
     runFrame();
     expect(progress()).toEqual(['30%', '30%']);
-    expect(insertBefore).toHaveBeenCalledTimes(1);
+    expect(moves()).toHaveLength(1);
     expect(insertBefore).toHaveBeenCalledWith(top, bottom);
 
     // No change, nothing put back.
     runFrame();
-    expect(insertBefore).toHaveBeenCalledTimes(1);
+    expect(moves()).toHaveLength(1);
 
     opacity = '1';
     runFrame();
     expect(progress()).toEqual(['100%', '100%']);
-    expect(insertBefore).toHaveBeenCalledTimes(2);
+    expect(moves()).toHaveLength(2);
     settle();
     // The bars are still in their place, before <main>.
     expect(bottom.nextElementSibling).toBe(
@@ -978,13 +1032,13 @@ describe('on a phone', () => {
     opacity = '0.5';
     await act(async () => overlay.style.setProperty('opacity', opacity));
     expect(progress()).toEqual(['50%', '50%']);
-    expect(insertBefore).toHaveBeenCalledTimes(3);
+    expect(moves()).toHaveLength(3);
     // Swiped all the way, and held there: the overlay still covers the
     // header, so the bars stay.
     opacity = '0';
     await act(async () => overlay.style.setProperty('opacity', opacity));
     expect(progress()).toEqual(['0%', '0%']);
-    expect(insertBefore).toHaveBeenCalledTimes(4);
+    expect(moves()).toHaveLength(4);
     settle();
     opacity = '1';
     await act(async () => overlay.style.setProperty('opacity', opacity));
@@ -1006,14 +1060,14 @@ describe('on a phone', () => {
     opacity = '0';
     runFrame();
     expect(progress()).toEqual(['0%', '0%']);
-    expect(insertBefore).toHaveBeenCalledTimes(7);
+    expect(moves()).toHaveLength(7);
     // The transition ends with no change to an attribute. The bars go when
     // the overlay is hidden, and Safari finds the header again.
     running = false;
     visibility = 'hidden';
     runFrame();
     expect(progress()).toEqual(['hidden', 'hidden']);
-    expect(insertBefore).toHaveBeenCalledTimes(7);
+    expect(moves()).toHaveLength(7);
     settle();
 
     // Unmounted while the overlay changes: the frame is canceled.
@@ -1033,10 +1087,13 @@ describe('on a phone', () => {
     const styleSpy = vi.spyOn(window, 'getComputedStyle');
     onTestFinished(() => styleSpy.mockRestore());
     render(<App />);
-    const overlay = getSidebar().previousElementSibling as HTMLElement;
-    const top = getSidebar().nextElementSibling as HTMLElement;
+    const overlay = getOverlay();
+    const top = getTopBar();
     const bottom = top.nextElementSibling as HTMLElement;
     const insertBefore = vi.spyOn(top.parentNode!, 'insertBefore');
+    // Opening the menu also inserts focus guards next to the sidebar.
+    const moves = () =>
+      insertBefore.mock.calls.filter(([node]) => node === top);
 
     await openMobileMenu(user);
     await user.keyboard('{Escape}');
@@ -1046,7 +1103,7 @@ describe('on a phone', () => {
       expect(bar).not.toHaveAttribute('data-visible');
       expect(bar).not.toHaveAttribute('style');
     }
-    expect(insertBefore).not.toHaveBeenCalled();
+    expect(moves()).toHaveLength(0);
     expect(styleSpy).not.toHaveBeenCalledWith(overlay);
   });
 
@@ -1077,8 +1134,8 @@ describe('on a phone', () => {
         Content
       </ResponsiveSidebarAppLayout>,
     );
-    const overlay = getSidebar().previousElementSibling as HTMLElement;
-    const top = getSidebar().nextElementSibling as HTMLElement;
+    const overlay = getOverlay();
+    const top = getTopBar();
     const header = document.querySelector('header')!;
     const headerColor = () => top.style.getPropertyValue('--safari-bar-header');
 
@@ -1124,7 +1181,7 @@ describe('on a phone', () => {
       );
     }
     const { rerender } = render(<Page mode="visible" />);
-    const top = getSidebar().nextElementSibling as HTMLElement;
+    const top = getTopBar();
     const bottom = top.nextElementSibling as HTMLElement;
     const shown = () =>
       [top, bottom].map((bar) => bar.hasAttribute('data-visible'));
@@ -1210,7 +1267,7 @@ describe('on a phone', () => {
           Content
         </ResponsiveSidebarAppLayout>,
       );
-      const top = getSidebar().nextElementSibling as HTMLElement;
+      const top = getTopBar();
 
       await user.click(screen.getByRole('button', { name: 'Menu' }));
 
@@ -1248,7 +1305,7 @@ describe('on a phone', () => {
         }
       />,
     );
-    const top = getSidebar().nextElementSibling as HTMLElement;
+    const top = getTopBar();
     const open = async () => {
       await user.click(screen.getByRole('button', { name: 'Open' }));
       expect(getSidebar()).toHaveAttribute('data-open', 'true');

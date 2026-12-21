@@ -389,8 +389,8 @@ $overlay-dim: 50%;
   }
 
   &:focus-visible {
-    outline: 2px solid var(--colors-primary);
-    outline-offset: -2px;
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+    outline-offset: calc(-1 * var(--focus-ring-width));
   }
 
   // The primary color of the theme, made readable on the gray background.
@@ -399,6 +399,9 @@ $overlay-dim: 50%;
   &[aria-current='page'] {
     background: var(--sidebar-menu-active-background);
     color: var(--colors-active-text, var(--colors-primary));
+    // The ring sits on the selected row. Its text color already accounts
+    // for that background, while the normal ring is for the page surface.
+    outline-color: currentColor;
     text-decoration: none;
     font-weight: 600;
   }
@@ -416,7 +419,7 @@ $overlay-dim: 50%;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  cursor: pointer;
+  cursor: var(--cursor-pointer);
   user-select: none;
   transition: opacity 0.2s ease;
   width: 100%;
@@ -431,9 +434,9 @@ $overlay-dim: 50%;
   text-transform: inherit;
 
   &:focus-visible {
-    outline: 2px solid var(--colors-primary);
-    outline-offset: 2px;
-    border-radius: 2px;
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+    outline-offset: var(--focus-ring-width);
+    border-radius: var(--border-radius-s);
   }
 
   @media (hover: hover) {
@@ -455,4 +458,9 @@ $overlay-dim: 50%;
       transform: rotate(-180deg);
     }
   }
+}
+
+// May be outside the layout, for example an app-level navigation link.
+:global([data-dmk-menu-blocked]) {
+  interactivity: inert;
 }

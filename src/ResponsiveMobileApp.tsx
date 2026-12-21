@@ -56,7 +56,6 @@ export function ResponsiveMobileAppHeader({
   const scrollThreshold = headerCollapsedHeight;
 
   // Use refs to avoid recreating values on every render
-  const lastScrollTop = useRef(0);
   const isVisible = useRef(false);
   const rafId = useRef<number | undefined>(undefined);
 
@@ -77,13 +76,6 @@ export function ResponsiveMobileAppHeader({
       rafId.current = requestAnimationFrame(() => {
         const scrollTop = scrollElement.scrollTop;
 
-        // Only update if scroll position changed significantly (throttling)
-        if (Math.abs(scrollTop - lastScrollTop.current) < 1) {
-          return;
-        }
-
-        lastScrollTop.current = scrollTop;
-
         // Determine visibility state
         const shouldBeVisible = scrollTop >= scrollThreshold;
 
@@ -99,17 +91,7 @@ export function ResponsiveMobileAppHeader({
     // Use passive listener for better scroll performance
     window.addEventListener('scroll', onScroll, { passive: true });
 
-    // Initial state check - trigger the scroll handler logic
-    rafId.current = requestAnimationFrame(() => {
-      const scrollTop = scrollElement.scrollTop;
-      const shouldBeVisible = scrollTop >= scrollThreshold;
-
-      if (shouldBeVisible !== isVisible.current) {
-        isVisible.current = shouldBeVisible;
-
-        showTitle(titleElement, shouldBeVisible);
-      }
-    });
+    onScroll();
 
     return () => {
       // Clean up event listener

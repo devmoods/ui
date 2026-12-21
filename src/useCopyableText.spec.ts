@@ -150,3 +150,26 @@ test('fallback copy restores focus and mounts textarea inside an open dialog', a
   expect(document.activeElement).toBe(button);
   dialog.remove();
 });
+
+test('restores focus to a button adopted from another window', async () => {
+  setClipboard(undefined);
+  const frame = document.body.appendChild(document.createElement('iframe'));
+  const button = document.body.appendChild(
+    frame.contentDocument!.createElement('button'),
+  );
+  try {
+    button.focus();
+    document.execCommand = vi.fn(() => {
+      document.querySelector('textarea')!.focus();
+      return true;
+    });
+    const { result } = renderHook(() => useCopyableText('test'));
+    await act(async () => {
+      await result.current.onCopy();
+    });
+    expect(document.activeElement).toBe(button);
+  } finally {
+    button.remove();
+    frame.remove();
+  }
+});

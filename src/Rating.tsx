@@ -115,7 +115,7 @@ export function Rating({
       >
         {Array.from({ length: starCount + 1 }, (_, star) => star).map((i) => (
           <Fragment key={i}>
-            <label htmlFor={`${id}-${i}`} data-none={i === 0}>
+            <label aria-hidden htmlFor={`${id}-${i}`} data-none={i === 0}>
               ★
             </label>
             <input

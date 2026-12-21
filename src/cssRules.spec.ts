@@ -257,10 +257,6 @@ test('Counter is as tall as Input, from the forms tokens', () => {
   expect(height).toContain('var(--colors-forms-border-width)');
   expect(declarations['.value { height }']).toBe('var(--Counter-height)');
   expect(declarations['.button { height }']).toBe('var(--Counter-height)');
-  // Sass leaves out the quotes.
-  expect(declarations['.root[data-compact=true] { --Counter-height }']).toBe(
-    '32px',
-  );
 });
 
 // A field with an error keeps its error look while it has focus, so the

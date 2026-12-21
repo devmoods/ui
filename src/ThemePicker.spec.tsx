@@ -55,6 +55,7 @@ test('<ThemePicker /> picks a theme like radio buttons', async () => {
     '[aria-hidden="true"][inert]',
   );
   expect(previews).toHaveLength(2);
+  expect(group.querySelector('label div')).toBeNull();
   expect(previews[0].style.getPropertyValue('--colors-primary')).toBe(
     '#00aa00',
   );

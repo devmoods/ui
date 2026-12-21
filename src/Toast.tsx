@@ -15,7 +15,12 @@ import { createPortal } from 'react-dom';
 import { Alert, type AlertProps } from './Alert';
 import { Button } from './Button';
 import { useTokens } from './theme';
-import { showOnTop, TOAST_REGION, topModalDialog } from './toastRegion';
+import {
+  showOnTop,
+  TOAST_REGION,
+  toastRegionListeners,
+  topModalDialog,
+} from './toastRegion';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { useSwipeToClose } from './useSwipeToClose';
 import { useTimeout } from './useTimeout';
@@ -99,6 +104,7 @@ function useToastRegion() {
       const target = topModalDialog(doc) ?? home;
       if (element.parentNode !== target) {
         target.append(element);
+        toastRegionListeners.forEach((sync) => sync());
       }
       if (target === home) {
         observer.disconnect();
@@ -131,6 +137,7 @@ function useToastRegion() {
       observer.disconnect();
       placeRef.current = () => {};
       element.remove();
+      toastRegionListeners.forEach((sync) => sync());
     };
   }, []);
 
@@ -366,9 +373,11 @@ export function Toast({
   // Swipe sideways or up to dismiss. It is on its own element, as the swipe
   // resets inline styles that the fade out below relies on.
   const swipeRef = useRef<HTMLDivElement>(null);
+  const [parked, setParked] = useState(false);
   const swipe = useSwipeToClose({
     enabled: !isExiting,
     onClose: closeOnce,
+    onParkedChange: setParked,
     panelRef: swipeRef,
     overlayRef: swipeRef,
     directions: ['left', 'right', 'up'],
@@ -387,6 +396,7 @@ export function Toast({
     >
       <div
         ref={swipeRef}
+        inert={parked}
         style={{
           // The shadow is here and not on the fading element, so a border
           // drawn with it moves with the finger.

@@ -11,6 +11,7 @@ import {
   use,
   useState,
   useCallback,
+  useEffect,
   useId,
   useRef,
 } from 'react';
@@ -113,6 +114,53 @@ export function Modal({
   const escape = usePopupEscape();
 
   const dialogRef = useRef<HTMLDivElement>(null);
+  // A popup inside the modal gets Escape first. Without a dismiss handler
+  // prevent the browser from closing the surrounding native dialog.
+  useEffect(() => {
+    if (!isOpen || onDismiss || !place.found) {
+      return;
+    }
+    const win = place.root?.ownerDocument.defaultView ?? window;
+    const nativeDialog = () => dialogRef.current?.closest('dialog[open]');
+    const preventDismiss = (event: KeyboardEvent) => {
+      if (
+        event.key !== 'Escape' ||
+        event.defaultPrevented ||
+        event.isComposing ||
+        // Safari may only report keyCode 229 at the end of composition.
+        // oxlint-disable-next-line typescript/no-deprecated
+        event.keyCode === 229
+      ) {
+        return;
+      }
+      // Both the portal and the native dialog can open later. A nested
+      // native dialog gets its own Escape, even inside this Modal.
+      const parent = nativeDialog();
+      if (
+        parent &&
+        event
+          .composedPath()
+          .find((node) => (node as Element).localName === 'dialog') === parent
+      ) {
+        event.preventDefault();
+      }
+    };
+    // If a focused control disappears, Escape goes to the body. The
+    // browser still sends cancel to the actual top native dialog, even
+    // when several dialogs are open in a different order from the DOM.
+    const onCancel = (event: Event) => {
+      if (event.target === nativeDialog()) {
+        event.preventDefault();
+      }
+    };
+    win.addEventListener('keydown', preventDismiss);
+    win.addEventListener('cancel', onCancel, true);
+    return () => {
+      win.removeEventListener('keydown', preventDismiss);
+      win.removeEventListener('cancel', onCancel, true);
+    };
+  }, [isOpen, onDismiss, place.root, place.found]);
+
   // `description={cond && 'Text'}` gives false. It must not leave an empty
   // description and a gap.
   const hasDescription = !isEmptyNode(description);

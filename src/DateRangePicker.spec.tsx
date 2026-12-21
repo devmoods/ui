@@ -1285,3 +1285,29 @@ describe('<DateRangePicker /> with an onChange that throws', () => {
     expect(input).toHaveValue('2026-10-17 – 2026-10-20');
   });
 });
+
+test('an uncontrolled range shows the default during a reset blur', async () => {
+  const user = userEvent.setup();
+  render(
+    <form data-testid="form">
+      <DateRangePicker label="Dates" name="dates" defaultValue={october} />
+      <button type="button">Next</button>
+    </form>,
+  );
+  const field = screen.getByLabelText('Dates');
+  const form = screen.getByTestId<HTMLFormElement>('form');
+  const dates = () => new FormData(form).get('dates');
+  const before = dates();
+  await user.clear(field);
+  await user.keyboard('2026-01-01 - 2026-01-05{Enter}');
+  expect(dates()).not.toBe(before);
+  await user.clear(field);
+  await user.keyboard('2026-02-01 - 2026-02-05');
+  act(() => {
+    form.reset();
+    screen.getByText('Next').focus();
+  });
+  expect(dates()).toBe(before);
+  await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+  expect(dates()).toBe(before);
+});

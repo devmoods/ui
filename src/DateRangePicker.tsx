@@ -34,7 +34,7 @@ import { OverlayPortal } from './OverlayPortal';
 import { revealFocusInPopup } from './revealInPopup';
 import { ThemeScopeContext } from './themeScopeContext';
 import { isDisabledField, useOnDisabled } from './useDisabledField';
-import { useFormReset } from './useFormReset';
+import { isResetting, useFormReset } from './useFormReset';
 import { useLocaleProp } from './useLocaleProp';
 import { usePopupEscape, usePortalRoot } from './usePortalRoot';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
@@ -103,6 +103,7 @@ function DateRangePickerContent({
   // row.
   className,
   style,
+  size,
   ...inputProps
 }: DateRangePickerProps) {
   const t = useText();
@@ -230,18 +231,20 @@ function DateRangePickerContent({
   // `value`, the field shows the parent's value again. The browser shows
   // the text at once, so a form read right after the reset gets it.
   const resetValue = controlled ? value : validRange(defaultValue);
-  useFormReset(
+  const resetText = controlled ? formattedValue : formatter(resetValue);
+  const resets = useFormReset(
     inputRef,
     () => {
       if (!controlled) {
         setOwnValue(resetValue);
       }
+      saveOnCloseRef.current = false;
       setHasUserInput(false);
-      setTextValue(formatter(resetValue));
+      setTextValue(resetText);
       setDraft(null);
     },
     true,
-    formatter(resetValue),
+    resetText,
   );
 
   // The input handles Escape itself. For Escape in the calendar, Ariakit
@@ -309,6 +312,9 @@ function DateRangePickerContent({
     );
 
   const commitFromText = () => {
+    if (isResetting(resets, finishTyping)) {
+      return true;
+    }
     if (textValue.trim() === '') {
       setHasUserInput(false);
       setTextValue(formatter(null));
@@ -426,7 +432,7 @@ function DateRangePickerContent({
   return (
     <div
       className={cx(styles.root, className)}
-      style={style}
+      style={{ maxWidth: size, ...style }}
       ref={containerRef}
     >
       <Input
@@ -439,7 +445,13 @@ function DateRangePickerContent({
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={open ? popupId : undefined}
-        value={hasUserInput ? textValue : formattedValue}
+        value={
+          isResetting(resets)
+            ? resetText
+            : hasUserInput
+              ? textValue
+              : formattedValue
+        }
         onFocus={(event) => {
           pressInCalendarRef.current = false;
           saveOnCloseRef.current = false;

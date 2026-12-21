@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 
 import { Button } from './Button';
 import { isPromiseLike } from './isPromiseLike';
@@ -76,27 +76,6 @@ export function Dialog({
       Promise.resolve(result).then(done, done);
     }
   };
-
-  // Without onDismiss the Modal leaves Escape alone, and its default closes
-  // a native <dialog> the Dialog is in. A popup in the Dialog that closes on
-  // Escape prevents the default itself, so this listener on the window
-  // comes after it.
-  useEffect(() => {
-    if (!isPending || !isOpen) {
-      return;
-    }
-    // The window of the dialog, which can be an iframe. The fallback is for
-    // a Modal that has not found its place yet.
-    /* c8 ignore next */
-    const win = cancelRef.current?.ownerDocument.defaultView ?? window;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !event.defaultPrevented) {
-        event.preventDefault();
-      }
-    };
-    win.addEventListener('keydown', onKeyDown);
-    return () => win.removeEventListener('keydown', onKeyDown);
-  }, [isPending, isOpen]);
 
   return (
     <Modal

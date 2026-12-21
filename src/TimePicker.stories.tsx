@@ -36,6 +36,7 @@ export function Playground() {
 
   const code = jsx('TimePicker', [
     'label="Meeting time"',
+    'size={240}',
     hint && 'hint="Meetings last 30 minutes."',
     'value={time}',
     'onChange={setTime}',
@@ -122,6 +123,7 @@ export function Playground() {
         <Stack spacing="s" className={styles.field}>
           <TimePicker
             label="Meeting time"
+            size={240}
             hint={hint ? 'Meetings last 30 minutes.' : undefined}
             value={value}
             onChange={setValue}

@@ -1604,8 +1604,8 @@ function smallTapTargets(): string[] {
         rect.width === 0 ||
         rect.height === 0 ||
         style.visibility === 'hidden' ||
-        // Still off the screen: moved off the page, like the radios of
-        // Rating (left: -9999px), where no scrolling can reach it.
+        // Still off the screen after scrolling, like a field positioned
+        // outside the page.
         rect.right <= 0 ||
         rect.bottom <= 0 ||
         rect.left >= innerWidth ||

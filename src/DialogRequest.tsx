@@ -19,11 +19,14 @@ import {
 } from './usePortalRoot';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { TextsContext } from './useText';
+import { ViewPortalContext } from './viewActiveContext';
 
 // The trigger determines where the dialog goes in the DOM. The caller
-// supplies its theme, locale and translations even with a provider at the root.
+// supplies its theme, locale, translations and portal registration even
+// with a provider at the root, so the caller's drawer keeps the dialog usable.
 interface Place {
   portalPlace: ContextType<typeof PortalPlaceContext>;
+  registerPortal: ContextType<typeof ViewPortalContext>;
   themeScope: ContextType<typeof ThemeScopeContext>;
   locale: ContextType<typeof LocaleContext>;
   texts: ContextType<typeof TextsContext>;
@@ -258,12 +261,14 @@ export function DialogRequestProvider<Options, Result>({
           <PortalPlaceContext value={question.portalPlace}>
             <LocaleContext value={question.locale}>
               <TextsContext value={question.texts}>
-                {render(
-                  question.options,
-                  isOpen,
-                  (value) => close(question, value),
-                  question.revision,
-                )}
+                <ViewPortalContext value={question.registerPortal}>
+                  {render(
+                    question.options,
+                    isOpen,
+                    (value) => close(question, value),
+                    question.revision,
+                  )}
+                </ViewPortalContext>
               </TextsContext>
             </LocaleContext>
           </PortalPlaceContext>
@@ -278,15 +283,16 @@ export function useDialogRequest<Options, Result>(
   name: string,
 ) {
   const ask = use(context);
+  const registerPortal = use(ViewPortalContext);
   const themeScope = use(ThemeScopeContext);
   const locale = use(LocaleContext);
   const texts = use(TextsContext);
   // Inline themes and texts can change identity on every render. Keep the
   // callback stable and capture the latest values before callers' layout effects.
-  const caller = useRef({ themeScope, locale, texts });
+  const caller = useRef({ themeScope, locale, texts, registerPortal });
   useInsertionEffect(() => {
-    caller.current = { themeScope, locale, texts };
-  }, [themeScope, locale, texts]);
+    caller.current = { themeScope, locale, texts, registerPortal };
+  }, [themeScope, locale, texts, registerPortal]);
 
   const request = useCallback(
     (options: Options) => {

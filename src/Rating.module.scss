@@ -16,8 +16,13 @@
 }
 
 .rating input {
-  position: absolute !important;
-  left: -9999px !important;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .rating label {
@@ -39,7 +44,7 @@
   }
 }
 
-// The radio is off screen, so its star shows the keyboard focus. The star
+// The radio is visually hidden, so its star shows the keyboard focus. The star
 // of "No rating" is hidden, so the first star shows its focus.
 .rating label:not([data-none='true']):has(+ input:focus-visible),
 .rating label[data-none='true']:has(+ input:focus-visible) + input + label {

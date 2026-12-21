@@ -31,6 +31,35 @@ function Inner({ name }: { name: string }) {
   );
 }
 
+function FixedModal() {
+  const [working, setWorking] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  return (
+    <>
+      <Button onClick={() => setMounted(true)}>Mount fixed</Button>
+      <dialog aria-label="Parent">
+        {!mounted && (
+          <Button onClick={() => setMounted(true)}>Start work</Button>
+        )}
+        {mounted && (
+          <Modal title="Working">
+            {working ? (
+              <span>Processing</span>
+            ) : (
+              <button type="button" onClick={() => setWorking(true)}>
+                Inside
+              </button>
+            )}
+            <dialog aria-label="Above">
+              <button type="button">Top</button>
+            </dialog>
+          </Modal>
+        )}
+      </dialog>
+    </>
+  );
+}
+
 export default function TopLayerPage() {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const choose = useActionSheet();
@@ -55,6 +84,7 @@ export default function TopLayerPage() {
 
   return (
     <Stack spacing="l">
+      <FixedModal />
       <Button onClick={() => dialogRef.current?.showModal()}>
         Open dialog
       </Button>

@@ -53,8 +53,8 @@ test('pulling down far enough and letting go refreshes', async () => {
 
   const results = pull(screen.getByText('Item'), [5, 30, 60, 95]);
 
-  // The browser does not scroll or reload the page while pulling.
-  expect(results).toEqual([false, false, false, false]);
+  // Only take the gesture once the finger has moved far enough.
+  expect(results).toEqual([true, false, false, false]);
   expect(onRefresh).toHaveBeenCalledTimes(1);
   expect(navigator.vibrate).toHaveBeenCalledTimes(1);
 
@@ -460,7 +460,7 @@ test('keeps the user ref, className and style', () => {
   expect(ref.current?.style.color).toBe('red');
 });
 
-test('still pulls when the browser does not let the move be cancelled', () => {
+test('does not compete with a scroll the browser has claimed', () => {
   const onRefresh = vi.fn();
   render(<List onRefresh={onRefresh} />);
   const item = screen.getByText('Item');
@@ -470,7 +470,7 @@ test('still pulls when the browser does not let the move be cancelled', () => {
   fireEvent.touchMove(item, { ...touch(100, 200), cancelable: false });
   fireEvent.touchEnd(item, { touches: [] });
 
-  expect(onRefresh).toHaveBeenCalledTimes(1);
+  expect(onRefresh).not.toHaveBeenCalled();
 });
 
 test('ticks with the HapticsProvider instead of the web fallback', async () => {
@@ -523,4 +523,67 @@ test('a haptic handler that throws does not stop the refresh', () => {
   expect(errors).toEqual([new Error('No native haptics')]);
   expect(onRefresh).toHaveBeenCalledTimes(1);
   expect(indicator()).not.toHaveAttribute('data-pulling');
+});
+
+test.each([
+  <input key="range" type="range" />,
+  <canvas key="canvas" />,
+  <div key="slider" role="slider" aria-valuenow={1}>
+    <span />
+  </div>,
+  <div key="handle" style={{ touchAction: 'none' }}>
+    <span />
+  </div>,
+])('leaves a drag on %s alone', (control) => {
+  const onRefresh = vi.fn();
+  const { container } = render(
+    <PullToRefresh onRefresh={onRefresh}>
+      <div data-testid="control">{control}</div>
+    </PullToRefresh>,
+  );
+  const element = container.querySelector(
+    '[data-testid=control]',
+  )!.firstElementChild!;
+  expect(pull(element.firstElementChild ?? element, [15, 100])).toEqual([
+    true,
+    true,
+  ]);
+  expect(onRefresh).not.toHaveBeenCalled();
+});
+
+test.each(['touchstart', 'touchmove', 'touchend'])(
+  'respects a cancelled %s',
+  (event) => {
+    const onRefresh = vi.fn();
+    render(<List onRefresh={onRefresh} />);
+    const item = screen.getByText('Item');
+    item.addEventListener(event, (e) => e.preventDefault(), { passive: false });
+    pull(item, [20, 100]);
+    expect(onRefresh).not.toHaveBeenCalled();
+  },
+);
+
+test('a React child can cancel release without blocking the next pull', () => {
+  const onRefresh = vi.fn();
+  let cancel = true;
+  render(
+    <PullToRefresh data-testid="root" onRefresh={onRefresh}>
+      <div
+        onTouchEnd={(event) => {
+          if (cancel) {
+            event.preventDefault();
+          }
+        }}
+      >
+        Child
+      </div>
+    </PullToRefresh>,
+  );
+  const child = screen.getByText('Child');
+  pull(child, [20, 100]);
+  expect(indicator()).not.toHaveAttribute('data-pulling');
+  expect(onRefresh).not.toHaveBeenCalled();
+  cancel = false;
+  pull(child, [20, 100]);
+  expect(onRefresh).toHaveBeenCalledTimes(1);
 });

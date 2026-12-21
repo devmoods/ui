@@ -67,6 +67,25 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   corrected after hydration, also in another time zone than the server.
 - `tests/times.spec.ts`: `TimePicker` in locales that write 12 hours in
   different ways. The server text is the same as in the browser (#165).
+  It also checks picker widths, room for sheet controls and a time
+  popup in a short visual viewport. The phone tests in `tests/picker.spec.ts`
+  also resize the window with the time field focused in Chromium and WebKit.
+- `tests/field-layout.spec.ts` checks touch targets, slider feedback,
+  multi-touch release, slow and fast pulls, native scroll handling, taps
+  and fill drags in narrow spreadsheet columns, disabled checkmarks, RTL
+  ratings and fields without `:has()`.
+- `tests/content-layout.spec.ts` checks footer buttons, nested lists and
+  tables, dense alerts, long hero text and bars in forced colors.
+- `tests/header-actions.spec.ts` keeps header actions on one row on a phone.
+- `tests/mobile-menu.spec.ts` checks focus and theme styles in the mobile
+  drawer in Chromium and WebKit. It covers mounted dialogs, confirmations,
+  action sheets, late toast providers and changes to inert controls. It
+  also checks disabled commands in Chromium and resizing the command list
+  as the highlighted option disappears.
+- `tests/sidebar-safari-bars.spec.ts` checks the colors behind Safari's bars
+  during a menu slide and swipe.
+- `tests/toggle-group.spec.ts` checks wrapping on phones and the contrast of
+  a pressed option in automatic dark mode.
 - `tests/tables.spec.ts`: the `Orders` example in `llms.txt` with data and
   with an API error, sorted tables hydrate in the server's order, a
   `SmartTable` with a search from the start finds the same rows in a
@@ -180,7 +199,10 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   Runs in Chromium, Firefox and WebKit, as pointer events differ.
 - `tests/top-layer.spec.ts`: a `Modal` opened from a native `<dialog>`
   or `[popover]` is on top and can be clicked, and Escape closes only the
-  `Modal`. An action sheet opens in the caller's native dialog, even
+  `Modal`. A fixed modal protects its native parent even when the parent
+  opens later or the focused button disappears. Escape still closes a
+  second native dialog on top.
+  An action sheet opens in the caller's native dialog, even
   when a new dialog replaces the first one. Dismissal returns focus to
   the trigger, including a button inside a shadow root. Search keeps
   focus across a resize and Enter leaves the surrounding form alone.

@@ -176,6 +176,9 @@
     max-width: 100%;
     border: 0;
     border-radius: max(0px, calc(var(--border-radius-s) - 2px));
+    @media (pointer: coarse) {
+      min-width: 44px;
+    }
     // Same height as the other form fields, such as Select and Input. The
     // group has a 1px border and 2px padding of its own (3px each side). On
     // touch screens each option is still at least 44px tall (see .root above),

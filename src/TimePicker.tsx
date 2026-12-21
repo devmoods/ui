@@ -27,6 +27,7 @@ import { Input } from './Input';
 import { LocaleTexts } from './LocaleTexts';
 import { ThemeScopeContext } from './themeScopeContext';
 import { isDisabledField, useOnDisabled } from './useDisabledField';
+import { isResetting, useFormReset } from './useFormReset';
 import { useLocaleProp } from './useLocaleProp';
 import { usePopoverPosition } from './usePopoverPosition';
 import { usePortalRootOf } from './usePortalRoot';
@@ -236,6 +237,7 @@ function TimePickerContent({
   // row.
   className,
   style,
+  size,
   ...inputProps
 }: TimePickerProps) {
   const t = useText();
@@ -272,7 +274,12 @@ function TimePickerContent({
   const change = useCallback(
     (next: string | null) => {
       if (!isDisabledField(inputRef.current)) {
-        onChange?.(next);
+        try {
+          onChange?.(next);
+        } catch (error) {
+          setOpen(false);
+          throw error;
+        }
       }
     },
     [onChange],
@@ -318,6 +325,17 @@ function TimePickerContent({
   // Track user text input state
   const [hasUserInput, setHasUserInput] = useState(false);
   const [textValue, setTextValue] = useState(formattedValue);
+
+  const resets = useFormReset(
+    inputRef,
+    () => {
+      setHasUserInput(false);
+      setTextValue(formattedValue);
+      setOpen(false);
+    },
+    true,
+    formattedValue,
+  );
 
   // Track the previous value string to detect external changes
   const [prevValue, setPrevValue] = useState(value);
@@ -385,6 +403,18 @@ function TimePickerContent({
     }
   }, [focusInput]);
 
+  const finishChoice = useCallback(
+    (next: string | null) => {
+      setHasUserInput(false);
+      try {
+        change(next);
+      } finally {
+        closeAndFocusInput();
+      }
+    },
+    [change, closeAndFocusInput],
+  );
+
   // A disabled or read-only field can not be changed, so the picker does
   // not open, and closes when the field turns disabled or read-only.
   const fieldLocked = !!(inputProps.disabled || inputProps.readOnly);
@@ -396,7 +426,7 @@ function TimePickerContent({
   }
 
   const openPicker = (moveFocus: boolean) => {
-    if (fieldLocked) {
+    if (fieldLocked || isDisabledField(inputRef.current)) {
       return;
     }
     setFocusColumnsOnOpen(moveFocus);
@@ -567,9 +597,7 @@ function TimePickerContent({
       selectedSecond,
       showSeconds,
     );
-    change(timeString);
-    setHasUserInput(false);
-    closeAndFocusInput();
+    finishChoice(timeString);
   }, [
     getActualHour,
     selectedHour,
@@ -579,8 +607,7 @@ function TimePickerContent({
     showSeconds,
     minParsed,
     maxParsed,
-    change,
-    closeAndFocusInput,
+    finishChoice,
   ]);
 
   // Set to current time
@@ -611,29 +638,31 @@ function TimePickerContent({
     setSelectedSecond(seconds);
 
     const timeString = formatTime(hours, minutes, seconds, showSeconds);
-    change(timeString);
-    setHasUserInput(false);
-    closeAndFocusInput();
+    finishChoice(timeString);
   };
 
   // Clear the value
   const clearValue = useCallback(() => {
     // The value can already be null: emptying the field and clicking Clear
     // clears it on blur, before the click.
-    if (value !== null) {
-      change(null);
+    if (value === null) {
+      setHasUserInput(false);
+      closeAndFocusInput();
+      return;
     }
-    setHasUserInput(false);
-    closeAndFocusInput();
-  }, [value, change, closeAndFocusInput]);
+    finishChoice(null);
+  }, [value, finishChoice, closeAndFocusInput]);
 
   // Parse and commit from text input
   const commitFromText = useCallback(() => {
+    if (isResetting(resets, commitFromText)) {
+      return;
+    }
     // An empty field clears the value. Text that is not a time is different:
     // it is thrown away below.
     if (textValue.trim() === '') {
-      change(null);
       setHasUserInput(false);
+      change(null);
       return;
     }
 
@@ -666,8 +695,8 @@ function TimePickerContent({
 
     // Commit the valid time
     const timeString = formatTime(hours, minutes, seconds, showSeconds);
-    change(timeString);
     setHasUserInput(false);
+    change(timeString);
 
     // Update selection state
     setSelectedHour(toPickerHour(hours, use12Hour));
@@ -675,6 +704,7 @@ function TimePickerContent({
     setSelectedMinute(minutes);
     setSelectedSecond(seconds);
   }, [
+    resets,
     textValue,
     dayPeriods,
     formattedValue,
@@ -1391,7 +1421,7 @@ function TimePickerContent({
   return (
     <div
       className={cx(styles.root, className)}
-      style={style}
+      style={{ maxWidth: size, ...style }}
       ref={containerRef}
     >
       <Input
@@ -1406,7 +1436,9 @@ function TimePickerContent({
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls={open ? `${labelId}-popup` : undefined}
-        value={hasUserInput ? textValue : formattedValue}
+        value={
+          hasUserInput && !isResetting(resets) ? textValue : formattedValue
+        }
         onChange={(event) => {
           setHasUserInput(true);
           setTextValue(event.currentTarget.value);

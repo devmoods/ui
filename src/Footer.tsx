@@ -31,8 +31,8 @@ export const Footer = withAs<FooterProps, 'footer'>(function Footer({
   children,
   ...props
 }) {
-  const hasBrand = brand != null || description != null;
-  const hasColumns = children != null;
+  const hasBrand = hasContent(brand) || hasContent(description);
+  const hasColumns = hasContent(children);
 
   return (
     <Component {...props} className={cx(styles.footer, className)}>
@@ -41,7 +41,7 @@ export const Footer = withAs<FooterProps, 'footer'>(function Footer({
           {hasBrand && (
             <div className={styles.brand}>
               {brand}
-              {description != null && (
+              {hasContent(description) && (
                 <div className={styles.description}>{description}</div>
               )}
             </div>
@@ -49,10 +49,16 @@ export const Footer = withAs<FooterProps, 'footer'>(function Footer({
           {hasColumns && <div className={styles.columns}>{children}</div>}
         </div>
       )}
-      {bottom != null && <div className={styles.bottom}>{bottom}</div>}
+      {hasContent(bottom) && <div className={styles.bottom}>{bottom}</div>}
     </Component>
   );
 });
+
+function hasContent(node: ReactNode): boolean {
+  return Array.isArray(node)
+    ? node.some(hasContent)
+    : node != null && typeof node !== 'boolean' && node !== '';
+}
 
 export interface FooterColumnProps extends Omit<
   ComponentPropsWithRef<'nav'>,

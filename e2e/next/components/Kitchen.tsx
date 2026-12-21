@@ -140,7 +140,7 @@ export function Kitchen() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
-          <Counter label="Count" defaultValue={2} />
+          <Counter aria-label="Count" defaultValue={2} />
           <NumberInput label="Number" defaultValue="1,5" />
           <Rating {...rating} />
           <Slider label="Volume" {...slider} />

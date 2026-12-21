@@ -2,12 +2,12 @@ import {
   type SetStateAction,
   useCallback,
   useMemo,
+  useInsertionEffect,
   useRef,
   useSyncExternalStore,
 } from 'react';
 
 import { canUseDOM } from './dom';
-import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 
 // Values that could not be written to storage, because it is full or
 // blocked. They still work in memory for this tab.
@@ -119,7 +119,7 @@ export function useStorageState<T>(key: string, defaultValue: T) {
   // Like the setter from useState, `setValue` keeps the same identity. It
   // reads the latest key and default from refs.
   const latest = useRef({ key, defaultValue });
-  useSafeLayoutEffect(() => {
+  useInsertionEffect(() => {
     latest.current = { key, defaultValue };
   }, [key, defaultValue]);
 

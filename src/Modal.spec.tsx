@@ -1105,3 +1105,28 @@ describe('Modal stories', () => {
     expect(checkout).toHaveTextContent('Start a new order');
   });
 });
+
+test('a modal without onDismiss protects its native dialog on every Escape', async () => {
+  const user = userEvent.setup();
+  render(
+    <dialog open data-testid="native">
+      <Modal title="Saving" />
+    </dialog>,
+  );
+  const native = watchDialogEscape(screen.getByTestId('native'));
+  await screen.findByRole('dialog', { name: 'Saving' });
+  await user.keyboard('{Escape}{Escape}');
+  expect(native.closed).toEqual([false, false]);
+});
+
+test('a fixed modal leaves the final Escape of IME composition alone', async () => {
+  render(
+    <dialog open>
+      <Modal title="Saving">
+        <button type="button">Inside</button>
+      </Modal>
+    </dialog>,
+  );
+  const inside = await screen.findByText('Inside');
+  expect(fireEvent.keyDown(inside, { key: 'Escape', keyCode: 229 })).toBe(true);
+});

@@ -117,7 +117,11 @@ function firstEnabled(
 // Scrolls only the list so its default-active option is visible inside it,
 // leaving page scroll and focus untouched.
 function revealDefaultActive(list: HTMLElement) {
-  const target = list.querySelector<HTMLElement>('[data-default-active]')!;
+  const target = list.querySelector<HTMLElement>('[data-default-active]');
+  // A resize can arrive after the options change, before effect cleanup.
+  if (!target) {
+    return;
+  }
   const listRect = list.getBoundingClientRect();
   const itemRect = target.getBoundingClientRect();
   if (itemRect.top < listRect.top) {

@@ -7,10 +7,7 @@ import {
   useState,
   type DependencyList,
 } from 'react';
-import {
-  useAbortablePromise,
-  useMutation as _useMutation,
-} from 'use-abortable-promise';
+import { useAbortablePromise } from 'use-abortable-promise';
 
 import { isDeepEqual } from './utils';
 
@@ -53,22 +50,64 @@ export function useQuery<T>(
   return { data: last.data, ...rest, loading, abort, refetch };
 }
 
+const emptyMutation = {
+  data: null,
+  error: null,
+  loading: false,
+  resolvedCount: 0,
+};
+
 export function useMutation<Input, ReturnValue>(
   mutationFn: (value: Input) => Promise<ReturnValue>,
 ) {
-  // `_useMutation` captures its argument once in `useCallback(..., [])`, so
-  // keep the latest `mutationFn` in a ref updated before layout effects run
-  // and pass a stable wrapper.
+  type Result = { loading: boolean; resolvedCount: number } & (
+    | { data: ReturnValue | null; error: null }
+    | { data: null; error: Error }
+  );
+  const [result, setResult] = useState<Result>(emptyMutation);
   const latestMutationFn = useRef(mutationFn);
   useInsertionEffect(() => {
     latestMutationFn.current = mutationFn;
   }, [mutationFn]);
 
-  const runMutation = useCallback((value: Input) => {
-    const fn = latestMutationFn.current;
-    return fn(value);
+  // A caller still gets its own result. Only the latest call since reset
+  // owns the state shown by the hook.
+  const generation = useRef(0);
+  const mutate = useCallback(async (value: Input) => {
+    const id = ++generation.current;
+    setResult((previous) => ({
+      ...emptyMutation,
+      loading: true,
+      resolvedCount: previous.resolvedCount,
+    }));
+    try {
+      const fn = latestMutationFn.current;
+      const data = await fn(value);
+      if (id === generation.current) {
+        setResult((previous) => ({
+          data,
+          error: null,
+          loading: false,
+          resolvedCount: previous.resolvedCount + 1,
+        }));
+      }
+      return data;
+    } catch (error) {
+      if (id === generation.current) {
+        setResult((previous) => ({
+          ...previous,
+          data: null,
+          error: error as Error,
+          loading: false,
+        }));
+      }
+      throw error;
+    }
   }, []);
-  const [result, mutate, reset] = _useMutation(runMutation);
+  const reset = useCallback(() => {
+    generation.current++;
+    setResult(emptyMutation);
+  }, []);
   return {
     ...result,
     isPending: result.loading,

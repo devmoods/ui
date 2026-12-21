@@ -22,10 +22,9 @@ async function copyText(value: string): Promise<boolean> {
     // Try the fallback below.
   }
 
-  const activeElement =
-    document.activeElement instanceof HTMLElement
-      ? document.activeElement
-      : null;
+  const activeElement = document.activeElement as
+    | (Element & Partial<Pick<HTMLElement, 'focus'>>)
+    | null;
   // Inside a native modal <dialog>, document.body is inert so a textarea
   // appended to body cannot be selected. Append inside the open dialog instead.
   const container =
@@ -48,7 +47,7 @@ async function copyText(value: string): Promise<boolean> {
   } finally {
     textarea.remove();
     if (activeElement?.isConnected) {
-      activeElement.focus({ preventScroll: true });
+      activeElement.focus?.({ preventScroll: true });
     }
   }
 }

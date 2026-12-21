@@ -272,8 +272,8 @@ interface RowProps {
   activeId: string;
   /** The name of the active cell for screen readers, with its address. */
   activeLabel?: string;
-  /** Cells it returns `true` for can not be changed. */
-  locked?: (row: number, col: number) => boolean;
+  /** One flag per visible cell, starting at firstCol. */
+  locked?: string;
   /** The number format of each column, by index. */
   formats: NumberFormats;
 }
@@ -324,7 +324,7 @@ const SpreadsheetRow = memo(function SpreadsheetRow({
   for (let col = firstCol; col <= lastCol; col++) {
     const value = engine.getValue(row, col);
     const selected = col >= selectedFrom && col <= selectedTo;
-    const readOnly = locked?.(row, col) || undefined;
+    const readOnly = locked?.[col - firstCol] === '1' || undefined;
     cells.push(
       <div
         key={col}
@@ -465,16 +465,22 @@ function SpreadsheetContent({
   // The width a column starts with, and gets back on a reset.
   const startWidth = (col: number) =>
     Math.max(MIN_COLUMN_WIDTH, columns?.[col]?.width ?? columnWidth);
+  // Only the widths supplied by the caller go in the key. Rebuilding the
+  // offsets walks every column, including thousands of implicit ones.
+  const widthsKey = useMemo(
+    () => JSON.stringify(columns?.map((column) => column?.width) ?? []),
+    [columns],
+  );
   const offsets = useMemo(() => {
+    const widths = JSON.parse(widthsKey) as (number | null)[];
     const result = [0];
     for (let col = 0; col < colCount; col++) {
       const width =
-        resized[col] ??
-        Math.max(MIN_COLUMN_WIDTH, columns?.[col]?.width ?? columnWidth);
+        resized[col] ?? Math.max(MIN_COLUMN_WIDTH, widths[col] ?? columnWidth);
       result.push(result[col] + width);
     }
     return result;
-  }, [colCount, resized, columns, columnWidth]);
+  }, [colCount, resized, widthsKey, columnWidth]);
   const totalWidth = rowHeaderWidth + offsets[colCount];
   const totalHeight = headerHeight + rowCount * rowHeight;
 
@@ -538,6 +544,23 @@ function SpreadsheetContent({
     };
   };
   const visible = computeWindow(viewport);
+  // An inline predicate can capture new state. Compare its visible results
+  // by row so equivalent closures do not redraw the whole viewport.
+  const { firstRow, lastRow: endRow, firstCol, lastCol: endCol } = visible;
+  const locks = useMemo(() => {
+    if (!lockedCell) {
+      return;
+    }
+    const rows: string[] = [];
+    for (let row = firstRow; row <= endRow; row++) {
+      let flags = '';
+      for (let col = firstCol; col <= endCol; col++) {
+        flags += lockedCell(row, col) ? '1' : '0';
+      }
+      rows.push(flags);
+    }
+    return rows;
+  }, [lockedCell, firstRow, endRow, firstCol, endCol]);
 
   // The part of the grid the user can see. Never more than the window can
   // show: without the CSS, like while it loads, the grid is as tall as all
@@ -1083,7 +1106,7 @@ function SpreadsheetContent({
 
   const onGridKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     // Keys in the cell editor bubble up here. It handles them itself.
-    if (event.target !== event.currentTarget) {
+    if (event.defaultPrevented || event.target !== event.currentTarget) {
       return;
     }
     const ctrl = event.ctrlKey || event.metaKey;
@@ -1293,7 +1316,18 @@ function SpreadsheetContent({
   // Follows the pointer while the user drags, also outside the grid. The
   // element under the pointer is looked up, because touch keeps sending
   // events to the element the drag started on.
-  const startDrag = (mode: DragMode, pointerId: number) => {
+  const startDrag = (mode: DragMode, down: PointerEvent<HTMLDivElement>) => {
+    const { pointerId, pointerType, clientX, clientY } = down;
+    // The finger-sized fill area can cover the middle of a narrow cell.
+    // Allow a little movement on a tap before turning it into a fill.
+    const handle = mode === 'fill' ? down.currentTarget : null;
+    let tap = handle && pointerType === 'touch';
+    const cellUnder = (event: globalThis.PointerEvent) =>
+      positionAt(
+        document
+          .elementsFromPoint?.(event.clientX, event.clientY)
+          .find((el) => el !== handle) ?? event.target,
+      );
     drag.current?.stop();
     const lastRow = rowCount - 1;
     const lastCol = colCount - 1;
@@ -1301,10 +1335,13 @@ function SpreadsheetContent({
       if (event.pointerId !== pointerId) {
         return;
       }
-      const under =
-        document.elementFromPoint?.(event.clientX, event.clientY) ??
-        event.target;
-      const position = positionAt(under);
+      if (tap) {
+        if (Math.hypot(event.clientX - clientX, event.clientY - clientY) < 8) {
+          return;
+        }
+        tap = false;
+      }
+      const position = cellUnder(event);
       if (!position) {
         return;
       }
@@ -1353,6 +1390,13 @@ function SpreadsheetContent({
       }
       const target = fillTargetRef.current;
       stop();
+      if (tap) {
+        const position = cellUnder(event);
+        if (position) {
+          tapCell(position);
+        }
+        return;
+      }
       if (target) {
         const cells = readRange(data, range);
         commitRef.current(
@@ -1449,7 +1493,7 @@ function SpreadsheetContent({
     }
     event.preventDefault();
     focusGrid();
-    startDrag(selectAt(position, event.shiftKey), event.pointerId);
+    startDrag(selectAt(position, event.shiftKey), event);
   };
 
   const onGridClick = (event: MouseEvent<HTMLDivElement>) => {
@@ -1460,6 +1504,10 @@ function SpreadsheetContent({
     if (!position || editorRef.current?.contains(event.target as Node)) {
       return;
     }
+    tapCell(position);
+  };
+
+  const tapCell = (position: CellPosition) => {
     // A tap on the active cell edits it. flushSync shows the editor while
     // the tap is still going on, so phones open the keyboard.
     if (
@@ -1491,7 +1539,7 @@ function SpreadsheetContent({
     event.preventDefault();
     event.stopPropagation();
     lastPointerType.current = event.pointerType;
-    startDrag('fill', event.pointerId);
+    startDrag('fill', event);
   };
 
   // The drag that resizes a column. `end` removes its listeners and, with
@@ -1705,7 +1753,7 @@ function SpreadsheetContent({
         activeCol={row === active.row ? active.col : -1}
         activeId={activeId}
         activeLabel={row === active.row ? activeLabel : undefined}
-        locked={lockedCell}
+        locked={locks?.[row - firstRow]}
         formats={formats}
       />,
     );

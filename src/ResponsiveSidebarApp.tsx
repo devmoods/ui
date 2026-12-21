@@ -1,5 +1,7 @@
 import styles from './ResponsiveSidebarApp.module.scss';
 
+// eslint-disable-next-line no-restricted-imports
+import * as Ariakit from '@ariakit/react';
 import {
   createContext,
   type ReactNode,
@@ -20,13 +22,18 @@ import { useClientOnly } from './ClientOnly';
 import { HamburgerButton } from './HamburgerButton';
 import { Stack } from './Layout';
 import { responsiveCss, responsiveToggle } from './responsiveCss';
+import { getToastRegions, toastRegionListeners } from './toastRegion';
 import { type UseBoolean, useBoolean } from './useBoolean';
 import { type ResponsiveValue, useResponsiveValue } from './useResponsiveValue';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { useSwipeToClose } from './useSwipeToClose';
 import { useText } from './useText';
 import { cx, toCssLength, withAs } from './utils';
-import { ViewActiveContext } from './viewActiveContext';
+import {
+  ViewActiveContext,
+  ViewPortalContext,
+  useViewPortals,
+} from './viewActiveContext';
 
 const GlobalMenuContext = createContext<UseBoolean | null>(null);
 
@@ -94,6 +101,102 @@ function lockPage() {
     if (pageLocks === 0) {
       document.body.removeAttribute('data-dmk-scroll-lock');
     }
+  };
+}
+
+// Keep the paths to the drawer, its portals and the toast regions open.
+// Watch just the siblings on those paths. A new sibling next to a nested
+// ToastProvider must not become a way into the page behind the drawer.
+function blockOutsideMenu(
+  panel: HTMLElement,
+  overlay: HTMLElement,
+  portals: Set<HTMLElement>,
+) {
+  const doc = panel.ownerDocument;
+  // Keep the page's own inert state independent, including if React changes
+  // it while the drawer is open. On older browsers React writes inert=""
+  // so we can distinguish it from our inert="inert".
+  const css =
+    'inert' in doc.documentElement &&
+    'interactivity' in doc.documentElement.style;
+  const attribute = css ? 'data-dmk-menu-blocked' : 'inert';
+  const blocked = new Set<Element>();
+  const restore = (element: Element) => {
+    if (element.getAttribute(attribute) === 'inert') {
+      element.removeAttribute(attribute);
+    }
+    blocked.delete(element);
+  };
+
+  const observer = new MutationObserver(sync);
+  function sync() {
+    observer.disconnect();
+    const keep = new Set<Element>([
+      panel,
+      overlay,
+      ...portals,
+      ...getToastRegions(panel),
+    ]);
+    const parents = new Set<Element>();
+    for (const element of keep) {
+      for (
+        let parent = element.parentElement;
+        parent && parent !== doc.documentElement && !keep.has(parent);
+        parent = parent.parentElement
+      ) {
+        parents.add(parent);
+      }
+    }
+    const outside = new Set<Element>();
+    for (const parent of parents) {
+      observer.observe(parent, { childList: true });
+      for (const child of parent.children) {
+        if (
+          !parents.has(child) &&
+          !keep.has(child) &&
+          !child.matches(
+            '[data-focus-trap], [data-safari-bar], script, style, link',
+          )
+        ) {
+          outside.add(child);
+        }
+      }
+    }
+    for (const child of blocked) {
+      if (!outside.has(child)) {
+        restore(child);
+      }
+    }
+    for (const child of outside) {
+      if (!child.hasAttribute(attribute)) {
+        child.setAttribute(attribute, 'inert');
+        blocked.add(child);
+      }
+      if (!css) {
+        // The page can release its own inert attribute without adding
+        // or removing any children. Keep the drawer's block until close.
+        observer.observe(child, { attributeFilter: ['inert'] });
+      }
+    }
+  }
+  // React can autofocus a new sibling before MutationObserver runs.
+  const onFocus = (event: FocusEvent) => {
+    if (!observer.takeRecords().length) {
+      return;
+    }
+    sync();
+    if (event.composedPath().some((node) => blocked.has(node as Element))) {
+      panel.focus({ preventScroll: true });
+    }
+  };
+  sync();
+  toastRegionListeners.add(sync);
+  doc.addEventListener('focusin', onFocus, true);
+  return () => {
+    toastRegionListeners.delete(sync);
+    doc.removeEventListener('focusin', onFocus, true);
+    observer.disconnect();
+    blocked.forEach(restore);
   };
 }
 
@@ -167,6 +270,7 @@ export function ResponsiveSidebarAppLayout({
   }
 
   const sidebarRef = useRef<HTMLElement>(null);
+  const { portals, registerPortal } = useViewPortals();
   const overlayRef = useRef<HTMLDivElement>(null);
   const headerSlotRef = useRef<HTMLDivElement>(null);
   const safariBarTopRef = useRef<HTMLDivElement>(null);
@@ -286,17 +390,27 @@ export function ResponsiveSidebarAppLayout({
     };
   }, [isMobile]);
 
-  // While the mobile menu is open: lock the page behind it, move focus into
-  // the menu and close it on Escape. Focus goes back where it was on close.
-  useEffect(() => {
+  // Block the page before paint. Restore focus after React has finished
+  // committing the close, or it can put focus back in the closed drawer.
+  const openerRef = useRef<HTMLElement | null>(null);
+  useSafeLayoutEffect(() => {
     if (!isMobileMenuOpen) {
       return;
     }
 
-    const previousFocus = document.activeElement as HTMLElement | null;
+    openerRef.current = document.activeElement as HTMLElement | null;
+    const menuPanel = sidebarRef.current!;
+    menuPanel.focus({ preventScroll: true });
+    return blockOutsideMenu(menuPanel, overlayRef.current!, portals);
+  }, [isMobileMenuOpen, portals]);
+
+  useEffect(() => {
+    if (!isMobileMenuOpen) {
+      return;
+    }
+    const previousFocus = openerRef.current;
+    const menuPanel = sidebarRef.current!;
     const unlockPage = lockPage();
-    const menuPanel = sidebarRef.current;
-    menuPanel?.focus({ preventScroll: true });
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (
@@ -334,7 +448,7 @@ export function ResponsiveSidebarAppLayout({
       if (
         focused == null ||
         focused === document.body ||
-        menuPanel?.contains(focused)
+        menuPanel.contains(focused)
       ) {
         previousFocus?.focus({ preventScroll: true });
       }
@@ -358,11 +472,7 @@ export function ResponsiveSidebarAppLayout({
         >
           {/* The open mobile menu covers the header and the page. Keep them
             out of reach of the keyboard and screen readers. */}
-          <div
-            ref={headerSlotRef}
-            className={styles.headerSlot}
-            inert={isMobileMenuOpen}
-          >
+          <div ref={headerSlotRef} className={styles.headerSlot}>
             {header}
           </div>
           {isMobile && (
@@ -377,8 +487,9 @@ export function ResponsiveSidebarAppLayout({
               {...swipeHandlers}
             />
           )}
-          <aside
-            ref={sidebarRef}
+          <Ariakit.FocusTrapRegion
+            enabled={isMobileMenuOpen}
+            render={<aside ref={sidebarRef} />}
             className={styles.sidebar}
             role={isMobileMenuOpen ? 'dialog' : undefined}
             aria-modal={isMobileMenuOpen ? true : undefined}
@@ -399,8 +510,10 @@ export function ResponsiveSidebarAppLayout({
               </Stack>
             )}
 
-            {sidebar}
-          </aside>
+            <ViewPortalContext value={registerPortal}>
+              {sidebar}
+            </ViewPortalContext>
+          </Ariakit.FocusTrapRegion>
           {isMobile && (
             // Give iOS Safari the colors for its bars at the top and bottom
             // of the screen while the menu is open: the menu behind the
@@ -422,7 +535,7 @@ export function ResponsiveSidebarAppLayout({
             </>
           )}
 
-          <main className={styles.contentContainer} inert={isMobileMenuOpen}>
+          <main className={styles.contentContainer}>
             <div className={styles.content}>{children}</div>
           </main>
         </div>

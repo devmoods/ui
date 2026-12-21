@@ -151,7 +151,7 @@
   }
 
   // A tap shows, as global.css turns off the browser's tap color.
-  &:active {
+  &:active:not([aria-disabled='true']) {
     background: color-mix(in srgb, currentColor 16%, transparent);
   }
 

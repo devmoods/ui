@@ -1,6 +1,12 @@
-import { type RefObject, useEffect, useEffectEvent, useRef } from 'react';
+import { type RefObject, useState, useEffect, useEffectEvent } from 'react';
 
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
+
+interface PendingReset {
+  event: Event;
+  timer: ReturnType<typeof setTimeout>;
+  onCancel?: () => void;
+}
 
 /**
  * Calls `onReset` after the form of `inputRef` is reset, for fields that
@@ -24,77 +30,89 @@ export function useFormReset<T extends HTMLInputElement | HTMLTextAreaElement>(
   enabled = true,
   defaultText?: string,
 ) {
-  const handleReset = useEffectEvent(onReset);
-  const getDefaultText = useEffectEvent(() => defaultText);
-  const resetting = useRef(false);
+  const handleReset = useEffectEvent((field: T) => {
+    if (defaultText !== undefined) {
+      // The browser skipped the value setter during reset. Update React's
+      // tracker so typing the same text again still calls onChange.
+      const resetText = field.value;
+      field.value = resetText;
+    }
+    onReset(field);
+  });
+  const prepare = () => {
+    const input = inputRef.current;
+    if (input && defaultText !== undefined) {
+      // Keep the shown text in case a later listener stops the reset.
+      const shown = input.value;
+      input.defaultValue = defaultText;
+      if (input.value !== shown) {
+        input.value = shown;
+      }
+    }
+  };
+  const prepareOnReset = useEffectEvent(prepare);
+  const [resets] = useState(() => new Set<PendingReset>());
 
   useSafeLayoutEffect(() => {
-    if (resetting.current && defaultText !== undefined && inputRef.current) {
-      setDefaultText(inputRef.current, defaultText);
+    if (resets.size) {
+      prepare();
     }
   });
 
   useEffect(() => {
-    if (!enabled) {
+    const root = enabled && inputRef.current?.getRootNode();
+    if (!root) {
       return;
     }
-    const input = inputRef.current;
-    if (!input) {
-      return;
-    }
-    const root = input.getRootNode();
     // One timer per reset, so a stopped reset does not drop the work of an
     // earlier one that went through.
-    const timeouts = new Set<ReturnType<typeof setTimeout>>();
     const listener = (event: Event) => {
       // The current field: React puts a new element in the ref when the
       // component switches to another one, like an input to a textarea.
       const field = inputRef.current;
-      if (!field || event.target !== field.form) {
+      if (event.target !== field?.form) {
         return;
       }
-      const text = getDefaultText();
-      if (text !== undefined) {
-        resetting.current = true;
-        setDefaultText(field, text);
-      }
-      const timeoutId = setTimeout(() => {
-        timeouts.delete(timeoutId);
-        resetting.current = timeouts.size > 0;
+      prepareOnReset();
+      const timer = setTimeout(() => {
+        resets.delete(pending);
         if (event.defaultPrevented) {
-          return;
+          pending.onCancel?.();
+        } else {
+          handleReset(field);
         }
-        if (text !== undefined) {
-          // The reset changes the text without the value setter, so React
-          // still has the old text. Then typing the old text again would
-          // not call onChange. Write the text again after the reset.
-          const resetText = field.value;
-          field.value = resetText;
-        }
-        handleReset(field);
       });
-      timeouts.add(timeoutId);
+      const pending: PendingReset = { event, timer };
+      resets.add(pending);
     };
     root.addEventListener('reset', listener, true);
     return () => {
-      timeouts.forEach(clearTimeout);
-      resetting.current = false;
+      resets.forEach(({ timer }) => clearTimeout(timer));
+      resets.clear();
       root.removeEventListener('reset', listener, true);
     };
-  }, [inputRef, enabled]);
+  }, [inputRef, enabled, resets]);
+  return resets;
 }
 
-function setDefaultText(
-  input: HTMLInputElement | HTMLTextAreaElement,
-  text: string,
+// During dispatch, defer a blur or popup close until every listener has
+// had a chance to cancel. Keep one commit in case both happen. When
+// rendering, hide a draft only after the reset has actually succeeded.
+export function isResetting(
+  resets: ReadonlySet<PendingReset>,
+  onCancel?: () => void,
 ) {
-  // An input the user has not changed shows its default text. Keep what it
-  // shows, in case a later listener stops the reset.
-  const shown = input.value;
-  input.defaultValue = text;
-  if (input.value !== shown) {
-    input.value = shown;
+  for (const pending of resets) {
+    const { event } = pending;
+    if (onCancel && (!event.defaultPrevented || pending.onCancel)) {
+      pending.onCancel = onCancel;
+      return true;
+    }
+    if (!event.defaultPrevented && event.eventPhase === Event.NONE) {
+      return true;
+    }
   }
+  return false;
 }
 
 /**

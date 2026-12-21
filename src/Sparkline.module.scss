@@ -120,3 +120,13 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+@media (forced-colors: active) {
+  .bar {
+    forced-color-adjust: none;
+    background: CanvasText;
+    &[data-current] {
+      background: Highlight;
+    }
+  }
+}

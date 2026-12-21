@@ -5,17 +5,8 @@
   "phone tap-target Calendar": {
     "tap-target": 84
   },
-  "phone tap-target Counter": {
-    "tap-target": 9
-  },
-  "phone tap-target DarkModeSwitch": {
-    "tap-target": 1
-  },
   "phone tap-target Divider": {
     "tap-target": 3
-  },
-  "phone tap-target Footer": {
-    "tap-target": 1
   },
   "phone tap-target Forms": {
     "tap-target": 2
@@ -26,32 +17,20 @@
   "phone tap-target Input": {
     "tap-target": 1
   },
-  "phone tap-target Layout": {
-    "tap-target": 24
-  },
   "phone tap-target LinkOverlay": {
     "tap-target": 4
   },
   "phone tap-target ListGroup": {
     "tap-target": 4
   },
-  "phone tap-target LocaleProvider": {
-    "tap-target": 6
-  },
   "phone tap-target Modal": {
     "tap-target": 3
-  },
-  "phone tap-target PaginationControls": {
-    "tap-target": 9
   },
   "phone tap-target Popover": {
     "tap-target": 1
   },
-  "phone tap-target Spreadsheet": {
-    "tap-target": 6
-  },
   "phone tap-target Table": {
-    "tap-target": 33
+    "tap-target": 16
   },
   "phone tap-target VisuallyHidden": {
     "tap-target": 2

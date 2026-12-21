@@ -2203,3 +2203,64 @@ test.each([
     expect(onChange).not.toHaveBeenCalled();
   },
 );
+
+test.each(['OK', 'Now', 'Clear', 'typed', 'empty'])(
+  'discards the draft if onChange throws on %s',
+  async (action) => {
+    const user = userEvent.setup();
+    const failure = new Error('Not saved');
+    const errors: unknown[] = [];
+    const listen = (event: ErrorEvent) => {
+      errors.push(event.error);
+      event.preventDefault();
+    };
+    window.addEventListener('error', listen);
+    try {
+      render(
+        <TimePicker
+          label="Start"
+          value="11:30"
+          use12Hour={false}
+          onChange={() => {
+            throw failure;
+          }}
+        />,
+      );
+      const field = screen.getByRole('combobox');
+      await user.clear(field);
+      if (action !== 'empty') {
+        await user.keyboard('12:00');
+      }
+      if (action === 'typed' || action === 'empty') {
+        await user.keyboard('{Enter}');
+      } else {
+        await user.click(screen.getByRole('button', { name: action }));
+        expect(field).toHaveFocus();
+      }
+      expect(errors).toEqual([failure]);
+      expect(field).toHaveValue('11:30');
+      expect(screen.queryByRole('dialog')).toBeNull();
+    } finally {
+      window.removeEventListener('error', listen);
+    }
+  },
+);
+
+test('does not open when the key handler disables the fieldset', async () => {
+  const user = userEvent.setup();
+  render(
+    <fieldset>
+      <TimePicker
+        label="Start"
+        onKeyDown={(event) => {
+          if (event.key === 'ArrowDown') {
+            event.currentTarget.closest('fieldset')!.disabled = true;
+          }
+        }}
+      />
+    </fieldset>,
+  );
+  await user.click(screen.getByRole('combobox'));
+  await user.keyboard('{Escape}{ArrowDown}');
+  expect(screen.queryByRole('dialog')).toBeNull();
+});

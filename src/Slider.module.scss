@@ -43,7 +43,6 @@
     border: calc(2 * max(0.5px, var(--colors-forms-border-width))) solid
       var(--colors-primary);
     box-sizing: border-box;
-    box-shadow: 0 0 1px 1px rgba(0, 0, 0, 0.1);
     box-shadow: var(--shadows-elevation1);
 
     // Only with a mouse, or the style stays after a tap.
@@ -51,10 +50,6 @@
       &:hover {
         background: var(--colors-forms-background-hover);
       }
-    }
-
-    &:active {
-      cursor: grabbing;
     }
   }
 
@@ -81,17 +76,23 @@
         background: var(--colors-forms-background-hover);
       }
     }
+  }
 
-    &:active {
-      cursor: grabbing;
-    }
+  &:is(:active, [data-touching]):not(:disabled)::-webkit-slider-thumb {
+    cursor: grabbing;
+    background: var(--colors-primary);
+  }
+
+  &:is(:active, [data-touching]):not(:disabled)::-moz-range-thumb {
+    cursor: grabbing;
+    background: var(--colors-primary);
   }
 
   &::-webkit-slider-runnable-track {
     width: 100%;
     height: var(--Slider-height);
     border-radius: 8px;
-    cursor: normal;
+    cursor: var(--cursor-pointer);
     background: linear-gradient(
       to var(--Slider-fill-to),
       var(--colors-primary) var(--value, 0%),
@@ -105,7 +106,7 @@
     width: 100%;
     height: var(--Slider-height);
     border-radius: 8px;
-    cursor: normal;
+    cursor: var(--cursor-pointer);
     background: var(--colors-forms-background);
     border: var(--colors-forms-border-width) solid var(--colors-forms-border);
     box-shadow: var(--colors-forms-shadow);

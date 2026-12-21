@@ -28,6 +28,7 @@ import { OverlayPortal } from './OverlayPortal';
 import { SearchInput } from './SearchInput';
 import { searchText } from './searchText';
 import { ThemeScopeContext } from './themeScopeContext';
+import { getToastRegions } from './toastRegion';
 import { isDisabledField, useOnDisabled } from './useDisabledField';
 import { useKeyboardInset } from './useKeyboardInset';
 import { usePopupEscape, usePortalRoot } from './usePortalRoot';
@@ -1038,6 +1039,7 @@ export function Picker(props: PickerProps) {
           gutter={4}
           sameWidth={!isSheet}
           modal={isSheet}
+          getPersistentElements={() => getToastRegions(popoverRef.current)}
           // useHotkeys waits while the sheet is open.
           data-dmk-modal={isSheet ? '' : undefined}
           // After a tap, focus stays on the field, so the keyboard stays

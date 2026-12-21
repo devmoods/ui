@@ -445,7 +445,10 @@ test('<DatePicker /> onKeyDown is called once on Escape, and the calendar still 
 
   await user.click(screen.getByLabelText('Date'));
   expect(screen.getByRole('dialog')).toBeInTheDocument();
-  await user.type(screen.getByLabelText('Date'), 'abc{Escape}');
+  await user.type(
+    screen.getByRole('combobox', { name: 'Date' }),
+    'abc{Escape}',
+  );
   await waitForClose();
   expect(screen.getByLabelText('Date')).toHaveValue('');
   expect(onKeyDown).toHaveBeenCalledTimes(4);
@@ -569,7 +572,7 @@ test('<DatePicker /> opens on click and calls onClick', async () => {
   expect(screen.getByRole('dialog')).toBeInTheDocument();
   expect(onClick).toHaveBeenCalledTimes(1);
 
-  await user.click(screen.getByLabelText('Date'));
+  await user.click(screen.getByRole('combobox', { name: 'Date' }));
   expect(screen.getByRole('dialog')).toBeInTheDocument();
 });
 
@@ -1529,4 +1532,26 @@ describe('<DatePicker /> with an onChange that throws', () => {
     expect(input).toHaveAttribute('aria-expanded', 'false');
     expect(input).toHaveValue('2026-10-17');
   });
+});
+
+test('names the calendar dialog from the field label', async () => {
+  const user = userEvent.setup();
+  render(<DatePicker label="Arrival" />);
+  await user.click(screen.getByRole('combobox'));
+  expect(await screen.findByRole('dialog')).toHaveAccessibleName('Arrival');
+});
+
+test('checks the parsed day at midnight even when the parser includes a time', async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  render(
+    <DatePicker
+      label="Arrival"
+      parseInput={() => new Date(2026, 1, 4, 12)}
+      isDateDisabled={(date) => date.getHours() === 0}
+      onChange={onChange}
+    />,
+  );
+  await user.type(screen.getByRole('combobox'), '4{Enter}');
+  expect(onChange).not.toHaveBeenCalled();
 });

@@ -165,6 +165,8 @@ test('<ResponsiveMobileAppHeader /> shows the small title when it mounts scrolle
   flushFrames();
 
   expect(getTitle().className).toMatch(/visible/);
+  scrollTo(0);
+  expect(getTitle().querySelector('button')).toHaveProperty('tabIndex', -1);
 });
 
 test('<ResponsiveMobileAppHeader /> hides the small title when shown again at the top', () => {

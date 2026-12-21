@@ -893,6 +893,82 @@ describe.each(controls)('$name', (control) => {
       expect(control.shown(field())).toBe(shown);
     };
 
+    if (
+      ['DatePicker', 'DateRangePicker', 'TimePicker'].includes(control.name)
+    ) {
+      test.each([
+        { during: false, cancelled: false },
+        { during: true, cancelled: false },
+        { during: false, cancelled: true },
+        { during: true, cancelled: true },
+      ])(
+        'reset with blur during dispatch: $during, cancelled: $cancelled',
+        async ({ during, cancelled }) => {
+          const user = userEvent.setup();
+          const change = vi.fn();
+          const draft =
+            control.name === 'TimePicker'
+              ? '12:30'
+              : control.name === 'DatePicker'
+                ? '2026-01-01'
+                : '2026-01-01 - 2026-01-05';
+          function ControlledPicker() {
+            const [value, setValue] = useState(control.controlled.value);
+            return (
+              <div
+                onReset={(event) => {
+                  // This listener runs after the form moved focus.
+                  if (cancelled) {
+                    event.preventDefault();
+                  }
+                }}
+              >
+                <form
+                  data-testid="form"
+                  onReset={() => {
+                    if (during) {
+                      screen.getByText('Next').focus();
+                    }
+                  }}
+                >
+                  {control.render({
+                    value,
+                    name: 'it',
+                    'data-testid': 'field',
+                    onChange: (next: unknown) => {
+                      change(next);
+                      setValue(next);
+                    },
+                  })}
+                  <button type="button">Next</button>
+                </form>
+              </div>
+            );
+          }
+          render(<ControlledPicker />);
+          const form = screen.getByTestId<HTMLFormElement>('form');
+          const sent = () => new FormData(form).get('it');
+          const before = sent();
+          await user.clear(field());
+          await user.keyboard(draft);
+          expect(sent()).toBe(draft);
+          act(() => {
+            form.reset();
+            expect(sent()).toBe(cancelled ? draft : before);
+            if (!during) {
+              screen.getByText('Next').focus();
+            }
+          });
+          // React has rendered the blur, but the reset timer has not run.
+          expect(sent() === before).toBe(!cancelled);
+          await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+          expect(change).toHaveBeenCalledTimes(cancelled ? 1 : 0);
+          expect(sent() === before).toBe(!cancelled);
+          expect(control.shown(field())).toBe(sent());
+        },
+      );
+    }
+
     if (control.uncontrolled) {
       test('a form reset sends the same value with a default value', async () => {
         render(

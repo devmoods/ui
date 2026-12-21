@@ -32,9 +32,8 @@ export function DarkModeSwitch({ onClick, ...props }: DarkModeSwitchProps) {
         {...props}
         onClick={handleClick}
         aria-pressed={darkMode}
-      >
-        {darkMode ? <IoIosSunny aria-hidden /> : <IoIosMoon aria-hidden />}
-      </Button>
+        icon={darkMode ? <IoIosSunny aria-hidden /> : <IoIosMoon aria-hidden />}
+      />
     </Tooltip>
   );
 }
