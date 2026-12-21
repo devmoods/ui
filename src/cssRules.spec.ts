@@ -1232,46 +1232,68 @@ const conditions = (node: Node) => {
   const list: string[] = [];
   for (let parent = node.parent; parent; parent = parent.parent) {
     if (parent.type === 'atrule' && (parent as AtRule).name !== 'supports') {
-      list.push(`${(parent as AtRule).name} ${(parent as AtRule).params}`);
+      list.push(
+        normalize(`${(parent as AtRule).name} ${(parent as AtRule).params}`),
+      );
     }
   }
-  return normalize(list.join(' | '));
+  return list;
 };
+const isSubset = (a: string[], b: string[]) => a.every((x) => b.includes(x));
 const physical: Record<string, RegExp> = {
   float: /^(left|right)$/,
   clear: /^(left|right|both)$/,
 };
 
-// The `prop` that wins outside `@supports` for the selector of `rule`, under
-// the same @media: the last one before `rule`. Nothing when a rule after it
-// sets `prop` too, as that one then wins in every browser.
-const outerFallback = (root: Root, rule: Rule, prop: string) => {
-  let last: Declaration | undefined;
-  let isAfter = false;
-  let isOverridden = false;
+// The declaration of the same property, for the same selector, outside
+// `@supports`, that browsers without the feature of `decl` use: the last one
+// before `decl` under the same @media. Nothing when another one can win
+// over it on some screens: a later one under the same, a narrower or a
+// wider @media (after `decl` it wins in every browser), or an `!important`
+// one. A rule under an unrelated @media, like `(max-width: 600px)` for a
+// rule under `(min-width: 900px)`, is taken as not overlapping. The fallback
+// must also have the same `!important` as `decl`, or one of them always wins.
+const outerFallback = (root: Root, decl: Declaration) => {
+  const rule = decl.parent as Rule;
+  const own = conditions(rule);
+  const overlapping: Array<{ node: Declaration; isSame: boolean }> = [];
+  let before = 0;
   root.walkRules((other) => {
     if (other === rule) {
-      isAfter = true;
+      before = overlapping.length;
       return;
     }
+    const theirs = conditions(other);
+    const isNarrower = isSubset(own, theirs);
+    const isWider = isSubset(theirs, own);
     if (
       normalize(other.selector) !== normalize(rule.selector) ||
       inAtRule(other, 'supports', /./) ||
-      conditions(other) !== conditions(rule)
+      (!isNarrower && !isWider)
     ) {
       return;
     }
     for (const node of other.nodes) {
-      if (node.type === 'decl' && node.prop === prop) {
-        if (isAfter) {
-          isOverridden = true;
-        } else {
-          last = node;
-        }
+      if (node.type === 'decl' && node.prop === decl.prop) {
+        overlapping.push({ node, isSame: isNarrower && isWider });
       }
     }
   });
-  return isOverridden ? undefined : last;
+  let index = before - 1;
+  while (index >= 0 && !overlapping[index].isSame) {
+    index -= 1;
+  }
+  const fallback = overlapping[index]?.node;
+  if (
+    !fallback ||
+    fallback.important !== decl.important ||
+    overlapping.some(
+      ({ node }, i) => i > index || (node.important && node !== fallback),
+    )
+  ) {
+    return undefined;
+  }
+  return fallback;
 };
 
 const missingFallbacks = (file: string, root: Root) => {
@@ -1286,7 +1308,7 @@ const missingFallbacks = (file: string, root: Root) => {
       return;
     }
     const rule = decl.parent as Rule;
-    const fallback = outerFallback(root, rule, 'content');
+    const fallback = outerFallback(root, decl);
     if (
       !inAtRule(decl, 'supports', altTextQuery) ||
       normalize(fallback?.value ?? '') !== normalize(withoutAltText(decl.value))
@@ -1309,7 +1331,7 @@ const missingFallbacks = (file: string, root: Root) => {
       other.prop === decl.prop && physical[decl.prop].test(other.value);
     let ok: boolean;
     if (/var\(/.test(decl.value)) {
-      const fallback = outerFallback(root, decl.parent as Rule, decl.prop);
+      const fallback = outerFallback(root, decl);
       ok =
         inAtRule(decl, 'supports', logicalQuery) &&
         fallback !== undefined &&
@@ -1373,6 +1395,35 @@ test('the browser fallback check finds what is missing', () => {
   expect(
     check(`${label} .a::before { content: none; } ${altText}`),
   ).toHaveLength(1);
+  // A reset on some screens, after the label, wins there.
+  expect(
+    check(
+      `${label} @media (max-width: 600px) { .a::before { content: none; } } ${altText}`,
+    ),
+  ).toHaveLength(1);
+  expect(
+    check(
+      `${label} ${altText} @media (max-width: 600px) { .a::before { content: none; } }`,
+    ),
+  ).toHaveLength(1);
+  // A label only on wide screens, and a reset on narrow ones, do not meet.
+  const wide = (css: string) => `@media (min-width: 900px) { ${css} }`;
+  expect(
+    check(
+      `${wide(label)} @media (max-width: 600px) { .a::before { content: none; } } ${wide(altText)}`,
+    ),
+  ).toEqual([]);
+  // `!important` wins over both labels, or keeps the alt text out.
+  expect(
+    check(`.a::before { content: none !important; } ${label} ${altText}`),
+  ).toHaveLength(1);
+  expect(
+    check(`.a::before { content: attr(data-label) !important; } ${altText}`),
+  ).toHaveLength(1);
+  expect(
+    check(`.a::before { content: attr(data-label) !important; }
+      ${altText.replace("/ '';", "/ '' !important;")}`),
+  ).toEqual([]);
   // A label after the `@supports` rule wins in every browser.
   expect(check(`${altText} ${label}`)).toHaveLength(1);
   // With `or`, a browser without alt text also uses the value.
