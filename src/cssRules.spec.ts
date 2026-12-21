@@ -1216,7 +1216,9 @@ test('the bars for iOS Safari under the open sidebar menu are found, and paint n
 // llms.txt promises Safari 16.2, Chrome 111 and Firefox 113. A browser
 // drops a declaration it does not know, and inside `var()` it does so with
 // no error, so newer CSS needs a fallback.
-const altTextQuery = /^\(\s*content:.*\/.*\)$/;
+// One positive test for alt text, like `(content: '' / '')`. With `or` or
+// `not`, a browser that can not read alt text also gets the value.
+const altTextQuery = /^\(\s*content:\s*(["'])\1\s*\/\s*(["'])\2\s*\)$/;
 const logicalQuery = /^\(\s*(float|clear):\s*inline-(start|end)\s*\)$/;
 const withoutStrings = (value: string) =>
   value.replace(/(["'])(?:\\.|(?!\1).)*\1/g, '').replace(/url\([^)]*\)/g, '');
@@ -1240,26 +1242,36 @@ const physical: Record<string, RegExp> = {
   clear: /^(left|right|both)$/,
 };
 
-// A rule for the same selector, under the same @media, outside any
-// @supports, that has a declaration `test` accepts.
-const hasOuterFallback = (
-  root: Root,
-  rule: Rule,
-  test: (decl: Declaration) => boolean,
-) => {
-  let found = false;
+// The `prop` that wins outside `@supports` for the selector of `rule`, under
+// the same @media: the last one before `rule`. Nothing when a rule after it
+// sets `prop` too, as that one then wins in every browser.
+const outerFallback = (root: Root, rule: Rule, prop: string) => {
+  let last: Declaration | undefined;
+  let isAfter = false;
+  let isOverridden = false;
   root.walkRules((other) => {
+    if (other === rule) {
+      isAfter = true;
+      return;
+    }
     if (
-      other !== rule &&
-      normalize(other.selector) === normalize(rule.selector) &&
-      !inAtRule(other, 'supports', /./) &&
-      conditions(other) === conditions(rule) &&
-      other.nodes.some((node) => node.type === 'decl' && test(node))
+      normalize(other.selector) !== normalize(rule.selector) ||
+      inAtRule(other, 'supports', /./) ||
+      conditions(other) !== conditions(rule)
     ) {
-      found = true;
+      return;
+    }
+    for (const node of other.nodes) {
+      if (node.type === 'decl' && node.prop === prop) {
+        if (isAfter) {
+          isOverridden = true;
+        } else {
+          last = node;
+        }
+      }
     }
   });
-  return found;
+  return isOverridden ? undefined : last;
 };
 
 const missingFallbacks = (file: string, root: Root) => {
@@ -1274,14 +1286,10 @@ const missingFallbacks = (file: string, root: Root) => {
       return;
     }
     const rule = decl.parent as Rule;
-    const plain = normalize(withoutAltText(decl.value));
+    const fallback = outerFallback(root, rule, 'content');
     if (
       !inAtRule(decl, 'supports', altTextQuery) ||
-      !hasOuterFallback(
-        root,
-        rule,
-        (other) => other.prop === 'content' && normalize(other.value) === plain,
-      )
+      normalize(fallback?.value ?? '') !== normalize(withoutAltText(decl.value))
     ) {
       found.push(`${where(file, rule)} { ${decl} }`);
     }
@@ -1291,18 +1299,21 @@ const missingFallbacks = (file: string, root: Root) => {
   // follow `left` or `right` in the same rule. A value from `var()`, like
   // `pick()` gives, replaces the earlier one before the browser knows the
   // value, so it goes in `@supports (float: inline-start)`, with the
-  // physical value outside it.
+  // physical value outside it. The logical value can also be set in a
+  // custom property somewhere else, so every `var()` needs this.
   root.walkDecls(/^(float|clear)$/, (decl) => {
-    if (!/inline-(start|end)/.test(decl.value)) {
+    if (!/inline-(start|end)|var\(/.test(decl.value)) {
       return;
     }
     const isPhysical = (other: Declaration) =>
       other.prop === decl.prop && physical[decl.prop].test(other.value);
     let ok: boolean;
     if (/var\(/.test(decl.value)) {
+      const fallback = outerFallback(root, decl.parent as Rule, decl.prop);
       ok =
         inAtRule(decl, 'supports', logicalQuery) &&
-        hasOuterFallback(root, decl.parent as Rule, isPhysical);
+        fallback !== undefined &&
+        isPhysical(fallback);
     } else {
       let before = decl.prev();
       while (before && !(before.type === 'decl' && before.prop === decl.prop)) {
@@ -1353,6 +1364,27 @@ test('the browser fallback check finds what is missing', () => {
   expect(
     check(`@media (min-width: 900px) { ${label} } ${altText}`),
   ).toHaveLength(1);
+  // A reset after the label, in the same rule or a later one, wins.
+  expect(
+    check(
+      `.a::before { content: attr(data-label); content: none; } ${altText}`,
+    ),
+  ).toHaveLength(1);
+  expect(
+    check(`${label} .a::before { content: none; } ${altText}`),
+  ).toHaveLength(1);
+  // A label after the `@supports` rule wins in every browser.
+  expect(check(`${altText} ${label}`)).toHaveLength(1);
+  // With `or`, a browser without alt text also uses the value.
+  expect(
+    check(`${label} ${altText.replace("'')", "'') or (display: grid)")}`),
+  ).toHaveLength(1);
+  // Sass writes double quotes.
+  expect(
+    check(
+      `${label} ${altText.replace("(content: '' / '')", '(content: "" / "")')}`,
+    ),
+  ).toEqual([]);
 
   // A fallback, also with other declarations or comments between.
   expect(check(`.a { float: left; float: inline-start; }`)).toEqual([]);
@@ -1377,4 +1409,26 @@ test('the browser fallback check finds what is missing', () => {
   expect(
     check(`@supports (float: inline-start) { .a { ${picked} } }`),
   ).toHaveLength(1);
+  // A reset of the fallback, or a fallback after the `@supports` rule.
+  expect(
+    check(`.a { float: left; float: none; }
+      @supports (float: inline-start) { .a { ${picked} } }`),
+  ).toHaveLength(1);
+  expect(
+    check(`.a { float: left; } .a { float: none; }
+      @supports (float: inline-start) { .a { ${picked} } }`),
+  ).toHaveLength(1);
+  expect(
+    check(`@supports (float: inline-start) { .a { ${picked} } }
+      .a { float: left; }`),
+  ).toHaveLength(1);
+  // The logical value set in a custom property.
+  for (const prop of ['float', 'clear']) {
+    const plain = `.a { --side: inline-start; ${prop}: left; ${prop}: var(--side); }`;
+    expect(check(plain)).toHaveLength(1);
+    expect(
+      check(`.a { --side: inline-start; ${prop}: left; }
+        @supports (${prop}: inline-start) { .a { ${prop}: var(--side); } }`),
+    ).toEqual([]);
+  }
 });
