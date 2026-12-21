@@ -126,12 +126,31 @@ Check all of them when you change exports or the build.
   get the outer value. A `ThemeScope` with an older theme must set every
   token it lacks, or the outer theme's value shows through. Select only the
   children you mean (`> :not(:first-child)`), not every Badge in a Button.
+- Selectors also match nested components. `td [x] *` and `tr:has(x)` match
+  through any outer cell, so a Card, a Picker or a whole Table inside a
+  cell gets the row's rules. Match only this component's own parts (`>`,
+  or `:not(… *)` to stop at a nested one), and do not set `position` or
+  `z-index` on another component's parts. Test with the component nested
+  in a cell of itself, and with a Card and a clearable Picker in a cell.
+- In a style with responsive layouts (`pick()` in `Table.module.scss`),
+  put every rule for one layout inside `pick()`, or it leaks into the
+  other layouts.
+- Text needs 4.5:1 contrast against what is really behind it, and icons
+  and the stars in Rating need 3:1. A tint behind text, like a count
+  badge, moves the background toward the text color. Compute the contrast
+  of the blended colors in the default theme and the presets, light and
+  dark, and test that number, not only that the colors differ.
 - Before you compute with a color in JavaScript (contrast, `activeText`,
   the notch tint), blend a see-through color over the color behind it.
   Handle every computed form, not only `rgb()`: also `color(srgb … / a)`
   and `oklch(… / a)`.
 - Fields that sit next to each other must have the same height. Compute
   heights from the forms padding and border tokens, like Select and Input.
+- A size token (like `height` in SegmentedControl) must make the control
+  smaller as well as bigger. A `min-height` only grows it: derive the
+  padding from the token. Leave room for an optional part (a count) only
+  when it renders. Test a size below and above the default, with and
+  without the optional part, and keep the 44px tap area apart from that.
 - Reduced motion is handled globally in `global.scss`. Animations in CSS
   are fine. `behavior: 'smooth'` in JavaScript is not covered.
 - Check your work in at least these themes: `default`, `retro-os` (light,
@@ -155,6 +174,14 @@ Check all of them when you change exports or the build.
     overflow of both, also in dense themes. Checkboxes, radios and switches
     in a list keep a visible gap. To remove a gap on touch, change
     `row-gap` only, so horizontal options keep theirs.
+  - Test overlap at the smallest sizes the props allow (`columnWidth={40}`,
+    a 10% column width), not only the defaults. Tap the center of each
+    neighbor and check that the neighbor got the tap. A bigger hit area
+    must never cover the center of another target, and content (an input
+    in a narrow header) must not grow over a neighbor.
+  - Count only the fingers on your element: `targetTouches` or the touch
+    `identifier`. `touches` has fingers on other elements too, so a
+    second finger leaves a pressed state behind.
   - Put hover styles in `@media (hover: hover)`, or they stay after a tap.
     Give what can be tapped an `:active` style, as `global.scss` turns off
     the browser's own tap color.
@@ -167,6 +194,13 @@ Check all of them when you change exports or the build.
     or its button.
   - When a popup or menu closes, give focus back to where it was.
   - Content that is off screen must not be in the tab order (`inert`).
+  - Show or hide a focus ring from the input that moves focus now, not
+    from a pointer event earlier on the page (a Tab in an iframe sends no
+    keydown to the page). Set and clear the mark on every focus arrival,
+    including focus you give back. Do not pass `focusVisible: false` to
+    `focus()`: the ring then stays hidden after the next key press. Test
+    tap then arrow key, Enter then a swipe, Back to a nested view, and Tab
+    in from an iframe.
 - Closing:
   - Keep a popup's or sheet's content until its leave animation ends. Use
     a separate `open` boolean and keep the last data until the next open.
@@ -179,6 +213,9 @@ Check all of them when you change exports or the build.
 - Cleanup (give focus back, clear timers, reset CSS variables) must run on
   every way out: a handler that throws (`finally`), a toast removed by the
   limit, mouse leave, unmount, an early `return`. Test these paths too.
+  A popup that Ariakit keeps hidden in the DOM after it closes is not
+  unmounted: stop its listeners, observers and timers when it closes
+  (for example `ref={isOpen ? attach : undefined}`).
 - Prefer Ariakit (already a dependency) for popovers, menus, dialogs, tabs
   and tooltips. It handles focus, Escape and ARIA for you.
 
@@ -228,7 +265,14 @@ Check all of them when you change exports or the build.
   `<dialog>` or `[popover]` it is opened from, and it keeps the
   `ThemeScope` and `lang` of that place. Add a new popup there.
 - For a bug fix, write a test that fails before the fix. Check it by
-  running the test against the old code.
+  running the test against the old code. For a new feature, remove the new
+  line and see the test fail.
+- Pick test data where the wrong code gives another result. A sort test on
+  a column id that is also a row field passes without the column's own
+  getter: use a computed id or `sort: (row) => -row.price`.
+- Click what the user clicks: the `<label>`, not a hidden input. Test
+  clicks with Shift, Ctrl or Meta in `e2e/next` in all three browsers, as
+  Firefox handles modifier clicks on labels differently.
 - Test what the user sees. A test that checks a class name, a token string
   or the text of a `.scss` file still passes when the screen is wrong. For
   sizes, gaps, computed styles, the top layer and what is on top, write a
@@ -236,6 +280,10 @@ Check all of them when you change exports or the build.
 - Browser tests must not depend on speed. Do not count animation frames,
   and do not read a state after a transition may have ended. Set the
   animation time yourself, or record the state in the page when it changes.
+- Touch in Chrome: two taps within about 300ms can merge into one gesture
+  under load, so wait between them. In a drag, points off the screen are
+  dropped, and a finger that lifts while it moves flings on: hold it still
+  about 150ms before `touchEnd`.
 - Use `userEvent` for clicks, typing and keys, like a user would
   (`const user = userEvent.setup()`, then `await user.click(...)`). With
   fake timers, use `vi.useFakeTimers({ shouldAdvanceTime: true })` and
@@ -264,9 +312,10 @@ Check all of them when you change exports or the build.
   not run in CI, and the whole repo is at about 80%. New and changed files
   should be fully covered. Check a file with:
   `pnpm vitest run <spec> --coverage --coverage.include=<file>`
-- When the machine is busy, tests can time out (often
-  `ThemeGallery.spec.tsx`). Run them again before you assume a real
-  failure. `pnpm test --run --maxWorkers=4 --testTimeout=60000` helps.
+- When the machine is busy, tests can time out or print `act(...)`
+  warnings (often `ThemeGallery`, `Picker`, `Spreadsheet`, `ImageLightbox`,
+  the Combobox overlay conformance test and `src/storybook/navigation`).
+  Run those files alone before you assume a real failure. `pnpm test --run --maxWorkers=4 --testTimeout=60000` helps.
   Do not run `pnpm test` or a build while `pnpm test:e2e:storybook` runs.
 - Server rendering: run `pnpm test:e2e:next` when a change can behave
   differently on the server or during hydration (first render, effects,
@@ -281,7 +330,10 @@ Check all of them when you change exports or the build.
 Tests do not show how things look or feel. Before you call UI work done:
 
 - Open the story in the dev server, or drive headless Chrome over the
-  DevTools protocol and take screenshots.
+  DevTools protocol and take screenshots. For scratch screenshots a small
+  `.mjs` that imports `chromium` from `@playwright/test`, run from
+  `e2e/storybook`, is easier than raw CDP (element crops, scrolling). The
+  CDP `clip` is in page coordinates: add `scrollX`/`scrollY`.
 - Check the themes listed above, light and dark, and phone width with touch
   emulation (`Emulation.setTouchEmulationEnabled`).
 - For taps use `Input.synthesizeTapGesture`. Plain touch events do not
@@ -290,7 +342,10 @@ Tests do not show how things look or feel. Before you call UI work done:
   gesture gives no click. For touch media queries, set `pointer: coarse` and
   `hover: none` with `Emulation.setEmulatedMedia`.
 - Never use the iOS simulator. It is too heavy for this machine, and the
-  user has to reboot it.
+  user has to reboot it. For Safari focus and tap behavior use Playwright
+  WebKit with `devices['iPhone 13']` from a scratch script (after one
+  `pnpm test:e2e:next`, WebKit is installed). Chrome touch emulation does
+  not focus a tapped `tabindex` element; WebKit does.
 - Check what is visible, not only what is in the DOM. Ariakit keeps closed
   popups in the DOM with `hidden`.
 - `pnpm test:e2e:storybook` checks every story in the canary themes with
@@ -328,8 +383,15 @@ Commits:
 In a Hagos worktree:
 
 - Do not post on GitHub yourself. `hagos ship` pushes, posts your replies
-  and updates the PR text from `.hagos/pr.md`. `.hagos/` is ignored by git;
-  do not force-add it.
+  and updates the PR text from `.hagos/pr.md`. Replies to PR comments go
+  in `.hagos/pr-replies.json`.
+- Never commit files in `.hagos/` (`pr.md`, `review-*.md`,
+  `pr-replies.json`). The folder is ignored by git; do not force-add it.
+- When your fixes make the PR title or body wrong, update `.hagos/pr.md`.
+  Keep the PR text plain: short paragraphs, few headings and lists.
+- When the branch is pushed, bring in main with `git merge origin/main`.
+  Do not rebase. If you can not tell which side of a conflict is right,
+  ask instead of guessing.
 - When a PR comment is handled, resolve it inline. When a comment is wrong
   or needs the user to decide, say so instead of changing code.
 
@@ -416,7 +478,8 @@ so they are part of the product:
   hook or function that the package exports, in an example or in
   `backticks`. Explain it in the guide, or
   add it to `notInGuide` in `scripts/check-docs.mjs` when apps do not need
-  it.
+  it. It also fails when two examples export the same component name, or
+  an example component with props has none in `e2e/next/docs-props.tsx`.
 - `pnpm test:e2e:next` renders every example as a page, except a root
   layout that renders `<html>` (`src/llmsLanguage.spec.tsx` renders the
   one in the guide). An example that
@@ -429,6 +492,14 @@ so they are part of the product:
 - When you change behavior or a test, search the READMEs in `e2e/` and the
   comments near the change for the old claim. In comments, name the test or
   function; do not write "below" or "above".
+- Before you commit, reread every sentence in `llms.txt` and the comments
+  about what you changed, and check it against the code:
+  - Edge cases: what happens during an animation (a view that is popping
+    is still mounted, so pushing its key again keeps its state), and with
+    the markup the guide allows (a sticky cell in a custom `Table`).
+  - Types: if the code takes a string or a number, do not write "strings".
+  - Numbers: when you change a budget or limit, update the comment that
+    explains it (the gzip sizes in `scripts/check-tree-shaking.mjs`).
 - Keep the README short. It points to the guide.
 
 ## Notes on this repo
@@ -457,6 +528,24 @@ so they are part of the product:
   A visible `::backdrop` over the page (from an element left open in the
   top layer) keeps the old color. A region that is always open must hide
   its backdrop, like `.region::backdrop` in `src/Toast.module.scss`.
+- Other worktrees often hold the e2e ports (4310 and 4320). Run
+  `SSR_PORT=<free> pnpm test:e2e:next` and
+  `STORYBOOK_PORT=<free> pnpm test:e2e:storybook`. A killed storybook run
+  can leave `vite preview` on its port: kill it by pid. Stop your own
+  preview before Playwright starts its server.
+- `e2e/next/app/layout.tsx` uses `locale="nb-NO"` with `texts={enTexts}`:
+  dates and sorting are Norwegian, but the component texts are English.
+  Look up English names in its tests ("1 to 2 of 2").
+- The phone tap-target check counts per story page. A new story with
+  fields (32px Input) or `PaginationControls` adds problems: raise that
+  story's count in `e2e/storybook/known-problems.json`, or add an entry
+  for a new story page, and say why in the commit.
+- Keep pnpm stores out of the worktree, and never symlink this
+  worktree's `node_modules` into another folder. pnpm rewrites the links,
+  and Vitest follows a store's symlinks into the e2e projects (even under
+  `.hagos`). To repair `node_modules`, run `pnpm install`.
+- macOS here has no `shuf`. Pick at random with
+  `python3 -c "import random; print(random.choice([...]))"`.
 
 ## Known open work
 
