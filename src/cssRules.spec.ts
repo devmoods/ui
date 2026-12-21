@@ -1215,41 +1215,104 @@ test('the bars for iOS Safari under the open sidebar menu are found, and paint n
 // llms.txt promises Safari 16.2, Chrome 111 and Firefox 113. A browser
 // drops a declaration it does not know, and inside `var()` it does so with
 // no error, so newer CSS needs a fallback.
-test('CSS newer than the browsers in llms.txt has a fallback', () => {
+const altTextQuery = /^\(\s*content:.*\/.*\)$/;
+const hasAltText = (value: string) =>
+  value
+    .replace(/(["'])(?:\\.|(?!\1).)*\1/g, '')
+    .replace(/url\([^)]*\)/g, '')
+    .includes('/');
+const sameSelector = (a: string, b: string) =>
+  a.replace(/\s+/g, ' ') === b.replace(/\s+/g, ' ');
+const physical: Record<string, RegExp> = {
+  float: /^(left|right)$/,
+  clear: /^(left|right|both)$/,
+};
+
+const missingFallbacks = (file: string, root: Root) => {
   const found: string[] = [];
 
-  for (const { file, root } of sheets) {
-    // Alt text after `/` needs Safari 17.4 and Firefox 128, and the whole
-    // value is lost without it: put it in `@supports (content: '' / '')`.
-    root.walkDecls('content', (decl) => {
-      const code = decl.value
-        .replace(/(["'])(?:\\.|(?!\1).)*\1/g, '')
-        .replace(/url\([^)]*\)/g, '');
-      if (code.includes('/') && !inAtRule(decl, 'supports', /content:.*\//)) {
-        found.push(`${where(file, decl.parent)} { ${decl} }`);
+  // Alt text after `/` needs Safari 17.4 and Firefox 128, and the whole
+  // value is lost without it. Put it in `@supports (content: '' / '')`,
+  // and give the same selector a `content` without alt text outside it.
+  root.walkDecls('content', (decl) => {
+    if (!hasAltText(decl.value)) {
+      return;
+    }
+    const rule = decl.parent as Rule;
+    const supported = inAtRule(decl, 'supports', altTextQuery);
+    let hasFallback = false;
+    root.walkRules((other) => {
+      if (
+        other !== rule &&
+        sameSelector(other.selector, rule.selector) &&
+        !inAtRule(other, 'supports', /./) &&
+        other.nodes.some(
+          (node) =>
+            node.type === 'decl' &&
+            node.prop === 'content' &&
+            !hasAltText(node.value),
+        )
+      ) {
+        hasFallback = true;
       }
     });
+    if (!supported || !hasFallback) {
+      found.push(`${where(file, rule)} { ${decl} }`);
+    }
+  });
 
-    // `inline-start` and `inline-end` need Chrome 118: set `left` or
-    // `right` first in the same rule.
-    root.walkDecls(/^(float|clear)$/, (decl) => {
-      if (!/inline-(start|end)/.test(decl.value)) {
-        return;
-      }
-      // Sass keeps `/* */` comments, which can sit between the two.
-      let before = decl.prev();
-      while (before?.type === 'comment') {
-        before = before.prev();
-      }
-      const hasFallback =
-        before?.type === 'decl' &&
-        before.prop === decl.prop &&
-        !/inline-(start|end)/.test(before.value);
-      if (!hasFallback) {
-        found.push(`${where(file, decl.parent)} { ${decl} }`);
-      }
-    });
-  }
+  // `inline-start` and `inline-end` need Chrome 118: set `left` or
+  // `right` earlier in the same rule.
+  root.walkDecls(/^(float|clear)$/, (decl) => {
+    if (!/inline-(start|end)/.test(decl.value)) {
+      return;
+    }
+    let before = decl.prev();
+    while (before && !(before.type === 'decl' && before.prop === decl.prop)) {
+      before = before.prev();
+    }
+    if (before?.type !== 'decl' || !physical[decl.prop].test(before.value)) {
+      found.push(`${where(file, decl.parent)} { ${decl} }`);
+    }
+  });
 
-  expect(found).toEqual([]);
+  return found;
+};
+
+test('CSS newer than the browsers in llms.txt has a fallback', () => {
+  expect(
+    sheets.flatMap(({ file, root }) => missingFallbacks(file, root)),
+  ).toEqual([]);
+});
+
+test('the browser fallback check finds what is missing', () => {
+  const check = (css: string) => missingFallbacks('x', postcss.parse(css));
+  const label = `.a::before { content: attr(data-label); }`;
+  const altText = `@supports (content: '' / '') {
+    .a::before { content: attr(data-label) / ''; }
+  }`;
+
+  expect(check(`${label} ${altText}`)).toEqual([]);
+  expect(check(`.a::before { content: '/' url(a/b.png); }`)).toEqual([]);
+  // No `@supports`, a negated one, or no plain `content` outside it.
+  expect(check(`${label} .a::before { content: attr(x) / ''; }`)).toHaveLength(
+    1,
+  );
+  expect(
+    check(`${label} ${altText.replace('(content', 'not (content')}`),
+  ).toHaveLength(1);
+  expect(check(altText)).toHaveLength(1);
+
+  // A fallback, also with other declarations or comments between.
+  expect(check(`.a { float: left; float: inline-start; }`)).toEqual([]);
+  expect(
+    check(`.a { float: left; margin: 0; /* old */ float: inline-start; }`),
+  ).toEqual([]);
+  expect(check(`.a { clear: both; clear: inline-end; }`)).toEqual([]);
+  // A missing fallback, or a reset that is not one.
+  expect(check(`.a { float: inline-start; }`)).toHaveLength(1);
+  expect(check(`.a { clear: inline-start; }`)).toHaveLength(1);
+  expect(
+    check(`.a { float: left; float: none; float: inline-start; }`),
+  ).toHaveLength(1);
 });
