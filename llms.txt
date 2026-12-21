@@ -618,7 +618,9 @@ browser has no reload button, and no pull to refresh of its own. There the
 user can pull down at the top of the page to reload it. Pass `onRefresh` to
 load the data again instead, and return a promise to keep the spinner until
 it is done. `pullToRefresh={false}` turns it off. In a browser tab it is
-always off. A `PullToRefresh` in the page takes the pull first.
+always off. A `PullToRefresh` in the page takes the pull first. While the
+pull is on, the browser waits for the page before it scrolls. If scrolling
+starts late on a heavy page, turn it off.
 
 `ResponsiveMobileAppLayout` with `ResponsiveMobileAppHeader` is a simpler
 layout with only a header, made for phone-style apps.

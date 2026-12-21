@@ -226,7 +226,9 @@ export interface ResponsiveSidebarAppLayoutProps {
    * Lets the user pull down at the top of the page to refresh it, when the
    * app runs from the home screen (see `useIsStandalone`). There the
    * browser has no reload button and no pull to refresh of its own. In a
-   * browser tab it is always off. Defaults to `true`.
+   * browser tab it is always off. Defaults to `true`. While on, the
+   * browser waits for the page before it scrolls, so on a heavy page
+   * scrolling can start late. Turn it off then.
    */
   pullToRefresh?: boolean;
   /**
