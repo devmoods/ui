@@ -90,6 +90,36 @@ test.describe('on an iPhone', () => {
     await page.addInitScript(() => {
       Object.defineProperty(navigator, 'platform', { get: () => 'iPhone' });
       Object.defineProperty(navigator, 'maxTouchPoints', { get: () => 5 });
+      // TEMP: log for the CI failure in Linux WebKit.
+      const w = window as unknown as { __log: string[] };
+      w.__log = [];
+      const log = (m: string) =>
+        w.__log.push(`${Math.round(performance.now())} ${m}`);
+      addEventListener('scroll', () =>
+        log(
+          `scroll ${scrollY} body=${getComputedStyle(document.body).position} h=${document.documentElement.scrollHeight}`,
+        ),
+      );
+      addEventListener('focusin', (e) =>
+        log(
+          `focus ${(e.target as Element).tagName} ${(e.target as Element).textContent?.slice(0, 20)}`,
+        ),
+      );
+      new MutationObserver((records) =>
+        records.forEach((r) =>
+          log(
+            `attr hidden=${(r.target as Element).hasAttribute('data-header-hidden')} y=${scrollY}`,
+          ),
+        ),
+      ).observe(document, {
+        subtree: true,
+        attributeFilter: ['data-header-hidden'],
+      });
+      const scrollTo = window.scrollTo.bind(window);
+      window.scrollTo = ((...args: [ScrollToOptions]) => {
+        log(`scrollTo ${JSON.stringify(args)}`);
+        scrollTo(...args);
+      }) as typeof window.scrollTo;
     });
   });
 
@@ -110,6 +140,11 @@ test.describe('on an iPhone', () => {
 
     await expect(page.getByRole('dialog', { name: 'Details' })).toBeHidden();
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(900);
+    await page.waitForTimeout(1000);
+    const log = await page.evaluate(
+      () => (window as unknown as { __log: string[] }).__log,
+    );
+    console.log(`HEADER-LOG\n${log.join('\n')}`);
     await headerBottom(page).toBe(Math.round(height));
   });
 });
