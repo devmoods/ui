@@ -78,6 +78,42 @@ test.describe('on a phone', () => {
   });
 });
 
+test.describe('on an iPhone', () => {
+  test.use({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+  });
+
+  // Ariakit locks the page with a fixed body on iOS, so the page jumps to
+  // the top while a Modal is open, and back when it closes.
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'platform', { get: () => 'iPhone' });
+      Object.defineProperty(navigator, 'maxTouchPoints', { get: () => 5 });
+    });
+  });
+
+  test('a Modal leaves the header as it was', async ({ page }) => {
+    await load(page);
+    const height = (await page.locator(header).boundingBox())!.height;
+    await scrollTo(page, 1000);
+    await scrollTo(page, 900);
+
+    await headerBottom(page).toBe(Math.round(height));
+
+    await page.getByRole('button', { name: 'Open dialog' }).tap();
+
+    await expect(page.getByRole('dialog', { name: 'Details' })).toBeVisible();
+    await expect(page.locator('body')).toHaveCSS('position', 'fixed');
+
+    await page.keyboard.press('Escape');
+
+    await expect(page.getByRole('dialog', { name: 'Details' })).toBeHidden();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(900);
+    await headerBottom(page).toBe(Math.round(height));
+  });
+});
+
 test('the header stays on larger screens', async ({ page }) => {
   await page.setViewportSize({ width: 1300, height: 800 });
   await load(page);

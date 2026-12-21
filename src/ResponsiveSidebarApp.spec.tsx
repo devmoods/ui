@@ -1998,6 +1998,35 @@ describe('hideHeaderOnScroll', () => {
     expect(root).not.toHaveAttribute('data-header-hidden');
   });
 
+  test('leaves the header as it was when a Modal locks the page on iOS', () => {
+    mockScreenWidth(400);
+    mockPage();
+    const frames = mockFrames();
+    const { root } = renderApp();
+    onTestFinished(() => {
+      document.body.style.position = '';
+    });
+
+    scrollTo(frames, 500);
+    scrollTo(frames, 470);
+
+    expect(root).not.toHaveAttribute('data-header-hidden');
+
+    // Ariakit fixes the body, and the page is at the top.
+    document.body.style.position = 'fixed';
+    scrollTo(frames, 0);
+
+    // It puts the body back, and scrolls to where the page was.
+    document.body.style.position = '';
+    scrollTo(frames, 470);
+
+    expect(root).not.toHaveAttribute('data-header-hidden');
+
+    scrollTo(frames, 500);
+
+    expect(root).toHaveAttribute('data-header-hidden');
+  });
+
   test('keeps the header on larger screens, and shows it when the screen grows', () => {
     mockScreenWidth(400);
     mockPage();

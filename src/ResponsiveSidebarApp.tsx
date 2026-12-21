@@ -434,7 +434,13 @@ export function ResponsiveSidebarAppLayout({
     const update = () => {
       frame = 0;
       const top = scrollTop();
-      if (top === last) {
+      // On iOS a Modal locks the page with a fixed body. The page then
+      // jumps to the top, and back when it closes. Not a scroll by the
+      // user, so the header stays as it was.
+      if (
+        top === last ||
+        getComputedStyle(document.body).position === 'fixed'
+      ) {
         return;
       }
 
