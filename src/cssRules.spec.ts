@@ -1236,7 +1236,11 @@ test('CSS newer than the browsers in llms.txt has a fallback', () => {
       if (!/inline-(start|end)/.test(decl.value)) {
         return;
       }
-      const before = decl.prev();
+      // Sass keeps `/* */` comments, which can sit between the two.
+      let before = decl.prev();
+      while (before?.type === 'comment') {
+        before = before.prev();
+      }
       const hasFallback =
         before?.type === 'decl' &&
         before.prop === decl.prop &&
