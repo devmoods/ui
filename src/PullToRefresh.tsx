@@ -266,7 +266,10 @@ export const PullToRefresh = withAs<PullToRefreshProps, 'div'>(
 // A box with `overflow: auto` that is as tall as its content is not a scroll
 // area, and neither is one that only scrolls sideways. A pull in a dialog
 // or popover inside the component, like a native `<dialog>` in a page of
-// a layout, does not refresh what is behind it.
+// a layout, or a `Popover` that stays in place in a form, does not refresh
+// what is behind it.
+const POPUPS = 'dialog, [popover], [role="dialog"], [role="alertdialog"]';
+
 function isAtTop(target: Element, root: Element) {
   let insideRoot = true;
 
@@ -275,7 +278,7 @@ function isAtTop(target: Element, root: Element) {
       insideRoot &&
       (element.matches('input[type="range"], [role="slider"], canvas') ||
         getComputedStyle(element).touchAction === 'none' ||
-        (element !== root && element.matches('dialog, [popover]')))
+        (element !== root && element.matches(POPUPS)))
     ) {
       return false;
     }

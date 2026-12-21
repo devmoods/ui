@@ -1,8 +1,9 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef } from 'react';
 
 import { HapticsProvider } from './haptics';
+import { Popover } from './Popover';
 import { PullToRefresh } from './PullToRefresh';
 
 function List(props: Partial<Parameters<typeof PullToRefresh>[0]>) {
@@ -596,6 +597,12 @@ test.each([
   <div key="popover" popover="manual">
     <span />
   </div>,
+  <div key="role-dialog" role="dialog">
+    <span />
+  </div>,
+  <div key="alertdialog" role="alertdialog">
+    <span />
+  </div>,
 ])('leaves a pull in %s to it', (popup) => {
   const onRefresh = vi.fn();
   const { container } = render(
@@ -606,6 +613,25 @@ test.each([
   const span = container.querySelector('[data-testid=popup] span')!;
 
   expect(pull(span, [15, 100])).toEqual([true, true]);
+  expect(onRefresh).not.toHaveBeenCalled();
+});
+
+test('leaves a pull in a Popover that stays in place in a form to it', () => {
+  const onRefresh = vi.fn();
+  render(
+    <PullToRefresh onRefresh={onRefresh}>
+      <form data-testid="form">
+        <Popover open title="Settings" content={<span>Unit</span>}>
+          <button type="button">Open</button>
+        </Popover>
+      </form>
+    </PullToRefresh>,
+  );
+  const popover = screen.getByRole('dialog', { name: 'Settings' });
+
+  pull(within(popover).getByText('Unit'), [15, 100]);
+
+  expect(screen.getByTestId('form')).toContainElement(popover);
   expect(onRefresh).not.toHaveBeenCalled();
 });
 
