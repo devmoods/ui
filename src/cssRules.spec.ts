@@ -49,15 +49,15 @@ const selectorOf = (node: Container | undefined) =>
 const where = (file: string, node: Container | undefined) =>
   `${file}: ${selectorOf(node).replace(/\s+/g, ' ')}`;
 
-const inMedia = (rule: Rule, query: RegExp) => {
+const inAtRule = (node: Node, name: string, query: RegExp) => {
   for (
-    let parent: Node | undefined = rule.parent;
+    let parent: Node | undefined = node.parent;
     parent;
     parent = parent.parent
   ) {
     if (
       parent.type === 'atrule' &&
-      (parent as AtRule).name === 'media' &&
+      (parent as AtRule).name === name &&
       query.test((parent as AtRule).params)
     ) {
       return true;
@@ -65,6 +65,8 @@ const inMedia = (rule: Rule, query: RegExp) => {
   }
   return false;
 };
+
+const inMedia = (rule: Rule, query: RegExp) => inAtRule(rule, 'media', query);
 
 const inForcedColors = (rule: Rule) =>
   inMedia(rule, /\(forced-colors:\s*active\)/);
@@ -1216,19 +1218,6 @@ test('the bars for iOS Safari under the open sidebar menu are found, and paint n
 test('CSS newer than the browsers in llms.txt has a fallback', () => {
   const found: string[] = [];
 
-  const inSupports = (node: Node, query: RegExp) => {
-    for (let parent = node.parent; parent; parent = parent.parent) {
-      if (
-        parent.type === 'atrule' &&
-        (parent as AtRule).name === 'supports' &&
-        query.test((parent as AtRule).params)
-      ) {
-        return true;
-      }
-    }
-    return false;
-  };
-
   for (const { file, root } of sheets) {
     // Alt text after `/` needs Safari 17.4 and Firefox 128, and the whole
     // value is lost without it: put it in `@supports (content: '' / '')`.
@@ -1236,7 +1225,7 @@ test('CSS newer than the browsers in llms.txt has a fallback', () => {
       const code = decl.value
         .replace(/(["'])(?:\\.|(?!\1).)*\1/g, '')
         .replace(/url\([^)]*\)/g, '');
-      if (code.includes('/') && !inSupports(decl, /content:.*\//)) {
+      if (code.includes('/') && !inAtRule(decl, 'supports', /content:.*\//)) {
         found.push(`${where(file, decl.parent)} { ${decl} }`);
       }
     });

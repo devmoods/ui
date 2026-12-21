@@ -125,10 +125,15 @@ async function checkExportsInGuide(guide) {
 function checkExamplesForNext(guide) {
   const exported = [...guide.matchAll(/```tsx\n([\s\S]*?)```/g)]
     .filter(([, code]) => !/<html[\s>]/.test(code))
-    .flatMap(([, code]) => [
-      ...code.matchAll(/^export function ([A-Z]\w*)\((.)/gm),
-    ])
-    .map(([, name, next]) => ({ name, hasProps: next !== ')' }));
+    .flatMap(([, code]) =>
+      [...code.matchAll(/^export function ([A-Z]\w*)\((.)/gm)].map(
+        ([, name, next]) => ({
+          name,
+          // A block with a default export is a page itself, with no props.
+          hasProps: next !== ')' && !/^export default /m.test(code),
+        }),
+      ),
+    );
   const names = exported.map((e) => e.name);
   const twice = [...new Set(names.filter((n, i) => names.indexOf(n) !== i))];
   const propsFile = path.join('e2e', 'next', 'docs-props.tsx');
