@@ -48,6 +48,7 @@ const pages = [
   '/element-size',
   '/drawer',
   '/picker',
+  '/pull-to-refresh',
 ];
 
 export default function Home() {
