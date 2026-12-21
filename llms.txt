@@ -613,12 +613,12 @@ content. The header is `120px` high, and on phones a header with only
 the header needs room for two rows on phones:
 `headerHeight={['136px', '120px', '120px']}`.
 
-On phones the header slides away while the page scrolls down, so the page
-gets the whole screen, and comes back when it scrolls up a little. It stays
-while it has keyboard focus, and while a popup it opened is open, like a
-user menu. On larger screens it stays in place. Set
-`hideHeaderOnScroll={false}` to keep it in place on phones too, like when
-the page has its own sticky bar under the header.
+On phones a `ResponsiveSidebarAppHeader` slides away while the page
+scrolls down, so the page gets the whole screen, and comes back when it
+scrolls up a little. It stays while it has keyboard focus, and while a
+popup it opened is open, like a user menu. On larger screens it stays in
+place. Set `hideHeaderOnScroll={false}` to keep it in place on phones too,
+like when the page has its own sticky bar under the header.
 
 `ResponsiveMobileAppLayout` with `ResponsiveMobileAppHeader` is a simpler
 layout with only a header, made for phone-style apps.

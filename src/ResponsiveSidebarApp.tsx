@@ -220,9 +220,9 @@ export interface ResponsiveSidebarAppLayoutProps {
   /** The header height. Takes one value per screen size, like `['260px', '120px', '120px']`. */
   headerHeight?: ResponsiveValue<NonNullable<CSSProperties['height']>>;
   /**
-   * On phones the header slides away while the page scrolls down, and comes
-   * back when it scrolls up. Set to `false` to keep it in place. Defaults to
-   * `true`.
+   * On phones a `ResponsiveSidebarAppHeader` slides away while the page
+   * scrolls down, and comes back when it scrolls up. Set to `false` to keep
+   * it in place. Defaults to `true`.
    */
   hideHeaderOnScroll?: boolean;
   style?: CSSProperties;
@@ -416,6 +416,7 @@ export function ResponsiveSidebarAppLayout({
     if (!isMobile || !hideHeaderOnScroll) {
       return;
     }
+
     const page = document.scrollingElement ?? document.documentElement;
     // iOS lets the page bounce past its ends. A bounce at the end would
     // look like a scroll up.
@@ -436,16 +437,19 @@ export function ResponsiveSidebarAppLayout({
       if (top === last) {
         return;
       }
+
       if (top > last !== down) {
         down = top > last;
         turn = last;
       }
       last = top;
+
       // Near the top there is room for the header, and the page under it
       // is empty. Read here, as the header can change height.
       const headerElement = headerSlotRef.current!
         .firstElementChild as HTMLElement | null;
       const height = headerElement?.offsetHeight ?? 0;
+
       if (top <= height) {
         root.removeAttribute('data-header-hidden');
       } else if (down) {
@@ -459,6 +463,7 @@ export function ResponsiveSidebarAppLayout({
     };
 
     window.addEventListener('scroll', onScroll, { passive: true });
+
     return () => {
       window.removeEventListener('scroll', onScroll);
       cancelAnimationFrame(frame);
