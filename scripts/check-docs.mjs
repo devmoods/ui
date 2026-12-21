@@ -16,6 +16,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
+import ts from '@typescript/typescript6';
 import * as esbuild from 'esbuild';
 
 // Exports that apps do not need. Types are not checked.
@@ -118,6 +119,50 @@ async function checkExportsInGuide(guide) {
   }
 }
 
+// The keys of `export const props = { … }` in e2e/next/docs-props.tsx,
+// which the pages made by gen-docs.mjs read as `props.<Name>`.
+function propsKeys(file) {
+  const source = ts.createSourceFile(
+    file,
+    fs.readFileSync(file, 'utf8'),
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TSX,
+  );
+  for (const statement of source.statements) {
+    const exported = ts
+      .getModifiers(statement)
+      ?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword);
+    if (!ts.isVariableStatement(statement) || !exported) {
+      continue;
+    }
+    for (const declaration of statement.declarationList.declarations) {
+      if (declaration.name.getText(source) !== 'props') {
+        continue;
+      }
+      let object = declaration.initializer;
+      while (
+        object &&
+        (ts.isSatisfiesExpression(object) ||
+          ts.isAsExpression(object) ||
+          ts.isParenthesizedExpression(object))
+      ) {
+        object = object.expression;
+      }
+      if (!object || !ts.isObjectLiteralExpression(object)) {
+        break;
+      }
+      if (object.properties.some(ts.isSpreadAssignment)) {
+        throw new Error(
+          `${file}: name each example in \`props\`, not with a spread, so check:docs can read them.`,
+        );
+      }
+      return new Set(object.properties.map((p) => p.name.getText(source)));
+    }
+  }
+  throw new Error(`${file} has no \`export const props = { … }\`.`);
+}
+
 // e2e/next/scripts/gen-docs.mjs makes a page per example and a module per
 // exported component, and renders a component with parameters with its props
 // from e2e/next/docs-props.tsx. Find a clash or missing props here, not only
@@ -137,10 +182,7 @@ function checkExamplesForNext(guide) {
   const names = exported.map((e) => e.name);
   const twice = [...new Set(names.filter((n, i) => names.indexOf(n) !== i))];
   const propsFile = path.join('e2e', 'next', 'docs-props.tsx');
-  const propsSource = fs.readFileSync(propsFile, 'utf8');
-  const withProps = new Set(
-    [...propsSource.matchAll(/^ {2}(\w+):/gm)].map(([, name]) => name),
-  );
+  const withProps = propsKeys(propsFile);
   const noProps = exported
     .filter((e) => e.hasProps && !withProps.has(e.name))
     .map((e) => e.name);
