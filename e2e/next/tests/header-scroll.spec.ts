@@ -1,0 +1,92 @@
+import { expect, type Page, test } from '@playwright/test';
+
+import { waitForHydration } from './helpers';
+
+// On a phone the header of the sidebar layout slides away while the page
+// scrolls down, and comes back when it scrolls up. It stays while it has
+// keyboard focus or an open popup. On larger screens it stays.
+
+const header = '.test-header';
+
+async function load(page: Page) {
+  await page.goto('/header-scroll');
+  await waitForHydration(page);
+}
+
+async function scrollTo(page: Page, top: number) {
+  await page.evaluate((y) => window.scrollTo(0, y), top);
+}
+
+// The bottom edge of the header: 0 when it is out of view. Polled, as the
+// header slides.
+function headerBottom(page: Page) {
+  return expect.poll(async () => {
+    const box = (await page.locator(header).boundingBox())!;
+    return Math.round(box.y + box.height);
+  });
+}
+
+test.describe('on a phone', () => {
+  test.use({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+  });
+
+  test('the header slides away on scroll down and comes back on scroll up', async ({
+    page,
+  }) => {
+    await load(page);
+    const height = (await page.locator(header).boundingBox())!.height;
+
+    await scrollTo(page, 1000);
+
+    await headerBottom(page).toBe(0);
+
+    await scrollTo(page, 900);
+
+    await headerBottom(page).toBe(Math.round(height));
+  });
+
+  test('Tab to the hidden header shows it', async ({ page, browserName }) => {
+    await load(page);
+    await scrollTo(page, 1000);
+
+    await headerBottom(page).toBe(0);
+
+    await page.locator('body').focus();
+    // Safari skips buttons on Tab, unless Option is held.
+    await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
+
+    await expect(page.locator(`${header} button`).first()).toBeFocused();
+    await headerBottom(page).toBeGreaterThan(0);
+  });
+
+  test('the header stays while a popup from it is open', async ({ page }) => {
+    await load(page);
+    await page.locator('#account').tap();
+
+    await expect(page.getByRole('menuitem', { name: 'Log out' })).toBeVisible();
+
+    await scrollTo(page, 1000);
+
+    await expect(page.locator('#account')).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+    await expect(page.locator('[data-header-hidden]')).toHaveCount(1);
+    await headerBottom(page).toBeGreaterThan(0);
+  });
+});
+
+test('the header stays on larger screens', async ({ page }) => {
+  await page.setViewportSize({ width: 1300, height: 800 });
+  await load(page);
+
+  await scrollTo(page, 1000);
+  await page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(resolve)),
+  );
+
+  await expect(page.locator('[data-header-hidden]')).toHaveCount(0);
+  await headerBottom(page).toBeGreaterThan(0);
+});

@@ -1689,7 +1689,8 @@ describe('server rendering', () => {
 
     const onRecoverableError = vi.fn();
     await act(async () => {
-      hydrateRoot(container, <App />, { onRecoverableError });
+      const root = hydrateRoot(container, <App />, { onRecoverableError });
+      onTestFinished(() => act(() => root.unmount()));
     });
 
     expect(onRecoverableError).not.toHaveBeenCalled();
@@ -1707,7 +1708,8 @@ describe('server rendering', () => {
     onTestFinished(() => container.remove());
 
     await act(async () => {
-      hydrateRoot(container, <App />);
+      const root = hydrateRoot(container, <App />);
+      onTestFinished(() => act(() => root.unmount()));
     });
 
     expect(getSidebar()).toHaveAttribute('data-open', 'true');
@@ -1878,4 +1880,172 @@ test('<ResponsiveSidebarAppLayout /> ignores Escape during IME composition', asy
   fireEvent.keyDown(sidebar, { key: 'Escape', isComposing: false });
 
   expect(sidebar).toHaveAttribute('data-open', 'false');
+});
+
+describe('hideHeaderOnScroll', () => {
+  // jsdom has no layout. A page of 3000px in a screen of 768px
+  // (`innerHeight`), with an 80px header.
+  function mockPage() {
+    const page = document.scrollingElement ?? document.documentElement;
+    Object.defineProperty(page, 'scrollHeight', {
+      value: 3000,
+      configurable: true,
+    });
+    onTestFinished(() => {
+      delete (page as { scrollHeight?: number }).scrollHeight;
+      Object.defineProperty(window, 'scrollY', {
+        value: 0,
+        configurable: true,
+      });
+    });
+  }
+
+  function renderApp(props: { hideHeaderOnScroll?: boolean } = {}) {
+    const result = render(
+      <ResponsiveSidebarAppLayout
+        header={<ResponsiveSidebarAppHeader logo="Logo" />}
+        sidebar={<nav />}
+        className="app"
+        {...props}
+      >
+        Content
+      </ResponsiveSidebarAppLayout>,
+    );
+    const root = result.container.querySelector<HTMLElement>('.app')!;
+    Object.defineProperty(
+      root.firstElementChild!.firstElementChild,
+      'offsetHeight',
+      {
+        value: 80,
+      },
+    );
+    return { ...result, root };
+  }
+
+  function scrollTo(frames: ReturnType<typeof mockFrames>, top: number) {
+    Object.defineProperty(window, 'scrollY', {
+      value: top,
+      configurable: true,
+    });
+    fireEvent.scroll(window);
+    frames.run();
+  }
+
+  test('hides the header on phones while the page scrolls down, and shows it after a scroll up', () => {
+    mockScreenWidth(400);
+    mockPage();
+    const frames = mockFrames();
+    const { root } = renderApp();
+
+    scrollTo(frames, 60);
+
+    // The header still has room at the top.
+    expect(root).not.toHaveAttribute('data-header-hidden');
+
+    scrollTo(frames, 500);
+
+    expect(root).toHaveAttribute('data-header-hidden');
+
+    scrollTo(frames, 490);
+
+    // A small move up leaves it hidden.
+    expect(root).toHaveAttribute('data-header-hidden');
+
+    scrollTo(frames, 470);
+
+    expect(root).not.toHaveAttribute('data-header-hidden');
+
+    scrollTo(frames, 480);
+
+    expect(root).toHaveAttribute('data-header-hidden');
+
+    scrollTo(frames, 40);
+
+    expect(root).not.toHaveAttribute('data-header-hidden');
+  });
+
+  test('reads the scroll once per frame', () => {
+    mockScreenWidth(400);
+    mockPage();
+    const frames = mockFrames();
+    renderApp();
+
+    Object.defineProperty(window, 'scrollY', {
+      value: 500,
+      configurable: true,
+    });
+    fireEvent.scroll(window);
+    fireEvent.scroll(window);
+
+    expect(frames.length).toBe(1);
+  });
+
+  test('keeps the header hidden when iOS lets the page bounce at the end', () => {
+    mockScreenWidth(400);
+    mockPage();
+    const frames = mockFrames();
+    const { root } = renderApp();
+    const end = 3000 - window.innerHeight;
+
+    scrollTo(frames, end + 60);
+    scrollTo(frames, end);
+
+    expect(root).toHaveAttribute('data-header-hidden');
+
+    // A bounce at the top shows it, like the top of the page.
+    scrollTo(frames, -40);
+
+    expect(root).not.toHaveAttribute('data-header-hidden');
+  });
+
+  test('keeps the header on larger screens, and shows it when the screen grows', () => {
+    mockScreenWidth(400);
+    mockPage();
+    const frames = mockFrames();
+    const { root } = renderApp();
+
+    scrollTo(frames, 500);
+
+    expect(root).toHaveAttribute('data-header-hidden');
+
+    resizeScreen(1300);
+
+    expect(root).not.toHaveAttribute('data-header-hidden');
+
+    scrollTo(frames, 1000);
+
+    expect(root).not.toHaveAttribute('data-header-hidden');
+    expect(frames.length).toBe(0);
+  });
+
+  test('keeps the header with hideHeaderOnScroll={false}', () => {
+    mockScreenWidth(400);
+    mockPage();
+    const frames = mockFrames();
+    const { root } = renderApp({ hideHeaderOnScroll: false });
+
+    scrollTo(frames, 500);
+
+    expect(root).not.toHaveAttribute('data-header-hidden');
+  });
+
+  test('stops listening on unmount', () => {
+    mockScreenWidth(400);
+    mockPage();
+    const frames = mockFrames();
+    const { unmount } = renderApp();
+    Object.defineProperty(window, 'scrollY', {
+      value: 500,
+      configurable: true,
+    });
+    fireEvent.scroll(window);
+
+    unmount();
+
+    expect(frames.length).toBe(0);
+
+    fireEvent.scroll(window);
+
+    expect(frames.length).toBe(0);
+  });
 });
