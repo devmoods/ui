@@ -102,6 +102,78 @@ test.describe('on a phone', () => {
   });
 });
 
+// Two frames, so the layout has seen the last scroll.
+async function nextFrames(page: Page) {
+  await page.evaluate(
+    () =>
+      new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve)),
+      ),
+  );
+}
+
+// A page locked like Ariakit does on iOS, then scrolled back smoothly, as a
+// browser may do. The header must not change on the way back.
+test.describe('on a phone, after a page lock', () => {
+  test.use({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+  });
+
+  test('a smooth scroll back leaves the header as it was', async ({ page }) => {
+    await load(page);
+    const height = (await page.locator(header).boundingBox())!.height;
+    await scrollTo(page, 1000);
+
+    await headerBottom(page).toBe(0);
+
+    await scrollTo(page, 900);
+
+    await headerBottom(page).toBe(Math.round(height));
+
+    await page.evaluate(() => {
+      Object.assign(document.body.style, {
+        position: 'fixed',
+        top: '-900px',
+        left: '0',
+        right: '0',
+      });
+    });
+
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+
+    await nextFrames(page);
+    // Records each change of the header, and lets the page go in the same
+    // task, like Ariakit.
+    await page.evaluate(() => {
+      const element = document.querySelector('.test-header')!;
+      const changes: boolean[] = [];
+      (window as unknown as { changes: boolean[] }).changes = changes;
+      new MutationObserver(() =>
+        changes.push(element.hasAttribute('data-scrolled-away')),
+      ).observe(element, { attributeFilter: ['data-scrolled-away'] });
+      Object.assign(document.body.style, {
+        position: '',
+        top: '',
+        left: '',
+        right: '',
+      });
+      window.scrollTo({ top: 900, behavior: 'smooth' });
+    });
+
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(900);
+
+    await nextFrames(page);
+
+    expect(
+      await page.evaluate(
+        () => (window as unknown as { changes: boolean[] }).changes,
+      ),
+    ).toEqual([]);
+    await headerBottom(page).toBe(Math.round(height));
+  });
+});
+
 test.describe('on an iPhone', () => {
   test.use({
     viewport: { width: 390, height: 844 },
@@ -140,6 +212,7 @@ test.describe('on an iPhone', () => {
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(900);
     await headerBottom(page).toBe(Math.round(height));
   });
+
   test('the header comes back when a Modal makes the page fit the screen', async ({
     page,
   }) => {

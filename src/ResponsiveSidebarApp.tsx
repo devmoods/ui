@@ -478,9 +478,11 @@ export function ResponsiveSidebarAppLayout({
       }
       if (locked !== null) {
         // The page may be shorter now, like when the Modal removed a list.
+        // When the lock ends, a smooth scroll back has not moved yet: wait
+        // for it as long as the page has not moved away.
         const target = Math.min(last, maxTop());
-        const closer = Math.abs(target - top) < Math.abs(target - locked);
-        if (closer && top !== target) {
+        const waiting = Math.abs(target - top) <= Math.abs(target - locked);
+        if (waiting && top !== target) {
           locked = top;
           return;
         }
