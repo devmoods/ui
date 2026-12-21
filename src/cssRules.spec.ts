@@ -49,15 +49,15 @@ const selectorOf = (node: Container | undefined) =>
 const where = (file: string, node: Container | undefined) =>
   `${file}: ${selectorOf(node).replace(/\s+/g, ' ')}`;
 
-const inMedia = (rule: Rule, query: RegExp) => {
+const inAtRule = (node: Node, name: string, query: RegExp) => {
   for (
-    let parent: Node | undefined = rule.parent;
+    let parent: Node | undefined = node.parent;
     parent;
     parent = parent.parent
   ) {
     if (
       parent.type === 'atrule' &&
-      (parent as AtRule).name === 'media' &&
+      (parent as AtRule).name === name &&
       query.test((parent as AtRule).params)
     ) {
       return true;
@@ -65,6 +65,8 @@ const inMedia = (rule: Rule, query: RegExp) => {
   }
   return false;
 };
+
+const inMedia = (rule: Rule, query: RegExp) => inAtRule(rule, 'media', query);
 
 const inForcedColors = (rule: Rule) =>
   inMedia(rule, /\(forced-colors:\s*active\)/);
@@ -1208,4 +1210,46 @@ test('the bars for iOS Safari under the open sidebar menu are found, and paint n
   expect(decls['.safariBarBottom']['background-color']).toBe(
     'color-mix(in srgb, color-mix(in srgb, var(--colors-surface), black 50%) var(--safari-bar-progress, 100%), var(--colors-surface))',
   );
+});
+
+// llms.txt promises Safari 16.2, Chrome 111 and Firefox 113. A browser
+// drops a declaration it does not know, and inside `var()` it does so with
+// no error, so newer CSS needs a fallback.
+test('CSS newer than the browsers in llms.txt has a fallback', () => {
+  const found: string[] = [];
+
+  for (const { file, root } of sheets) {
+    // Alt text after `/` needs Safari 17.4 and Firefox 128, and the whole
+    // value is lost without it: put it in `@supports (content: '' / '')`.
+    root.walkDecls('content', (decl) => {
+      const code = decl.value
+        .replace(/(["'])(?:\\.|(?!\1).)*\1/g, '')
+        .replace(/url\([^)]*\)/g, '');
+      if (code.includes('/') && !inAtRule(decl, 'supports', /content:.*\//)) {
+        found.push(`${where(file, decl.parent)} { ${decl} }`);
+      }
+    });
+
+    // `inline-start` and `inline-end` need Chrome 118: set `left` or
+    // `right` first in the same rule.
+    root.walkDecls(/^(float|clear)$/, (decl) => {
+      if (!/inline-(start|end)/.test(decl.value)) {
+        return;
+      }
+      // Sass keeps `/* */` comments, which can sit between the two.
+      let before = decl.prev();
+      while (before?.type === 'comment') {
+        before = before.prev();
+      }
+      const hasFallback =
+        before?.type === 'decl' &&
+        before.prop === decl.prop &&
+        !/inline-(start|end)/.test(before.value);
+      if (!hasFallback) {
+        found.push(`${where(file, decl.parent)} { ${decl} }`);
+      }
+    });
+  }
+
+  expect(found).toEqual([]);
 });

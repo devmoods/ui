@@ -6,7 +6,9 @@
 // with tsc together with the rest of the project.
 //
 // It also checks that the guide names every component, hook and function
-// the package exports, except the ones in `notInGuide`.
+// the package exports, except the ones in `notInGuide`, that no two examples
+// export the same component name, and that example components with props
+// have props in e2e/next/docs-props.tsx.
 
 /* eslint-disable no-console -- a command line script that prints results */
 
@@ -116,6 +118,46 @@ async function checkExportsInGuide(guide) {
   }
 }
 
+// e2e/next/scripts/gen-docs.mjs makes a page per example and a module per
+// exported component, and renders a component with parameters with its props
+// from e2e/next/docs-props.tsx. Find a clash or missing props here, not only
+// after the long `pnpm test:e2e:next` build.
+function checkExamplesForNext(guide) {
+  const exported = [...guide.matchAll(/```tsx\n([\s\S]*?)```/g)]
+    .filter(([, code]) => !/<html[\s>]/.test(code))
+    .flatMap(([, code]) =>
+      [...code.matchAll(/^export function ([A-Z]\w*)\((.)/gm)].map(
+        ([, name, next]) => ({
+          name,
+          // A block with a default export is a page itself, with no props.
+          hasProps: next !== ')' && !/^export default /m.test(code),
+        }),
+      ),
+    );
+  const names = exported.map((e) => e.name);
+  const twice = [...new Set(names.filter((n, i) => names.indexOf(n) !== i))];
+  const propsFile = path.join('e2e', 'next', 'docs-props.tsx');
+  const propsSource = fs.readFileSync(propsFile, 'utf8');
+  const withProps = new Set(
+    [...propsSource.matchAll(/^ {2}(\w+):/gm)].map(([, name]) => name),
+  );
+  const noProps = exported
+    .filter((e) => e.hasProps && !withProps.has(e.name))
+    .map((e) => e.name);
+  if (twice.length > 0) {
+    console.error(
+      `Two examples in llms.txt export the same name. Give each its own name, as e2e/next imports them by name:\n  ${twice.join('\n  ')}`,
+    );
+    process.exitCode = 1;
+  }
+  if (noProps.length > 0) {
+    console.error(
+      `These example components in llms.txt take props. Add props for them to ${propsFile}:\n  ${noProps.join('\n  ')}`,
+    );
+    process.exitCode = 1;
+  }
+}
+
 const files = process.argv.slice(2);
 if (files.length === 0) {
   files.push('llms.txt', 'README.md');
@@ -178,5 +220,7 @@ try {
 }
 
 if (files.includes('llms.txt')) {
-  await checkExportsInGuide(fs.readFileSync('llms.txt', 'utf8'));
+  const guide = fs.readFileSync('llms.txt', 'utf8');
+  checkExamplesForNext(guide);
+  await checkExportsInGuide(guide);
 }
