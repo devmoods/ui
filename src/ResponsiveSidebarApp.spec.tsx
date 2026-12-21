@@ -19,6 +19,7 @@ import { compile } from 'sass';
 import { onTestFinished } from 'vitest';
 
 import { Dialog } from './Dialog';
+import { Input } from './Input';
 import { Modal } from './Modal';
 import { PullToRefresh } from './PullToRefresh';
 import {
@@ -2002,6 +2003,63 @@ describe('pull to refresh', () => {
 
     expect(onPageRefresh).toHaveBeenCalledTimes(1);
     expect(onRefresh).not.toHaveBeenCalled();
+  });
+
+  test('a disabled PullToRefresh in the page does not hand the pull to the layout', () => {
+    setStandalone(true);
+    const onRefresh = vi.fn();
+    const onListRefresh = vi.fn();
+    const page = (disabled: boolean) => (
+      <PullApp onRefresh={onRefresh}>
+        <PullToRefresh onRefresh={onListRefresh} disabled={disabled}>
+          <a href="#item">Item</a>
+        </PullToRefresh>
+        <p>Outside</p>
+      </PullApp>
+    );
+    const { rerender } = render(page(true));
+
+    const moved = pull(screen.getByText('Item'));
+
+    expect(moved).toBe(true);
+    expect(onListRefresh).not.toHaveBeenCalled();
+    expect(onRefresh).not.toHaveBeenCalled();
+
+    // Outside the list the layout still refreshes.
+    pull(screen.getByText('Outside'));
+
+    expect(onRefresh).toHaveBeenCalledTimes(1);
+
+    // Turned on again, the list refreshes.
+    rerender(page(false));
+    pull(screen.getByText('Item'));
+
+    expect(onListRefresh).toHaveBeenCalledTimes(1);
+    expect(onRefresh).toHaveBeenCalledTimes(1);
+  });
+
+  test('leaves a drag in a multiline field to the field, so the draft stays', async () => {
+    setStandalone(true);
+    const user = userEvent.setup();
+    const onRefresh = vi.fn();
+    render(
+      <PullApp onRefresh={onRefresh}>
+        <Input multiline rows={6} label="Notes" />
+        <p>Outside</p>
+      </PullApp>,
+    );
+    const field = screen.getByRole('textbox', { name: 'Notes' });
+    await user.type(field, 'A long draft');
+
+    const moved = pull(field);
+
+    expect(moved).toBe(true);
+    expect(onRefresh).not.toHaveBeenCalled();
+    expect(field).toHaveValue('A long draft');
+
+    pull(screen.getByText('Outside'));
+
+    expect(onRefresh).toHaveBeenCalledTimes(1);
   });
 
   test('keeps the page mounted when standalone mode is known after hydration', async () => {

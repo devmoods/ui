@@ -39,7 +39,9 @@ async function pullDown(page: Page, x: number, y: number) {
 test('a pull on the empty space under a short page refreshes', async ({
   page,
 }) => {
-  const contained = await page.getByTestId('contained').boundingBox();
+  const field = await page
+    .getByRole('textbox', { name: 'Notes' })
+    .boundingBox();
   const sizes = () =>
     page.evaluate(() => ({
       scrollY: window.scrollY,
@@ -49,7 +51,7 @@ test('a pull on the empty space under a short page refreshes', async ({
     }));
 
   // Far under the content, but still in the page.
-  expect(contained!.y + contained!.height).toBeLessThan(600);
+  expect(field!.y + field!.height).toBeLessThan(600);
   expect(await sizes()).toEqual({ scrollY: 0, overflow: 0 });
 
   await pullDown(page, 195, 600);
@@ -68,4 +70,23 @@ test('a pull in a box that keeps its scrolling does not refresh', async ({
   // Wait longer than the spinner would show.
   await page.waitForTimeout(700);
   await expect(page.getByText('Refreshed 0 times')).toBeVisible();
+});
+
+test('a drag in a multiline field at its first line keeps the draft', async ({
+  page,
+}) => {
+  const field = page.getByRole('textbox', { name: 'Notes' });
+  await field.fill(
+    Array.from({ length: 30 }, (_, i) => `Line ${i + 1}`).join('\n'),
+  );
+  await field.evaluate((element) => {
+    element.scrollTop = 0;
+  });
+  const box = (await field.boundingBox())!;
+
+  await pullDown(page, box.x + box.width / 2, box.y + 10);
+
+  await page.waitForTimeout(700);
+  await expect(page.getByText('Refreshed 0 times')).toBeVisible();
+  await expect(field).toHaveValue(/Line 30$/);
 });

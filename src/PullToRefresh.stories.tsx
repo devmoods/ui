@@ -112,7 +112,7 @@ export function Playground() {
         short page. Pass <code>onRefresh</code> to the layout to load data again
         instead, or <code>pullToRefresh={'{false}'}</code> to turn it off. A{' '}
         <code>PullToRefresh</code> in the page, like this one, takes the pull
-        first.
+        first, also while it is disabled.
       </Intro>
       <PlaygroundLayout
         code={code}

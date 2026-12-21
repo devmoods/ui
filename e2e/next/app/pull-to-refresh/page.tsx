@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  Input,
   ResponsiveSidebarAppHeader,
   ResponsiveSidebarAppLayout,
   ResponsiveSidebarAppSidebarMenuItem,
@@ -8,7 +9,8 @@ import {
 import { useState } from 'react';
 
 // A short page in the layout, with a box that keeps its scrolling to
-// itself, like the grid of a Spreadsheet. The test fakes standalone mode.
+// itself, like the grid of a Spreadsheet, and a multiline field. The test
+// fakes standalone mode.
 export default function Page() {
   const [count, setCount] = useState(0);
 
@@ -36,6 +38,7 @@ export default function Page() {
           <p key={i}>Row {i + 1}</p>
         ))}
       </div>
+      <Input multiline rows={3} label="Notes" />
     </ResponsiveSidebarAppLayout>
   );
 }

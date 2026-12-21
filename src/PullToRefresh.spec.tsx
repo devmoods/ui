@@ -721,6 +721,70 @@ test('a scroll area with overscroll-behavior that does not scroll still pulls', 
   expect(onRefresh).toHaveBeenCalledTimes(1);
 });
 
+test.each([
+  <textarea key="textarea" aria-label="Notes" defaultValue="Draft" />,
+  <div key="editor" contentEditable suppressContentEditableWarning>
+    <span>Draft</span>
+  </div>,
+  <div key="plaintext" contentEditable="plaintext-only">
+    <span>Draft</span>
+  </div>,
+])('leaves a drag in %s to the editor', (editor) => {
+  const onRefresh = vi.fn();
+  const { container } = render(
+    <PullToRefresh onRefresh={onRefresh}>
+      <div data-testid="editor">{editor}</div>
+      <span>Outside</span>
+    </PullToRefresh>,
+  );
+  const element = container.querySelector(
+    '[data-testid=editor]',
+  )!.firstElementChild!;
+
+  expect(pull(element.firstElementChild ?? element, [15, 100])).toEqual([
+    true,
+    true,
+  ]);
+  expect(onRefresh).not.toHaveBeenCalled();
+
+  pull(screen.getByText('Outside'), [15, 100]);
+
+  expect(onRefresh).toHaveBeenCalledTimes(1);
+});
+
+test.each([
+  ['a part of an editor that is not editable', true],
+  ['an area with contenteditable false', undefined],
+] as const)('pulls on %s', (_, outer) => {
+  const onRefresh = vi.fn();
+  render(
+    <PullToRefresh onRefresh={onRefresh}>
+      <div contentEditable={outer} suppressContentEditableWarning>
+        <div contentEditable={false}>
+          <span>Item</span>
+        </div>
+      </div>
+    </PullToRefresh>,
+  );
+
+  pull(screen.getByText('Item'), [15, 100]);
+
+  expect(onRefresh).toHaveBeenCalledTimes(1);
+});
+
+test('pulls on a text field with one line, as it does not scroll', () => {
+  const onRefresh = vi.fn();
+  render(
+    <PullToRefresh onRefresh={onRefresh}>
+      <input aria-label="Name" />
+    </PullToRefresh>,
+  );
+
+  pull(screen.getByRole('textbox', { name: 'Name' }), [15, 100]);
+
+  expect(onRefresh).toHaveBeenCalledTimes(1);
+});
+
 test('pulls inside a PullToRefresh that is a dialog itself', () => {
   const onRefresh = vi.fn();
   render(

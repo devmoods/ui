@@ -227,6 +227,8 @@ export const PullToRefresh = withAs<PullToRefreshProps, 'div'>(
       <Component
         aria-busy={spinning || undefined}
         {...props}
+        // Marks the root for a PullToRefresh around it, see `isAtTop`.
+        data-dmk-pull-to-refresh=""
         onTouchEnd={(event) => {
           const pull = release.current;
           release.current = null;
@@ -274,12 +276,21 @@ export const PullToRefresh = withAs<PullToRefreshProps, 'div'>(
 // - A scroll area with `overscroll-behavior-y: contain` or `none`, like the
 //   grid of a Spreadsheet. It keeps its scrolling to itself, also at the
 //   top.
+// - A text area or an editable area. A drag there scrolls the text back
+//   to its first line, and a reload would lose what the user wrote. The
+//   closest `contenteditable` decides, so a part of an editor that is not
+//   editable can still be pulled.
+// - Another PullToRefresh, also while it is disabled. Turning off pulling
+//   on a list must not hand the pull to the one around it, like the
+//   reload of ResponsiveSidebarAppLayout.
 // `path` is the event's `composedPath()`, so a dialog in a shadow root, or
 // the slot a child is shown in, is seen too.
 const POPUPS = 'dialog, [popover], [role="dialog"], [role="alertdialog"]';
+const EDITABLE = 'textarea, [contenteditable]';
 
 function isAtTop(path: EventTarget[], root: Element) {
   let insideRoot = true;
+  let editableDecided = false;
 
   for (const target of path) {
     // Skip the shadow roots, the document and the window.
@@ -289,6 +300,12 @@ function isAtTop(path: EventTarget[], root: Element) {
     const element = target as Element;
     if (insideRoot && keepsPull(element, root)) {
       return false;
+    }
+    if (insideRoot && !editableDecided && element.matches(EDITABLE)) {
+      if (element.getAttribute('contenteditable') !== 'false') {
+        return false;
+      }
+      editableDecided = true;
     }
     if (element.scrollTop > 0) {
       return false;
@@ -320,7 +337,7 @@ function keepsPull(element: Element, root: Element) {
   // The component itself can be a dialog or its own scroll area.
   return (
     element !== root &&
-    (element.matches(POPUPS) ||
+    (element.matches(`${POPUPS}, [data-dmk-pull-to-refresh]`) ||
       (/auto|scroll/.test(style.overflowY) &&
         /contain|none/.test(style.overscrollBehaviorY)))
   );

@@ -620,9 +620,9 @@ reaches the bottom of the screen, so a pull from the empty space under a
 short page, like an error with a retry, works too. Pass `onRefresh` to
 load the data again instead, and return a promise to keep the spinner until
 it is done. `pullToRefresh={false}` turns it off. In a browser tab it is
-always off. A `PullToRefresh` in the page takes the pull first. While the
-pull is on, the browser waits for the page before it scrolls. If scrolling
-starts late on a heavy page, turn it off.
+always off. A `PullToRefresh` in the page takes the pull first, also while
+it is disabled. While the pull is on, the browser waits for the page
+before it scrolls. If scrolling starts late on a heavy page, turn it off.
 
 `ResponsiveMobileAppLayout` with `ResponsiveMobileAppHeader` is a simpler
 layout with only a header, made for phone-style apps.
@@ -2765,13 +2765,15 @@ export function PeopleSearch() {
 `PullToRefresh` lets the user pull down at the top of a list and let go to
 load it again, like in phone apps. Wrap the content that scrolls. It works
 when the page scrolls, and when the `PullToRefresh` itself, or a box around
-it, is the scroll area. Pulls leave sliders, canvases, controls with
-`touch-action: none`, dialogs and popovers inside it, and scroll areas
-inside it with `overscroll-behavior-y: contain` or `none` (like the grid of
-a `Spreadsheet`) alone. A child can cancel a refresh with
-`event.preventDefault()` in `onTouchEnd`. Once the browser takes over a
-scroll, the list leaves it to the browser. This inbox enables the gesture
-only in standalone mode so the browser can handle pulling in a tab.
+it, is the scroll area. Pulls leave these parts inside it alone: sliders,
+canvases, controls with `touch-action: none`, dialogs and popovers, text
+areas and editable areas, scroll areas with `overscroll-behavior-y:
+contain` or `none` (like the grid of a `Spreadsheet`), and another
+`PullToRefresh`, also while it is disabled. A child can cancel a refresh
+with `event.preventDefault()` in `onTouchEnd`. Once the browser takes over
+a scroll, the list leaves it to the browser. This inbox enables the
+gesture only in standalone mode so the browser can handle pulling in a
+tab.
 
 ```tsx
 import {
@@ -2816,7 +2818,8 @@ export function Inbox() {
 - `disabled` turns pulling off. Leave it out to enable the gesture in
   browser tabs too.
 - `ResponsiveSidebarAppLayout` already reloads the page on a pull in
-  standalone mode. A `PullToRefresh` in it takes the pull first.
+  standalone mode. A `PullToRefresh` in it takes the pull first, also while
+  it is disabled, so turning it off does not reload the page instead.
 - Pulling only works with touch. Also give mouse and keyboard users a
   refresh button.
 - It ticks (haptic feedback) when the pull is far enough. See Haptics.
