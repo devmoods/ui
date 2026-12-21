@@ -55,9 +55,17 @@ export const locales = [
   'fr-FR',
   'ja-JP',
 ];
-export const LayoutStore = createStore<
-  'ResponsiveMobileAppLayout' | 'ResponsiveSidebarAppLayout'
->('layout', 'ResponsiveSidebarAppLayout');
+type Layout = 'ResponsiveMobileAppLayout' | 'ResponsiveSidebarAppLayout';
+const LAYOUT_KEY = 'layout';
+const DEFAULT_LAYOUT: Layout = 'ResponsiveSidebarAppLayout';
+
+export const LayoutStore = createStore<Layout>(LAYOUT_KEY, DEFAULT_LAYOUT);
+
+// The layout of the site, read without the provider, like `LayoutStore`
+// does, so stories can read it in tests.
+export function useLayout() {
+  return useStorageState<Layout>(LAYOUT_KEY, DEFAULT_LAYOUT)[0];
+}
 
 // Whether the header of the sidebar layout hides on scroll on phones. Its
 // story has the switch. No provider, so stories can read it in tests.

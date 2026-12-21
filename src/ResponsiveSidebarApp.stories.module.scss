@@ -14,10 +14,15 @@
   position: fixed;
   right: calc(var(--spacing-m) + env(safe-area-inset-right));
   bottom: calc(var(--spacing-m) + env(safe-area-inset-bottom));
+  max-width: calc(100vw - 2 * var(--spacing-m));
   z-index: var(--z-index-5);
   padding: var(--spacing-xs) var(--spacing-m);
   background: var(--colors-surface);
   border: var(--borders-width) var(--borders-style) var(--colors-border);
   border-radius: var(--border-radius-m);
   box-shadow: var(--shadows-elevation1);
+}
+
+.bar > p {
+  margin: 0;
 }
