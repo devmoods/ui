@@ -1209,3 +1209,54 @@ test('the bars for iOS Safari under the open sidebar menu are found, and paint n
     'color-mix(in srgb, color-mix(in srgb, var(--colors-surface), black 50%) var(--safari-bar-progress, 100%), var(--colors-surface))',
   );
 });
+
+// llms.txt promises Safari 16.2, Chrome 111 and Firefox 113. A browser
+// drops a declaration it does not know, and inside `var()` it does so with
+// no error, so newer CSS needs a fallback.
+test('CSS newer than the browsers in llms.txt has a fallback', () => {
+  const found: string[] = [];
+
+  const inSupports = (node: Node, query: RegExp) => {
+    for (let parent = node.parent; parent; parent = parent.parent) {
+      if (
+        parent.type === 'atrule' &&
+        (parent as AtRule).name === 'supports' &&
+        query.test((parent as AtRule).params)
+      ) {
+        return true;
+      }
+    }
+    return false;
+  };
+
+  for (const { file, root } of sheets) {
+    // Alt text after `/` needs Safari 17.4 and Firefox 128, and the whole
+    // value is lost without it: put it in `@supports (content: '' / '')`.
+    root.walkDecls('content', (decl) => {
+      const code = decl.value
+        .replace(/(["'])(?:\\.|(?!\1).)*\1/g, '')
+        .replace(/url\([^)]*\)/g, '');
+      if (code.includes('/') && !inSupports(decl, /content:.*\//)) {
+        found.push(`${where(file, decl.parent)} { ${decl} }`);
+      }
+    });
+
+    // `inline-start` and `inline-end` need Chrome 118: set `left` or
+    // `right` first in the same rule.
+    root.walkDecls(/^(float|clear)$/, (decl) => {
+      if (!/inline-(start|end)/.test(decl.value)) {
+        return;
+      }
+      const before = decl.prev();
+      const hasFallback =
+        before?.type === 'decl' &&
+        before.prop === decl.prop &&
+        !/inline-(start|end)/.test(before.value);
+      if (!hasFallback) {
+        found.push(`${where(file, decl.parent)} { ${decl} }`);
+      }
+    });
+  }
+
+  expect(found).toEqual([]);
+});
