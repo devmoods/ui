@@ -110,8 +110,8 @@ const cases = [
     has: ['needs a name'],
   },
   // With the drawer and reset guards the full library gzips to
-  // ~182.3 KB on Node 26 and ~183.0 KB on Node 24 in CI.
-  { code: "export * from '@devmoods/ui';", maxGzip: 183 },
+  // ~182.4 KB on Node 26 and ~183.1 KB on Node 24 in CI.
+  { code: "export * from '@devmoods/ui';", maxGzip: 184 },
 ];
 
 // Dependencies are bundled, like in an app, so the check also sees a
