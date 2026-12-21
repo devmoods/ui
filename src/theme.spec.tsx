@@ -34,6 +34,7 @@ test('theme', () => {
   const theme = createTheme({
     id: 'default',
   });
+
   expect(theme).toMatchInlineSnapshot(`
     {
       "breakpoints": [
@@ -206,6 +207,7 @@ test('classicTheme gives the old default look', () => {
     ...classicTheme,
     id: 'default',
   });
+
   expect(theme).toMatchInlineSnapshot(`
     {
       "breakpoints": [
@@ -419,6 +421,7 @@ test('customizes border, typography and button tokens', () => {
   );
 
   const style = document.documentElement.style;
+
   expect(style.getPropertyValue('--colors-border')).toBe('#111111');
   expect(style.getPropertyValue('--borders-style')).toBe('dashed');
   expect(style.getPropertyValue('--typography-scale')).toBe('0.875');
@@ -482,6 +485,7 @@ test('keeps a light surface when only the brand base changes', () => {
   const snittfart = createTheme({
     colors: { base: '#911d0a', primary: '#911d0a' },
   });
+
   expect(snittfart.tokens.colors.surface).toBe('#ffffff');
   expect(snittfart.tokens.colors.primaryText).toBe('#0f172a');
 });
@@ -998,6 +1002,7 @@ test('derives readable text and controls from an explicit dark surface', () => {
   ).toBeGreaterThanOrEqual(1.5);
 
   const midtone = createTheme({ colors: { surface: '#777777' } });
+
   expect(midtone.tokens.colors.primaryText).toBe('#000');
 });
 
@@ -1011,6 +1016,7 @@ test('a dark surface without its own grays gets a dark gray scale', () => {
       contrast(colors.primaryText, colors.gray[key]),
     ).toBeGreaterThanOrEqual(7);
   }
+
   expect(contrast(colors.gray[70], colors.surface)).toBeGreaterThanOrEqual(7);
   expect(colors.border).not.toBe(colors.surface);
   expect(contrast(colors.border, colors.surface)).toBeGreaterThanOrEqual(1.3);
@@ -1029,6 +1035,7 @@ test('a dark surface without its own grays gets a dark gray scale', () => {
       base: '#000000',
     },
   }).tokens.colors;
+
   expect(custom.gray[50]).toBe('#555555');
   expect(custom.gray['05']).toBe(colors.gray['05']);
   expect(custom.border).toBe('#ff0000');
@@ -1036,6 +1043,7 @@ test('a dark surface without its own grays gets a dark gray scale', () => {
 
   // A light theme keeps the light grays.
   const light = createTheme({}).tokens.colors;
+
   expect(light.gray['05']).toBe('#f8fafc');
   expect(light.base).toBe('#ffffff');
   expect(light.border).toBe('#e2e8f0');
@@ -1045,6 +1053,7 @@ test.each(['#1e293b', '#0f172a', '#000000', '#334155'])(
   'muted text (gray-50) is readable on the dark surface %s',
   (surface) => {
     const colors = createTheme({ colors: { surface } }).tokens.colors;
+
     expect(contrast(colors.gray[50], colors.surface)).toBeGreaterThanOrEqual(
       4.5,
     );
@@ -1102,9 +1111,11 @@ test('the gray scale of a light theme, and grays a theme sets, stay the same', (
     60: '#475569',
     70: '#334155',
   });
+
   const own = createTheme({
     colors: { surface: '#334155', gray: { 60: '#808080' } },
   }).tokens.colors.gray;
+
   expect(own[60]).toBe('#808080');
 });
 
@@ -1132,6 +1143,7 @@ describe('convertToDarkTheme', () => {
 
     expect(lightness(colors.surface)).toBeGreaterThan(5);
     expect(fields).toEqual(['#1a1a1a', '#222222', '#222222']);
+
     for (const field of fields) {
       expect(lightness(field)).toBeGreaterThan(lightness(colors.surface));
       expect(
@@ -1139,6 +1151,7 @@ describe('convertToDarkTheme', () => {
       ).toBeGreaterThanOrEqual(4.5);
       expect(contrast(colors.formsText, field)).toBeGreaterThanOrEqual(4.5);
     }
+
     // Light tints keep their order.
     expect(lightness(colors.gray[10])).toBeGreaterThan(
       lightness(colors.gray['05']),
@@ -1224,6 +1237,7 @@ describe('convertToDarkTheme', () => {
         const seen = RGBAToHex(
           `rgb(${[r, g, b].map((channel, i) => Math.round(channel * a + surface[i] * (1 - a))).join(', ')})`,
         );
+
         expect(
           contrast(colors.formsTextPlaceholder, seen),
           `${field}: ${colors.formsTextPlaceholder} on ${seen}`,
@@ -1313,18 +1327,21 @@ describe('convertToDarkTheme', () => {
       math: string;
       custom: string;
     };
+
     expect(colors.math).toBe(
       'linear-gradient(#121212, black calc(tan(30deg) * 100%))',
     );
     expect(colors.custom).toBe(
       'linear-gradient(var(--blåwhite), var(--a\\ white), #121212)',
     );
+
     // `\31 ` is one escape, so `white` is part of the name.
     const escaped = convertToDarkTheme(
       createTheme({
         shadows: { line: 'linear-gradient(var(--a\\31 white), white)' },
       }),
     ).tokens.shadows.line;
+
     expect(escaped).toBe('linear-gradient(var(--a\\31 white), #121212)');
   });
 
@@ -1400,6 +1417,7 @@ describe('convertToDarkTheme', () => {
   // variable is missing, so every layer would be gone.
   test('keeps the default shadows when the theme has no text color', () => {
     const theme = createTheme({ colors: { primaryText: undefined } });
+
     expect(
       (theme.tokens.colors as Record<string, unknown>).primaryText,
     ).toBeUndefined();
@@ -1407,7 +1425,9 @@ describe('convertToDarkTheme', () => {
     // The variables as the page gets them, so a variable written with a
     // bad value, like `undefined`, also drops the shadow here.
     const variables = getThemeVariables(theme);
+
     expect(variables).not.toHaveProperty('colors-primary-text');
+
     const scope = document.createElement('div');
     for (const [key, value] of Object.entries(variables)) {
       scope.style.setProperty(`--${key}`, String(value));
@@ -1420,6 +1440,7 @@ describe('convertToDarkTheme', () => {
     for (const level of ['1', '2']) {
       box.style.boxShadow = `var(--shadows-elevation${level})`;
       const shadow = getComputedStyle(box).boxShadow;
+
       expect(shadow).toMatch(/^color-mix\(in srgb, currentcolor /i);
       expect(shadow.match(/rgba\(15, 23, 42, [\d.]+\)/g)).toHaveLength(3);
     }
@@ -1472,12 +1493,14 @@ describe('convertToDarkTheme', () => {
     const darkHeader = convertToDarkTheme(
       createTheme({ colors: { base: '#911d0a' } }),
     );
+
     expect(darkHeader.tokens.colors.base).toBe('#911d0a');
     expect(darkHeader.tokens.colors.baseText).toBe('#f9fafb');
 
     const yellowHeader = convertToDarkTheme(
       createTheme({ colors: { base: '#ffe14d' } }),
     );
+
     expect(yellowHeader.tokens.colors.baseText).toBe('#1f2937');
   });
 
@@ -1495,18 +1518,22 @@ describe('convertToDarkTheme', () => {
     });
 
     expect(convertToDarkTheme(dark)).toBe(dark);
+
     const converted = convertToDarkTheme(createTheme({}));
+
     expect(convertToDarkTheme(converted)).toBe(converted);
   });
 
   test('keeps a dark tooltip and converts a light one', () => {
     const dark = convertToDarkTheme(createTheme({}));
+
     expect(dark.tokens.colors.tooltipBackground).toBe('#0f172a');
     expect(dark.tokens.colors.tooltipText).toBe('#f8fafc');
 
     const light = convertToDarkTheme(
       createTheme({ colors: { tooltipBackground: '#eeeeee' } }),
     );
+
     expect(light.tokens.colors.tooltipBackground).toBe('#1d1d1d');
   });
 
@@ -1590,6 +1617,7 @@ describe('<ThemeProvider />', () => {
 
     const { rerender } = render(<ThemeProvider theme={theme}>a</ThemeProvider>);
     rerender(<ThemeProvider theme={theme}>b</ThemeProvider>);
+
     expect(copies).not.toHaveBeenCalled();
 
     rerender(
@@ -1597,6 +1625,7 @@ describe('<ThemeProvider />', () => {
         c
       </ThemeProvider>,
     );
+
     expect(copies).toHaveBeenCalled();
   });
 
@@ -1624,14 +1653,17 @@ describe('<ThemeProvider />', () => {
     );
     const { rerender } = render(view(first));
     await userEvent.click(screen.getByRole('button'));
+
     expect(screen.getByRole('button')).toHaveTextContent('#222222');
 
     const commitsBeforePropChange = onRender.mock.calls.length;
     rerender(view(next));
+
     expect(screen.getByRole('button')).toHaveTextContent('#333333');
     expect(onRender).toHaveBeenCalledTimes(commitsBeforePropChange + 1);
 
     rerender(view(first));
+
     expect(screen.getByRole('button')).toHaveTextContent('#111111');
   });
 
@@ -1665,10 +1697,14 @@ describe('<ThemeProvider />', () => {
 
     expect(document.body).toHaveAttribute('data-mode', 'light');
     expect(document.documentElement).toHaveStyle({ colorScheme: 'light' });
+
     await userEvent.click(screen.getByRole('button'));
+
     expect(document.body).toHaveAttribute('data-mode', 'dark');
     expect(document.documentElement).toHaveStyle({ colorScheme: 'dark' });
+
     await userEvent.click(screen.getByRole('button'));
+
     expect(document.body).toHaveAttribute('data-mode', 'light');
     expect(document.documentElement).toHaveStyle({ colorScheme: 'light' });
   });
@@ -1690,7 +1726,9 @@ describe('<ThemeProvider />', () => {
     // flips. This theme keeps light grays, and Modal would get a light
     // background under its light text.
     expect(document.body).toHaveAttribute('data-mode', 'light');
+
     unmount();
+
     expect(document.body).not.toHaveAttribute('data-mode');
     expect(document.documentElement.style.colorScheme).toBe('');
   });
@@ -1706,10 +1744,14 @@ describe('<ThemeProvider />', () => {
 
     expect(document.documentElement).toHaveStyle({ colorScheme: 'dark' });
     expect(document.body).toHaveAttribute('data-mode', 'light');
+
     await userEvent.click(screen.getByRole('button'));
+
     expect(document.documentElement).toHaveStyle({ colorScheme: 'dark' });
     expect(document.body).toHaveAttribute('data-mode', 'dark');
+
     await userEvent.click(screen.getByRole('button'));
+
     expect(document.documentElement).toHaveStyle({ colorScheme: 'dark' });
     expect(document.body).toHaveAttribute('data-mode', 'light');
   });
@@ -1734,10 +1776,13 @@ describe('<ThemeProvider />', () => {
       </ThemeProvider>,
     );
     await userEvent.click(screen.getByRole('button'));
+
     expect(document.documentElement).toHaveStyle({ colorScheme: 'dark' });
     expect(document.body).toHaveAttribute('data-mode', 'dark');
     expect(document.body).toHaveAttribute('data-gray-scale', 'light');
+
     unmount();
+
     expect(document.body).not.toHaveAttribute('data-gray-scale');
 
     // Dark mode is still on: the choice is saved.
@@ -1750,9 +1795,12 @@ describe('<ThemeProvider />', () => {
         <DarkModeSwitch />
       </ThemeProvider>,
     );
+
     expect(document.body).toHaveAttribute('data-mode', 'dark');
     expect(document.body).toHaveAttribute('data-gray-scale', 'dark');
+
     await userEvent.click(screen.getByRole('button'));
+
     expect(document.body).toHaveAttribute('data-mode', 'light');
     expect(document.body).toHaveAttribute('data-gray-scale', 'light');
   });
@@ -1779,6 +1827,7 @@ describe('<ThemeProvider />', () => {
       </ThemeProvider>,
     );
     await userEvent.click(screen.getByRole('button'));
+
     expect(screen.getByRole('button')).toHaveTextContent('true:#eeeeee');
     expect(
       document.documentElement.style.getPropertyValue('--colors-primary'),
@@ -1809,8 +1858,11 @@ describe('<ThemeProvider />', () => {
         <ChangeTheme />
       </ThemeProvider>,
     );
+
     expect(screen.getByRole('button')).toHaveTextContent('1');
+
     await userEvent.click(screen.getByRole('button'));
+
     expect(screen.getByRole('button')).toHaveTextContent('2');
   });
 
@@ -1820,6 +1872,7 @@ describe('<ThemeProvider />', () => {
         <div>Content</div>
       </ThemeProvider>,
     );
+
     expect(markup).toContain('--colors-primary:#123456;');
     expect(markup).toContain('data-dmk-theme');
   });
@@ -1918,11 +1971,15 @@ describe('<ThemeProvider />', () => {
     expect(
       document.documentElement.style.getPropertyValue('--colors-primary'),
     ).toBe('#222222');
+
     first.unmount();
+
     expect(
       document.documentElement.style.getPropertyValue('--colors-primary'),
     ).toBe('#222222');
+
     second.unmount();
+
     expect(
       document.documentElement.style.getPropertyValue('--colors-primary'),
     ).toBe('');
@@ -1949,6 +2006,7 @@ describe('<ThemeProvider />', () => {
     );
 
     second.unmount();
+
     expect(
       document.documentElement.style.getPropertyValue('--colors-primary'),
     ).toBe('#111111');
@@ -1956,6 +2014,7 @@ describe('<ThemeProvider />', () => {
       'content',
       '#333333',
     );
+
     first.unmount();
   });
 
@@ -2129,6 +2188,7 @@ describe('<ThemeProvider />', () => {
       );
 
       expect(meta).toHaveAttribute('content', '#123456');
+
       unmount();
     } finally {
       getComputedStyleSpy.mockRestore();
@@ -2149,6 +2209,7 @@ describe('<ThemeProvider />', () => {
         <div />
       </ThemeProvider>,
     );
+
     expect(document.querySelector('meta[name="theme-color"]')).toHaveAttribute(
       'content',
       '#663399',
@@ -2159,6 +2220,7 @@ describe('<ThemeProvider />', () => {
         <div />
       </ThemeProvider>,
     );
+
     expect(document.querySelector('meta[name="theme-color"]')).toHaveAttribute(
       'content',
       '#663399',
@@ -2222,8 +2284,10 @@ describe('<ThemeProvider />', () => {
     );
 
     expect(container.querySelector('style[data-dmk-breakpoints]')).toBeNull();
+
     // Without whitespace and comments, the CSS file is the same CSS.
     const scss = readFileSync(join(__dirname, '_breakpoints.scss'), 'utf8');
+
     expect(scss.replace(/\/\/.*/g, '').replace(/\s/g, '')).toBe(
       breakpointsCss(createTheme({}).breakpoints).replace(/\s/g, ''),
     );
@@ -2242,6 +2306,7 @@ describe('<ThemeProvider />', () => {
     );
 
     const style = container.querySelector('style[data-dmk-breakpoints]');
+
     expect(style).toHaveTextContent(breakpointsCss(breakpoints));
     expect(style).toHaveAttribute('nonce', 'bp-nonce');
   });
@@ -2296,11 +2361,13 @@ test('useTheme without a provider gives the default theme', async () => {
 
   render(<Defaults />);
   await userEvent.click(screen.getByRole('button'));
+
   expect(screen.getByRole('button')).toHaveTextContent('dmk-default:false');
 });
 
 test('picks white text on a mid gray surface', () => {
   const theme = createTheme({ colors: { surface: '#747474' } });
+
   expect(theme.tokens.colors.primaryText).toBe('#fff');
 });
 
@@ -2385,6 +2452,7 @@ test.each([
 
 test('RGBAToHex rejects a long malformed number channel without backtracking', () => {
   const start = performance.now();
+
   expect(RGBAToHex(`rgb(${'1'.repeat(50_000)}x 0 0)`)).toBe('#ffffff');
   expect(performance.now() - start).toBeLessThan(200);
 });
@@ -2410,12 +2478,15 @@ test.each(['transparent', '#00000000', 'rgb(0 0 0 / 0)'])(
   (surface) => {
     const theme = createTheme({ colors: { surface } });
     const unknown = createTheme({ colors: { surface: 'var(--page)' } });
+
     expect(isDarkTheme(theme)).toBe(false);
     expect(isDarkTheme({ tokens: { colors: { surface } } } as Theme)).toBe(
       false,
     );
+
     const { surface: _, ...colors } = theme.tokens.colors;
     const { surface: __, ...unknownColors } = unknown.tokens.colors;
+
     expect(colors).toEqual(unknownColors);
     expect(theme.tokens.colors.surface).toBe(surface);
 
@@ -2431,6 +2502,7 @@ test.each(['transparent', '#00000000', 'rgb(0 0 0 / 0)'])(
     ] as const) {
       expect(dark.tokens.colors[key]).toBe(unknownDark.tokens.colors[key]);
     }
+
     expect(dark.tokens.colors.selection).toEqual(
       unknownDark.tokens.colors.selection,
     );
@@ -2454,6 +2526,7 @@ test('reads CSS color names, like other color formats', () => {
   const named = convertToDarkTheme(
     createTheme({ id: 'olive', fonts: { base: 'Tomato' } }),
   );
+
   expect(named.id).toBe('olive');
   expect(named.tokens.fonts.base).toBe('Tomato');
 
@@ -2461,6 +2534,7 @@ test('reads CSS color names, like other color formats', () => {
   const dark = convertToDarkTheme(
     createTheme({ colors: { surface: 'white' } }),
   );
+
   expect(dark.tokens.colors.surface).toBe('#121212');
   expect(
     contrast(dark.tokens.colors.primaryText, dark.tokens.colors.surface),
@@ -2482,16 +2556,20 @@ describe('Hero backgrounds in automatic dark mode', () => {
     ['gold', '#ffd700'],
   ])('keeps the heading and description readable on %s and %s', (name, hex) => {
     const { colors, theme, custom } = dark(name);
+
     expect(theme.heroBackground).toBe(dark(hex).theme.heroBackground);
+
     for (const text of [colors.primaryText, colors.gray[60]]) {
       expect(contrast(text, theme.heroBackground)).toBeGreaterThanOrEqual(4.5);
     }
+
     expect(custom.heroBackground).toBe(name);
   });
 
   test('converts named gradient stops like their hex equivalents', () => {
     const named = dark('linear-gradient(white, whitesmoke)');
     const hex = dark('linear-gradient(#fff, #f5f5f5)');
+
     expect(named.theme.heroBackground).toBe(hex.theme.heroBackground);
     expect(named.theme.heroBackground).toBe(
       'linear-gradient(#121212, #181818)',
@@ -2505,6 +2583,7 @@ describe('Hero backgrounds in automatic dark mode', () => {
     'url("data:image/svg+xml,%3Csvg%20fill=%27white%27%3E%3C/svg%3E#face")',
   ])('preserves %s while darkening the next layer', (url) => {
     const { theme } = dark(`${url}, linear-gradient(#fff, #eee)`);
+
     expect(theme.heroBackground).toBe(
       `${url}, linear-gradient(#121212, #1d1d1d)`,
     );
@@ -2512,6 +2591,7 @@ describe('Hero backgrounds in automatic dark mode', () => {
 
   test('keeps custom property names and transparent gradient stops', () => {
     const { theme } = dark('radial-gradient(var(--white, white), transparent)');
+
     expect(theme.heroBackground).toBe(
       'radial-gradient(var(--white, #121212), transparent)',
     );
@@ -2519,6 +2599,7 @@ describe('Hero backgrounds in automatic dark mode', () => {
 
   test('uses the same readable gold in a gradient and preserves the overlay opacity', () => {
     const { theme } = dark('linear-gradient(gold 25%, rgb(255 255 255 / 50%))');
+
     expect(theme.heroBackground).toBe(
       `linear-gradient(${dark('gold').theme.heroBackground} 25%, #12121280)`,
     );
@@ -2526,6 +2607,7 @@ describe('Hero backgrounds in automatic dark mode', () => {
 
   test('keeps a dark background and leaves unresolved CSS variables alone', () => {
     const { theme } = dark('linear-gradient(#101010, var(--brand-white))');
+
     expect(theme.heroBackground).toBe(
       'linear-gradient(#101010, var(--brand-white))',
     );
@@ -2534,9 +2616,11 @@ describe('Hero backgrounds in automatic dark mode', () => {
 
 describe('server rendering with dark mode', () => {
   const originalMatchMedia = window.matchMedia;
+
   beforeEach(() => {
     window.localStorage.clear();
   });
+
   afterEach(() => {
     window.localStorage.clear();
     window.matchMedia = originalMatchMedia;
@@ -2576,6 +2660,7 @@ describe('server rendering with dark mode', () => {
         <div />
       </ThemeProvider>,
     );
+
     // Light by default, and dark when the system is in dark mode
     expect(rules().map(surface)).toEqual([
       light.tokens.colors.surface,
@@ -2584,11 +2669,13 @@ describe('server rendering with dark mode', () => {
     expect(rules()[0]).toContain('color-scheme: light');
     expect(media(sheet().cssRules[1])).toBe('(prefers-color-scheme: dark)');
     expect(rules()[1]).toContain('color-scheme: dark');
+
     container.remove();
   });
 
   test('a dark theme has a dark color-scheme in the server HTML', () => {
     const darkTheme = createTheme({ colors: { surface: '#06131c' } });
+
     expect(
       renderToString(
         <ThemeProvider theme={darkTheme}>
@@ -2602,8 +2689,10 @@ describe('server rendering with dark mode', () => {
         <div />
       </ThemeProvider>,
     );
+
     expect(rules()[0]).toContain('color-scheme: dark');
     expect(rules()[1]).toContain('color-scheme: dark');
+
     container.remove();
   });
 
@@ -2613,7 +2702,9 @@ describe('server rendering with dark mode', () => {
         <div />
       </ThemeProvider>,
     );
+
     expect(media(sheet().cssRules[1])).toBe('not all');
+
     container.remove();
   });
 
@@ -2640,6 +2731,7 @@ describe('server rendering with dark mode', () => {
     const root = await act(async () =>
       hydrateRoot(container, element, { onRecoverableError }),
     );
+
     expect(onRecoverableError).not.toHaveBeenCalled();
     expect(consoleError).not.toHaveBeenCalled();
     expect(container.querySelector('script')).toBeNull();
@@ -2658,6 +2750,7 @@ describe('server rendering with dark mode', () => {
         <div />
       </ThemeProvider>,
     );
+
     // The copy of the light rule comes after the media query, so it wins
     // when the system is in dark mode
     expect(rules().map(surface)).toEqual([
@@ -2666,6 +2759,7 @@ describe('server rendering with dark mode', () => {
       light.tokens.colors.surface,
     ]);
     expect(rules()[2]).toContain('color-scheme: light');
+
     container.remove();
   });
 
@@ -2704,6 +2798,7 @@ describe('server rendering with dark mode', () => {
       );
 
       const root = await act(async () => hydrateRoot(container, element));
+
       expect(colorSchemes).toContain(mode);
       expect(colorSchemes).not.toContain(otherMode);
 
@@ -2720,12 +2815,14 @@ describe('server rendering with dark mode', () => {
       </ThemeProvider>
     );
     const { container, rules } = loadServerHtml(element);
+
     expect(rules()).toHaveLength(2);
 
     const onRecoverableError = vi.fn();
     const root = await act(async () =>
       hydrateRoot(container, element, { onRecoverableError }),
     );
+
     expect(onRecoverableError).not.toHaveBeenCalled();
     expect(consoleError).not.toHaveBeenCalled();
     // matchMedia is false in the tests, so the system is in light mode
@@ -2759,6 +2856,7 @@ describe('server rendering with dark mode', () => {
 
     // The server cannot know the system setting
     const html = renderToString(element);
+
     expect(html).toContain('<p>light</p>');
     expect(html).toContain('aria-pressed="false"');
 
@@ -2767,6 +2865,7 @@ describe('server rendering with dark mode', () => {
     const root = await act(async () =>
       hydrateRoot(container, element, { onRecoverableError }),
     );
+
     expect(onRecoverableError).not.toHaveBeenCalled();
     expect(screen.getByText('dark')).toBeInTheDocument();
     expect(screen.getByRole('button')).toHaveAttribute('aria-pressed', 'true');
@@ -2784,6 +2883,7 @@ describe('server rendering with dark mode', () => {
       </ThemeProvider>
     );
     const html = renderToString(element);
+
     expect(html).toContain('<style data-dmk-theme="" nonce="abc123">');
     expect(html).toContain('<script nonce="abc123">');
 
@@ -2792,6 +2892,7 @@ describe('server rendering with dark mode', () => {
     const root = await act(async () =>
       hydrateRoot(container, element, { onRecoverableError }),
     );
+
     expect(onRecoverableError).not.toHaveBeenCalled();
     expect(consoleError).not.toHaveBeenCalled();
     expect(container.querySelector('style')).toHaveAttribute('nonce', 'abc123');
@@ -2832,8 +2933,10 @@ describe('server rendering with dark mode', () => {
         <div />
       </ThemeProvider>,
     );
+
     expect(container.querySelector('b')).toBeNull();
     expect(rules()).toHaveLength(3);
+
     container.remove();
   });
 });
@@ -3039,6 +3142,7 @@ test('a zero radius or spacing gets a unit, so the tokens work in calc() and max
       formsError: '#000',
     },
   });
+
   expect(theme.tokens.borderRadius.s).toBe('0px');
   expect(theme.tokens.borderRadius.m).toBe('0px');
   expect(theme.tokens.spacing.s).toBe('0px');
@@ -3066,18 +3170,21 @@ test('the theme type says 0px for a zero length', () => {
     },
   } as const);
   const segmented = theme.tokens.segmentedControl!;
+
   expectTypeOf(segmented.inset).toEqualTypeOf<'0px'>();
   expectTypeOf(segmented.radius).toEqualTypeOf<'15px'>();
   expectTypeOf(segmented.height.s).toEqualTypeOf<'0px'>();
   expectTypeOf(segmented.height.m).toEqualTypeOf<'44px'>();
   // Not computed with, so it stays as it is.
   expectTypeOf(segmented.paddingInline).toEqualTypeOf<'0'>();
+
   expect(segmented).toEqual({
     inset: '0px',
     radius: '15px',
     height: { s: '0px', m: '44px' },
     paddingInline: '0',
   });
+
   expectTypeOf(theme.tokens.spacing.s).toEqualTypeOf<'0px'>();
   expectTypeOf(theme.tokens.spacing.m).toEqualTypeOf<'12px'>();
   expectTypeOf(theme.tokens.borderRadius.s).toEqualTypeOf<'0px'>();
@@ -3087,13 +3194,16 @@ test('the theme type says 0px for a zero length', () => {
   expectTypeOf(theme.tokens.colors.formsBorderWidth).toEqualTypeOf<'0px'>();
   expectTypeOf(theme.tokens.colors.formsPadding).toEqualTypeOf<'0px'>();
   expectTypeOf(theme.tokens.colors.primary).toEqualTypeOf<'#000'>();
+
   expect(theme.tokens.focusRing.width).toBe('0px');
 });
 
 test('the theme type says a number token can be 0px', () => {
   const amount: number = 0;
   const theme = createTheme({ spacing: { gap: amount, row: 4 } });
+
   expectTypeOf(theme.tokens.spacing.gap).toEqualTypeOf<number | '0px'>();
+
   expect(theme.tokens.spacing.gap).toBe('0px');
 });
 
@@ -3172,6 +3282,7 @@ describe('derived text colors are readable', () => {
         found.push(...failures(dark).map((f) => `${primary} dark: ${f}`));
       }
     }
+
     expect(found).toEqual([]);
   });
 
@@ -3225,6 +3336,7 @@ describe('derived text colors are readable', () => {
         tooltipText: '#111827',
       },
     });
+
     expect(light.tokens.colors.baseText).toBe('#1f2937');
     expect(
       contrast(
@@ -3237,6 +3349,7 @@ describe('derived text colors are readable', () => {
     ).toBeGreaterThanOrEqual(4.5);
 
     const dark = convertToDarkTheme(light);
+
     expect(dark.tokens.colors.baseText).toBe('#f9fafb');
     expect(dark.tokens.colors.tooltipText).toBe('#f9fafb');
     expect(
@@ -3266,6 +3379,7 @@ describe('derived text colors are readable', () => {
       },
     });
     const darkTranslucentText = convertToDarkTheme(translucentText);
+
     expect(
       contrast(
         seenOn(
@@ -3295,6 +3409,7 @@ describe('derived text colors are readable', () => {
       },
     });
     const converted = convertToDarkTheme(opaqueDarkHeader);
+
     expect(converted.tokens.colors.base).toBe('#1e293b');
     expect(converted.tokens.colors.baseText).toBe('#e2e8f0');
     expect(converted.tokens.colors.tooltipBackground).toBe('#0f172a');
@@ -3309,6 +3424,7 @@ describe('derived text colors are readable', () => {
       tokens: { ...light.tokens, colors: colorsWithoutSelection },
     };
     const darkWithout = convertToDarkTheme(withoutSelection);
+
     expect(darkWithout.tokens.colors.selection.background).toBe(
       darkWithout.tokens.colors.primary,
     );
@@ -3330,6 +3446,7 @@ describe('derived text colors are readable', () => {
       },
     };
     const darkPartial = convertToDarkTheme(partialSelection);
+
     expect(darkPartial.tokens.colors.selection.background).toBe(
       darkPartial.tokens.colors.primary,
     );
@@ -3346,6 +3463,7 @@ describe('derived text colors are readable', () => {
         <ThemeScope theme={darkPartial}>Scoped</ThemeScope>
       </ThemeProvider>,
     );
+
     expect(screen.getByText('Scoped')).toBeInTheDocument();
   });
 });
@@ -3397,6 +3515,7 @@ describe('segmentedControl tokens', () => {
       ).tokens.segmentedControl as SegmentedControlTokens;
 
     const named = dark('white');
+
     expect(named).toEqual(dark('#ffffff'));
     expect(named.checked?.background).not.toBe('white');
     // Words that are no colors stay.
@@ -3418,6 +3537,7 @@ test.each([
         formsBackgroundFocus: field,
       },
     }).tokens;
+
     expect(
       contrast(colors.formsTextPlaceholder, visible),
     ).toBeGreaterThanOrEqual(4.5);

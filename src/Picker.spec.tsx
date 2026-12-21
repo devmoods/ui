@@ -62,6 +62,7 @@ const option = (name: string) => screen.getByRole('option', { name });
 test('chooses an option with the mouse and gives focus back', async () => {
   const onChange = vi.fn();
   const { user, field } = renderPicker({ onChange });
+
   expect(field).toHaveTextContent('Choose');
 
   await user.click(field);
@@ -71,6 +72,7 @@ test('chooses an option with the mouse and gives focus back', async () => {
 
   expect(onChange).toHaveBeenCalledWith('banana');
   expect(field).toHaveTextContent('Banana');
+
   await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
   await waitFor(() => expect(field).toHaveFocus());
 });
@@ -87,8 +89,11 @@ test('chooses with the keyboard, and Escape closes without a change', async () =
   );
   // The disabled Cherry is skipped.
   await user.keyboard('{ArrowDown}{ArrowDown}');
+
   expect(option('Date')).toHaveAttribute('data-active-item');
+
   await user.keyboard('{Enter}');
+
   expect(onChange).toHaveBeenLastCalledWith('date');
   expect(field).toHaveTextContent('Date');
 
@@ -96,8 +101,10 @@ test('chooses with the keyboard, and Escape closes without a change', async () =
   await listbox();
   await user.keyboard('{ArrowUp}{Escape}');
   await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+
   expect(field).toHaveTextContent('Date');
   expect(onChange).toHaveBeenCalledTimes(1);
+
   await waitFor(() => expect(field).toHaveFocus());
 });
 
@@ -110,6 +117,7 @@ test('choosing the chosen option again is no change', async () => {
     within(await listbox()).getByRole('option', { name: 'Apple' }),
   );
   await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+
   expect(onChange).not.toHaveBeenCalled();
 });
 
@@ -119,9 +127,12 @@ test('a disabled option can not be chosen', async () => {
 
   await user.click(field);
   await listbox();
+
   expect(option('Cherry')).toHaveAttribute('aria-disabled', 'true');
+
   // It can not be clicked: Ariakit sets pointer-events: none on it.
   fireEvent.click(option('Cherry'));
+
   expect(onChange).not.toHaveBeenCalled();
 });
 
@@ -140,6 +151,7 @@ test('searches the options, and the search is empty when it opens again', async 
 
   await user.clear(search);
   await user.type(search, 'xyz');
+
   expect(await screen.findByText('No matches')).toBeInTheDocument();
   expect(screen.queryAllByRole('option')).toHaveLength(0);
 
@@ -147,6 +159,7 @@ test('searches the options, and the search is empty when it opens again', async 
   await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
   await user.click(field);
   await listbox();
+
   expect(screen.getByRole('combobox', { name: 'Search' })).toHaveValue('');
   expect(screen.getAllByRole('option')).toHaveLength(4);
 });
@@ -164,17 +177,22 @@ test('search ignores accents, and shows the labels as they are', async () => {
   const search = await screen.findByRole('combobox', { name: 'Search' });
 
   await user.type(search, 'malmo');
+
   expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
     'Malmö',
   ]);
+
   await user.clear(search);
   await user.type(search, 'CAFE');
+
   expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
     'Café',
   ]);
+
   // ø is a letter of its own.
   await user.clear(search);
   await user.type(search, 'Tromso');
+
   expect(screen.queryAllByRole('option')).toHaveLength(0);
 });
 
@@ -188,6 +206,7 @@ test('typing on a closed field ignores accents', async () => {
   });
   act(() => field.focus());
   await user.keyboard('al');
+
   expect(field).toHaveTextContent('Ålesund');
 });
 
@@ -198,11 +217,13 @@ test('shows search by itself for more than 10 options', async () => {
   );
   await user.click(screen.getByRole('combobox', { name: 'Item' }));
   await listbox();
+
   expect(screen.queryByRole('combobox', { name: 'Search' })).toBeNull();
 
   await user.keyboard('{Escape}');
   rerender(<Picker label="Item" sheet={false} options={many(11)} />);
   await user.click(screen.getByRole('combobox', { name: 'Item' }));
+
   expect(
     await screen.findByRole('combobox', { name: 'Search' }),
   ).toBeInTheDocument();
@@ -214,6 +235,7 @@ test('typing on a closed field with search opens it with the text', async () => 
   act(() => field.focus());
   await user.keyboard('d');
   const search = await screen.findByRole('combobox', { name: 'Search' });
+
   expect(search).toHaveValue('d');
   expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
     'Date',
@@ -238,15 +260,21 @@ test('typing on a closed field without search chooses like a native select', asy
   act(() => field.focus());
 
   await user.keyboard('b');
+
   expect(field).toHaveTextContent('Bergen');
+
   // The same letter again goes to the next one, past the disabled Bodø.
   await user.keyboard('b');
+
   expect(field).toHaveTextContent('Boston');
+
   await user.keyboard('b');
+
   expect(field).toHaveTextContent('Bergen');
 
   vi.advanceTimersByTime(1000);
   await user.keyboard('ot');
+
   expect(field).toHaveTextContent('Otta');
   expect(onChange).toHaveBeenLastCalledWith('otta');
 
@@ -254,8 +282,10 @@ test('typing on a closed field without search chooses like a native select', asy
   vi.advanceTimersByTime(1000);
   onChange.mockClear();
   await user.keyboard('x');
+
   expect(onChange).not.toHaveBeenCalled();
   expect(screen.queryByRole('listbox')).toBeNull();
+
   vi.useRealTimers();
 });
 
@@ -270,10 +300,15 @@ test('typing on a closed field goes in the order the options are shown', async (
 
   // Shown as Oslo, Orkanger (Norway), then Oxford (England).
   await user.keyboard('o');
+
   expect(field).toHaveTextContent('Oslo');
+
   await user.keyboard('o');
+
   expect(field).toHaveTextContent('Orkanger');
+
   await user.keyboard('o');
+
   expect(field).toHaveTextContent('Oxford');
 });
 
@@ -286,6 +321,7 @@ test('a space is part of a word typed on a closed field', async () => {
   act(() => field.focus());
 
   await user.keyboard('new y');
+
   expect(field).toHaveTextContent('New York');
   expect(screen.queryByRole('listbox')).toBeNull();
 });
@@ -295,6 +331,7 @@ test('a space on a closed field without a word opens the list', async () => {
   act(() => field.focus());
 
   await user.keyboard(' ');
+
   expect(await listbox()).toBeInTheDocument();
 });
 
@@ -304,6 +341,7 @@ test('typing on a closed field does nothing with multiple and no search', async 
   act(() => field.focus());
 
   await user.keyboard('b');
+
   expect(onChange).not.toHaveBeenCalled();
   expect(field).toHaveTextContent('Choose');
 });
@@ -316,6 +354,7 @@ test('keys do nothing when every option is disabled', async () => {
   await user.click(field);
   await listbox();
   await user.keyboard('{End}{Home}{PageDown}');
+
   expect(screen.queryByRole('option', { selected: true })).toBeNull();
   expect(
     screen
@@ -331,12 +370,16 @@ test('chooses more than one option with multiple', async () => {
     defaultValue: ['date'],
     onChange,
   });
+
   expect(field).toHaveTextContent('Date');
 
   await user.click(field);
   const list = await listbox();
+
   expect(list).toHaveAttribute('aria-multiselectable', 'true');
+
   await user.click(option('Apple'));
+
   expect(onChange).toHaveBeenLastCalledWith(['date', 'apple']);
   // The list stays open.
   expect(screen.getByRole('listbox')).toBeInTheDocument();
@@ -344,6 +387,7 @@ test('chooses more than one option with multiple', async () => {
   expect(field).toHaveTextContent('Date, Apple');
 
   await user.click(option('Date'));
+
   expect(onChange).toHaveBeenLastCalledWith(['apple']);
   expect(field).toHaveTextContent('Apple');
 });
@@ -355,6 +399,7 @@ test('keeps the search when choosing more than one', async () => {
   const search = await screen.findByRole('combobox', { name: 'Search' });
   await user.type(search, 'a');
   await user.click(option('Banana'));
+
   expect(search).toHaveValue('a');
 });
 
@@ -367,6 +412,7 @@ test('clearable clears the value and gives focus to the field', async () => {
   });
 
   await user.click(screen.getByRole('button', { name: 'Clear' }));
+
   expect(onChange).toHaveBeenCalledWith(null);
   expect(field).toHaveTextContent('Choose');
   expect(field).toHaveFocus();
@@ -383,6 +429,7 @@ test('clearable clears all values with multiple', async () => {
   });
 
   await user.click(screen.getByRole('button', { name: 'Clear' }));
+
   expect(onChange).toHaveBeenCalledWith([]);
 });
 
@@ -406,15 +453,18 @@ test('follows value when controlled', async () => {
   const user = userEvent.setup();
   render(<Controlled />);
   const field = screen.getByRole('combobox', { name: 'Fruit' });
+
   expect(field).toHaveTextContent('Apple');
 
   await user.click(field);
   await user.click(
     within(await listbox()).getByRole('option', { name: 'Date' }),
   );
+
   expect(screen.getByTestId('value')).toHaveTextContent('date');
 
   await user.click(screen.getByRole('button', { name: 'Reset' }));
+
   expect(field).toHaveTextContent('Choose');
 });
 
@@ -425,11 +475,13 @@ test('a controlled value does not change without onChange', async () => {
   await user.click(
     within(await listbox()).getByRole('option', { name: 'Date' }),
   );
+
   expect(field).toHaveTextContent('Apple');
 });
 
 test('shows a value that is not an option as it is', () => {
   const { field } = renderPicker({ value: 'kiwi' });
+
   expect(field).toHaveTextContent('kiwi');
 });
 
@@ -439,10 +491,12 @@ test('shows the icon of the chosen option, and a placeholder', () => {
     options,
     placeholder: 'Pick a country',
   });
+
   expect(field).toHaveTextContent('Pick a country');
   expect(field).toHaveAttribute('data-placeholder');
 
   rerender(<Picker label="Fruit" options={options} value="no" />);
+
   expect(field).toHaveTextContent('NONorway');
   expect(field).not.toHaveAttribute('data-placeholder');
 });
@@ -471,6 +525,7 @@ test('can be named with aria-label, and two pickers have their own ids', () => {
   );
   const first = screen.getByRole('combobox', { name: 'First' });
   const second = screen.getByRole('combobox', { name: 'Second' });
+
   expect(first.id).not.toBe(second.id);
   expect(second.id).toBe('second');
 });
@@ -492,10 +547,15 @@ test('passes ref, focus events, className and style', async () => {
     />,
   );
   const field = screen.getByRole('combobox', { name: 'Fruit' });
+
   expect(ref.current).toBe(field);
+
   await waitFor(() => expect(field).toHaveFocus());
+
   expect(onFocus).toHaveBeenCalled();
+
   act(() => field.blur());
+
   expect(onBlur).toHaveBeenCalled();
   expect(container.querySelector('.custom')).toHaveStyle({
     maxWidth: '100px',
@@ -512,8 +572,10 @@ test('a disabled picker can not be opened or cleared', async () => {
   expect(field).toBeDisabled();
   expect(container.firstChild).toHaveAttribute('data-disabled', 'true');
   expect(screen.queryByRole('button', { name: 'Clear' })).toBeNull();
+
   fireEvent.click(field);
   await user.keyboard('{ArrowDown}');
+
   expect(screen.queryByRole('listbox')).toBeNull();
 });
 
@@ -530,6 +592,7 @@ test('shows groups under their headings', async () => {
   await user.click(field);
   await listbox();
   const europe = screen.getByRole('group', { name: 'Europe' });
+
   expect(
     within(europe)
       .getAllByRole('option')
@@ -550,6 +613,7 @@ test('shows descriptions under the labels', async () => {
   });
   await user.click(field);
   await listbox();
+
   expect(screen.getByRole('option', { name: /Pro/ })).toHaveTextContent(
     'ProFor teams',
   );
@@ -574,6 +638,7 @@ describe('in a form', () => {
       </form>,
     );
     const form = screen.getByTestId<HTMLFormElement>('form');
+
     expect(entries(form)).toEqual([
       ['fruit', ''],
       ['fruits', 'apple'],
@@ -584,6 +649,7 @@ describe('in a form', () => {
     await user.click(
       within(await listbox()).getByRole('option', { name: 'Banana' }),
     );
+
     expect(entries(form)).toEqual([
       ['fruit', 'banana'],
       ['fruits', 'apple'],
@@ -614,6 +680,7 @@ describe('in a form', () => {
       </form>,
     );
     const form = screen.getByTestId<HTMLFormElement>('form');
+
     expect(screen.getByRole('combobox', { name: 'Fruit' })).toHaveTextContent(
       'kiwi',
     );
@@ -641,6 +708,7 @@ describe('in a form', () => {
         />
       </form>,
     );
+
     expect(entries(form)).toEqual([
       ['fruit', 'date'],
       ['fruits', 'apple'],
@@ -677,6 +745,7 @@ describe('in a form', () => {
       [...form.querySelectorAll('option')].filter(
         (item) => item.value === 'cherry',
       );
+
     expect(screen.getByRole('combobox', { name: 'Fruit' })).toHaveTextContent(
       'Cherry',
     );
@@ -701,6 +770,7 @@ describe('in a form', () => {
         />
       </form>,
     );
+
     expect(cherries().map((item) => item.disabled)).toEqual([false, true]);
   });
 
@@ -719,9 +789,11 @@ describe('in a form', () => {
     );
     const { rerender } = render(picker(fruits));
     const form = screen.getByTestId<HTMLFormElement>('form');
+
     expect(entries(form)).toEqual([['fruits', 'kiwi']]);
 
     rerender(picker([...fruits, { value: 'kiwi', label: 'Kiwi' }]));
+
     expect(entries(form)).toEqual([['fruits', 'kiwi']]);
   });
 
@@ -740,9 +812,11 @@ describe('in a form', () => {
     fireEvent.change(form.querySelector('select')!, {
       target: { value: 'date' },
     });
+
     expect(entries(form)).toEqual([['fruit', 'date']]);
 
     act(() => form.reset());
+
     expect(entries(form)).toEqual([['fruit', 'kiwi']]);
   });
 
@@ -753,9 +827,11 @@ describe('in a form', () => {
       </form>,
     );
     const form = screen.getByTestId<HTMLFormElement>('form');
+
     expect(form.checkValidity()).toBe(false);
 
     act(() => form.querySelector('select')!.focus());
+
     expect(screen.getByRole('combobox', { name: 'Fruit' })).toHaveFocus();
   });
 
@@ -778,9 +854,11 @@ describe('in a form', () => {
     await user.click(
       within(await listbox()).getByRole('option', { name: 'Date' }),
     );
+
     expect(field).toHaveTextContent('Date');
 
     await user.click(screen.getByRole('button', { name: 'Reset' }));
+
     expect(field).toHaveTextContent('Apple');
   });
 
@@ -803,6 +881,7 @@ describe('in a form', () => {
     const form = screen.getByRole('form', { name: 'Order' }) as HTMLFormElement;
     const before = vi.getTimerCount();
     act(() => form.reset());
+
     expect(vi.getTimerCount()).toBe(before + 1);
 
     unmount();
@@ -836,9 +915,11 @@ describe('in a form', () => {
 
     // Another form is not its form.
     await user.click(screen.getByRole('button', { name: 'Reset other' }));
+
     expect(field).toHaveTextContent('Date');
 
     await user.click(screen.getByRole('button', { name: 'Reset' }));
+
     expect(field).toHaveTextContent('Apple');
   });
 
@@ -869,9 +950,11 @@ describe('in a form', () => {
 
     // It belongs to the form named with `form`, like a native select.
     await user.click(screen.getByRole('button', { name: 'Reset inner' }));
+
     expect(field).toHaveTextContent('Date');
 
     await user.click(screen.getByRole('button', { name: 'Reset' }));
+
     expect(field).toHaveTextContent('Apple');
   });
 
@@ -900,9 +983,11 @@ describe('in a form', () => {
       </form>,
     );
     const field = screen.getByRole('combobox', { name: 'Fruit' });
+
     expect(field).toHaveTextContent('Apple');
 
     await user.click(screen.getByRole('button', { name: 'Reset' }));
+
     expect(field).toHaveTextContent('Date');
   });
 
@@ -939,10 +1024,12 @@ describe('in a form', () => {
     const stop = (event: Event) => event.preventDefault();
     form.addEventListener('reset', stop);
     await user.click(screen.getByRole('button', { name: 'Reset' }));
+
     expect(field).toHaveTextContent('Date');
 
     form.removeEventListener('reset', stop);
     await user.click(screen.getByRole('button', { name: 'Reset' }));
+
     expect(field).toHaveTextContent('Apple');
   });
 
@@ -968,6 +1055,7 @@ describe('in a form', () => {
       target: { value: 'date' },
     });
     await user.click(screen.getByRole('button', { name: 'Reset' }));
+
     expect(field).toHaveTextContent('Date');
   });
 
@@ -998,6 +1086,7 @@ describe('in a form', () => {
       await user.click(
         within(await listbox()).getByRole('option', { name: 'Date' }),
       );
+
       expect(entries(form)).toEqual([['fruit', 'date']]);
     }
 
@@ -1008,9 +1097,12 @@ describe('in a form', () => {
       sent = entries(form);
       valid = form.checkValidity();
     });
+
     expect(sent).toEqual([['fruit', 'banana']]);
     expect(valid).toBe(true);
+
     await waitFor(() => expect(field).toHaveTextContent('Banana'));
+
     expect(entries(form)).toEqual([['fruit', 'banana']]);
   });
 
@@ -1053,12 +1145,15 @@ describe('in a form', () => {
       ['fruits', 'date'],
       ['controlled', 'banana'],
     ];
+
     expect(sent).toEqual(expected);
+
     await waitFor(() =>
       expect(
         screen.getByRole('combobox', { name: 'Fruits' }),
       ).toHaveTextContent('Apple, Date'),
     );
+
     expect(entries(form)).toEqual(expected);
   });
 
@@ -1083,6 +1178,7 @@ describe('in a form', () => {
       fireEvent.change(select);
     });
     await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+
     expect(screen.getByRole('combobox', { name: 'Fruit' })).toHaveTextContent(
       'Date',
     );
@@ -1109,6 +1205,7 @@ describe('in a form', () => {
 
       act(() => form.reset());
       await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+
       expect(screen.getByRole('combobox', { name: 'Fruit' })).toHaveTextContent(
         'Date',
       );
@@ -1137,6 +1234,7 @@ describe('in a form', () => {
     );
     const [single, multiple] = container.querySelectorAll('select');
     fireEvent.change(single!, { target: { value: 'date' } });
+
     expect(onChange).toHaveBeenLastCalledWith('date');
     expect(screen.getByRole('combobox', { name: 'Fruit' })).toHaveTextContent(
       'Date',
@@ -1144,6 +1242,7 @@ describe('in a form', () => {
 
     multiple!.options[1]!.selected = true;
     fireEvent.change(multiple!);
+
     expect(onChange).toHaveBeenLastCalledWith(['banana']);
   });
 });
@@ -1155,6 +1254,7 @@ describe('with many options', () => {
     await user.click(field);
     await listbox();
     const options = screen.getAllByRole('option');
+
     expect(options).toHaveLength(150);
     expect(options[0]).toHaveAttribute('aria-setsize', '1000');
     expect(options[0]).toHaveAttribute('aria-posinset', '1');
@@ -1168,6 +1268,7 @@ describe('with many options', () => {
 
     await user.click(field);
     await listbox();
+
     expect(option('Item 700')).toHaveAttribute('aria-selected', 'true');
     expect(screen.queryByRole('option', { name: 'Item 1' })).toBeNull();
   });
@@ -1186,6 +1287,7 @@ describe('with many options', () => {
     list.scrollTop = 5500;
     fireEvent.scroll(list);
     await waitFor(() => expect(option('Item 200')).toBeInTheDocument());
+
     expect(screen.queryByRole('option', { name: 'Item 1' })).toBeNull();
 
     list.scrollTop = 0;
@@ -1195,6 +1297,7 @@ describe('with many options', () => {
     // Not near an end: nothing moves.
     list.scrollTop = 2000;
     fireEvent.scroll(list);
+
     expect(option('Item 1')).toBeInTheDocument();
   });
 
@@ -1243,6 +1346,7 @@ describe('with many options', () => {
       expect(option('Item 1')).toHaveAttribute('data-active-item'),
     );
     await user.keyboard('{Enter}');
+
     expect(field).toHaveTextContent('Item 1');
   });
 
@@ -1276,6 +1380,7 @@ describe('with many options', () => {
     );
     // Nothing enabled above: it stays.
     await user.keyboard('{PageUp}');
+
     expect(option('Item 2')).toHaveAttribute('data-active-item');
   });
 
@@ -1328,10 +1433,13 @@ describe('as a sheet', () => {
 
     await user.click(field);
     const dialog = await screen.findByRole('dialog');
+
     expect(within(dialog).getByText('Fruit')).toBeInTheDocument();
 
     const backdrop = document.querySelector<HTMLElement>('[data-backdrop]');
+
     expect(backdrop).not.toBeNull();
+
     await user.click(backdrop!);
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     await waitFor(() => expect(field).toHaveFocus());
@@ -1358,6 +1466,7 @@ describe('as a sheet', () => {
   describe('a tap on a list that still scrolls', () => {
     // The time of the scroll events and the touches.
     let now = 1000;
+
     beforeEach(() => {
       now = 1000;
       const spy = vi.spyOn(performance, 'now').mockImplementation(() => now);
@@ -1389,13 +1498,16 @@ describe('as a sheet', () => {
       fireEvent.scroll(list);
       now += 50;
       tap(option('Date'));
+
       expect(onChange).not.toHaveBeenCalled();
       expect(screen.getByRole('listbox')).toBeInTheDocument();
 
       // The list has stopped, so the next tap chooses.
       now += 500;
       tap(option('Date'));
+
       expect(onChange).toHaveBeenCalledWith('date');
+
       await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
     });
 
@@ -1419,6 +1531,7 @@ describe('as a sheet', () => {
           fireEvent(list, new Event('scrollend'));
         }
         fireEvent.click(date, { detail: 1 });
+
         expect(onChange).not.toHaveBeenCalled();
       });
     }
@@ -1446,14 +1559,18 @@ describe('as a sheet', () => {
         isPrimary: true,
       });
       fireEvent.click(option('Date'), { detail: 1 });
+
       expect(onChange).not.toHaveBeenCalled();
       expect(screen.getByRole('listbox')).toBeInTheDocument();
+
       fireEvent.scroll(list);
       fireEvent(list, new Event('scrollend'));
 
       // A tap on the list that stands still chooses.
       tap(option('Date'));
+
       expect(onChange).toHaveBeenCalledWith('date');
+
       await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
     });
 
@@ -1466,6 +1583,7 @@ describe('as a sheet', () => {
       fireEvent(list, new Event('scrollend'));
       fireEvent.pointerUp(date, { pointerType: 'touch', isPrimary: true });
       fireEvent.click(date, { detail: 1 });
+
       expect(onChange).not.toHaveBeenCalled();
     });
 
@@ -1474,7 +1592,9 @@ describe('as a sheet', () => {
       fireEvent.scroll(list);
       now += 500;
       tap(option('Date'));
+
       expect(onChange).toHaveBeenCalledWith('date');
+
       await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
     });
 
@@ -1485,7 +1605,9 @@ describe('as a sheet', () => {
       fireEvent(list, new Event('scrollend'));
       now += 50;
       tap(option('Date'));
+
       expect(onChange).toHaveBeenCalledWith('date');
+
       await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
     });
 
@@ -1493,6 +1615,7 @@ describe('as a sheet', () => {
       const { user, onChange, list } = await openSheet();
       fireEvent.scroll(list);
       await user.click(option('Date'));
+
       expect(onChange).toHaveBeenCalledWith('date');
     });
 
@@ -1515,6 +1638,7 @@ describe('as a sheet', () => {
         expect(option('Apple')).toHaveAttribute('data-active-item'),
       );
       await user.keyboard('{Enter}');
+
       expect(onChange).toHaveBeenCalledWith('apple');
     });
   });
@@ -1530,6 +1654,7 @@ describe('as a sheet', () => {
     fireEvent.click(field);
     const search = await screen.findByRole('combobox', { name: 'Search' });
     await user.unhover(field);
+
     expect(search).not.toHaveFocus();
     expect(field).toHaveFocus();
   });
@@ -1583,11 +1708,14 @@ describe('as a sheet', () => {
         await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
 
         safariTap(option('Date'));
+
         expect(onChange).toHaveBeenLastCalledWith(
           multiple ? ['apple', 'date'] : 'date',
         );
+
         if (multiple) {
           safariTap(option('Banana'));
+
           expect(onChange).toHaveBeenLastCalledWith([
             'apple',
             'date',
@@ -1598,7 +1726,9 @@ describe('as a sheet', () => {
           await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
         }
         document.removeEventListener('focusin', onFocusIn);
+
         expect(focused).not.toContain(search);
+
         if (fieldFocus) {
           expect(field).toHaveFocus();
         }
@@ -1633,7 +1763,9 @@ describe('as a sheet', () => {
         document.addEventListener('focusin', onFocusIn);
 
         safariTap(option('Banana'));
+
         expect(onChange).toHaveBeenLastCalledWith(['apple', 'banana']);
+
         document.removeEventListener('focusin', onFocusIn);
         const search = screen.queryByRole('combobox', { name: 'Search' });
         if (search) {
@@ -1643,7 +1775,9 @@ describe('as a sheet', () => {
         // A keyboard key right after the tap. Focus is on the field, behind
         // the sheet, so the key goes on in the search field.
         await user.keyboard(`{${key}}`);
+
         expect(screen.getByRole('listbox')).toBeInTheDocument();
+
         if (search) {
           expect(search).toHaveFocus();
         }
@@ -1672,6 +1806,7 @@ describe('as a sheet', () => {
 
     await user.keyboard('da');
     const search = screen.getByRole('combobox', { name: 'Search' });
+
     expect(search).toHaveFocus();
     expect(search).toHaveValue('da');
     expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
@@ -1696,6 +1831,7 @@ describe('as a sheet', () => {
     const { user, search } = await openAndTap();
     // Shift comes first, and must not take the letter's place.
     await user.keyboard('{Shift>}D{/Shift}');
+
     expect(search).toHaveFocus();
     expect(search).toHaveValue('D');
     expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual([
@@ -1706,13 +1842,17 @@ describe('as a sheet', () => {
   test('Backspace right after a tap edits the search', async () => {
     const { user, field, search } = await openAndTap();
     await user.keyboard('ba');
+
     expect(search).toHaveValue('ba');
+
     // Focus back on the field, as after a tap without a keyboard.
     act(() => field.focus());
     safariTap(option('Banana'));
+
     expect(field).toHaveFocus();
 
     await user.keyboard('{Backspace}');
+
     expect(search).toHaveFocus();
     expect(search).toHaveValue('b');
   });
@@ -1727,8 +1867,10 @@ describe('as a sheet', () => {
     for (const key of ['F5', 'ArrowLeft', 'Delete']) {
       act(() => field.focus());
       safariTap(option('Banana'));
+
       expect(fireEvent.keyDown(field, { key })).toBe(true);
     }
+
     expect(search).toHaveValue('');
   });
 
@@ -1754,6 +1896,7 @@ describe('as a sheet', () => {
 
     safariTap(option('Banana'));
     await user.keyboard('{Control>}a{/Control}');
+
     expect(search).not.toHaveFocus();
     expect(search).toHaveValue('');
 
@@ -1763,6 +1906,7 @@ describe('as a sheet', () => {
       (e: { preventDefault: () => void }) => e.preventDefault(),
     );
     await user.keyboard('x');
+
     expect(search).toHaveValue('');
     expect(search).not.toHaveFocus();
   });
@@ -1797,10 +1941,12 @@ describe('as a sheet', () => {
     now.mockReturnValue(2000);
     fireEvent(list, new Event('scrollend'));
     safariTap(option('Cherry'));
+
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(option('Date')).not.toHaveAttribute('data-active-item');
     expect(option('Cherry')).not.toHaveAttribute('data-active-item');
     expect(option('Banana')).toHaveAttribute('data-active-item');
+
     now.mockRestore();
   });
 
@@ -1833,6 +1979,7 @@ describe('as a sheet', () => {
 
     safariTap(option('Date'));
     document.removeEventListener('click', onClick, true);
+
     expect(blursBeforeClick).toBe(0);
     expect(onChange).toHaveBeenLastCalledWith(['date']);
     expect(search).toHaveFocus();
@@ -1845,6 +1992,7 @@ describe('as a sheet', () => {
     const search = await screen.findByRole('combobox', { name: 'Search' });
     act(() => screen.getByRole('combobox', { name: 'Fruit' }).focus());
     await user.click(option('Date'));
+
     expect(search).toHaveFocus();
   });
 
@@ -1855,8 +2003,10 @@ describe('as a sheet', () => {
 
     await user.click(field);
     const dialog = await screen.findByRole('dialog', { name: 'Fruit' });
+
     // Ariakit adds a hidden "Dismiss popup" button when there is none.
     expect(screen.queryByRole('button', { name: 'Dismiss popup' })).toBeNull();
+
     await user.click(within(dialog).getByRole('button', { name: 'Close' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     await waitFor(() => expect(field).toHaveFocus());
@@ -1867,6 +2017,7 @@ describe('as a sheet', () => {
     render(<Picker aria-label="Fruit" sheet options={fruits} />);
 
     await user.click(screen.getByRole('combobox', { name: 'Fruit' }));
+
     expect(
       await screen.findByRole('dialog', { name: 'Fruit' }),
     ).toBeInTheDocument();
@@ -1882,6 +2033,7 @@ describe('as a sheet', () => {
     );
 
     await user.click(screen.getByRole('combobox', { name: 'Fruit' }));
+
     expect(
       await screen.findByRole('dialog', { name: 'Fruit' }),
     ).toBeInTheDocument();
@@ -1902,23 +2054,28 @@ describe('as a sheet', () => {
 
     await user.click(screen.getByRole('combobox', { name: 'Fruit' }));
     const dialog = await screen.findByRole('dialog');
+
     expect(dialog.style.getPropertyValue('--sheet-safe-area')).toBe('0px');
 
     viewport.scale = 2;
     act(() => {
       viewport.dispatchEvent(new Event('resize'));
     });
+
     expect(dialog.style.getPropertyValue('--sheet-safe-area')).toBe('');
+
     viewport.scale = 1;
     act(() => {
       viewport.dispatchEvent(new Event('resize'));
     });
+
     expect(dialog.style.getPropertyValue('--sheet-safe-area')).toBe('0px');
 
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     viewport.height = window.innerHeight;
     await user.click(screen.getByRole('combobox', { name: 'Fruit' }));
+
     expect(
       (await screen.findByRole('dialog')).style.getPropertyValue(
         '--sheet-safe-area',
@@ -1929,9 +2086,11 @@ describe('as a sheet', () => {
 
 test('changing multiple gives the value the new shape', () => {
   const { field, rerender } = renderPicker({ defaultValue: 'apple' });
+
   expect(field).toHaveTextContent('Apple');
 
   rerender(<Picker label="Fruit" options={fruits} multiple />);
+
   expect(field).toHaveTextContent('Choose');
 });
 
@@ -1945,17 +2104,21 @@ test('other props go to the field, and its own handlers still run', async () => 
     onPointerDown,
     onMouseEnter: vi.fn(),
   } as Partial<PickerProps>);
+
   expect(field).toHaveAttribute('title', 'Pick a fruit');
   expect(field).toHaveAttribute('data-testid', 'fruit');
 
   await user.click(field);
+
   expect(onPointerDown).toHaveBeenCalled();
   expect(await listbox()).toBeInTheDocument();
+
   await user.keyboard('{Escape}');
   await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
 
   // Typing on the closed field still chooses an option.
   await user.keyboard('d');
+
   expect(onKeyDown).toHaveBeenCalled();
   expect(field).toHaveTextContent('Date');
 });
@@ -1966,6 +2129,7 @@ test('a handler that prevents the default turns off the typing on the field', as
   });
   act(() => field.focus());
   await user.keyboard('d');
+
   expect(field).toHaveTextContent('Choose');
 });
 
@@ -1987,9 +2151,11 @@ test('an onKeyDown that stops propagation keeps the keys of the field', async ()
   act(() => field.focus());
 
   await user.keyboard('d');
+
   expect(field).toHaveTextContent('Date');
 
   await user.keyboard('{ArrowDown}');
+
   expect(await listbox()).toBeInTheDocument();
   expect(onParentKeyDown).not.toHaveBeenCalled();
 });
@@ -2000,6 +2166,7 @@ test('an onKeyDown that prevents the default turns off Arrow Down too', async ()
   });
   act(() => field.focus());
   await user.keyboard('{ArrowDown}');
+
   expect(screen.queryByRole('listbox')).toBeNull();
 });
 
@@ -2014,9 +2181,12 @@ test('a Tooltip around a Picker sits on the field', async () => {
 
   // No extra tab stop around the field.
   await user.tab();
+
   expect(field).toHaveFocus();
   expect(await screen.findByRole('tooltip')).toHaveTextContent('Pick a fruit');
+
   await user.keyboard('{Enter}');
+
   expect(await listbox()).toBeInTheDocument();
 });
 
@@ -2025,6 +2195,7 @@ test('aria-invalid and aria-required from the caller reach the field', () => {
     'aria-invalid': true,
     'aria-required': true,
   });
+
   expect(field).toHaveAttribute('aria-invalid', 'true');
   expect(field).toHaveAttribute('aria-required', 'true');
 
@@ -2040,10 +2211,12 @@ test('aria-invalid and aria-required from the caller reach the field', () => {
       aria-required={false}
     />,
   );
+
   expect(field).toHaveAttribute('aria-invalid', 'true');
   expect(field).toHaveAttribute('aria-required', 'true');
 
   rerender(<Picker label="Fruit" sheet={false} options={fruits} />);
+
   expect(field).toHaveAttribute('aria-invalid', 'false');
   expect(field).not.toHaveAttribute('aria-required');
 });
@@ -2065,6 +2238,7 @@ describe('in a portal', () => {
 
     await user.click(screen.getByRole('combobox', { name: 'Fruit' }));
     const popup = await findPopup();
+
     expect(screen.getByTestId('panel')).not.toContainElement(popup);
     expect(popup.parentElement).not.toHaveStyle({ position: 'fixed' });
   });
@@ -2093,9 +2267,11 @@ describe('in a portal', () => {
       // above it. Fixed, so the dialog's own overflow does not cut it off.
       await user.click(field);
       const popup = await findPopup();
+
       expect(screen.getByTestId('native')).toContainElement(popup);
       expect(popup.parentElement).toHaveStyle({ position: 'fixed' });
       expect(popup).toHaveAttribute('lang', 'nb');
+
       if (searchable) {
         await waitFor(() =>
           expect(
@@ -2107,10 +2283,12 @@ describe('in a portal', () => {
       await user.keyboard('{Escape}');
       await waitForPopupClose();
       await waitFor(() => expect(field).toHaveFocus());
+
       expect(native.closed).toEqual([false]);
 
       // With the list closed, Escape closes the <dialog>.
       await user.keyboard('{Escape}');
+
       expect(native.closed).toEqual([false, true]);
     },
   );
@@ -2133,18 +2311,22 @@ describe('in a portal', () => {
     await user.type(search, 'an');
     await user.keyboard('{Escape}');
     await waitForPopupClose();
+
     expect(onDismiss).not.toHaveBeenCalled();
 
     // The search is empty when the list opens again.
     await user.click(field);
+
     expect(await screen.findByRole('combobox', { name: 'Search' })).toHaveValue(
       '',
     );
+
     await user.keyboard('{Escape}');
     await waitForPopupClose();
 
     await waitFor(() => expect(field).toHaveFocus());
     await user.keyboard('{Escape}');
+
     expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 
@@ -2161,14 +2343,18 @@ describe('in a portal', () => {
 
     await user.click(field);
     const sheet = await screen.findByRole('dialog', { name: 'Fruit' });
+
     expect(screen.getByTestId('native')).toContainElement(sheet);
     expect(sheet.closest('[inert]')).toBeNull();
 
     await user.keyboard('{Escape}');
     await waitForPopupClose();
+
     expect(native.closed).toEqual([false]);
+
     // The rest of the dialog can be used again.
     await waitFor(() => expect(field).toHaveFocus());
+
     expect(
       screen.getByRole('button', { name: 'Save' }).closest('[inert]'),
     ).toBeNull();
@@ -2191,6 +2377,7 @@ describe('in a portal', () => {
     const popover = await screen.findByRole('dialog', { name: 'Filters' });
     await user.click(await screen.findByRole('combobox', { name: 'Fruit' }));
     const popup = await findPopup();
+
     expect(screen.getByTestId('native')).toContainElement(popup);
     expect(popover).not.toContainElement(popup);
     expect(popup.parentElement).toHaveStyle({ position: 'fixed' });
@@ -2200,11 +2387,14 @@ describe('in a portal', () => {
     const native = watchDialogEscape(screen.getByTestId('native'));
     await user.keyboard('{Escape}');
     await waitForPopupClose();
+
     expect(popover).toBeVisible();
+
     await user.keyboard('{Escape}');
     await waitFor(() =>
       expect(screen.queryByRole('dialog', { name: 'Filters' })).toBeNull(),
     );
+
     expect(native.closed).toEqual([false, false]);
   });
 
@@ -2224,6 +2414,7 @@ describe('in a portal', () => {
 
     await user.click(screen.getByRole('combobox', { name: 'Fruit' }));
     const popup = await findPopup();
+
     expect(screen.getByTestId('scope')).not.toContainElement(popup);
     expect(popup.style.getPropertyValue('--colors-surface')).toBe('#06131c');
   });
@@ -2270,6 +2461,7 @@ describe('in a portal', () => {
       expect(dialog.querySelector('[role=listbox]')).not.toBeNull(),
     );
     await user.click(within(dialog).getByRole('option', { name: 'Banana' }));
+
     expect(field).toHaveTextContent('Banana');
   });
 
@@ -2300,9 +2492,12 @@ describe('in a portal', () => {
     await user.click(await screen.findByRole('button', { name: 'Edit' }));
     await user.click(await screen.findByRole('combobox', { name: 'Fruit' }));
     const popup = await findPopup();
+
     // Not in the Popover's portal: a modal <dialog> would make it inert.
     expect(screen.getByTestId('native')).toContainElement(popup);
+
     await user.click(option('Banana'));
+
     expect(screen.getByRole('combobox', { name: 'Fruit' })).toHaveTextContent(
       'Banana',
     );
@@ -2349,9 +2544,11 @@ describe('form reset in a shadow root', () => {
       ].find((item) => item.textContent === 'Date');
     await waitFor(() => expect(findOption()).toBeTruthy());
     await user.click(findOption()!);
+
     expect(field).toHaveTextContent('Date');
 
     await user.click(within(container).getByRole('button', { name: 'Reset' }));
+
     expect(field).toHaveTextContent('Apple');
   });
 
@@ -2376,6 +2573,7 @@ describe('form reset in a shadow root', () => {
       const field = within(container).getByRole('combobox', { name: 'Fruit' });
       const clear = within(container).getByRole('button', { name: 'Clear' });
       await user.click(clear);
+
       expect(shadow.activeElement).toBe(field);
     } finally {
       host.remove();
@@ -2420,6 +2618,7 @@ describe('Picker in a fieldset that is disabled while it is open', () => {
       fireEvent.click(banana);
     });
     await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+
     expect(onChange).not.toHaveBeenCalled();
     expect(screen.getByRole('combobox', { name: 'Fruit' })).toHaveTextContent(
       'Choose',
@@ -2443,6 +2642,7 @@ test('resets to defaultValue even when form onReset stops propagation', async ()
   const field = screen.getByRole('combobox', { name: 'Fruit' });
   await user.click(field);
   await user.click(option('Banana'));
+
   expect(field).toHaveTextContent('Banana');
 
   await user.click(screen.getByRole('button', { name: 'Reset' }));

@@ -69,6 +69,7 @@ test('<EmptyState /> keeps text in children together, so it flows as one paragra
   );
 
   const text = screen.getByText('2 days').parentElement!;
+
   expect(text).toHaveTextContent(/^Last order 2 days ago$/);
   expect(text).not.toContainElement(screen.getByRole('heading'));
 });

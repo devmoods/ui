@@ -40,6 +40,7 @@ test('<DatePicker /> keeps focus in the input when clicked, so you can type', as
   expect(input).toHaveFocus();
 
   await userEvent.type(input, 'x');
+
   expect((input as HTMLInputElement).value.endsWith('x')).toBe(true);
 });
 
@@ -58,6 +59,7 @@ test('<DatePicker locale /> names its button and days in the language of the loc
   const names = (await screen.findAllByRole('gridcell')).map((cell) =>
     cell.getAttribute('aria-label'),
   );
+
   expect(names).toContain('lørdag 17. oktober 2026, valgt');
   expect(names).toContain('mandag 28. september 2026, utenfor denne måneden');
 });
@@ -90,6 +92,7 @@ test('<DatePicker /> moves focus into the calendar on ArrowDown', async () => {
   ).toHaveFocus();
 
   await userEvent.keyboard('{ArrowRight}');
+
   expect(
     screen.getByRole('gridcell', { name: dayName('Sunday, October 18, 2026') }),
   ).toHaveFocus();
@@ -129,9 +132,11 @@ test('<DatePicker /> moves focus to an allowed day when minDate changes while it
   rerender(
     <DatePicker label="Date" value={value} minDate={new Date(2026, 9, 18)} />,
   );
+
   expect(input).toHaveFocus();
 
   await userEvent.keyboard('{ArrowDown}');
+
   expect(
     screen.getByRole('gridcell', { name: dayName('Sunday, October 18, 2026') }),
   ).toHaveFocus();
@@ -154,9 +159,11 @@ test('<DatePicker /> finds the only allowed day at the end of a long window', as
 
   await userEvent.click(screen.getByLabelText('Date'));
   await userEvent.keyboard('{ArrowDown}');
+
   expect(focusedDay()).toBe(format(maxDate, 'yyyy-MM-dd'));
 
   await userEvent.keyboard('{Enter}');
+
   expect(onChange).toHaveBeenLastCalledWith(maxDate);
 });
 
@@ -240,6 +247,7 @@ test('<DatePicker /> saves a typed date when the user leaves the field', async (
   await userEvent.type(input, '2026-10-21');
   await userEvent.tab();
   await waitForClose();
+
   expect(onChange).toHaveBeenCalledTimes(2);
   expect(onChange).toHaveBeenLastCalledWith(new Date(2026, 9, 21));
 });
@@ -277,10 +285,12 @@ test('<DatePicker /> accepts a typed date on the same day as minDate', async () 
 
   await userEvent.clear(input);
   await userEvent.type(input, '2026-10-18{Enter}');
+
   expect(onChange).toHaveBeenLastCalledWith(new Date(2026, 9, 18));
 
   await userEvent.clear(input);
   await userEvent.type(input, '2026-10-17{Enter}');
+
   expect(onChange).toHaveBeenCalledTimes(1);
 });
 
@@ -291,10 +301,12 @@ test('<DatePicker /> opens again after Escape when tabbing back in', async () =>
   await userEvent.click(input);
   await userEvent.keyboard('{Escape}');
   await waitForClose();
+
   expect(input).toHaveFocus();
 
   await userEvent.click(screen.getByRole('button', { name: 'Elsewhere' }));
   await userEvent.tab({ shift: true });
+
   expect(input).toHaveFocus();
   expect(screen.getByRole('dialog')).toBeInTheDocument();
 });
@@ -316,10 +328,12 @@ test('<DatePicker /> uses a custom format and parser', async () => {
     />,
   );
   const input = screen.getByLabelText('Date');
+
   expect(input).toHaveValue('17/10');
 
   await userEvent.clear(input);
   await userEvent.type(input, '20/10{Enter}');
+
   expect(onChange).toHaveBeenLastCalledWith(new Date(2026, 9, 20));
 });
 
@@ -338,10 +352,12 @@ test('<DatePicker /> rejects typed dates after maxDate or disabled', async () =>
   await userEvent.type(input, '2026-10-21{Enter}');
   await userEvent.clear(input);
   await userEvent.type(input, '2026-10-15{Enter}');
+
   expect(onChange).not.toHaveBeenCalled();
 
   await userEvent.clear(input);
   await userEvent.type(input, '2026-10-14{Enter}');
+
   expect(onChange).toHaveBeenLastCalledWith(new Date(2026, 9, 14));
 });
 
@@ -357,12 +373,16 @@ test('<DatePicker /> resets typed text on Escape and on blur without a value', a
   const input = screen.getByLabelText('Date');
 
   await userEvent.type(input, 'abc{Escape}');
+
   expect(input).toHaveValue('');
+
   await waitForClose();
+
   expect(onKeyDown).toHaveBeenCalled();
 
   await userEvent.type(input, 'abc');
   await userEvent.click(screen.getByRole('button', { name: 'Elsewhere' }));
+
   expect(input).toHaveValue('');
   expect(onBlur).toHaveBeenCalled();
 });
@@ -385,6 +405,7 @@ test('<DatePicker /> sets the value when a day is picked', async () => {
   );
 
   expect(onChange).toHaveBeenLastCalledWith(new Date(2026, 9, 20));
+
   await waitForClose();
 });
 
@@ -394,10 +415,13 @@ test('<DatePicker /> gives focus back to the input on Escape in the calendar', a
 
   await userEvent.click(input);
   await userEvent.keyboard('{ArrowDown}');
+
   expect(input).not.toHaveFocus();
 
   await userEvent.keyboard('{Escape}');
+
   expect(input).toHaveFocus();
+
   await waitForClose();
 });
 
@@ -408,6 +432,7 @@ test('<DatePicker /> calls onFocus when focus comes back after Escape', async ()
 
   await userEvent.click(input);
   await userEvent.keyboard('{ArrowDown}{Escape}');
+
   expect(input).toHaveFocus();
   expect(onFocus).toHaveBeenCalledTimes(2);
 });
@@ -432,9 +457,11 @@ test('<DatePicker /> onKeyDown with preventDefault stops the keys of the field',
   await user.keyboard('{Escape}');
   await waitForClose();
   await user.keyboard('{ArrowDown}');
+
   expect(screen.queryByRole('dialog')).toBeNull();
 
   await user.type(input, '2026-10-14{Enter}');
+
   expect(onChange).not.toHaveBeenCalled();
 });
 
@@ -444,12 +471,15 @@ test('<DatePicker /> onKeyDown is called once on Escape, and the calendar still 
   render(<DatePicker label="Date" onKeyDown={onKeyDown} />);
 
   await user.click(screen.getByLabelText('Date'));
+
   expect(screen.getByRole('dialog')).toBeInTheDocument();
+
   await user.type(
     screen.getByRole('combobox', { name: 'Date' }),
     'abc{Escape}',
   );
   await waitForClose();
+
   expect(screen.getByLabelText('Date')).toHaveValue('');
   expect(onKeyDown).toHaveBeenCalledTimes(4);
 });
@@ -538,12 +568,16 @@ test('<DatePicker /> opens again on focus after a day is picked without moving f
       name: dayName('Tuesday, October 20, 2026'),
     }),
   );
+
   expect(onChange).toHaveBeenCalledWith(new Date(2026, 9, 20));
+
   await waitForClose();
+
   expect(input).toHaveFocus();
 
   await user.tab();
   await user.click(input);
+
   expect(await screen.findByRole('dialog')).toBeInTheDocument();
 });
 
@@ -560,6 +594,7 @@ test('<DatePicker /> onClick with preventDefault keeps the calendar closed', asy
   await user.keyboard('{Escape}');
   await waitForClose();
   await user.click(input);
+
   expect(screen.queryByRole('dialog')).toBeNull();
 });
 
@@ -569,10 +604,12 @@ test('<DatePicker /> opens on click and calls onClick', async () => {
   render(<DatePicker label="Date" onClick={onClick} />);
 
   await user.click(screen.getByLabelText('Date'));
+
   expect(screen.getByRole('dialog')).toBeInTheDocument();
   expect(onClick).toHaveBeenCalledTimes(1);
 
   await user.click(screen.getByRole('combobox', { name: 'Date' }));
+
   expect(screen.getByRole('dialog')).toBeInTheDocument();
 });
 
@@ -582,6 +619,7 @@ test('<DatePicker /> toggles the calendar with the button', async () => {
   const button = screen.getByRole('button', { name: 'Choose date' });
 
   await user.click(button);
+
   expect(screen.getByRole('dialog')).toBeInTheDocument();
   expect(
     screen.getByRole('gridcell', {
@@ -611,6 +649,7 @@ test('<DatePicker /> does not render again when the page scrolls', async () => {
     onRender.mockClear();
     await nextFrame();
     await nextFrame();
+
     expect(onRender).not.toHaveBeenCalled();
   });
 
@@ -633,6 +672,7 @@ test('<DatePicker /> gives focus back to the input after a day is picked with th
 
   expect(onChange).toHaveBeenLastCalledWith(new Date(2026, 9, 18));
   expect(input).toHaveFocus();
+
   await waitForClose();
 });
 
@@ -646,7 +686,9 @@ test('<DatePicker /> gives focus back to the input after a keyboard pick, also w
   await user.keyboard('{ArrowRight}{Enter}');
 
   expect(onChange).toHaveBeenLastCalledWith(new Date(2026, 9, 18));
+
   await waitForClose();
+
   expect(input).toHaveFocus();
 });
 
@@ -666,7 +708,9 @@ test('<DatePicker /> does not scroll the page when the button moves focus to a d
   const dayCalls = focus.mock.contexts
     .map((context, i) => [context, focus.mock.calls[i][0]] as const)
     .filter(([context]) => context === day);
+
   expect(dayCalls.length).toBeGreaterThan(0);
+
   for (const [, options] of dayCalls) {
     expect(options).toEqual({ preventScroll: true });
   }
@@ -687,7 +731,9 @@ test('<DatePicker /> gives focus back to the input when a day is clicked', async
       name: dayName('Tuesday, October 20, 2026'),
     }),
   );
+
   expect(onChange).toHaveBeenLastCalledWith(new Date(2026, 9, 20));
+
   await waitForClose();
   await waitFor(() => expect(input).toHaveFocus());
 
@@ -698,7 +744,9 @@ test('<DatePicker /> gives focus back to the input when a day is clicked', async
       name: dayName('Wednesday, October 21, 2026'),
     }),
   );
+
   expect(onChange).toHaveBeenLastCalledWith(new Date(2026, 9, 21));
+
   await waitForClose();
   await waitFor(() => expect(input).toHaveFocus());
 });
@@ -716,8 +764,11 @@ test('<DatePicker /> leaves focus alone when a day is tapped', async () => {
       name: dayName('Tuesday, October 20, 2026'),
     }),
   });
+
   expect(onChange).toHaveBeenLastCalledWith(new Date(2026, 9, 20));
+
   await waitForClose();
+
   expect(input).not.toHaveFocus();
 
   // A key after the tap gives focus back again.
@@ -726,7 +777,9 @@ test('<DatePicker /> leaves focus alone when a day is tapped', async () => {
     expect(screen.getByRole('gridcell', { selected: true })).toHaveFocus(),
   );
   await user.keyboard('{ArrowRight}{Enter}');
+
   expect(onChange).toHaveBeenLastCalledWith(new Date(2026, 9, 21));
+
   await waitForClose();
   await waitFor(() => expect(input).toHaveFocus());
 });
@@ -736,10 +789,13 @@ test('<DatePicker /> closes when focus leaves with Tab', async () => {
   render(<WithSpy onChange={vi.fn()} />);
 
   await user.click(screen.getByLabelText('Date'));
+
   expect(screen.getByRole('dialog')).toBeInTheDocument();
 
   await user.tab();
+
   expect(screen.getByRole('button', { name: 'Elsewhere' })).toHaveFocus();
+
   await waitForClose();
 });
 
@@ -763,6 +819,7 @@ test('<DatePicker /> in a Modal: Escape closes the calendar, not the Modal', asy
   const input = await screen.findByLabelText('Date');
 
   await user.click(screen.getByRole('button', { name: 'Choose date' }));
+
   expect(
     await screen.findByRole('gridcell', {
       name: dayName('Saturday, October 17, 2026'),
@@ -770,8 +827,10 @@ test('<DatePicker /> in a Modal: Escape closes the calendar, not the Modal', asy
   ).toHaveFocus();
 
   await user.keyboard('{Escape}');
+
   expect(input).toHaveFocus();
   expect(onDismiss).not.toHaveBeenCalled();
+
   await waitFor(() =>
     expect(screen.queryByRole('grid')).not.toBeInTheDocument(),
   );
@@ -792,17 +851,22 @@ test('<DatePicker /> in a Modal: Escape throws away typed text, then closes the 
   await user.click(input);
   await user.keyboard('{Escape}');
   await waitFor(() => expect(input).toHaveAttribute('aria-expanded', 'false'));
+
   expect(onDismiss).not.toHaveBeenCalled();
 
   // Typed text with the calendar closed is thrown away.
   await user.keyboard('abc');
+
   expect(input).toHaveAttribute('aria-expanded', 'false');
+
   await user.keyboard('{Escape}');
+
   expect(input).toHaveValue(value);
   expect(onDismiss).not.toHaveBeenCalled();
 
   // With nothing to throw away, Escape closes the Modal.
   await user.keyboard('{Escape}');
+
   expect(onDismiss).toHaveBeenCalledTimes(1);
 });
 
@@ -827,10 +891,12 @@ test('<DatePicker /> shows an empty field for an Invalid Date', async () => {
 
   // The calendar opens on the current month, with nothing selected.
   await userEvent.click(input);
+
   expect(screen.getByText(format(new Date(), 'MMMM yyyy'))).toBeVisible();
   expect(screen.queryByRole('gridcell', { selected: true })).toBeNull();
 
   await userEvent.keyboard('{Escape}');
+
   expect(input).toHaveValue('');
   expect(onChange).not.toHaveBeenCalled();
 });
@@ -849,9 +915,11 @@ test('<DatePicker /> treats an Invalid Date from parseInput as text that is not 
 
   await userEvent.clear(input);
   await userEvent.type(input, 'nope{Enter}');
+
   expect(input).toHaveValue('nope');
 
   await userEvent.tab();
+
   expect(input).toHaveValue('2026-10-17');
   expect(onChange).not.toHaveBeenCalled();
 });
@@ -869,6 +937,7 @@ test.each([['disabled'], ['readOnly']])(
       />,
     );
     await user.click(screen.getByLabelText('Date'));
+
     expect(screen.getByRole('dialog')).toBeInTheDocument();
 
     // It closes when it is locked while open.
@@ -884,11 +953,14 @@ test.each([['disabled'], ['readOnly']])(
 
     const input = screen.getByLabelText('Date');
     const button = screen.getByRole('button', { name: 'Choose date' });
+
     expect(button).toBeDisabled();
+
     await user.click(button);
     await user.click(input);
     input.focus();
     await user.keyboard('{ArrowDown}');
+
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(onChange).not.toHaveBeenCalled();
   },
@@ -922,10 +994,12 @@ test('<DatePicker /> saves a typed date when the calendar closes after focus mov
   await user.clear(input);
   await user.type(input, '2026-10-22');
   await user.click(screen.getByRole('dialog'));
+
   expect(onChange).not.toHaveBeenCalled();
 
   await user.click(screen.getByRole('button', { name: 'Elsewhere' }));
   await waitForClose();
+
   expect(onChange).toHaveBeenLastCalledWith(new Date(2026, 9, 22));
   expect(input).toHaveValue('2026-10-22');
 });
@@ -942,6 +1016,7 @@ test('<DatePicker /> saves a typed date when the button closes the calendar afte
   await user.click(screen.getByRole('button', { name: 'Choose date' }));
 
   await waitForClose();
+
   expect(onChange).toHaveBeenCalledTimes(1);
   expect(onChange).toHaveBeenLastCalledWith(new Date(2026, 9, 22));
   expect(input).toHaveValue('2026-10-22');
@@ -959,6 +1034,7 @@ test('<DatePicker /> throws away a typed date on Escape after a press in the cal
   await user.keyboard('{Escape}');
 
   await waitForClose();
+
   expect(onChange).not.toHaveBeenCalled();
   expect(input).toHaveValue('2026-10-17');
 });
@@ -1003,6 +1079,7 @@ test('<DatePicker /> throws away a waiting typed date when it turns read-only', 
   rerender(<DatePicker {...props} readOnly />);
 
   await waitForClose();
+
   expect(onChange).not.toHaveBeenCalled();
   expect(input).toHaveValue('2026-10-17');
 });
@@ -1024,6 +1101,7 @@ describe('<DatePicker /> in a portal', () => {
 
     await user.click(screen.getByLabelText('Date'));
     const calendar = await findCalendar();
+
     expect(screen.getByTestId('panel')).not.toContainElement(calendar);
     expect(calendar.parentElement).not.toHaveStyle({ position: 'fixed' });
   });
@@ -1042,6 +1120,7 @@ describe('<DatePicker /> in a portal', () => {
     // it. Fixed, so the dialog's own overflow does not cut it off.
     await user.click(screen.getByRole('button', { name: 'Choose date' }));
     const calendar = await findCalendar();
+
     expect(screen.getByTestId('native')).toContainElement(calendar);
     expect(calendar.parentElement).toHaveStyle({ position: 'fixed' });
     expect(calendar).toHaveAttribute('lang', 'nb');
@@ -1053,20 +1132,27 @@ describe('<DatePicker /> in a portal', () => {
 
     // Escape in the calendar closes only the calendar.
     await user.keyboard('{Escape}');
+
     expect(input).toHaveFocus();
+
     await waitForCalendarClose();
+
     expect(native.closed).toEqual([false]);
 
     // Escape in the input, with the calendar open, closes only the calendar.
     await user.click(input);
     await findCalendar();
+
     expect(input).toHaveFocus();
+
     await user.keyboard('{Escape}');
     await waitForCalendarClose();
+
     expect(native.closed).toEqual([false, false]);
 
     // With the calendar closed, Escape closes the <dialog>.
     await user.keyboard('{Escape}');
+
     expect(native.closed).toEqual([false, false, true]);
   });
 
@@ -1084,6 +1170,7 @@ describe('<DatePicker /> in a portal', () => {
     const popover = await screen.findByRole('dialog', { name: 'Filters' });
     await user.click(await screen.findByLabelText('From'));
     const calendar = await findCalendar();
+
     expect(screen.getByTestId('native')).toContainElement(calendar);
     expect(popover).not.toContainElement(calendar);
     expect(calendar.parentElement).toHaveStyle({ position: 'fixed' });
@@ -1093,11 +1180,14 @@ describe('<DatePicker /> in a portal', () => {
     const native = watchDialogEscape(screen.getByTestId('native'));
     await user.keyboard('{Escape}');
     await waitForCalendarClose();
+
     expect(popover).toBeVisible();
+
     await user.keyboard('{Escape}');
     await waitFor(() =>
       expect(screen.queryByRole('dialog', { name: 'Filters' })).toBeNull(),
     );
+
     expect(native.closed).toEqual([false, false]);
   });
 
@@ -1118,6 +1208,7 @@ describe('<DatePicker /> in a portal', () => {
     await user.click(screen.getByLabelText('Date'));
     const calendar = await findCalendar();
     const scope = screen.getByTestId('scope');
+
     expect(scope).not.toContainElement(calendar);
     expect(calendar.style.getPropertyValue('--colors-surface')).toBe('#06131c');
     // The calendar is next to the page or Modal, not in the scope. With the
@@ -1135,11 +1226,14 @@ describe('<DatePicker /> in a portal', () => {
     );
 
     await user.click(screen.getByLabelText('Dato'));
+
     expect(await findCalendar()).toHaveAttribute('lang', 'nb');
+
     await user.keyboard('{Escape}');
     await waitForCalendarClose();
 
     await user.click(screen.getByRole('button', { name: 'Choose date' }));
+
     expect(await findCalendar()).toHaveAttribute('lang', 'nb');
   });
 
@@ -1201,15 +1295,18 @@ test('<DatePicker /> saves typed text on Enter without sending the form', async 
   const input = screen.getByLabelText('Date');
 
   await user.type(input, '2026-10-18{Enter}');
+
   expect(onChange).toHaveBeenLastCalledWith(new Date(2026, 9, 18));
   expect(onSubmit).not.toHaveBeenCalled();
 
   // Text that is not a date stays, so the user can fix it.
   await user.type(input, 'x{Enter}');
+
   expect(onSubmit).not.toHaveBeenCalled();
 
   // Without typed text, Enter sends the form.
   await user.keyboard('{Escape}{Enter}');
+
   expect(onSubmit).toHaveBeenCalledTimes(1);
 });
 
@@ -1222,14 +1319,17 @@ test('<DatePicker /> shows a new value from outside over typed text', async () =
 
   await user.clear(input);
   await user.type(input, 'nope{Enter}');
+
   expect(input).toHaveValue('nope');
 
   rerender(<DatePicker label="Date" value={new Date(2026, 9, 20)} />);
+
   expect(input).toHaveValue('2026-10-20');
 
   // The same day as a new Date keeps the typed text.
   await user.type(input, 'x');
   rerender(<DatePicker label="Date" value={new Date(2026, 9, 20)} />);
+
   expect(input).toHaveValue('2026-10-20x');
 });
 
@@ -1237,6 +1337,7 @@ test('<DatePicker /> tells screen readers that it opens a calendar', async () =>
   const user = userEvent.setup();
   render(<Controlled />);
   const input = screen.getByLabelText('Date');
+
   // aria-expanded is not allowed on a text field, so it is a combobox.
   expect(input).toHaveAttribute('role', 'combobox');
   expect(input).toHaveAttribute('aria-haspopup', 'dialog');
@@ -1250,6 +1351,7 @@ test('<DatePicker /> tells screen readers that it opens a calendar', async () =>
 
   await user.keyboard('{Escape}');
   await waitForClose();
+
   expect(input).toHaveAttribute('aria-expanded', 'false');
   expect(input).not.toHaveAttribute('aria-controls');
 });
@@ -1290,6 +1392,7 @@ describe('<DatePicker /> in a fieldset that is disabled while it is open', () =>
       fireEvent.click(day);
     });
     await waitForClose();
+
     expect(onChange).not.toHaveBeenCalled();
   });
 });
@@ -1307,15 +1410,19 @@ test('<DatePicker /> ignores Enter and Escape during IME composition', async () 
   const input = screen.getByLabelText('Date');
 
   await user.click(input);
+
   expect(screen.getByRole('dialog')).toBeInTheDocument();
+
   await user.clear(input);
   await user.type(input, '2026');
 
   fireEvent.keyDown(input, { key: 'Enter', isComposing: true });
+
   expect(input).toHaveValue('2026');
   expect(onChange).not.toHaveBeenCalled();
 
   fireEvent.keyDown(input, { key: 'Escape', isComposing: true });
+
   expect(input).toHaveValue('2026');
   expect(screen.getByRole('dialog')).toBeInTheDocument();
 });
@@ -1357,13 +1464,19 @@ test.each([
     await user.keyboard(`${text}{ArrowDown}`);
 
     expect(onChange).toHaveBeenCalledExactlyOnceWith(new Date(`${text}T00:00`));
+
     await waitFor(() => expect(day(name)).toHaveFocus());
+
     expect(day(name)).toHaveAttribute('tabindex', '0');
+
     // Enter picks the focused day, and focus goes back to the input.
     await user.keyboard('{Enter}');
+
     expect(onChange).toHaveBeenCalledTimes(2);
     expect(onChange).toHaveBeenLastCalledWith(new Date(`${text}T00:00`));
+
     await waitForClose();
+
     expect(input).toHaveFocus();
   },
 );
@@ -1380,6 +1493,7 @@ test('<DatePicker /> throws away text that is not a date on ArrowDown', async ()
 
   expect(onChange).not.toHaveBeenCalled();
   expect(input).toHaveValue('2026-10-17');
+
   await waitFor(() => expect(day('Saturday, October 17, 2026')).toHaveFocus());
 });
 
@@ -1415,7 +1529,9 @@ test.each([
     await user.tab();
 
     expect(onChange).toHaveBeenCalledExactlyOnceWith(new Date(2026, 10, 25));
+
     await waitForClose();
+
     expect(screen.getByRole('button', { name: 'Next' })).toHaveFocus();
   },
 );
@@ -1528,7 +1644,9 @@ describe('<DatePicker /> with an onChange that throws', () => {
 
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(errors).toHaveLength(1);
+
     await waitForClose();
+
     expect(input).toHaveAttribute('aria-expanded', 'false');
     expect(input).toHaveValue('2026-10-17');
   });
@@ -1538,6 +1656,7 @@ test('names the calendar dialog from the field label', async () => {
   const user = userEvent.setup();
   render(<DatePicker label="Arrival" />);
   await user.click(screen.getByRole('combobox'));
+
   expect(await screen.findByRole('dialog')).toHaveAccessibleName('Arrival');
 });
 
@@ -1553,5 +1672,6 @@ test('checks the parsed day at midnight even when the parser includes a time', a
     />,
   );
   await user.type(screen.getByRole('combobox'), '4{Enter}');
+
   expect(onChange).not.toHaveBeenCalled();
 });

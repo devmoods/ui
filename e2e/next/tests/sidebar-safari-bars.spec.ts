@@ -22,12 +22,14 @@ const display = (page: Page) =>
 async function load(page: Page) {
   await page.goto('/responsive');
   await waitForHydration(page);
+
   await expect(bars(page)).toHaveCount(2);
   expect(await display(page)).toEqual(['none', 'none']);
 }
 
 async function openMenu(page: Page) {
   await page.getByRole('button', { name: 'Menu' }).first().click();
+
   await expect(page.getByRole('dialog', { name: 'Menu' })).toBeVisible();
 }
 
@@ -48,6 +50,7 @@ test('other browsers leave the bars for iOS Safari alone', async ({
   browserName,
 }) => {
   test.skip(browserName === 'webkit', 'WebKit uses the bars');
+
   await load(page);
   await page.evaluate(() => {
     const top = document.querySelector('[data-safari-bar]')!;
@@ -74,10 +77,15 @@ test('other browsers leave the bars for iOS Safari alone', async ({
   await openMenu(page);
   // The menu has slid in.
   await page.waitForTimeout(500);
+
   expect(await state()).toEqual(untouched);
+
   await page.keyboard.press('Escape');
+
   await expect(page.getByRole('dialog', { name: 'Menu' })).toBeHidden();
+
   await page.waitForTimeout(500);
+
   expect(await state()).toEqual(untouched);
 });
 
@@ -89,6 +97,7 @@ test.describe('in WebKit', () => {
   }) => {
     await load(page);
     await openMenu(page);
+
     await expect.poll(() => display(page)).toEqual(['block', 'block']);
 
     const [top, bottom] = await bars(page).evaluateAll((elements) =>
@@ -109,6 +118,7 @@ test.describe('in WebKit', () => {
         };
       }),
     );
+
     // Full width, over the point 4px in, and taller than 10px.
     expect(top).toEqual({
       top: -8,
@@ -144,6 +154,7 @@ test.describe('in WebKit', () => {
       }
       return found;
     });
+
     expect(onTop).toEqual([0, 0, 1, 1]);
 
     // Opened: the menu behind the notch, the dimmed page behind the toolbar.
@@ -175,6 +186,7 @@ test.describe('in WebKit', () => {
         (header as HTMLElement).style.backgroundColor = 'rgb(0, 0, 128)';
       });
     await openMenu(page);
+
     await expect
       .poll(() =>
         bars(page)
@@ -268,12 +280,16 @@ test.describe('in WebKit', () => {
     // when the overlay has faded out but is not hidden yet. The top bar is
     // put back for each new color, so Safari looks again.
     expect(parseFloat(steps[0].progress)).toBeLessThan(100);
+
     // Near the end the overlay has faded out, but still covers the header.
     const faded = steps.pop()!;
+
     expect(faded.progress).toBe('0%');
     expect(faded.display).toEqual(['block', 'block']);
+
     for (const [index, step] of steps.entries()) {
       expect(step.display, step.progress).toEqual(['block', 'block']);
+
       if (index > 0) {
         expect(parseFloat(step.progress)).toBeLessThan(
           parseFloat(steps[index - 1].progress),
@@ -281,6 +297,7 @@ test.describe('in WebKit', () => {
         expect(step.moves).toBeGreaterThan(steps[index - 1].moves);
       }
     }
+
     expect(end).toEqual({ progress: '0%', atTop: true });
   });
 
@@ -295,6 +312,7 @@ test.describe('in WebKit', () => {
         (header as HTMLElement).style.backgroundColor = 'rgb(0, 0, 128)';
       });
     await openMenu(page);
+
     await expect
       .poll(() =>
         bars(page)
@@ -403,6 +421,7 @@ test.describe('in WebKit', () => {
           (header as HTMLElement).style.backgroundColor = color;
         }, background);
       await openMenu(page);
+
       await expect.poll(() => display(page)).toEqual(['block', 'block']);
 
       // Where the menu starts to slide in.
@@ -416,9 +435,11 @@ test.describe('in WebKit', () => {
           element.remove();
           return color;
         });
+
       expect(start, background).toEqual(await reference(page, base));
 
       await page.keyboard.press('Escape');
+
       await expect.poll(() => display(page)).toEqual(['none', 'none']);
     }
   });

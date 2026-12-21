@@ -63,6 +63,7 @@ test('clampZoom keeps the scale in range and the image over the view', () => {
 test('zoomAround keeps the point under the fingers', () => {
   const box = { ...landscape, viewHeight: 200 };
   const zoomed = zoomAround(FIT, 2, { x: 50, y: 20 }, box);
+
   expect(zoomed).toEqual({ scale: 2, x: -50, y: -20 });
   // The point 50, 20 is still at 50, 20 on screen: x + scale × point.
   expect(zoomed.x + 2 * 50).toBe(50);
@@ -77,6 +78,7 @@ test('zoomAround keeps the point under the fingers', () => {
 
 test('zooming out ends at fit size, but small steps in still zoom', () => {
   const box = landscape;
+
   expect(zoomAround({ scale: 1.012, x: 0, y: 0 }, 0.995, FIT, box).scale).toBe(
     1,
   );
@@ -87,6 +89,7 @@ test('zooming out ends at fit size, but small steps in still zoom', () => {
 test('panBy moves the image inside its edges', () => {
   const zoom = { scale: 2, x: 0, y: 0 };
   const box = { ...landscape, viewHeight: 200 };
+
   expect(panBy(zoom, 40, -30, box)).toEqual({ scale: 2, x: 40, y: -30 });
   expect(panBy(zoom, 400, 400, box)).toEqual({ scale: 2, x: 150, y: 100 });
   expect(panBy(FIT, 10, 10, box)).toEqual(FIT);

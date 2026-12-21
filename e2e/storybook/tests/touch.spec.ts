@@ -76,7 +76,9 @@ async function fingers(page: Page, safeAreaBottom = 0) {
 async function centerOf(locator: Locator) {
   await locator.scrollIntoViewIfNeeded();
   const box = await locator.boundingBox();
+
   expect(box).not.toBeNull();
+
   return { x: box!.x + box!.width / 2, y: box!.y + box!.height / 2 };
 }
 
@@ -84,6 +86,7 @@ const defaultTheme = canaryThemes[0];
 
 test.beforeEach(async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'phone', 'Only on a phone');
+
   await defaultTheme.use(page);
 });
 
@@ -99,7 +102,9 @@ test('shop sheets keep their height while closing and reopen with the saved pric
     await finger.tap(
       await centerOf(page.getByRole('button', { name, exact: true })),
     );
+
     await expect(sheet).toHaveAttribute('data-enter');
+
     await sheet.evaluate(async (el) => {
       await Promise.all(
         el.getAnimations().map((animation) => animation.finished),
@@ -126,8 +131,11 @@ test('shop sheets keep their height while closing and reopen with the saved pric
     await finger.tap(
       await centerOf(sheet.getByRole('button', { name, exact: true })),
     );
+
     await expect(sheet).toBeHidden();
+
     const { initial, closing } = await sample.jsonValue();
+
     expect.soft([...new Set(closing)], name).toEqual([initial]);
   }
 
@@ -136,11 +144,16 @@ test('shop sheets keep their height while closing and reopen with the saved pric
 
   const price = page.getByLabel('Price (USD)');
   await open('Edit Film camera');
+
   await expect(price).toBeFocused();
+
   const currency = sheet.getByText('USD', { exact: true });
+
   await expect(currency).toBeVisible();
+
   const amountBox = await price.boundingBox();
   const currencyBox = await currency.boundingBox();
+
   expect(currencyBox!.x).toBeGreaterThanOrEqual(
     amountBox!.x + amountBox!.width,
   );
@@ -148,14 +161,18 @@ test('shop sheets keep their height while closing and reopen with the saved pric
   expect(currencyBox!.y + currencyBox!.height).toBeLessThanOrEqual(
     amountBox!.y + amountBox!.height,
   );
+
   await price.fill('35');
   await close('Cancel');
   await open('Edit Film camera');
+
   await expect(price).toBeFocused();
   await expect(price).toHaveValue('149');
+
   await price.fill('0');
   await close('Save price');
   await open('Edit Film camera');
+
   await expect(price).toHaveValue('0');
 });
 
@@ -251,11 +268,14 @@ async function checkKeyboardExit(
     return sample;
   });
   await close();
+
   await expect(sheet).toBeHidden();
+
   const {
     layouts: [open, closing],
     endTop,
   } = await layout.jsonValue();
+
   expect(closing).toEqual(open);
   expect(endTop).toBeGreaterThanOrEqual(844);
 }
@@ -269,7 +289,9 @@ async function openModalSheet(page: Page, name: string) {
   await page.evaluate(() => document.fonts.ready);
   await finger.tap(await centerOf(trigger));
   const sheet = page.getByRole('dialog', { name, exact: true });
+
   await expect(sheet).toHaveCSS('padding-bottom', '34px');
+
   return { finger, sheet };
 }
 
@@ -279,7 +301,9 @@ async function focusNotes(page: Page) {
   const notes = sheet.getByRole('textbox', { name: 'Notes' });
   await body.evaluate((el) => (el.scrollTop = el.scrollHeight));
   await finger.tap(await centerOf(notes));
+
   await expect(notes).toBeFocused();
+
   return { finger, sheet, notes };
 }
 
@@ -305,17 +329,23 @@ test('the keyboard leaves the last field and sticky footer in view as the sheet 
   // The user can still scroll away from the field to read the rest.
   const title = sheet.getByRole('textbox', { name: 'Title' });
   await title.scrollIntoViewIfNeeded();
+
   await expect(title).toBeInViewport();
   await expect(notes).toBeFocused();
   expect((await save.boundingBox())!.y).toBeLessThan(490);
 
   // Pinch zoom and keyboard dismissal both restore the original layout.
   await setVisualViewport(page, 400, 90, 2);
+
   await expect(sheet).toHaveCSS('padding-bottom', '34px');
   await expect(sheet).toHaveCSS('bottom', '0px');
+
   await setVisualViewport(page, 500);
+
   await expect(sheet).toHaveCSS('padding-bottom', '0px');
+
   await setVisualViewport(page, 844);
+
   await expect(sheet).toHaveCSS('padding-bottom', '34px');
   expect((await sheet.boundingBox())!.height).toBe(812);
 
@@ -328,6 +358,7 @@ test('the keyboard leaves the last field and sticky footer in view as the sheet 
   await finger.tap(
     await centerOf(page.getByRole('button', { name: 'Edit event' })),
   );
+
   await expect(sheet).toHaveCSS('padding-bottom', '34px');
   await expect(sheet).toHaveCSS('bottom', '0px');
 });
@@ -338,12 +369,15 @@ test('a short sheet without a keyboard keeps its buttons above the home indicato
   await page.setViewportSize({ width: 568, height: 280 });
   const { finger, sheet } = await openModalSheet(page, 'Sort and filter');
   const results = sheet.getByRole('button', { name: 'Show 24 results' });
+
   await expect
     .poll(() =>
       results.evaluate((button) => button.getBoundingClientRect().bottom),
     )
     .toBeLessThanOrEqual(280 - 34);
+
   await finger.tap(await centerOf(results));
+
   await expect(sheet).toBeHidden();
 });
 
@@ -354,6 +388,7 @@ test('a sheet keeps the focused field clear of the footer when the keyboard resi
   await page.setViewportSize({ width: 844, height: 240 });
   await checkSheet(sheet, 0, 240, 34);
   await page.setViewportSize({ width: 844, height: 390 });
+
   await expect(sheet).toHaveCSS('padding-bottom', '34px');
 });
 
@@ -367,9 +402,11 @@ test('swiping a Picker sheet clears the screen as the keyboard closes', async ({
   );
   const sheet = page.getByRole('dialog', { name: 'Fruit', exact: true });
   await setVisualViewport(page, 420, 110);
+
   await expect
     .poll(() => sheet.evaluate((el) => el.getBoundingClientRect().bottom))
     .toBe(530);
+
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   const header = await centerOf(sheet.getByText('Fruit', { exact: true }));
   await checkKeyboardExit(sheet, () =>
@@ -391,12 +428,15 @@ for (const [component, role, name] of [
     await setVisualViewport(page, 420, 110);
     await finger.tap(await centerOf(trigger));
     const sheet = page.getByRole('dialog', { name, exact: true });
+
     await expect
       .poll(() => sheet.evaluate((el) => el.getBoundingClientRect().bottom))
       .toBe(530);
     expect((await sheet.boundingBox())!.y).toBeGreaterThanOrEqual(142);
     await expect(sheet).toHaveCSS('padding-bottom', '0px');
+
     await setVisualViewport(page, 420, 110, 2);
+
     await expect(sheet).toHaveCSS('padding-bottom', '34px');
     await expect
       .poll(() => sheet.evaluate((el) => el.getBoundingClientRect().bottom))
@@ -414,16 +454,19 @@ test('a sheet closes when swiped down, and opens again at once', async ({
   const sheet = page.getByRole('dialog', { name: 'Sort and filter' });
 
   await finger.tap(await centerOf(button));
+
   await expect(sheet).toBeVisible();
   // Wait until it has slid up.
   await expect(sheet).toHaveJSProperty('style.transform', '');
 
   const header = await centerOf(sheet.locator('header'));
   await finger.drag(header, { x: header.x, y: header.y + 400 });
+
   await expect(sheet).toBeHidden();
 
   // Right after, a tap opens it again, and it is not stuck half closed.
   await finger.tap(await centerOf(button));
+
   await expect(sheet).toBeVisible();
   await expect
     .poll(async () => (await sheet.boundingBox())?.y ?? 0)
@@ -441,7 +484,9 @@ test('swiping from an action cancels the sheet without choosing it', async ({
   const sheet = page.getByRole('dialog', { name: 'Summer trip' });
   async function open() {
     await finger.tap(await centerOf(more));
+
     await expect(sheet).toHaveAttribute('data-enter');
+
     await sheet.evaluate(async (el) => {
       await Promise.all(
         el.getAnimations().map((animation) => animation.finished),
@@ -451,16 +496,21 @@ test('swiping from an action cancels the sheet without choosing it', async ({
 
   await open();
   const copy = sheet.getByRole('button', { name: 'Make a copy' });
+
   await expect(copy).toHaveAccessibleDescription(
     'Include all notes and photos',
   );
+
   const start = await centerOf(copy);
   await finger.drag(start, { x: start.x, y: start.y + 150 });
+
   await expect(sheet).toBeHidden();
   await expect(page.getByText('Cancelled', { exact: true })).toBeVisible();
   await expect(more).toBeFocused();
+
   await open();
   await finger.tap(await centerOf(copy));
+
   await expect(sheet).toBeHidden();
   await expect(page.getByText('Selected “duplicate”')).toBeVisible();
 });
@@ -473,15 +523,19 @@ test('the grouped look floats its cards above the safe area and swipes away', as
   const more = page.getByRole('button', { name: 'More', exact: true }).nth(1);
   await finger.tap(await centerOf(more));
   const sheet = page.getByRole('dialog', { name: 'Summer trip' });
+
   await expect(sheet).toHaveAttribute('data-enter');
+
   await sheet.evaluate(async (el) => {
     await Promise.all(el.getAnimations().map((a) => a.finished));
   });
+
   // The panel is see-through. The rows and Cancel are separate cards, with
   // a gap between them and at the sides, above the home indicator.
   expect(
     await sheet.evaluate((el) => getComputedStyle(el).backgroundColor),
   ).toBe('rgba(0, 0, 0, 0)');
+
   const group = (await sheet
     .getByRole('button', { name: 'Delete' })
     .evaluate((el) => {
@@ -492,12 +546,14 @@ test('the grouped look floats its cards above the safe area and swipes away', as
   const cancel = (await sheet
     .getByRole('button', { name: 'Cancel' })
     .boundingBox())!;
+
   expect(cancel.y).toBeGreaterThan(group.y + group.height);
   expect(group.x).toBeGreaterThan(0);
   expect(cancel.y + cancel.height).toBeLessThanOrEqual(844 - 34);
 
   const start = await centerOf(sheet.getByRole('button', { name: 'Archive' }));
   await finger.drag(start, { x: start.x, y: start.y + 150 });
+
   await expect(sheet).toBeHidden();
   await expect(page.getByText('Cancelled', { exact: true })).toBeVisible();
   await expect(more).toBeFocused();
@@ -518,21 +574,30 @@ test('a grouped sheet in a short window keeps Search and Cancel in view', async 
   const sheet = page.getByRole('dialog', { name: 'Summer trip' });
   const search = sheet.getByRole('searchbox');
   const cancel = sheet.getByRole('button', { name: 'Cancel' });
+
   await expect(search).toBeInViewport({ ratio: 1 });
   await expect(cancel).toBeInViewport({ ratio: 1 });
+
   // The list scrolls, not the sheet.
   await sheet.getByRole('button', { name: 'Delete' }).scrollIntoViewIfNeeded();
+
   await expect(search).toBeInViewport({ ratio: 1 });
   await expect(cancel).toBeInViewport({ ratio: 1 });
+
   // The keyboard shrinks the visible area and pans it down the page.
   await finger.tap(await centerOf(search));
   await setVisualViewport(page, 300, 160);
+
   await expect
     .poll(async () => (await search.boundingBox())!.y)
     .toBeGreaterThanOrEqual(160);
+
   const box = (await cancel.boundingBox())!;
+
   expect(box.y + box.height).toBeLessThanOrEqual(460);
+
   await finger.tap(await centerOf(cancel));
+
   await expect(sheet).toBeHidden();
 });
 
@@ -552,20 +617,25 @@ test('a grouped popover on a tablet stays above the keyboard', async ({
   await finger.tap(await centerOf(search));
   // The keyboard leaves 380px, and pans the visible area 120px down.
   await setVisualViewport(page, 380, 120);
+
   await expect
     .poll(async () => {
       const box = (await sheet.boundingBox())!;
       return box.y >= 120 && box.y + box.height <= 500;
     })
     .toBe(true);
+
   // The last action can be reached and picked with the keyboard open.
   const remove = sheet.getByRole('button', { name: 'Delete' });
   await remove.scrollIntoViewIfNeeded();
   const target = (await remove.boundingBox())!;
+
   expect(target.y).toBeGreaterThanOrEqual(120);
   expect(target.y + target.height).toBeLessThanOrEqual(500);
+
   // With the keyboard closed it is next to More again.
   await setVisualViewport(page, 768, 0);
+
   await expect
     .poll(async () => {
       const button = (await more.boundingBox())!;
@@ -575,7 +645,9 @@ test('a grouped popover on a tablet stays above the keyboard', async ({
       );
     })
     .toBe(true);
+
   await finger.tap(await centerOf(remove));
+
   await expect(
     page.getByRole('dialog', { name: 'Delete Summer trip?' }),
   ).toBeVisible();
@@ -594,10 +666,13 @@ test('a confirmation after an action returns focus to the original trigger', asy
     await centerOf(sheet.getByRole('button', { name: 'Delete' })),
   );
   const confirm = page.getByRole('dialog', { name: 'Delete Summer trip?' });
+
   await expect(sheet).toBeHidden();
+
   await finger.tap(
     await centerOf(confirm.getByRole('button', { name: 'Cancel' })),
   );
+
   await expect(more).toBeFocused();
 });
 
@@ -613,23 +688,32 @@ test('a long list keeps search and Cancel in view over a modal', async ({
   await finger.tap(await centerOf(move));
   const sheet = page.getByRole('dialog', { name: 'Move to workspace' });
   const search = sheet.getByRole('searchbox');
+
   await expect(button('Design')).toBeFocused();
   await expect(search).toBeInViewport({ ratio: 1 });
   await expect(button('Cancel')).toBeInViewport({ ratio: 1 });
+
   await button('Travel').scrollIntoViewIfNeeded();
+
   await expect(search).toBeInViewport({ ratio: 1 });
+
   await finger.tap(await centerOf(search));
   // The keyboard can shrink the visible area and pan it down the page.
   await setVisualViewport(page, 420, 150);
+
   await expect
     .poll(() => sheet.evaluate((el) => el.getBoundingClientRect().bottom))
     .toBe(570);
   expect((await search.boundingBox())!.y).toBeGreaterThanOrEqual(150);
+
   const cancel = (await button('Cancel').boundingBox())!;
+
   expect(cancel.y + cancel.height).toBeLessThanOrEqual(570);
   await expect(search).toBeFocused();
+
   await page.keyboard.type('sale');
   await finger.tap(await centerOf(button('Sales')));
+
   await expect(sheet).toBeHidden();
   await expect(page.getByText('Summer trip is in Sales.')).toBeVisible();
   await expect(move).toBeFocused();
@@ -645,44 +729,60 @@ test('a command palette follows the visible area when the keyboard pans it', asy
   );
   const palette = page.getByRole('dialog', { name: 'Commands' });
   const search = palette.getByRole('combobox');
+
   await expect(search).toBeFocused();
+
   const top = () => palette.evaluate((el) => el.getBoundingClientRect().top);
+
   // It slides in. Measure once it has stopped.
   await expect(palette).toHaveCSS('transform', 'none');
+
   // The theme's extra small spacing from the top, 4px in the default theme.
   const startTop = await top();
+
   expect(startTop).toBe(4);
 
   // The keyboard can shrink the visible area and pan it down the page.
   await setVisualViewport(page, 420, 150);
+
   await expect.poll(top).toBe(150 + startTop);
   expect((await search.boundingBox())!.y).toBeGreaterThanOrEqual(150);
+
   const bottom = await palette.evaluate(
     (el) => el.getBoundingClientRect().bottom,
   );
+
   expect(bottom).toBeLessThanOrEqual(570);
+
   const list = palette.getByRole('listbox');
   const last = list.getByRole('option').last();
   await last.scrollIntoViewIfNeeded();
   const lastBox = (await last.boundingBox())!;
+
   expect(lastBox.y + lastBox.height).toBeLessThanOrEqual(570);
   await expect(search).toBeFocused();
 
   // With the keyboard closed, it is back at the top.
   await setVisualViewport(page, 844);
+
   await expect.poll(top).toBe(startTop);
 
   // Backspace keeps focus in the search field, and the Close button is a
   // visible 44px tap target on phones.
   await page.keyboard.type('set');
   await page.keyboard.press('Backspace');
+
   await expect(search).toBeFocused();
   await expect(search).toHaveValue('se');
+
   const close = palette.getByRole('button', { name: 'Close' });
   const closeBox = (await close.boundingBox())!;
+
   expect(closeBox.width).toBeGreaterThanOrEqual(44);
   expect(closeBox.height).toBeGreaterThanOrEqual(44);
+
   await finger.tap(await centerOf(close));
+
   await expect(palette).toBeHidden();
 });
 
@@ -733,21 +833,28 @@ test('a command palette highlights the first enabled match and keeps focus on Ba
   // Filtering to a disabled item leaves nothing highlighted, and Backspace
   // keeps focus in the search field.
   await page.keyboard.type('delete');
+
   await expect(option('Delete project')).toHaveCSS(
     'background-color',
     transparent,
   );
+
   await page.keyboard.press('Enter');
+
   await expect(palette).toBeVisible();
+
   for (let i = 0; i < 'delete'.length; i++) {
     await page.keyboard.press('Backspace');
+
     await expect(search).toBeFocused();
   }
+
   await expect(search).toHaveValue('');
 
   // Filtering highlights the new first enabled match, and arrow navigation
   // moves the highlight to the next option.
   await page.keyboard.type('pro');
+
   await expect(option('Projects')).not.toHaveCSS(
     'background-color',
     transparent,
@@ -756,9 +863,13 @@ test('a command palette highlights the first enabled match and keeps focus on Ba
     'background-color',
     transparent,
   );
+
   await page.keyboard.press('ArrowDown');
+
   await expect(option('Projects')).toBeFocused();
+
   await page.keyboard.press('Enter');
+
   await expect(palette).toBeHidden();
   await expect(page.getByText('Page: Projects.')).toBeVisible();
 
@@ -766,30 +877,39 @@ test('a command palette highlights the first enabled match and keeps focus on Ba
   // the search field scrolls the default match back into view, and Enter runs
   // it.
   await finger.tap(await centerOf(open));
+
   await expect(search).toBeFocused();
+
   await setVisualViewport(page, 220);
+
   await expect
     .poll(() => list.evaluate((el) => el.clientHeight))
     .toBeLessThan(200);
+
   for (let i = 0; i < 5; i++) {
     await page.keyboard.press('ArrowDown');
   }
+
   await expect(option('Use dark colors')).toBeFocused();
   await expect
     .poll(() => list.evaluate((el) => el.scrollTop))
     .toBeGreaterThan(0);
+
   await finger.tap(await centerOf(search));
+
   await expect(search).toBeFocused();
   await expect(option('Dashboard')).not.toHaveCSS(
     'background-color',
     transparent,
   );
+
   await expectInList('Dashboard');
 
   // Shrinking the viewport further keeps the highlighted option in view.
   await setVisualViewport(page, 180);
   await expectInList('Dashboard');
   await page.keyboard.press('Enter');
+
   await expect(palette).toBeHidden();
   await expect(page.getByText('Page: Dashboard.')).toBeVisible();
 });
@@ -805,7 +925,9 @@ test('a long press on a link shows its tooltip, and does not follow the link', a
     ),
   );
   const link = page.getByRole('link', { name: '#1043' });
+
   await expect(link).toBeVisible();
+
   const url = page.url();
 
   await finger.longPress(await centerOf(link));
@@ -819,7 +941,9 @@ test('a long press on a link shows its tooltip, and does not follow the link', a
 async function openNavigationStack(page: Page, name: string) {
   await page.goto('/components/MobileNavigationStack');
   const stack = page.getByRole('region', { name });
+
   await expect(stack).toBeVisible();
+
   // The heading can wrap as its font loads and move a different row
   // under the tap. Wait for the layout before taking coordinates.
   await page.evaluate(() => document.fonts.ready);
@@ -878,8 +1002,11 @@ for (const dir of ['ltr', 'rtl', 'CSS rtl']) {
       return ((box.x - origin.x) / box.width) * (dir === 'ltr' ? 1 : -1);
     };
     await finger.tap(point);
+
     await expect(editor).toBeVisible();
+
     const entering = await offset();
+
     expect(entering).toBeGreaterThan(0);
     expect(entering).toBeLessThan(1);
     expect(await list.boundingBox()).toEqual(origin);
@@ -892,6 +1019,7 @@ for (const dir of ['ltr', 'rtl', 'CSS rtl']) {
     await draft.fill('Visit the Pantheon');
     await page.keyboard.press('Tab');
     await page.keyboard.press('Escape');
+
     await expect(city).toBeFocused();
     await expect(editor.locator(':scope > [tabindex]')).toHaveJSProperty(
       'inert',
@@ -903,18 +1031,25 @@ for (const dir of ['ltr', 'rtl', 'CSS rtl']) {
 
     // Reopen before the old pop finishes, then cancel a fresh pop.
     await page.keyboard.press('Enter');
+
     await expect(editor.locator(':scope > [tabindex]')).toHaveJSProperty(
       'inert',
       false,
     );
     await expect(draft).toHaveValue('Visit the Pantheon');
+
     await editor.evaluate((el) => el.getAnimations()[0].finish());
+
     await expect.poll(offset).toBeCloseTo(0);
+
     const back = trips.getByRole('button', { name: 'All trips' });
     await finger.tap(await centerOf(back));
+
     await expect(city).toBeFocused();
     expect(await offset()).toBeGreaterThan(0);
+
     await editor.evaluate((el) => el.getAnimations()[0].cancel());
+
     await expect(panels).toHaveCount(1);
     await expect(city).toBeInViewport();
   });
@@ -953,24 +1088,37 @@ test('a departing editor blocks taps only where it still covers the list', async
   await draft.fill('Canal walk');
   const back = trips.getByRole('button', { name: 'All trips' });
   await finger.tap(await centerOf(back));
+
   await expect(city).toBeFocused();
+
   const edge = (await editor.boundingBox())!.x;
+
   expect(edge).toBeGreaterThan(exposed.x);
   expect(edge).toBeLessThan(covered.x);
+
   const clicks = await countClicks(city);
   await finger.tap(covered);
+
   expect(await clicks()).toBe(0);
   await expect(city).toBeFocused();
+
   await finger.tap(exposed);
+
   expect(await clicks()).toBe(1);
   await expect(draft).toHaveValue('Canal walk');
+
   await finish();
 
   await finger.tap(await centerOf(back));
+
   await expect(city).toBeFocused();
+
   await finish();
+
   await expect(panels).toHaveCount(1);
+
   await finger.tap(covered);
+
   expect(await clicks()).toBe(2);
   await expect(draft).toHaveValue('');
 });
@@ -1020,14 +1168,17 @@ for (const direction of ['push', 'pop']) {
       );
     });
     const inactive = direction === 'push' ? panels.first() : editor;
+
     expect(
       await inactive.evaluate(
         (el, { x, y }) => document.elementFromPoint(x, y) === el,
         point,
       ),
     ).toBe(true);
+
     const clicks = await countClicks(button);
     await finger.tap(point);
+
     expect(await clicks()).toBe(0);
     expect(
       await button.evaluate(
@@ -1035,8 +1186,10 @@ for (const direction of ['push', 'pop']) {
         point,
       ),
     ).toBe(true);
+
     await finish();
     await finger.tap(point);
+
     expect(await clicks()).toBe(1);
   });
 
@@ -1064,11 +1217,14 @@ for (const direction of ['push', 'pop']) {
       await finger.tap(
         await centerOf(trips.getByRole('button', { name: 'Preview' })),
       );
+
       await expect(panels).toHaveCount(3);
+
       await finish();
       await finger.tap(
         await centerOf(trips.getByRole('button', { name: 'Back to notes' })),
       );
+
       await expect(
         trips.getByRole('button', { name: 'Preview' }),
       ).toBeFocused();
@@ -1084,16 +1240,21 @@ for (const direction of ['push', 'pop']) {
       type: 'touchMove',
       touchPoints: [{ x: box.x + 32, y }],
     });
+
     expect((await editor.boundingBox())!.x).toBeCloseTo(box.x);
+
     await cdp.send('Input.dispatchTouchEvent', {
       type: 'touchCancel',
       touchPoints: [],
     });
     await finish();
+
     await expect(panels).toHaveCount(2);
     await expect(editor).toHaveCSS('transform', 'none');
+
     const x = (await editor.boundingBox())!.x + 8;
     await finger.drag({ x, y }, { x: x + 180, y });
+
     await expect(editor).toHaveCount(0);
     await expect(
       trips.getByRole('button', { name: 'Amsterdam' }),
@@ -1108,10 +1269,13 @@ test('Escape keeps a draft while typing in Trip Notes', async ({ page }) => {
   const draft = trips.getByRole('textbox');
   await draft.fill('Walk up Mount Fløyen');
   await page.keyboard.press('Escape');
+
   await expect(draft).toBeFocused();
   await expect(draft).toHaveValue('Walk up Mount Fløyen');
+
   await page.keyboard.press('Tab');
   await page.keyboard.press('Escape');
+
   await expect(city).toBeFocused();
 });
 
@@ -1132,9 +1296,12 @@ for (const mode of ['reduced motion', 'opt out', 'no CSS transition']) {
     await holdNavigationSlides(trips);
     const panels = trips.locator(':scope > div');
     await trips.getByRole('button', { name: 'Rome' }).click();
+
     await expect(panels).toHaveCount(2);
     await expect(panels.last()).toHaveCSS('transform', 'none');
+
     await page.keyboard.press('Escape');
+
     await expect(panels).toHaveCount(1);
   });
 }
@@ -1148,24 +1315,33 @@ test('Back restores the draft, focus and list scroll position', async ({
   const list = trips.locator(':scope > div > [tabindex]').first();
   const point = await centerOf(city);
   const scrollTop = await list.evaluate((el) => el.scrollTop);
+
   expect(scrollTop).toBeGreaterThan(0);
+
   await finger.tap(point);
   const draft = trips.getByRole('textbox', { name: 'Notes for Rome' });
   await draft.fill('Bring a picnic');
   const preview = trips.getByRole('button', { name: 'Preview' });
   await finger.tap(await centerOf(preview));
+
   await expect(
     trips.getByText('Bring a picnic', { exact: true }).last(),
   ).toBeVisible();
+
   await page.keyboard.press('Tab');
   const back = trips.getByRole('button', { name: 'Back to notes' });
+
   await expect(back).toBeFocused();
+
   await page.keyboard.press('Enter');
+
   await expect(preview).toBeFocused();
   await expect(draft).toHaveValue('Bring a picnic');
+
   await finger.tap(
     await centerOf(trips.getByRole('button', { name: 'All trips' })),
   );
+
   await expect(city).toBeFocused();
   expect(await list.evaluate((el) => el.scrollTop)).toBe(scrollTop);
 });
@@ -1194,7 +1370,9 @@ test('a view focused after a tap or a swipe has no focus ring, after a key it ha
   const rome = trips.getByRole('button', { name: 'Rome' });
   const draft = trips.getByRole('textbox', { name: 'Notes for Rome' });
   await finger.tap(await centerOf(rome));
+
   await expect(draft).toBeVisible();
+
   await expectRing(editor, 'none');
   await page.keyboard.press('ArrowDown');
   await expectRing(editor, 'solid');
@@ -1207,6 +1385,7 @@ test('a view focused after a tap or a swipe has no focus ring, after a key it ha
   await finger.tap(
     await centerOf(trips.getByRole('button', { name: 'Back to notes' })),
   );
+
   await expect(draft).toBeFocused();
   expect(await draft.evaluate((el) => el.matches(':focus-visible'))).toBe(true);
 
@@ -1216,7 +1395,9 @@ test('a view focused after a tap or a swipe has no focus ring, after a key it ha
   const box = (await trips.boundingBox())!;
   const from = { x: box.x + 10, y: box.y + box.height * 0.7 };
   await finger.drag(from, { x: from.x + 180, y: from.y });
+
   await expect(draft).toHaveCount(0);
+
   await expectRing(views.first(), 'none');
 
   await rome.focus();
@@ -1226,12 +1407,16 @@ test('a view focused after a tap or a swipe has no focus ring, after a key it ha
   // A swipe on a view focused with the keyboard hides its ring.
   const left = (await editor.boundingBox())!.x;
   await finger.startSwipe(from);
+
   await expect
     .poll(async () => (await editor.boundingBox())!.x)
     .toBeCloseTo(left + 110, 0);
+
   await expectRing(editor, 'none');
   await finger.cancelSwipe();
+
   await expect(draft).toBeVisible();
+
   await page.keyboard.press('ArrowDown');
   await expectRing(editor, 'solid');
 });
@@ -1249,19 +1434,25 @@ test('edge swipe previews, cancels and goes back just one view', async ({
     await centerOf(trips.getByRole('button', { name: 'Bergen' })),
   );
   const draft = trips.getByRole('textbox');
+
   await expect(trips.locator(':scope > div').nth(1)).toHaveCSS(
     'transform',
     'none',
   );
+
   const note = 'Visit the fish market. '.repeat(60).trim();
   await draft.fill(note);
   await finger.tap(
     await centerOf(trips.getByRole('button', { name: 'Preview' })),
   );
   const back = trips.getByRole('button', { name: 'Back to notes' });
+
   await expect(back).toBeVisible();
+
   const top = trips.locator(':scope > div').nth(2);
+
   await expect(top).toHaveCSS('transform', 'none');
+
   await trips.evaluate((el) =>
     el.scrollIntoView({ block: 'center', behavior: 'instant' }),
   );
@@ -1269,30 +1460,43 @@ test('edge swipe previews, cancels and goes back just one view', async ({
   const from = { x: box.x + 10, y: box.y + box.height * 0.7 };
   const left = await top.evaluate((el) => el.getBoundingClientRect().left);
   await finger.startSwipe(from);
+
   await expect
     .poll(() => top.evaluate((el) => el.getBoundingClientRect().left))
     .toBeCloseTo(left + 110, 0);
+
   // The editor under the finger is laid out but cannot take focus.
   const covered = trips.locator('textarea');
+
   await expect(covered).toBeVisible();
+
   await covered.evaluate((el) => el.focus());
+
   await expect(covered).not.toBeFocused();
+
   await finger.cancelSwipe();
+
   await expect
     .poll(() => top.evaluate((el) => el.getBoundingClientRect().left))
     .toBe(left);
   await expect(back).toBeVisible();
 
   await finger.drag(from, { x: from.x + 180, y: from.y });
+
   await expect(back).toHaveCount(0);
   await expect(draft).toHaveValue(note);
+
   const preview = trips.getByRole('button', { name: 'Preview' });
+
   await expect(preview).toBeFocused();
 
   await finger.tap(await centerOf(preview));
+
   await expect(back).toBeVisible();
   await expect(top).toHaveCSS('transform', 'none');
+
   await finger.drag(from, { x: from.x + 2, y: from.y - 130 });
+
   await expect
     .poll(() =>
       top.locator(':scope > [tabindex]').evaluate((el) => el.scrollTop),
@@ -1309,16 +1513,22 @@ test('React Router handles browser Back without an extra pop or slide', async ({
   const account = await openNavigationStack(page, 'Account');
   const edit = account.getByRole('link', { name: 'Edit profile' });
   await finger.tap(await centerOf(edit));
+
   await expect(page).toHaveURL(/\?page=profile$/);
+
   const profile = account.getByRole('textbox', { name: 'Display name' });
+
   await expect(profile).toBeVisible();
+
   await account.evaluate((el) =>
     el.scrollIntoView({ block: 'center', behavior: 'instant' }),
   );
   const box = (await account.boundingBox())!;
   const from = { x: box.x + 8, y: box.y + box.height - 30 };
   await finger.drag(from, { x: from.x + 180, y: from.y });
+
   await expect(profile).toBeVisible();
+
   const slides = await account.evaluateHandle((el) => {
     const transitions: string[] = [];
     el.addEventListener('transitionrun', (event) => {
@@ -1329,11 +1539,14 @@ test('React Router handles browser Back without an extra pop or slide', async ({
     return transitions;
   });
   await page.goBack();
+
   await expect(page).toHaveURL(/\/components\/MobileNavigationStack$/);
   await expect(profile).toHaveCount(0);
   await expect(edit).toBeFocused();
   expect(await slides.jsonValue()).toEqual([]);
+
   await page.goForward();
+
   await expect(profile).toBeVisible();
 });
 
@@ -1350,7 +1563,9 @@ test('React Router keeps a swiped profile off screen until browser Back updates 
   );
   const edit = account.getByRole('link', { name: 'Edit profile' });
   await finger.tap(await centerOf(edit));
+
   await expect(page).toHaveURL(/\?page=profile$/);
+
   await account.evaluate((el) =>
     el.scrollIntoView({ block: 'center', behavior: 'instant' }),
   );
@@ -1373,7 +1588,9 @@ test('React Router keeps a swiped profile off screen until browser Back updates 
     };
   });
   await finger.drag(from, { x: from.x + 180, y: from.y });
+
   await expect.poll(() => historyBack.evaluate((h) => h.calls)).toEqual([-1]);
+
   await page.clock.fastForward(1000);
   const profile = account.locator(':scope > :last-child');
   await profile.evaluate((el) =>
@@ -1381,20 +1598,27 @@ test('React Router keeps a swiped profile off screen until browser Back updates 
       el.getAnimations().map((animation) => animation.finished),
     ),
   );
+
   await expect(profile.locator(':scope > [tabindex]')).toHaveJSProperty(
     'inert',
     true,
   );
+
   const edge = await account
     .locator(':scope > :first-child')
     .evaluate((el) => el.getBoundingClientRect().right);
+
   expect(
     await profile.evaluate((el) => el.getBoundingClientRect().left),
   ).toBeCloseTo(edge);
+
   await historyBack.evaluate((h) => h.resume());
+
   await expect(page).toHaveURL(/\/components\/MobileNavigationStack$/);
   await expect(edit).toBeFocused();
+
   await page.goForward();
+
   await expect(
     account.getByRole('textbox', { name: 'Display name' }),
   ).toBeVisible();
@@ -1407,6 +1631,7 @@ test('pulling down a list loads new items', async ({ page }) => {
   await list.scrollIntoViewIfNeeded();
   const items = list.getByRole('listitem');
   const before = await items.count();
+
   expect(before).toBeGreaterThan(0);
 
   const top = await list.boundingBox();
@@ -1425,7 +1650,9 @@ async function openFilterPanel(page: Page) {
   const button = page.getByRole('button', { name: /^Filters/ });
   await finger.tap(await centerOf(button));
   const panel = page.getByRole('dialog', { name: 'Filters' });
+
   await expect(panel).toBeVisible();
+
   return { button, panel };
 }
 
@@ -1454,11 +1681,14 @@ test('the filter panel is spaced like the rest of a form', async ({ page }) => {
   const rows = panel.locator('label:has(input[type="checkbox"])');
   const first = (await rows.nth(0).boundingBox())!;
   const second = (await rows.nth(1).boundingBox())!;
+
   expect(first.height).toBe(44);
   expect(second.y - (first.y + first.height)).toBe(0);
+
   const boxes = panel.locator('[class*="_checkbox_"]');
   const firstBox = (await boxes.nth(0).boundingBox())!;
   const secondBox = (await boxes.nth(1).boundingBox())!;
+
   expect(secondBox.y - (firstBox.y + firstBox.height)).toBe(18);
 
   const count = await button.evaluate((el) => {
@@ -1475,6 +1705,7 @@ test('the filter panel is spaced like the rest of a form', async ({ page }) => {
       room: box.left - range.getBoundingClientRect().right,
     };
   });
+
   expect(count.height).toBeLessThan(count.buttonHeight / 2);
   expect(count.room).toBeGreaterThanOrEqual(7.5);
 });
@@ -1703,6 +1934,7 @@ test('the tap targets check finds small ones and nothing else', async ({
   });
 
   const found = await page.evaluate(smallTapTargets);
+
   expect(found.map((target) => target.replace(/ \d+x\d+$/, ''))).toEqual([
     'button "Small"',
     'input "Search"',
@@ -1720,7 +1952,9 @@ test('the tap targets check finds small ones and nothing else', async ({
 for (const story of storyPages) {
   test(`tap targets in ${story} are 44px`, async ({ page }) => {
     await page.goto(`/components/${story}`);
+
     await expect(page.locator('main h1').first()).toHaveText(story);
+
     await page.waitForLoadState('networkidle');
 
     const small = await page.evaluate(smallTapTargets);
@@ -1733,6 +1967,7 @@ for (const story of storyPages) {
       return;
     }
     const known = knownProblems[key]?.['tap-target'] ?? 0;
+
     expect(
       small.length,
       `Small tap targets (known: ${known}):\n${small.join('\n')}`,
@@ -1755,12 +1990,16 @@ test('scrolling the sidebar with a finger loads no stories, and a tap opens one'
     }
   });
   await page.goto('/components/Badge');
+
   await expect(page.locator('main h1').first()).toHaveText('Badge');
+
   await finger.tap(
     await centerOf(page.getByRole('button', { name: 'Menu', exact: true })),
   );
   const sidebar = page.locator('aside');
+
   await expect(sidebar).toBeVisible();
+
   storyRequests.length = 0;
 
   const link = sidebar.getByRole('link', { name: 'Forms', exact: true });
@@ -1771,10 +2010,13 @@ test('scrolling the sidebar with a finger loads no stories, and a tap opens one'
   await expect
     .poll(async () => (await link.boundingBox())!.y)
     .toBeLessThan(from.y - 100);
+
   await page.waitForTimeout(500);
+
   expect(storyRequests).toEqual([]);
 
   await finger.tap(await centerOf(link));
+
   await expect(page.locator('main h1').first()).toHaveText('Forms');
   expect(storyRequests).toContain('Forms');
 });
@@ -1792,7 +2034,9 @@ test('a tap on a moving theme list only stops it, and the next tap picks the the
   await finger.tap(await centerOf(field));
   const sheet = page.getByRole('dialog', { name: 'Theme', exact: true });
   const list = sheet.getByRole('listbox');
+
   await expect(list).toBeVisible();
+
   const storedTheme = () => page.evaluate(() => localStorage.getItem('theme'));
   const before = await storedTheme();
 
@@ -1812,6 +2056,7 @@ test('a tap on a moving theme list only stops it, and the next tap picks the the
   const box = (await list.boundingBox())!;
   await finger.tap({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
   await page.waitForTimeout(500);
+
   await expect(sheet).toBeVisible();
   expect(await storedTheme()).toBe(before);
 
@@ -1827,6 +2072,7 @@ test('a tap on a moving theme list only stops it, and the next tap picks the the
       }),
   );
   await finger.tap(await centerOf(melonSoda));
+
   await expect(sheet).toBeHidden();
   await expect(field).toHaveText('Melon Soda');
   expect(await storedTheme()).toBe('"melon-soda"');

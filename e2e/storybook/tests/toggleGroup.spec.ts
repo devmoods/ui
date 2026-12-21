@@ -75,11 +75,14 @@ for (const [name, theme, scheme] of [
     isMobile,
   }) => {
     test.skip(isMobile, 'Desktop header shows the icon-only LayoutPicker.');
+
     await storybookTheme(theme, scheme)(page);
     await page.goto('/components/Button');
 
     const group = page.getByRole('radiogroup', { name: 'Layout' });
+
     await expect(group).toBeVisible();
+
     const phoneLabel = group
       .getByRole('radio', { name: 'Phone layout' })
       .locator('xpath=ancestor::label[1]');
@@ -93,6 +96,7 @@ for (const [name, theme, scheme] of [
 
     const desktopChecked = await optionColors(desktopLabel);
     const phoneUnchecked = await optionColors(phoneLabel);
+
     expect(desktopChecked.stroke).not.toBeNull();
     expect(phoneUnchecked.stroke).toBeNull();
     expect(
@@ -101,14 +105,17 @@ for (const [name, theme, scheme] of [
 
     // Switch selection to Phone layout, move focus away, and hover Desktop.
     await phoneLabel.click();
+
     await expect(
       group.getByRole('radio', { name: 'Phone layout' }),
     ).toBeChecked();
+
     await page.locator('main h1').first().click();
     await desktopLabel.hover();
 
     const phoneChecked = await optionColors(phoneLabel);
     const desktopUnchecked = await optionColors(desktopLabel);
+
     expect(phoneChecked.stroke).not.toBeNull();
     expect(desktopUnchecked.stroke).toBeNull();
     expect(
@@ -125,6 +132,7 @@ test('pressing a checked toggleGroup option keeps >= 4.5:1 text contrast in Blue
   isMobile,
 }) => {
   test.skip(isMobile, 'Pointer-down hold check uses a mouse.');
+
   await storybookTheme('blueprint', 'light')(page);
   // Let the 100ms press transition run so we verify the settled pressed state.
   await page.emulateMedia({
@@ -144,6 +152,7 @@ test('pressing a checked toggleGroup option keeps >= 4.5:1 text contrast in Blue
   await page.mouse.down();
   try {
     const pressed = await optionColors(checkedLabel);
+
     expect(contrast(pressed.text, pressed.background)).toBeGreaterThanOrEqual(
       4.5,
     );
@@ -163,6 +172,7 @@ test.describe('forced colors keyboard focus', () => {
     isMobile,
   }) => {
     test.skip(isMobile, 'Keyboard tab focus check runs on desktop.');
+
     await storybookTheme('wall-street', 'light')(page);
     await page.goto('/components/RadioGroup');
 
@@ -175,6 +185,7 @@ test.describe('forced colors keyboard focus', () => {
     // radio so :focus-visible matches as it does for keyboard users.
     await group.locator('xpath=preceding::button[1]').focus();
     await page.keyboard.press('Tab');
+
     await expect(checkedRadio).toBeFocused();
 
     const { outlineColor, outlineStyle, canvasText } =

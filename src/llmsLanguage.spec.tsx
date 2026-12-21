@@ -59,6 +59,7 @@ test('the root layout in llms.txt sets lang to the language of its texts', () =>
   const layouts = blocks.filter((code) =>
     /^export default function RootLayout/m.test(code),
   );
+
   expect(layouts).toHaveLength(1);
 
   const { default: RootLayout } = loadExample(layouts[0]);

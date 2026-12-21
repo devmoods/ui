@@ -50,6 +50,7 @@ test('a checked chip keeps its text and background on hover', async ({
     await element.hover();
     await settled(element);
     const hovered = await look(element);
+
     expect([hovered[0], hovered[2]]).toEqual([background, text]);
   }
 });
@@ -64,6 +65,7 @@ test('a chip keeps its error look on hover', async ({ page }) => {
     const before = await look(element);
     await element.hover();
     await settled(element);
+
     expect(await look(element)).toEqual(before);
   }
 });
@@ -85,9 +87,12 @@ for (const forcedColors of ['none', 'active'] as const) {
     expect(await background('Some')).not.toEqual(await background('All'));
 
     await page.getByRole('button', { name: 'Pick the rest' }).click();
+
     await expect(input).toBeChecked();
     await expect(input).toHaveJSProperty('indeterminate', false);
+
     await settled(some);
+
     expect(await mark()).toBe('none');
     expect(await background('Some')).toEqual(await background('All'));
   });
@@ -108,8 +113,10 @@ test('a normal checkbox that is partly checked is not drawn empty', async ({
     }));
 
   await expect(input).toBeChecked({ indeterminate: true });
+
   await settled(box);
   const partly = await draw();
+
   expect(partly.mark).toBe(partly.border);
   expect(partly.mark).not.toBe('rgba(0, 0, 0, 0)');
   expect(partly.mark).not.toBe(partly.background);
@@ -117,6 +124,7 @@ test('a normal checkbox that is partly checked is not drawn empty', async ({
   await page.getByRole('button', { name: 'Pick the rest' }).click();
   await settled(box);
   const all = await draw();
+
   expect(all.border).toBe(partly.border);
   expect(all.background).not.toBe(partly.background);
 });
@@ -133,6 +141,7 @@ test.describe('forced colors', () => {
       };
       const checked = await background('A');
       const open = await background('B');
+
       expect(checked).not.toEqual(open);
 
       await chip(page, group, 'B').click();
@@ -142,6 +151,7 @@ test.describe('forced colors', () => {
       // Move the mouse and focus away.
       await page.mouse.move(0, 0);
       await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+
       expect(await background('A')).toEqual(open);
       expect(await background('B')).toEqual(checked);
     });

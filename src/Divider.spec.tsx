@@ -17,6 +17,7 @@ test('<Divider horizontal title color /> shows the title', () => {
   render(<Divider horizontal title="Or" color="red" />);
 
   const divider = screen.getByRole('separator');
+
   expect(divider).toHaveAttribute('aria-orientation', 'horizontal');
   expect(divider.style.getPropertyValue('--divider-color')).toBe('red');
   expect(screen.getByText('Or')).toBeInTheDocument();
@@ -37,6 +38,7 @@ test('<Divider /> passes className, style, ref and other props to its root', () 
   );
 
   const root = container.firstElementChild as HTMLDivElement;
+
   expect(ref.current).toBe(root);
   expect(root).toHaveClass('custom');
   expect(root.className).not.toBe('custom');

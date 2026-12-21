@@ -50,7 +50,9 @@ test('<Slider value /> is controlled', () => {
   const slider = screen.getByRole('slider');
 
   expect(track(slider)).toBe('30%');
+
   fireEvent.change(slider, { target: { value: '40' } });
+
   expect(slider).toHaveValue('40');
   expect(track(slider)).toBe('40%');
 });
@@ -60,6 +62,7 @@ test('<Slider value /> without onChange stays where it is', () => {
   const slider = screen.getByRole('slider');
 
   fireEvent.change(slider, { target: { value: '80' } });
+
   expect(slider).toHaveValue('30');
 });
 
@@ -71,6 +74,7 @@ test('Slider styles show a focus ring on the thumb in every browser', () => {
 
   for (const thumb of ['::-webkit-slider-thumb', '::-moz-range-thumb']) {
     const rule = rules.find((r) => r.includes(`:focus-visible${thumb} {`));
+
     expect(rule, thumb).toMatch(
       /^ *\.root\[type=range\]:focus-visible::\S+ \{ outline: solid var\(--focus-ring-width\) var\(--focus-ring-color\);/,
     );
@@ -94,11 +98,13 @@ test('<Slider defaultValue /> goes back to it when its form is reset (#186)', as
   fireEvent.change(slider, { target: { value: '70' } });
 
   await user.click(screen.getByRole('button', { name: 'Reset other' }));
+
   expect(track(slider)).toBe('70%');
 
   await user.click(screen.getByRole('button', { name: 'Reset' }));
 
   expect(slider).toHaveValue('20');
+
   await waitFor(() => expect(track(slider)).toBe('20%'));
 });
 
@@ -114,6 +120,7 @@ test('<Slider /> drops a pending form reset when it unmounts', () => {
   );
   const form = screen.getByRole('slider').closest('form')!;
   act(() => form.reset());
+
   expect(vi.getTimerCount()).toBe(1);
 
   unmount();
@@ -126,25 +133,32 @@ test('<Slider /> keeps the track between 0% and 100% (#186)', () => {
     <Slider aria-label="Volume" value={5} min={5} max={5} readOnly />,
   );
   const slider = screen.getByRole('slider');
+
   expect(track(slider)).toBe('0%');
 
   rerender(<Slider aria-label="Volume" value={150} readOnly />);
+
   expect(track(slider)).toBe('100%');
+
   rerender(<Slider aria-label="Volume" value={-10} readOnly />);
+
   expect(track(slider)).toBe('0%');
 });
 
 test('<Slider /> track follows a defaultValue given later, until the slider is moved', () => {
   const { rerender } = render(<Slider aria-label="Volume" />);
   const slider = screen.getByRole('slider');
+
   expect(track(slider)).toBe('50%');
 
   rerender(<Slider aria-label="Volume" defaultValue={80} />);
+
   expect(slider).toHaveValue('80');
   expect(track(slider)).toBe('80%');
 
   fireEvent.change(slider, { target: { value: '30' } });
   rerender(<Slider aria-label="Volume" defaultValue={60} />);
+
   expect(slider).toHaveValue('30');
   expect(track(slider)).toBe('30%');
 });
@@ -165,9 +179,12 @@ test('<Slider /> track follows a form reset in a shadow root', async () => {
   );
   const slider = container.querySelector('input')!;
   fireEvent.change(slider, { target: { value: '70' } });
+
   expect(track(slider)).toBe('70%');
 
   await user.click(container.querySelector('button')!);
+
   expect(slider).toHaveValue('20');
+
   await waitFor(() => expect(track(slider)).toBe('20%'));
 });

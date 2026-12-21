@@ -68,6 +68,7 @@ test('finds JavaScript tests in source folders only', () => {
       fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
       fs.writeFileSync(path.join(dir, file), '');
     }
+
     expect(javaScriptTests(dir).sort()).toEqual([
       'e2e/next/tests/f.spec.js',
       'src/a.spec.mjs',

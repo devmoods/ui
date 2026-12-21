@@ -42,6 +42,7 @@ test('<Tooltip /> shows on hover', async () => {
       <a href="/">Hello</a>
     </Tooltip>,
   );
+
   expect(isShown()).toBe(false);
 
   await userEvent.hover(screen.getByRole('link'));
@@ -72,12 +73,16 @@ test.each([undefined, null, false, ''])(
 
     await user.hover(button);
     await act(() => vi.advanceTimersByTimeAsync(500));
+
     expect(isShown()).toBe(false);
 
     await user.pointer({ keys: '[TouchA>]', target: button });
     await act(() => vi.advanceTimersByTimeAsync(600));
+
     expect(isShown()).toBe(false);
+
     await user.pointer({ keys: '[/TouchA]', target: button });
+
     expect(onClick).toHaveBeenCalledTimes(1);
   },
 );
@@ -100,6 +105,7 @@ test('<Tooltip /> with an empty title stays closed on keyboard focus', async () 
 
   // Focus from the keyboard shows the first tooltip.
   await user.tab();
+
   expect(await screen.findByRole('tooltip')).toHaveTextContent(
     'Save the draft',
   );
@@ -107,9 +113,12 @@ test('<Tooltip /> with an empty title stays closed on keyboard focus', async () 
   // The second has no title. Its focus must not open it, so the first
   // still waits for the delay on the next hover.
   await user.tab();
+
   expect(screen.getByRole('button', { name: 'Reset' })).toHaveFocus();
+
   await waitFor(() => expect(isShown()).toBe(false));
   await user.hover(screen.getByRole('button', { name: 'Save' }));
+
   expect(isShown()).toBe(false);
   expect(await screen.findByRole('tooltip')).toHaveTextContent(
     'Save the draft',
@@ -126,6 +135,7 @@ test('<Tooltip /> closes when the title goes away, and keeps the child', async (
   const input = screen.getByRole('textbox');
   await user.hover(input);
   await act(() => vi.advanceTimersByTimeAsync(500));
+
   expect(isShown()).toBe(true);
 
   rerender(
@@ -134,6 +144,7 @@ test('<Tooltip /> closes when the title goes away, and keeps the child', async (
     </Tooltip>,
   );
   await act(() => vi.advanceTimersByTimeAsync(0));
+
   expect(isShown()).toBe(false);
   // The same input, not a new one, so it keeps its text and focus.
   expect(screen.getByRole('textbox')).toBe(input);
@@ -144,6 +155,7 @@ test('<Tooltip /> closes when the title goes away, and keeps the child', async (
     </Tooltip>,
   );
   await act(() => vi.advanceTimersByTimeAsync(500));
+
   expect(isShown()).toBe(false);
 });
 
@@ -158,10 +170,12 @@ describe('on touch screens', () => {
 
     touch(abbr, 'pointerDown');
     await act(() => vi.advanceTimersByTimeAsync(50));
+
     expect(isShown()).toBe(true);
 
     touch(abbr, 'pointerDown');
     await act(() => vi.advanceTimersByTimeAsync(50));
+
     expect(isShown()).toBe(false);
   });
 
@@ -177,15 +191,18 @@ describe('on touch screens', () => {
 
     touch(screen.getByText('ARIA'), 'pointerDown');
     await act(() => vi.advanceTimersByTimeAsync(50));
+
     expect(isShown()).toBe(true);
 
     // Taps on the anchor itself are handled by the anchor.
     fireEvent.pointerDown(screen.getByText('ARIA'));
     await act(() => vi.advanceTimersByTimeAsync(50));
+
     expect(isShown()).toBe(true);
 
     fireEvent.pointerDown(screen.getByText('Somewhere else'));
     await act(() => vi.advanceTimersByTimeAsync(50));
+
     expect(isShown()).toBe(false);
   });
 
@@ -198,9 +215,11 @@ describe('on touch screens', () => {
 
     touch(screen.getByText('ARIA'), 'pointerDown');
     await act(() => vi.advanceTimersByTimeAsync(50));
+
     expect(isShown()).toBe(true);
 
     await act(() => vi.advanceTimersByTimeAsync(2100));
+
     expect(isShown()).toBe(false);
   });
 
@@ -218,16 +237,20 @@ describe('on touch screens', () => {
 
     await user.pointer({ keys: '[TouchA>]', target: button });
     await act(() => vi.advanceTimersByTimeAsync(600));
+
     expect(isShown()).toBe(true);
 
     const contextMenu = fireEvent.contextMenu(button);
+
     expect(contextMenu).toBe(false); // default prevented
 
     // The finger goes up, and the browser sends a click.
     await user.pointer({ keys: '[/TouchA]', target: button });
+
     expect(onClick).not.toHaveBeenCalled();
 
     await act(() => vi.advanceTimersByTimeAsync(2100));
+
     expect(isShown()).toBe(false);
   });
 
@@ -247,7 +270,9 @@ describe('on touch screens', () => {
     const longPress = async (button: HTMLElement, end: 'up' | 'cancel') => {
       touch(button, 'pointerDown');
       await act(() => vi.advanceTimersByTimeAsync(600));
+
       expect(isShown()).toBe(true);
+
       if (end === 'up') {
         touch(button, 'pointerUp');
       } else {
@@ -264,9 +289,11 @@ describe('on touch screens', () => {
         await longPress(button, end);
         button.focus();
         await user.keyboard('{Enter}');
+
         expect(onClick).toHaveBeenCalledTimes(1);
 
         await act(() => vi.advanceTimersByTimeAsync(2100));
+
         expect(isShown()).toBe(false);
       },
     );
@@ -277,6 +304,7 @@ describe('on touch screens', () => {
 
       await longPress(button, 'cancel');
       await user.click(button);
+
       expect(onClick).toHaveBeenCalledTimes(1);
     });
 
@@ -286,6 +314,7 @@ describe('on touch screens', () => {
 
       await longPress(button, 'cancel');
       await user.pointer({ keys: '[TouchA]', target: button });
+
       expect(onClick).toHaveBeenCalledTimes(1);
     });
 
@@ -295,6 +324,7 @@ describe('on touch screens', () => {
       await longPress(button, 'up');
       await act(() => vi.advanceTimersByTimeAsync(1100));
       fireEvent.click(button, { detail: 1 });
+
       expect(onClick).toHaveBeenCalledTimes(1);
       expect(fireEvent.contextMenu(button)).toBe(true);
     });
@@ -315,9 +345,11 @@ describe('on touch screens', () => {
     await user.pointer({ keys: '[TouchA>]', target: button });
     await act(() => vi.advanceTimersByTimeAsync(100));
     await user.pointer({ keys: '[/TouchA]', target: button });
+
     expect(fireEvent.contextMenu(button)).toBe(true);
 
     await act(() => vi.advanceTimersByTimeAsync(600));
+
     expect(onClick).toHaveBeenCalledTimes(1);
     expect(isShown()).toBe(false);
   });
@@ -342,6 +374,7 @@ describe('on touch screens', () => {
       await user.pointer({ keys: '[/TouchA]', target: item });
 
       await act(() => vi.advanceTimersByTimeAsync(600));
+
       expect(onClick).toHaveBeenCalledTimes(1);
       expect(isShown()).toBe(false);
     },
@@ -363,16 +396,22 @@ describe('on touch screens', () => {
 
     await user.pointer({ keys: '[TouchA>]', target: button });
     await act(() => vi.advanceTimersByTimeAsync(100));
+
     expect(isShown()).toBe(false);
+
     await user.pointer({ keys: '[/TouchA]', target: button });
     await act(() => vi.advanceTimersByTimeAsync(600));
+
     expect(onClick).toHaveBeenCalledTimes(1);
     expect(isShown()).toBe(false);
 
     await user.pointer({ keys: '[TouchA>]', target: button });
     await act(() => vi.advanceTimersByTimeAsync(600));
+
     expect(isShown()).toBe(true);
+
     await user.pointer({ keys: '[/TouchA]', target: button });
+
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
@@ -387,6 +426,7 @@ describe('on touch screens', () => {
     );
 
     touch(screen.getByText('Theme'), 'pointerDown');
+
     expect(isShown()).toBe(true);
   });
 
@@ -408,11 +448,16 @@ describe('on touch screens', () => {
     const option = screen.getByRole('button', { name: 'nb-NO' });
 
     touch(option, 'pointerDown');
+
     expect(isShown()).toBe(false);
+
     await act(() => vi.advanceTimersByTimeAsync(600));
+
     expect(isShown()).toBe(false);
+
     touch(option, 'pointerUp');
     fireEvent.click(option);
+
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
@@ -438,11 +483,13 @@ describe('on touch screens', () => {
     // Moves after the press is cancelled are ignored.
     fireEvent.pointerMove(button, { pointerType: 'touch' });
     await act(() => vi.advanceTimersByTimeAsync(600));
+
     expect(isShown()).toBe(false);
 
     touch(button, 'pointerDown');
     fireEvent.pointerCancel(button);
     await act(() => vi.advanceTimersByTimeAsync(600));
+
     expect(isShown()).toBe(false);
   });
 
@@ -496,6 +543,7 @@ describe('on a disabled button', () => {
 
     await user.hover(screen.getByRole('button', { name: 'Save' }));
     await wait(500);
+
     expect(screen.getByRole('tooltip')).toHaveTextContent(
       'Fill in the name first',
     );
@@ -513,6 +561,7 @@ describe('on a disabled button', () => {
 
     await user.hover(screen.getByRole('tooltip'));
     await wait(500);
+
     expect(isShown()).toBe(true);
   });
 
@@ -532,11 +581,13 @@ describe('on a disabled button', () => {
     await user.pointer({ target: button, coords: { x: 5, y: 5 } });
     await user.pointer({ target: button, coords: { x: 9, y: 6 } });
     await wait(500);
+
     expect(isShown()).toBe(false);
 
     await user.unhover(button);
     await user.hover(button);
     await wait(500);
+
     expect(isShown()).toBe(true);
   });
 
@@ -560,6 +611,7 @@ describe('on a disabled button', () => {
     );
     await user.unhover(button);
     await wait(500);
+
     expect(isShown()).toBe(false);
 
     // A timer that is left is cleared when it unmounts.
@@ -590,6 +642,7 @@ describe('on a disabled button', () => {
     await wait(100);
     rerender(tooltip(false));
     await wait(500);
+
     expect(isShown()).toBe(false);
   });
 
@@ -608,6 +661,7 @@ describe('on a disabled button', () => {
     await wait(500);
     rerender(tooltip('Fill in the name first'));
     await wait(500);
+
     expect(isShown()).toBe(false);
   });
 });
@@ -645,6 +699,7 @@ describe('in a portal', () => {
     );
 
     const tooltip = await showTooltip(screen.getByRole('button'));
+
     expect(screen.getByTestId('scope')).not.toContainElement(tooltip);
     expect(tooltip.style.getPropertyValue('--colors-surface')).toBe('#06131c');
     expect(tooltip.closest('[lang]')).toHaveAttribute('lang', 'nb');
@@ -660,16 +715,19 @@ describe('in a portal', () => {
     );
 
     const tooltip = await showTooltip(screen.getByRole('button'));
+
     // A modal <dialog> is in the top layer, above the body.
     expect(screen.getByTestId('native')).toContainElement(tooltip);
 
     const native = watchDialogEscape(screen.getByTestId('native'));
     await userEvent.keyboard('{Escape}');
+
     expect(native.closed).toEqual([false]);
     expect(isShown()).toBe(false);
 
     // With the tooltip closed, Escape closes the <dialog>.
     await userEvent.keyboard('{Escape}');
+
     expect(native.closed).toEqual([false, true]);
   });
 });

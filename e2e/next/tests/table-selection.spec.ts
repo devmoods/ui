@@ -28,10 +28,12 @@ test('Shift and a click on a row box selects the rows between', async ({
 
   await box(page, 'Anna').click();
   await box(page, 'Cato').click({ modifiers: ['Shift'] });
+
   await expect.poll(() => checked(page)).toEqual(['Anna', 'Bo', 'Cato']);
 
   // Unselects the range from the last click.
   await box(page, 'Bo').click({ modifiers: ['Shift'] });
+
   await expect.poll(() => checked(page)).toEqual(['Anna']);
 });
 
@@ -54,7 +56,9 @@ test('selecting a row does not tint the rows of a table inside it', async ({
   });
   // The input is hidden. Its label is the box the user clicks.
   await checkbox.locator('xpath=..').click();
+
   await expect(checkbox).toBeChecked();
+
   // Away from the rows, so no hover color.
   await page.mouse.move(0, 0);
 

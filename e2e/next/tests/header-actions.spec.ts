@@ -57,9 +57,11 @@ for (const [path, order] of [
         // The actions are on the row with the menu button.
         expect(Math.abs(middle(darkMode) - middle(menu))).toBeLessThan(2);
         expect(Math.abs(middle(user) - middle(menu))).toBeLessThan(2);
+
         // Nothing on top of the other, and nothing off the screen.
         const [first, second] =
           order === 'switch first' ? [darkMode, user] : [user, darkMode];
+
         expect(right(menu)).toBeLessThanOrEqual(first.x);
         expect(right(first)).toBeLessThanOrEqual(second.x);
         expect(right(second)).toBeLessThanOrEqual(width);
@@ -76,12 +78,15 @@ for (const [path, order] of [
         const natural = await darkMode.evaluate(
           (element) => element.scrollWidth,
         );
+
         expect((await darkMode.boundingBox())!.width).toBeGreaterThanOrEqual(
           natural,
         );
+
         const pressed = await darkMode.getAttribute('aria-pressed');
         // Fails when something else is on top of the switch.
         await darkMode.click();
+
         await expect(darkMode).not.toHaveAttribute(
           'aria-pressed',
           pressed ?? '',
@@ -110,6 +115,7 @@ for (const [path, order] of [
             };
             return [letter(0), letter(text.data.length - 1)];
           });
+
         expect(firstLetter.x).toBeGreaterThanOrEqual(user.x);
         expect(right(firstLetter)).toBeLessThanOrEqual(right(user));
         expect(right(lastLetter)).toBeGreaterThan(right(user));
@@ -122,11 +128,14 @@ for (const [path, order] of [
         const trigger = page.locator('#user');
         const before = await trigger.boundingBox();
         await trigger.click();
+
         await expect(
           page.getByRole('menuitem', { name: 'Log out' }),
         ).toBeVisible();
         expect(await trigger.boundingBox()).toEqual(before);
+
         await page.keyboard.press('Escape');
+
         await expect(page.getByRole('menu')).toBeHidden();
         await expect(trigger).toBeFocused();
         expect(await trigger.boundingBox()).toEqual(before);
@@ -150,6 +159,7 @@ test.describe('on a phone, actions that fit', () => {
     const natural = await page
       .locator(darkModeSwitch)
       .evaluate((element) => element.scrollWidth);
+
     expect(darkMode.width).toBeGreaterThanOrEqual(natural);
     expect(logo.x).toBeGreaterThanOrEqual(right(menu));
     expect(logo.width).toBeGreaterThan(logoClip.width);
@@ -159,7 +169,9 @@ test.describe('on a phone, actions that fit', () => {
   test('a small icon button keeps its 44px tap area', async ({ page }) => {
     await load(page, '/header-actions/icon');
     const button = await box(page, '#settings');
+
     expect(button.width).toBeLessThan(44);
+
     // The tap area reaches (44px - width) / 2 past each side.
     const reach = (44 - button.width) / 2 - 1;
     const y = middle(button);
@@ -185,7 +197,9 @@ test.describe('an account link with a long name, 320px wide', () => {
     const link = await box(page, '#account');
     const darkMode = page.locator(darkModeSwitch);
     const switchBox = (await darkMode.boundingBox())!;
+
     expect(right(link)).toBeLessThanOrEqual(switchBox.x);
+
     // The text does not paint past the link: in the gap after it, and on
     // the switch, the link is not hit.
     const y = middle(link);
@@ -203,6 +217,7 @@ test.describe('an account link with a long name, 320px wide', () => {
     }
     const pressed = await darkMode.getAttribute('aria-pressed');
     await darkMode.click();
+
     await expect(darkMode).not.toHaveAttribute('aria-pressed', pressed ?? '');
   });
 });
@@ -211,6 +226,7 @@ test('a short label is centered in a wide button', async ({ page }) => {
   await load(page, '/header-actions');
   const button = await box(page, '#wide');
   const content = await box(page, '#wide > span');
+
   expect(content.width).toBeLessThan(button.width / 2);
   expect(
     Math.abs(content.x - button.x - (right(button) - right(content))),
@@ -226,5 +242,6 @@ test('a label put at the start of a wide button stays there', async ({
   const padding = await page
     .locator('#start')
     .evaluate((element) => parseFloat(getComputedStyle(element).paddingLeft));
+
   expect(Math.abs(content.x - button.x - padding)).toBeLessThan(2);
 });

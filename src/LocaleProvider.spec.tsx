@@ -72,10 +72,13 @@ test('parseShortDate reads back what formatShortDate writes', () => {
       ' ',
     ),
   );
+
   expect(locales.length).toBeGreaterThan(40);
+
   for (const locale of locales) {
     for (const day of [date, new Date(2026, 0, 31), new Date(1999, 11, 9)]) {
       const text = formatShortDate(day, locale);
+
       expect(parseShortDate(text, locale), `${locale}: ${text}`).toEqual(day);
     }
   }
@@ -138,6 +141,7 @@ test('formatCalendarText uses Intl for a language tag and date-fns otherwise', (
 
 test('formatWeekdays keeps short names when one letter would repeat', () => {
   const monday = new Date(2026, 9, 5);
+
   expect(formatWeekdays(monday, 'da')).toEqual([
     'man.',
     'tirs.',
@@ -153,6 +157,7 @@ test('formatWeekdays keeps short names when one letter would repeat', () => {
 test('formatWeekdays uses one letter when short names are long', () => {
   // A Monday.
   const monday = new Date(2026, 9, 5);
+
   expect(formatWeekdays(monday, 'nb-NO')[0]).toBe('man.');
   expect(formatWeekdays(monday, undefined)[0]).toBe('Mon');
   expect(formatWeekdays(monday, 'ar-EG')).toEqual([
@@ -172,6 +177,7 @@ test('LocaleProvider reads en_US as en-US', () => {
       <DatePicker label="Date" value={date} />
     </LocaleProvider>,
   );
+
   expect(screen.getByLabelText('Date')).toHaveValue('10/05/2026');
 });
 
@@ -183,10 +189,12 @@ test('LocaleProvider gives the defaults for a tag that is not valid', () => {
       <Calendar value={date} />
     </LocaleProvider>,
   );
+
   expect(screen.getByLabelText('Date')).toHaveValue('2026-10-05');
   expect(warn).toHaveBeenCalledWith(
     expect.stringContaining('"nb-NO,nb;q=0.9" is not a language tag'),
   );
+
   warn.mockRestore();
 });
 
@@ -204,8 +212,11 @@ test('a locale prop reads en_US as en-US', () => {
       <Money value={1234.5} currency="USD" locale="en_US" />
     </LocaleProvider>,
   );
+
   expect(screen.getByLabelText('Date')).toHaveValue('10/05/2026');
+
   const [one, two] = screen.getAllByRole('grid');
+
   expect(one.textContent).toMatch(/^Sun/);
   expect(two.textContent).toMatch(/^Sun/);
   expect(
@@ -227,11 +238,14 @@ test('a locale prop that is not valid gives the defaults, also inside a provider
       <Money value={1234.5} currency="USD" locale="en US" />
     </LocaleProvider>,
   );
+
   expect(screen.getByLabelText('Date')).toHaveValue('2026-10-05');
   expect(screen.getByRole('grid').textContent).toMatch(/^Mon/);
   expect(screen.getByLabelText('Time')).toHaveValue('14:30');
+
   // Money without a locale. Not by text, as that changes the spaces in it.
   const money = formatCurrency(1234.5, { currency: 'USD' });
+
   expect(
     screen.getByText((_, node) => node?.textContent === money),
   ).toBeInTheDocument();
@@ -240,6 +254,7 @@ test('a locale prop that is not valid gives the defaults, also inside a provider
   expect(warn).toHaveBeenCalledWith(
     expect.stringContaining('"en US" is not a language tag'),
   );
+
   warn.mockRestore();
 });
 
@@ -249,6 +264,7 @@ test('an empty locale prop gives the defaults', () => {
       <Calendar value={date} locale="" />
     </LocaleProvider>,
   );
+
   expect(screen.getByRole('grid').textContent).toMatch(/^Mon/);
 });
 
@@ -257,6 +273,7 @@ test('useLocale is undefined without a provider', () => {
     return <>{useLocale() ?? 'none'}</>;
   }
   const { rerender } = render(<Show />);
+
   expect(screen.getByText('none')).toBeInTheDocument();
 
   rerender(
@@ -264,6 +281,7 @@ test('useLocale is undefined without a provider', () => {
       <Show />
     </LocaleProvider>,
   );
+
   expect(screen.getByText('de-DE')).toBeInTheDocument();
 
   rerender(
@@ -271,6 +289,7 @@ test('useLocale is undefined without a provider', () => {
       <Show />
     </LocaleProvider>,
   );
+
   expect(screen.getByText('none')).toBeInTheDocument();
 });
 
@@ -288,14 +307,17 @@ test('<DatePicker /> shows and reads dates in the locale from LocaleProvider', a
   const user = userEvent.setup();
   render(<NorwegianDatePicker />);
   const input = screen.getByLabelText('Dato');
+
   expect(input).toHaveValue('05.10.2026');
 
   await user.click(input);
+
   expect(screen.getByText('oktober 2026')).toBeInTheDocument();
   expect(screen.getByRole('grid').textContent).toMatch(/^man/);
 
   await user.clear(input);
   await user.type(input, '7.11.2026{Enter}');
+
   expect(screen.getByRole('status')).toHaveTextContent('Sat Nov 07 2026');
   expect(input).toHaveValue('07.11.2026');
 });
@@ -307,12 +329,14 @@ test('a locale prop wins over LocaleProvider', () => {
       <Money value={1234.5} currency="USD" locale="en-US" />
     </LocaleProvider>,
   );
+
   expect(screen.getByLabelText('Date')).toHaveValue('10/05/2026');
   expect(screen.getByText('$1,234.50')).toBeInTheDocument();
 });
 
 test('<DatePicker /> with a date-fns locale uses its date format', () => {
   render(<DatePicker label="Date" value={date} locale={enUS} />);
+
   expect(screen.getByLabelText('Date')).toHaveValue('10/05/2026');
 });
 
@@ -324,6 +348,7 @@ test('<Calendar /> starts the week on the locale first day', () => {
     </LocaleProvider>,
   );
   const [one, two] = screen.getAllByRole('grid');
+
   expect(one.textContent).toMatch(/^Sun/);
   expect(two.textContent).toMatch(/^Sun/);
   expect(
@@ -339,6 +364,7 @@ test('<Calendar weekStartsOn /> wins over the locale', () => {
       <Calendar value={date} weekStartsOn={1} />
     </LocaleProvider>,
   );
+
   expect(screen.getByRole('grid').textContent).toMatch(/^Mon/);
 });
 
@@ -348,6 +374,7 @@ test('<TimePicker /> uses AM and PM when the locale does', () => {
       <TimePicker label="Time" value="14:30" />
     </LocaleProvider>,
   );
+
   expect(screen.getByLabelText('Time')).toHaveValue('2:30 PM');
 
   rerender(
@@ -355,6 +382,7 @@ test('<TimePicker /> uses AM and PM when the locale does', () => {
       <TimePicker label="Time" value="14:30" use12Hour={false} />
     </LocaleProvider>,
   );
+
   expect(screen.getByLabelText('Time')).toHaveValue('14:30');
 });
 
@@ -364,6 +392,7 @@ test('<TimePicker locale /> wins over LocaleProvider', () => {
       <TimePicker label="Time" value="14:30" locale="en-US" />
     </LocaleProvider>,
   );
+
   expect(screen.getByLabelText('Time')).toHaveValue('2:30 PM');
 });
 
@@ -373,5 +402,6 @@ test('<Money /> uses the locale from LocaleProvider', () => {
       <Money value={1234.5} currency="EUR" />
     </LocaleProvider>,
   );
+
   expect(screen.getByText('1.234,50 €')).toBeInTheDocument();
 });

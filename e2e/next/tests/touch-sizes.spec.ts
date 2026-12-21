@@ -11,6 +11,7 @@ test.use({
 
 test.beforeEach(async ({ page }) => {
   await expectCleanHydration(page, '/touch-sizes');
+
   expect(
     await page.evaluate(() => matchMedia('(pointer: coarse)').matches),
   ).toBe(true);
@@ -40,6 +41,7 @@ test('a Button with a responsive size is medium on a touch screen', async ({
   page,
 }) => {
   const button = page.getByRole('button', { name: 'Responsive', exact: true });
+
   // The phone step is small, but medium on a touch screen.
   expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(43.9);
   expect(await hitsAround(button)).toEqual([]);
@@ -47,6 +49,7 @@ test('a Button with a responsive size is medium on a touch screen', async ({
 
 test('a Button of size m in a dense theme is 44px high', async ({ page }) => {
   const button = page.getByRole('button', { name: 'Dense' });
+
   // Lines are laid out in 1/64px, so 44px can come out a hair less.
   expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(43.9);
   expect(await hitsAround(button)).toEqual([]);
@@ -76,8 +79,10 @@ test('stacked responsive buttons in a dense theme each get the taps on them', as
   // buttons do not share a tap area.
   for (const name of ['Edit', 'Remove']) {
     const button = page.getByRole('button', { name, exact: true });
+
     expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(43.9);
   }
+
   expect(await tapFacingEdges(page, 'Edit', 'Remove')).toBe('Edit,Remove');
 });
 
@@ -85,9 +90,12 @@ test('outlined buttons have a 44px tap area in a theme without borders', async (
   page,
 }) => {
   const small = page.getByRole('button', { name: 'Small outlined' });
+
   expect((await small.boundingBox())!.height).toBeLessThan(44);
   expect(await hitsAround(small)).toEqual([]);
+
   const medium = page.getByRole('button', { name: 'Outlined', exact: true });
+
   expect((await medium.boundingBox())!.height).toBeGreaterThanOrEqual(43.9);
 });
 
@@ -132,13 +140,16 @@ for (const width of [390, 1280]) {
           [`Messages, 9+ unread (${kind})`, '9+'],
         ]) {
           const button = page.getByRole('button', { name, exact: true });
+
           await expect(button).toContainText(count);
+
           // The badge is the element with the count.
           const badge = button.getByText(count, { exact: true });
           const id = await badge.evaluate((el) => {
             el.id ||= `badge-${Math.random().toString(36).slice(2)}`;
             return el.id;
           });
+
           expect(await cutBy(button, `#${id}`), name).toEqual([]);
         }
       }
@@ -146,10 +157,14 @@ for (const width of [390, 1280]) {
 
     test('a Button cuts a long label inside itself', async ({ page }) => {
       const buttons = page.locator('#long-labels').getByRole('button');
+
       await expect(buttons).toHaveCount(3);
+
       for (const button of await buttons.all()) {
         const box = (await button.boundingBox())!;
+
         expect(box.width).toBeLessThanOrEqual(120);
+
         // The text is wider than the button, and a box inside the button,
         // or the button itself, cuts it at the edge of the button.
         const shown = await button.evaluate((element) => {
@@ -183,8 +198,10 @@ for (const width of [390, 1280]) {
             width: right - left,
           };
         });
+
         expect(shown.overflows).toBe(true);
         expect(shown.shownRight).toBeLessThanOrEqual(shown.width + 0.5);
+
         if (width === 390) {
           expect(await hitsAround(button)).toEqual([]);
         }
@@ -204,6 +221,7 @@ test('fields in a dense theme are 44px high, and the same height', async ({
       fields.getByRole('combobox', { name: 'Dense fruit' }),
     ].map(async (field) => (await field.boundingBox())!.height),
   );
+
   // Lines are laid out in 1/64px, so 44px can come out a hair less.
   expect(heights[0]).toBeGreaterThanOrEqual(43.9);
   expect(heights[1]).toBe(heights[0]);
@@ -226,10 +244,13 @@ test.describe('on a 320px phone', () => {
         .filter({ has: page.getByRole('gridcell') })
         .nth(2);
       const days = week.getByRole('gridcell');
+
       await expect(days).toHaveCount(7);
+
       const cardBox = (await card.boundingBox())!;
       for (const index of [0, 6]) {
         const box = (await days.nth(index).boundingBox())!;
+
         expect(box.height).toBeGreaterThanOrEqual(44);
         expect(box.x).toBeGreaterThanOrEqual(cardBox.x);
         expect(box.x + box.width).toBeLessThanOrEqual(
@@ -238,6 +259,7 @@ test.describe('on a 320px phone', () => {
       }
       await days.nth(0).tap();
       await days.nth(6).tap();
+
       await expect(card.locator('output')).toHaveText(expected);
       // The page does not scroll sideways.
       expect(
@@ -252,9 +274,12 @@ test.describe('on a 320px phone', () => {
 test('the buttons of a TimePicker have a 44px tap area', async ({ page }) => {
   await page.getByRole('button', { name: 'Choose time' }).tap();
   const dialog = page.getByRole('dialog');
+
   await expect(dialog).toBeVisible();
+
   for (const name of ['Clear', 'Now', 'OK']) {
     const button = dialog.getByRole('button', { name, exact: true });
+
     expect(await hitsAround(button), name).toEqual([]);
   }
 });
@@ -264,11 +289,15 @@ test('a plain ListGroupItem keeps a LinkOverlay in its row', async ({
 }) => {
   const link = page.getByRole('link', { name: 'Order 1' });
   const row = link.locator('xpath=ancestor::li[1]');
+
   expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+
   // A row with only text keeps its own height.
   const plain = page.getByText('Order 2');
+
   // Order 2 sits between two rows, so no padding of the Card is in it.
   expect((await plain.boundingBox())!.height).toBeLessThan(44);
+
   // The next row and the title of the card are not part of the link.
   const isLink = (target: Locator) =>
     target.evaluate((element) => {
@@ -277,6 +306,7 @@ test('a plain ListGroupItem keeps a LinkOverlay in its row', async ({
       const hit = document.elementFromPoint(x + width / 2, y + height / 2);
       return !!hit?.closest('a[href="#order-1"]');
     });
+
   expect(await isLink(row)).toBe(true);
   expect(await isLink(page.getByText('Order 2'))).toBe(false);
   expect(await isLink(page.getByRole('heading', { name: 'Orders' }))).toBe(
@@ -288,7 +318,9 @@ test('a ListGroupItem with a field, or that is a link, is 44px high', async ({
   page,
 }) => {
   const rows = page.locator('#tappable-rows > *');
+
   await expect(rows).toHaveCount(2);
+
   for (const row of await rows.all()) {
     expect((await row.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   }
@@ -317,6 +349,7 @@ test('stacked small SegmentedControls in a dense theme do not share taps', async
     // A finger 21px off the middle of a segment, toward the other control.
     return { below: owner(x1, y1 + 21), above: owner(x2, y2 - 21) };
   });
+
   expect(hit).toEqual({ below: 'Period', above: 'Sort' });
 
   // A tap in the gap changes only the control it is closest to.
@@ -326,6 +359,7 @@ test('stacked small SegmentedControls in a dense theme do not share taps', async
     box.x + box.width / 2,
     box.y + box.height / 2 + 20,
   );
+
   await expect(day).toBeChecked();
   await expect(page.getByRole('radio', { name: 'New' })).toBeChecked();
 });
@@ -347,6 +381,7 @@ test('long counts stay inside their segments and are read in full', async ({
         .map(() => segment.textContent);
     }),
   );
+
   expect(overflow).toEqual([]);
   await expect(page.getByRole('radio', { name: 'C 12345678' })).toBeAttached();
 });

@@ -89,15 +89,19 @@ test('a delay longer than setInterval allows waits the full time', () => {
   renderHook(() => useInterval(callback, delay));
 
   vi.advanceTimersByTime(delay - 1);
+
   expect(callback).not.toHaveBeenCalled();
 
   vi.advanceTimersByTime(1);
+
   expect(callback).toHaveBeenCalledTimes(1);
 
   vi.advanceTimersByTime(delay - 1);
+
   expect(callback).toHaveBeenCalledTimes(1);
 
   vi.advanceTimersByTime(1);
+
   expect(callback).toHaveBeenCalledTimes(2);
 });
 
@@ -118,9 +122,11 @@ test('a long delay stops when the callback unmounts', () => {
   ({ unmount } = renderHook(() => useInterval(callback, MAX_DELAY + 1)));
 
   vi.advanceTimersByTime(MAX_DELAY + 1);
+
   expect(callback).toHaveBeenCalledTimes(1);
 
   vi.advanceTimersByTime(MAX_DELAY * 4);
+
   expect(callback).toHaveBeenCalledTimes(1);
   expect(vi.getTimerCount()).toBe(0);
 });

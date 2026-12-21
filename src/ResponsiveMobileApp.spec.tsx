@@ -119,16 +119,20 @@ test('<ResponsiveMobileAppHeader /> shows the small title after scrolling down',
     <ResponsiveMobileAppHeader title="Inbox">{null}</ResponsiveMobileAppHeader>,
   );
   flushFrames();
+
   expect(getTitle().className).not.toMatch(/visible/);
 
   scrollTo(50);
+
   expect(getTitle().className).toMatch(/visible/);
 
   // Still past the limit: no change.
   scrollTo(60);
+
   expect(getTitle().className).toMatch(/visible/);
 
   scrollTo(10);
+
   expect(getTitle().className).not.toMatch(/visible/);
 });
 
@@ -139,6 +143,7 @@ test('<ResponsiveMobileAppHeader /> ignores tiny scroll changes', () => {
   flushFrames();
 
   scrollTo(0.5);
+
   expect(getTitle().className).not.toMatch(/visible/);
 });
 
@@ -151,9 +156,11 @@ test('<ResponsiveMobileAppHeader /> only handles the last scroll in a frame', ()
   scrollTop = 50;
   fireEvent.scroll(window);
   fireEvent.scroll(window);
+
   expect(frames.size).toBe(1);
 
   flushFrames();
+
   expect(getTitle().className).toMatch(/visible/);
 });
 
@@ -165,7 +172,9 @@ test('<ResponsiveMobileAppHeader /> shows the small title when it mounts scrolle
   flushFrames();
 
   expect(getTitle().className).toMatch(/visible/);
+
   scrollTo(0);
+
   expect(getTitle().querySelector('button')).toHaveProperty('tabIndex', -1);
 });
 
@@ -176,6 +185,7 @@ test('<ResponsiveMobileAppHeader /> hides the small title when shown again at th
   );
   const { rerender } = render(<Activity mode="visible">{header}</Activity>);
   flushFrames();
+
   expect(getTitle().className).toMatch(/visible/);
 
   rerender(<Activity mode="hidden">{header}</Activity>);
@@ -203,9 +213,11 @@ test('<ResponsiveMobileAppHeader /> stops listening on unmount', () => {
     <ResponsiveMobileAppHeader title="Inbox">{null}</ResponsiveMobileAppHeader>,
   );
   unmount();
+
   expect(window.cancelAnimationFrame).toHaveBeenCalled();
 
   fireEvent.scroll(window);
+
   expect(frames.size).toBe(0);
 });
 
@@ -258,16 +270,21 @@ test('<ResponsiveMobileAppHeader /> the small title is a button only while it sh
 
   // Hidden at the top, so Tab goes past it.
   await user.tab();
+
   expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
 
   scrollTo(50);
   await user.tab();
   await user.tab();
+
   expect(button).toHaveFocus();
+
   await user.keyboard('{Enter}');
+
   expect(window.scrollTo).toHaveBeenCalledTimes(1);
 
   scrollTo(0);
+
   expect(button).toHaveAttribute('tabindex', '-1');
 });
 

@@ -54,6 +54,7 @@ describe('parseTsv', () => {
       ['a\tb', 'line\nbreak', 'say "hi"'],
       ['', 'plain', '"'],
     ];
+
     expect(parseTsv(toTsv(rows))).toEqual(rows);
   });
 });

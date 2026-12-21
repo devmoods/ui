@@ -49,6 +49,7 @@ test('long and unbroken toggleGroup options wrap inside 390px without overflow o
       document.documentElement.scrollWidth -
       document.documentElement.clientWidth,
   );
+
   expect(overflow).toBe(0);
 
   for (const id of ['long-words', 'unbroken-word']) {
@@ -68,6 +69,7 @@ test('long and unbroken toggleGroup options wrap inside 390px without overflow o
         contentClientWidth: Math.round(content.clientWidth),
       };
     });
+
     // Outer focus ring stays visible (no overflow clipping on the group).
     expect(metrics.groupOverflow).toBe('visible');
     // Option stays inside the group and fits its full text without clipping.
@@ -95,6 +97,7 @@ test('pressing a checked toggleGroup option keeps >= 4.5:1 contrast in Game Boy 
   await page.mouse.down();
   try {
     const { text, background } = await renderedContrast(checkedLabel);
+
     expect(contrast(text, background)).toBeGreaterThanOrEqual(4.5);
   } finally {
     await page.mouse.up();

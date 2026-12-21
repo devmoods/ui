@@ -15,6 +15,7 @@ test('each breakpoint icon has a name that says if it is on', async () => {
 
   // matchMedia in the tests never matches.
   const icons = screen.getAllByRole('img');
+
   expect(icons.map((icon) => icon.getAttribute('aria-label'))).toEqual([
     'Phone breakpoint: off',
     'Tablet breakpoint: off',
@@ -22,6 +23,7 @@ test('each breakpoint icon has a name that says if it is on', async () => {
   ]);
 
   await user.tab();
+
   expect(
     screen.getByRole('img', { name: 'Phone breakpoint: off' }),
   ).toHaveFocus();

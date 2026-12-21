@@ -18,6 +18,7 @@ test('<TableFilterPanel /> shows the filters in a popover', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Filters' }));
 
   const dialog = await screen.findByRole('dialog');
+
   expect(dialog).toHaveTextContent('Expensive only');
   expect(screen.getByRole('heading', { name: 'Filters' })).toBeInTheDocument();
 });

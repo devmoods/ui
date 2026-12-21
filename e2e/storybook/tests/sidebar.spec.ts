@@ -6,8 +6,10 @@ import { storybookTheme } from './helpers';
 async function openSidebar(page: Page, theme: string, mode: 'light' | 'dark') {
   await storybookTheme(theme, mode)(page);
   await page.goto('/components/Accordion');
+
   await expect(page.locator('body')).toHaveAttribute('data-mode', mode);
   await expect(page.locator('main h1').first()).toHaveText('Accordion');
+
   if (test.info().project.name === 'phone') {
     const button = page.getByRole('button', { name: 'Menu', exact: true });
     const box = (await button.boundingBox())!;
@@ -18,7 +20,9 @@ async function openSidebar(page: Page, theme: string, mode: 'light' | 'dark') {
     });
   }
   const sidebar = page.locator('aside');
+
   await expect(sidebar).toBeVisible();
+
   return sidebar;
 }
 
@@ -81,20 +85,25 @@ for (const theme of themes) {
     const sidebar = await openSidebar(page, theme, 'light');
     const current = sidebar.locator('[aria-current="page"]');
     await sidebar.getByRole('searchbox').press('Tab');
+
     await expect(current).toBeFocused();
 
     async function readSidebar() {
       await expect(current).toHaveCSS('outline-style', 'solid');
+
       const { background: panel } = await colors(sidebar, 'color');
       const { background: row, foreground: outline } = await colors(
         current,
         'outlineColor',
       );
+
       expect(row).not.toEqual(panel);
+
       // Warm yellow in Brutalist and Comic, violet in Aurora. The default
       // slate has more green than red in both modes.
       for (const [red, green, blue] of [panel, row]) {
         expect(red).toBeGreaterThan(green);
+
         if (theme === 'aurora') {
           expect(blue).toBeGreaterThan(red);
         } else {
@@ -106,10 +115,14 @@ for (const theme of themes) {
 
     const light = await readSidebar();
     await page.emulateMedia({ colorScheme: 'dark' });
+
     await expect(page.locator('body')).toHaveAttribute('data-mode', 'dark');
+
     const dark = await readSidebar();
+
     expect(luminance(dark.panel)).toBeLessThan(luminance(light.panel));
     expect(luminance(dark.row)).toBeLessThan(luminance(light.row));
+
     // The keyboard outline is inset into the current row.
     for (const { row, outline } of [light, dark]) {
       expect(contrast(row, outline)).toBeGreaterThanOrEqual(3);
@@ -123,11 +136,16 @@ for (const mode of ['light', 'dark'] as const) {
   }) => {
     await storybookTheme('ios', mode)(page);
     await page.goto('/components/Rating');
+
     await expect(page.locator('body')).toHaveAttribute('data-mode', mode);
+
     const card = page.locator('form').filter({ hasText: 'Your review' });
     const star = card.locator('label:has(+ input[type="radio"]:checked)');
+
     await expect(star).toBeVisible();
+
     const { background, foreground } = await colors(star, 'star');
+
     expect(contrast(background, foreground)).toBeGreaterThanOrEqual(3);
   });
 
@@ -136,10 +154,15 @@ for (const mode of ['light', 'dark'] as const) {
   }) => {
     await storybookTheme('brutalist', mode)(page);
     await page.goto('/components/CircularProgress');
+
     await expect(page.locator('body')).toHaveAttribute('data-mode', mode);
+
     const steps = page.getByRole('progressbar', { name: 'Steps' });
+
     await expect(steps).toBeVisible();
+
     const { background, foreground } = await colors(steps, 'ring');
+
     expect(contrast(background, foreground)).toBeGreaterThanOrEqual(3);
   });
 
@@ -149,14 +172,18 @@ for (const mode of ['light', 'dark'] as const) {
     }) => {
       await storybookTheme(theme, mode)(page);
       await page.goto('/components/TimePicker');
+
       await expect(page.locator('body')).toHaveAttribute('data-mode', mode);
+
       await page.getByRole('combobox', { name: 'Meeting time' }).click();
       const clear = page.getByRole('button', { name: 'Clear', exact: true });
       await clear.hover();
       await page.mouse.down();
       try {
         await expect(clear.and(page.locator(':active'))).toBeVisible();
+
         const { background, foreground } = await colors(clear, 'color');
+
         expect(contrast(background, foreground)).toBeGreaterThanOrEqual(4.5);
       } finally {
         await page.mouse.up();
@@ -172,13 +199,16 @@ for (const mode of ['light', 'dark'] as const) {
       localStorage.setItem('groupByCategory', 'true'),
     );
     const sidebar = await openSidebar(page, theme, mode);
+
     await expect(
       sidebar.locator('li > span').filter({ hasText: /^forms$/i }),
     ).toBeVisible();
+
     const { violations } = await new AxeBuilder({ page })
       .include('aside li > span')
       .withRules(['color-contrast'])
       .analyze();
+
     expect(violations).toEqual([]);
   });
 }

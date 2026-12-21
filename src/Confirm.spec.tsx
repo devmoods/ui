@@ -71,6 +71,7 @@ test('resolves to true when the user confirms', async () => {
       />
     </ConfirmProvider>,
   );
+
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
   await user.click(screen.getByRole('button', { name: 'Ask' }));
@@ -84,6 +85,7 @@ test('resolves to true when the user confirms', async () => {
   await waitFor(() =>
     expect(screen.getByRole('button', { name: 'Keep' })).toHaveFocus(),
   );
+
   expect(answers).toEqual([]);
 
   await user.click(screen.getByRole('button', { name: 'Delete file' }));
@@ -154,14 +156,18 @@ test('an inline theme keeps the question open and the next request uses the new 
 
   const { rerender } = render(<App />);
   const first = await screen.findByRole('dialog', { name: 'Save?' });
+
   expect(first.style.colorScheme).toBe('light');
+
   rerender(<App />);
   await user.click(screen.getByRole('button', { name: 'Confirm' }));
   await waitFor(() => expect(answers).toEqual([true]));
 
   rerender(<App dark />);
   const next = await screen.findByRole('dialog', { name: 'Send?' });
+
   expect(next.style.colorScheme).toBe('dark');
+
   await user.click(screen.getByRole('button', { name: 'Cancel' }));
   await waitFor(() => expect(answers).toEqual([true, false]));
 });
@@ -272,6 +278,7 @@ test('a question still on screen does not answer the one replacing it', async ()
     await act(async () => {
       fireEvent.click(button);
     });
+
     expect(
       screen.getByRole('dialog', { name: 'Leave the page?' }),
     ).toBeVisible();
@@ -280,7 +287,9 @@ test('a question still on screen does not answer the one replacing it', async ()
 
   await act(async () => load());
   await screen.findByRole('dialog', { name: 'Delete the account?' });
+
   expect(deleted).toEqual([]);
+
   await user.click(screen.getByRole('button', { name: 'Confirm' }));
   await waitFor(() => expect(deleted).toEqual([true]));
   await waitFor(() =>
@@ -299,6 +308,7 @@ test('a description of false gives the question no description', async () => {
   const dialog = await screen.findByRole('dialog', {
     name: 'Leave the page?',
   });
+
   expect(dialog).not.toHaveAttribute('aria-describedby');
 });
 
@@ -382,6 +392,7 @@ test('asks again over a Modal that opened after the last question', async () => 
   expect(
     modal.compareDocumentPosition(question) & Node.DOCUMENT_POSITION_FOLLOWING,
   ).toBeTruthy();
+
   await waitFor(() =>
     expect(screen.getByRole('button', { name: 'Cancel' })).toHaveFocus(),
   );
@@ -479,6 +490,7 @@ test('resolves to false when the provider unmounts, and after', async () => {
   const late = ['Still there?', 'Anyone?'].map((title) =>
     confirmLater({ title }),
   );
+
   expect(await Promise.all(late)).toEqual([false, false]);
 });
 
@@ -515,7 +527,9 @@ test('can ask on mount, also in StrictMode', async () => {
   );
   // StrictMode unmounts and mounts at once. The question is still there.
   await screen.findByRole('dialog', { name: 'Continue?' });
+
   expect(answers).toEqual([]);
+
   await user.click(screen.getByRole('button', { name: 'Confirm' }));
   await waitFor(() => expect(answers).toEqual([true]));
 });
@@ -580,7 +594,9 @@ test.each(effects)('can ask twice in %s in StrictMode', async (_, effect) => {
   );
 
   await screen.findByRole('dialog', { name: 'Continue?' });
+
   expect(answers).toEqual([]);
+
   await user.click(screen.getByRole('button', { name: 'Confirm' }));
   await waitFor(() => expect(answers).toEqual([true]));
   await waitFor(() =>
@@ -610,7 +626,9 @@ test.each(effects)(
     rerender(app('hidden'));
     rerender(app('visible'));
     await screen.findByRole('dialog', { name: 'Continue?' });
+
     expect(answers).toEqual([true]);
+
     await user.click(screen.getByRole('button', { name: 'Confirm' }));
     await waitFor(() => expect(answers).toEqual([true, true]));
   },
@@ -641,7 +659,9 @@ test('keeps the question when Suspense shows its fallback', async () => {
   await screen.findByText('Loading');
   await act(async () => load());
   await screen.findByText(/Loaded/);
+
   expect(answers).toEqual([]);
+
   await user.click(await screen.findByRole('button', { name: 'Confirm' }));
   await waitFor(() => expect(answers).toEqual([true]));
 });
@@ -681,6 +701,7 @@ test('asked from a menu in a native <dialog>, it shows in the dialog', async () 
   await waitFor(() =>
     expect(screen.queryByRole('menuitem')).not.toBeInTheDocument(),
   );
+
   expect(screen.getByTestId('native')).toContainElement(question);
   expect(question).toHaveAttribute('lang', 'nb');
 
@@ -717,6 +738,7 @@ test('asked from a click that gives no focus, like in Safari, it shows where it 
   fireEvent.click(button);
 
   const question = await screen.findByRole('dialog', { name: 'Delete?' });
+
   expect(document.getElementById('native')).toContainElement(question);
   expect(question).toHaveAttribute('lang', 'nb');
 });
@@ -748,7 +770,9 @@ test('asked from a button that closes its dialog first, it shows where the provi
   await user.click(screen.getByRole('button', { name: 'Delete' }));
 
   const question = await screen.findByRole('dialog', { name: 'Delete?' });
+
   expect(screen.getByTestId('native')).not.toContainElement(question);
+
   await user.click(within(question).getByRole('button', { name: 'Confirm' }));
   await waitFor(() => expect(answers).toEqual([true]));
 });
@@ -774,6 +798,7 @@ test.each([true, false])(
 
     await user.click(screen.getByRole('button', { name: 'Delete' }));
     const question = await screen.findByRole('dialog', { name: 'Delete?' });
+
     expect(host.contains(question)).toBe(open);
   },
 );
@@ -814,10 +839,12 @@ test('still finds the pressed button when another provider unmounts', async () =
   fireEvent.click(button);
 
   const question = await screen.findByRole('dialog', { name: 'Delete?' });
+
   expect(screen.getByTestId('native')).toContainElement(question);
 });
 
 test('useConfirm throws outside <ConfirmProvider />', () => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
+
   expect(() => render(<Ask title="Sure?" />)).toThrow('<ConfirmProvider>');
 });

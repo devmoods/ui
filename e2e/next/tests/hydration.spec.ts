@@ -19,6 +19,7 @@ test.describe('llms.txt examples hydrate', () => {
 // dates.spec.ts), and fails to hydrate.
 test.describe('llms.txt examples hydrate when the browser is on another day', () => {
   test.use({ timezoneId: 'Pacific/Pago_Pago' });
+
   for (const example of manifest) {
     test(`${example.path} (${example.names.join(', ')})`, async ({ page }) => {
       await expectCleanHydration(page, example.path);
@@ -47,6 +48,7 @@ test('the index page links to every page', async ({ page }) => {
     .evaluateAll((elements) =>
       elements.map((element) => element.getAttribute('href') ?? ''),
     );
+
   expect(pages.filter((path) => !links.includes(path))).toEqual([]);
 });
 
@@ -62,6 +64,7 @@ test('a Server Component renders library components and format (#17)', async ({
   page,
 }) => {
   await expectCleanHydration(page, '/server');
+
   await expect(
     page.getByRole('heading', { name: 'Server page' }),
   ).toBeVisible();
@@ -76,30 +79,40 @@ test('a Server Component renders library components and format (#17)', async ({
 
 test('a Server Component sets the texts (#74)', async ({ page }) => {
   await expectCleanHydration(page, '/server');
+
   await expect(page.getByRole('button', { name: 'Meny' })).toBeVisible();
+
   for (const name of ['Ingen vurdering', '1 fisk', '2 fisker']) {
     await expect(page.getByRole('radio', { name, exact: true })).toBeAttached();
   }
+
   // The texts are plain data, not client code, so the server can read them.
   await expect(page.locator('#server-texts')).toHaveText('Lukk');
 });
 
 test('the page with most components hydrates', async ({ page }) => {
   await expectCleanHydration(page, '/kitchen');
+
   await expect(page.locator('#hooks')).toContainText('locale=nb-NO');
 });
 
 test('client components streamed in Suspense hydrate', async ({ page }) => {
   await expectCleanHydration(page, '/stream');
+
   await expect(page.locator('#streamed')).toBeVisible();
+
   await page.getByRole('tab', { name: 'B' }).click();
+
   await expect(page.getByRole('tabpanel', { name: 'B' })).toBeVisible();
 });
 
 test('a Pages Router page hydrates', async ({ page }) => {
   await expectCleanHydration(page, '/legacy');
+
   await expect(page.locator('#legacy')).toContainText('server, count=0');
+
   await page.getByRole('button', { name: '+1' }).click();
+
   await expect(page.locator('#legacy')).toContainText('count=1');
   await expect(page).toHaveTitle('Pages Router');
 });
@@ -109,12 +122,17 @@ test('a Server Component uses a client LinkButton with as={Link} (#23)', async (
 }) => {
   await expectCleanHydration(page, '/links');
   const link = page.getByRole('link', { name: 'To the server page' });
+
   await expect(link).toHaveAttribute('href', '/server');
+
   // The same classes as a Button rendered as a plain <a>.
   const plainClass = await page.locator('#plain-link').getAttribute('class');
+
   expect(plainClass).toBeTruthy();
   await expect(link).toHaveAttribute('class', plainClass!);
+
   await link.click();
+
   await expect(page).toHaveURL('/server');
   await expect(
     page.getByRole('heading', { name: 'Server page' }),
@@ -127,6 +145,7 @@ test('printing after hydration keeps the page working', async ({ page }) => {
   await waitForHydration(page);
   // No breakpoint matches in print, and useResponsiveValue used to throw.
   await page.emulateMedia({ media: 'print' });
+
   await expect(page.locator('#row')).toHaveCSS('flex-direction', 'row');
   await expect(page.locator('#content')).toBeVisible();
   expect(errors).toEqual([]);

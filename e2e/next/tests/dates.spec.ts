@@ -36,6 +36,7 @@ test.describe('in Europe/Oslo', () => {
     // The 15th, so the next day is in the same month.
     await calendar.getByRole('gridcell', { name: / 15\. / }).click();
     await page.keyboard.press('ArrowRight');
+
     await expect(
       calendar.getByRole('gridcell', { name: / 16\. / }),
     ).toBeFocused();
@@ -83,10 +84,12 @@ test.describe('layout', () => {
     // Without JavaScript, the server HTML stays.
     await page.route('**/*.js', (route) => route.abort());
     await page.goto('/dates');
+
     await expect(page.getByRole('group', { name: 'Calendar' })).toHaveAttribute(
       'aria-busy',
       'true',
     );
+
     const before = await size(page);
 
     await page.unroute('**/*.js');
@@ -94,6 +97,7 @@ test.describe('layout', () => {
     await page.waitForFunction(
       () => document.documentElement.dataset.hydrated === 'true',
     );
+
     await expect(page.getByRole('grid').first()).toBeVisible();
 
     expect(await size(page)).toEqual(before);
@@ -118,6 +122,7 @@ test.describe('layout', () => {
 
     for (let month = 0; month < 12; month++) {
       await calendar.getByRole('button', { name: 'Next month' }).click();
+
       expect(await size(page)).toEqual(first);
     }
   });
@@ -130,6 +135,7 @@ test.describe('layout', () => {
       await page.waitForFunction(
         () => document.documentElement.dataset.hydrated === 'true',
       );
+
       // 7 days of 48px. Before, it filled the page, with 100px+ days.
       expect((await size(page)).width).toBe(336);
     });
@@ -146,6 +152,7 @@ test.describe('layout', () => {
       const box = (await page
         .getByRole('group', { name: 'Delivery day' })
         .boundingBox())!;
+
       expect(Math.round(box.width)).toBe(336);
     });
 
@@ -166,11 +173,14 @@ test.describe('layout', () => {
       );
       await input.click();
       const popup = page.getByRole('dialog');
+
       await expect(popup.getByRole('grid')).toBeVisible();
+
       const popupBox = (await popup.boundingBox())!;
       const buttonBox = (await page
         .getByRole('button', { name: 'Clicked 0' })
         .boundingBox())!;
+
       expect(popupBox.y + popupBox.height).toBeGreaterThan(buttonBox.y);
       expect(popupBox.x + popupBox.width).toBeLessThan(buttonBox.x);
 
@@ -179,6 +189,7 @@ test.describe('layout', () => {
         buttonBox.x + buttonBox.width / 2,
         buttonBox.y + buttonBox.height / 2,
       );
+
       await expect(
         page.getByRole('button', { name: 'Clicked 1' }),
       ).toBeVisible();
@@ -201,9 +212,11 @@ test.describe('layout', () => {
         );
         await page.getByRole('button', { name: button, exact: true }).click();
         const popup = page.getByRole('dialog');
+
         await expect(popup.getByRole('grid')).toBeVisible();
 
         const box = (await popup.boundingBox())!;
+
         expect(box.x).toBeGreaterThanOrEqual(0);
         expect(box.x + box.width).toBeLessThanOrEqual(320);
 
@@ -211,6 +224,7 @@ test.describe('layout', () => {
         const day = (await popup
           .getByRole('gridcell', { name: / 15\. / })
           .boundingBox())!;
+
         expect(day.width).toBeGreaterThanOrEqual(40);
       });
     }
@@ -227,7 +241,9 @@ test.describe('layout', () => {
       const box = (await page
         .getByRole('group', { name: 'Delivery day' })
         .boundingBox())!;
+
       expect(Math.round(box.width)).toBe(250);
+
       // The long booking reference breaks too, and stays inside.
       const caption = page
         .getByRole('group', { name: 'Delivery day' })
@@ -238,6 +254,7 @@ test.describe('layout', () => {
           clientWidth: element.clientWidth,
         }),
       );
+
       expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
     });
   });
@@ -264,18 +281,22 @@ test.describe('layout', () => {
         const popup = page.locator(
           `[id="${await input.getAttribute('aria-controls')}"]`,
         );
+
         await expect(popup.getByRole('grid')).toBeVisible();
 
         const field = (await input.boundingBox())!;
         const box = (await popup.boundingBox())!;
         const below = box.y >= field.y + field.height;
         const above = box.y + box.height <= field.y;
+
         expect(below || above).toBe(true);
+
         // A tap on the text reaches the field, not a day.
         const hit = await page.evaluate(
           ([x, y]) => document.elementFromPoint(x, y)?.tagName,
           [field.x + 40, field.y + field.height / 2],
         );
+
         expect(hit).toBe('INPUT');
         // The popup stays inside the screen, and its days scroll.
         expect(box.y).toBeGreaterThanOrEqual(0);
@@ -305,6 +326,7 @@ test.describe('layout', () => {
         await page.keyboard.press('ArrowDown');
 
         const focused = page.locator(':focus');
+
         await expect(focused).toHaveAccessibleName(/30\. november/);
         await expect
           .poll(async () => {
@@ -336,9 +358,11 @@ test.describe('layout', () => {
           name === 'Date' ? '2026-11-30' : '2026-11-30 - 2026-11-30',
         );
         await page.keyboard.press('ArrowDown');
+
         await expect(page.locator(':focus')).toHaveAccessibleName(
           /30\. november/,
         );
+
         // The popup scrolls so the middle of the 25th is just above its
         // bottom edge, inside its padding.
         const target = popup.getByRole('gridcell', { name: / 25\. november / });
@@ -388,6 +412,7 @@ test.describe('layout', () => {
       ),
     ).toBe(false);
   });
+
   test('Tab after typing in the date field goes on, also after the calendar was used', async ({
     page,
   }) => {
@@ -461,7 +486,9 @@ test.describe('with touch', () => {
       () => document.documentElement.dataset.hydrated === 'true',
     );
     const calendar = page.getByRole('grid').first();
+
     await expect(calendar).toHaveAccessibleName(/oktober 2026/);
+
     const box = (await calendar.boundingBox())!;
     return {
       calendar,

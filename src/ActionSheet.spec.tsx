@@ -74,10 +74,14 @@ test('filtering keeps the original ID, including with repeated labels', async ()
   await waitFor(() => expect(search).toHaveFocus());
   // Arrow keys can be used by the input method while composing.
   fireEvent.keyDown(search, { key: 'ArrowDown', isComposing: true });
+
   expect(search).toHaveFocus();
+
   await user.type(search, '  CAFE ');
+
   expect(screen.queryByRole('button', { name: 'Share' })).toBeNull();
   expect(screen.getAllByRole('button', { name: 'Café' })).toHaveLength(2);
+
   await user.keyboard('{ArrowDown}{Enter}');
   await waitFor(() => expect(answers).toHaveBeenCalledWith('personal'));
   await waitFor(() => expect(dialog).not.toBeVisible());
@@ -98,13 +102,16 @@ test('the message is the description of the dialog, and false clears it', async 
   const dialog = await screen.findByRole('dialog', {
     name: 'Delete Summer trip?',
   });
+
   expect(dialog).toHaveAccessibleDescription(
     'This removes the project and all its files.',
   );
+
   await act(async () => {
     void result.current({ title: 'Project', message: false, actions });
   });
   const next = await screen.findByRole('dialog', { name: 'Project' });
+
   // False from `cond && 'Text'` leaves no empty description.
   expect(next).not.toHaveAttribute('aria-describedby');
   expect(
@@ -150,16 +157,21 @@ test('a replacement in the same dialog starts with a new message', async () => {
   await user.click(button('More'));
   const dialog = await screen.findByRole('dialog', { name: 'A' });
   await user.click(button('Details'));
+
   expect(button('Details')).toHaveAttribute('aria-expanded', 'true');
+
   await act(async () => {
     void choose({ title: 'B', message: <Details name="Project B" />, actions });
   });
+
   expect(await screen.findByRole('dialog', { name: 'B' })).toBe(dialog);
   expect(dialog).toHaveAccessibleDescription('Project B Details');
   expect(button('Details')).toHaveAttribute('aria-expanded', 'false');
+
   await act(async () => {
     void choose({ title: 'C', message: false, actions });
   });
+
   expect(await screen.findByRole('dialog', { name: 'C' })).toBe(dialog);
   expect(dialog).not.toHaveAttribute('aria-describedby');
 });
@@ -182,16 +194,21 @@ test('search finds an action by its description when it is text', async () => {
   await user.click(button('More'));
   const search = await screen.findByRole('searchbox');
   await user.type(search, 'owner: ase');
+
   expect(button('Design')).toBeVisible();
   // An element has no text to search before it renders.
   expect(screen.queryByRole('button', { name: 'Studio' })).toBeNull();
+
   await user.clear(search);
   await user.type(search, '42');
+
   expect(button('Sales')).toBeVisible();
   expect(screen.queryByRole('button', { name: 'Design' })).toBeNull();
+
   // The end of the label and the start of the description are not one text.
   await user.clear(search);
   await user.type(search, 'signowner');
+
   expect(screen.getByRole('status')).toHaveTextContent('No matches');
 });
 
@@ -209,11 +226,13 @@ test('Escape during composition leaves the filter and the sheet alone', async ()
     key: 'Escape',
     isComposing: true,
   });
+
   expect(search).toHaveValue('mov');
   expect(handledByBrowser).toBe(true);
   expect(button('Move')).toBeVisible();
   expect(screen.queryByRole('button', { name: 'Share' })).toBeNull();
   expect(answers).not.toHaveBeenCalled();
+
   await user.keyboard('{Escape}');
   await waitFor(() => expect(answers.mock.calls).toEqual([[null]]));
 });
@@ -227,17 +246,26 @@ test('names actions by their labels and skips disabled actions with the keyboard
   );
   await user.click(button('More'));
   await waitFor(() => expect(button('Share')).toHaveFocus());
+
   expect(screen.queryByRole('searchbox')).toBeNull();
   expect(button('Move')).toHaveAccessibleDescription('Choose a workspace');
   expect(button('Copy')).toBeDisabled();
+
   await user.keyboard('{ArrowDown}');
+
   expect(button('Move')).toHaveFocus();
+
   await user.keyboard('{End}');
+
   expect(button('Delete')).toHaveFocus();
+
   await user.keyboard('{Home}{ArrowUp}');
+
   expect(button('Delete')).toHaveFocus();
+
   await user.keyboard('{Enter}');
   await waitFor(() => expect(answers).toHaveBeenCalledWith('delete'));
+
   expect(answers).toHaveBeenCalledTimes(1);
 });
 
@@ -254,13 +282,19 @@ test('opens inside a modal, cancels on Escape even while filtering and restores 
   await user.click(trigger);
   const search = await screen.findByRole('searchbox');
   await user.type(search, 'none');
+
   expect(screen.getByRole('status')).toHaveTextContent('No matches');
+
   await user.keyboard('{ArrowDown}{Escape}');
   await waitFor(() => expect(answers).toHaveBeenCalledWith(null));
   await waitFor(() => expect(trigger).toHaveFocus());
+
   expect(screen.getByRole('dialog', { name: 'Edit' })).toBeVisible();
+
   await user.click(trigger);
+
   expect(await screen.findByRole('searchbox')).toHaveValue('');
+
   await user.click(button('Move'));
   await waitFor(() =>
     expect(answers.mock.calls).toEqual([[null], ['relocate']]),
@@ -294,10 +328,14 @@ test('uses the caller’s locale and translations for a long list and an empty r
   );
   await user.click(button('More'));
   const search = await screen.findByRole('searchbox', { name: 'Søk' });
+
   expect(button('Valg 0')).toHaveAccessibleDescription('nb-NO');
+
   await user.type(search, 'ingenting');
+
   expect(button('Tøm søket')).toBeVisible();
   expect(screen.getByRole('status')).toHaveTextContent('Fant ingen valg');
+
   await user.click(button('Avbryt'));
   await waitFor(() => expect(answers.mock.calls).toEqual([[null]]));
 });
@@ -346,14 +384,22 @@ test('replacement starts a new search, unmount and late calls cancel', async () 
     void next.then(answers);
   });
   await screen.findByRole('dialog', { name: 'File' });
+
   expect(answers.mock.calls).toEqual([[null]]);
+
   const search = screen.getByRole('searchbox', { name: 'Søk' });
+
   expect(search).toHaveValue('');
   expect(search).toHaveFocus();
+
   await user.keyboard('{ArrowUp}');
+
   expect(button('Delete')).toHaveFocus();
+
   await user.click(button('Copy'));
+
   expect(answers.mock.calls).toEqual([[null]]);
+
   await user.click(button('Share'));
   await waitFor(() => expect(answers.mock.calls).toEqual([[null], ['share']]));
   await waitFor(() => expect(button('More')).toHaveFocus());
@@ -363,6 +409,7 @@ test('replacement starts a new search, unmount and late calls cancel', async () 
   await waitFor(() =>
     expect(answers.mock.calls).toEqual([[null], ['share'], [null]]),
   );
+
   expect(await choose({ title: 'Late', actions })).toBeNull();
 });
 
@@ -384,7 +431,9 @@ test('replacement moves focus when it adds or removes Search', async () => {
   await ask(true);
   await waitFor(() => expect(screen.getByRole('searchbox')).toHaveFocus());
   await ask(false);
+
   expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
+
   await waitFor(() => expect(button('Share')).toHaveFocus());
   await user.keyboard('{Enter}');
   await waitFor(() =>
@@ -454,9 +503,11 @@ test.each(['document', 'heading'])(
       void result.current({ title: 'Project', actions });
     });
     const editor = screen.getByRole('dialog', { name: 'Editor' });
+
     expect(editor).toContainElement(
       await screen.findByRole('dialog', { name: 'Project' }),
     );
+
     await waitFor(() => expect(button('Share')).toHaveFocus());
     await user.keyboard('{Escape}');
     await waitFor(() => expect(input).toHaveFocus());
@@ -482,7 +533,9 @@ test('a keyboard request follows and restores focus inside a shadow root', async
     trigger.focus();
     await user.keyboard('{Enter}');
     const dialog = await screen.findByRole('dialog', { name: 'Project' });
+
     expect(dialog).toHaveAttribute('lang', 'nb');
+
     await waitFor(() => expect(button('Share')).toHaveFocus());
     await user.keyboard('{Escape}');
     await waitFor(() => expect(root.activeElement).toBe(trigger));
@@ -526,6 +579,7 @@ test.each(['removed', 'hidden', 'inert'])(
 
 test('useActionSheet needs its provider', () => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
+
   expect(() => render(<More title="Project" actions={actions} />)).toThrow(
     '<ActionSheetProvider>',
   );
@@ -535,6 +589,7 @@ test('an action takes any ButtonIntent, so old factories still compile', () => {
   function action(intent: ButtonIntent): ActionSheetAction {
     return { id: 'save', label: 'Save', intent };
   }
+
   expect(action('neutral').intent).toBe('neutral');
 });
 
@@ -585,6 +640,7 @@ test('grouped on larger screens is a popover by its button, without Cancel', asy
   vi.spyOn(trigger, 'getBoundingClientRect').mockImplementation(() => anchor);
   await user.click(trigger);
   const dialog = await screen.findByRole('dialog', { name: 'Summer trip' });
+
   expect(dialog).toHaveAccessibleDescription('Shared with 4 people.');
   // The title is in the card, as the heading that names the dialog.
   expect(
@@ -593,25 +649,33 @@ test('grouped on larger screens is a popover by its button, without Cancel', asy
   // Centered below the button.
   expect(dialog.style.left).toBe(`${540 - 160}px`);
   expect(dialog.style.top).toBe(`${144 + 8}px`);
+
   // Above it when there is no room below, and inside the window.
   anchor = new DOMRect(980, 700, 20, 44);
   fireEvent(window, new Event('resize'));
   await waitFor(() => expect(dialog.style.top).toBe(`${700 - 8 - 200}px`));
+
   expect(dialog.style.left).toBe(`${1000 - 16 - 320}px`);
   // A tap outside or Escape cancels, as on an iPad.
   expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();
+
   await waitFor(() => expect(button('Share')).toHaveFocus());
   await user.keyboard('{ArrowDown}');
+
   expect(button('Move')).toHaveFocus();
+
   await user.keyboard('{Escape}');
   await waitFor(() => expect(answers.mock.calls).toEqual([[null]]));
   await waitFor(() => expect(trigger).toHaveFocus());
   // The closed panel stays, hidden, and no longer follows the button.
   await waitFor(() => expect(dialog).not.toBeVisible());
+
   expect(dialog.style.top).toBe('');
+
   anchor = new DOMRect(500, 100, 80, 44);
   fireEvent(window, new Event('resize'));
   await new Promise(requestAnimationFrame);
+
   expect(dialog.style.top).toBe('');
 });
 
@@ -639,12 +703,15 @@ test('a new request with the list look in the same panel is placed by Modal agai
   );
   await user.click(button('Ask'));
   const dialog = await screen.findByRole('dialog', { name: 'Grouped' });
+
   expect(dialog.style.top).not.toBe('');
+
   await waitFor(() => expect(button('Share')).toHaveFocus());
   await act(async () => {
     void choose({ title: 'List', appearance: 'list', actions });
   });
   const list = await screen.findByRole('dialog', { name: 'List' });
+
   expect(list).toBe(dialog);
   expect(list.style.left).toBe('');
   expect(list.style.top).toBe('');
@@ -660,11 +727,14 @@ test('grouped without a button to show it by is centered', async () => {
     void result.current({ title: 'Project', appearance: 'grouped', actions });
   });
   const dialog = await screen.findByRole('dialog', { name: 'Project' });
+
   expect(dialog.style.left).toBe(`${(1000 - 320) / 2}px`);
   expect(dialog.style.top).toBe(`${(800 - 200) / 2}px`);
+
   // A move that waits for the next frame is dropped when it closes.
   fireEvent.scroll(window);
   unmount();
+
   expect(cancelFrame).toHaveBeenCalled();
 });
 
@@ -679,8 +749,10 @@ test('grouped on phones has Cancel in a card of its own', async () => {
     );
     await user.click(button('More'));
     const dialog = await screen.findByRole('dialog', { name: 'Project' });
+
     // Placed by the sheet, not next to the button.
     expect(dialog.style.top).toBe('');
+
     await user.click(button('Cancel'));
     await waitFor(() => expect(answers.mock.calls).toEqual([[null]]));
   } finally {
@@ -704,11 +776,14 @@ test('the theme picks the look, and the options win', async () => {
   const [grouped, list] = screen.getAllByRole('button', { name: 'More' });
   await user.click(grouped);
   await screen.findByRole('dialog', { name: 'Grouped' });
+
   expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();
+
   await user.keyboard('{Escape}');
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   await user.click(list);
   await screen.findByRole('dialog', { name: 'List' });
+
   expect(button('Cancel')).toBeInTheDocument();
 });
 
@@ -741,9 +816,13 @@ test('grouped is shown by a field that is not a button, and centered when it is 
   row.focus();
   await user.keyboard('{Enter}');
   const dialog = await screen.findByRole('dialog', { name: 'Row' });
+
   expect(dialog.style.left).toBe(`${200 - 160}px`);
+
   rerender(<ActionSheetProvider>{null}</ActionSheetProvider>);
+
   expect(row).not.toBeInTheDocument();
+
   fireEvent(window, new Event('resize'));
   await waitFor(() => expect(dialog.style.left).toBe(`${(1000 - 320) / 2}px`));
 });
@@ -785,7 +864,9 @@ test.each([
       );
     });
     const dialog = await screen.findByRole('dialog', { name: 'Next' });
+
     expect(dialog).toHaveFocus();
+
     await user.keyboard('{Escape}');
     await waitFor(() => expect(answers.mock.calls).toEqual([[null], [null]]));
     await waitFor(() => expect(trigger).toHaveFocus());
@@ -805,7 +886,9 @@ test('a grouped popover follows its button without an event', async () => {
   vi.spyOn(trigger, 'getBoundingClientRect').mockImplementation(() => anchor);
   await user.click(trigger);
   const dialog = await screen.findByRole('dialog', { name: 'Project' });
+
   expect(dialog.style.left).toBe(`${540 - 160}px`);
+
   // Content that loads moves the button, with no resize or scroll.
   anchor = new DOMRect(300, 100, 80, 44);
   await waitFor(() => expect(dialog.style.left).toBe(`${340 - 160}px`));
@@ -843,8 +926,11 @@ test('a grouped popover stays by its button when the click replaces the pressed 
   );
   await user.click(screen.getByText('More'));
   const dialog = await screen.findByRole('dialog', { name: 'Project' });
+
   expect(screen.queryByText('More')).toBeNull();
+
   await waitFor(() => expect(button('Share')).toHaveFocus());
+
   expect(dialog.style.left).toBe(`${540 - 160}px`);
 });
 
@@ -873,9 +959,11 @@ test('a grouped popover stays in the part of the window the keyboard leaves', as
     );
     await user.click(trigger);
     const dialog = await screen.findByRole('dialog', { name: 'Project' });
+
     // Above the button, as there is no room below it over the keyboard.
     expect(dialog.style.top).toBe(`${400 - 8 - 200}px`);
     expect(dialog.style.maxHeight).toBe(`${380 - 32}px`);
+
     // Zoomed in, the visual viewport is only a part: the window counts.
     visual.scale = 2;
     await waitFor(() => expect(dialog.style.maxHeight).toBe(`${800 - 32}px`));
@@ -899,20 +987,29 @@ test('focus stays in a grouped sheet when the window gets wider or narrower', as
     // Cancel is only on phones. It goes, and the first action takes focus.
     button('Cancel').focus();
     resize(false);
+
     expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();
     expect(button('Share')).toHaveFocus();
+
     await user.keyboard('{ArrowDown}');
+
     expect(button('Move')).toHaveFocus();
+
     // An action that is still there keeps focus.
     resize(true);
+
     expect(button('Move')).toHaveFocus();
+
     resize(false);
+
     expect(button('Move')).toHaveFocus();
+
     await user.keyboard('{Escape}');
     await waitFor(() => expect(answers.mock.calls).toEqual([[null]]));
     await waitFor(() => expect(trigger).toHaveFocus());
     // The closed sheet leaves focus alone.
     resize(true);
+
     expect(trigger).toHaveFocus();
   } finally {
     restore();
@@ -936,7 +1033,9 @@ test('the dialog takes focus when a wider window removes Cancel and no action is
     const dialog = await screen.findByRole('dialog', { name: 'Project' });
     await waitFor(() => expect(button('Cancel')).toHaveFocus());
     resize(false);
+
     expect(dialog).toHaveFocus();
+
     await user.keyboard('{Escape}');
     await waitFor(() => expect(button('More')).toHaveFocus());
   } finally {

@@ -97,6 +97,7 @@ test.each(Object.keys(themes) as ThemeKey[])(
         const tint = status.map(
           (channel, i) => channel * 0.25 + surface[i] * 0.75,
         ) as unknown as RGB;
+
         expect(
           rgbContrast(text, surface),
           `${name} on surface`,
@@ -135,6 +136,7 @@ test.each(Object.keys(themes) as ThemeKey[])(
         );
       }
     }
+
     expect(failures).toEqual([]);
   },
 );
@@ -181,6 +183,7 @@ test.each(Object.keys(themes) as ThemeKey[])(
         );
       }
     }
+
     expect(failures).toEqual([]);
   },
 );
@@ -225,6 +228,7 @@ test('the text grays are readable on the surface in the canary themes, light and
       }
     }
   }
+
   expect(failures).toEqual([]);
 });
 
@@ -237,9 +241,11 @@ test('Avatar initials are readable in the canary themes, light and dark', () => 
 
   // Opacity would mix the text with the background.
   expect(declaration('.fallback', 'opacity')).toBeUndefined();
+
   for (const [name, theme] of canaryVariants()) {
     const text = tokenColor(theme, declaration('.fallback', 'color')!);
     const background = tokenColor(theme, declaration('.avatar', 'background')!);
+
     expect(compositedContrast(text, background), name).toBeGreaterThanOrEqual(
       4.5,
     );
@@ -251,6 +257,7 @@ test('the default focus ring has 3:1 contrast in light and dark', () => {
   const light: Theme = themes.default;
   for (const { tokens } of [light, convertToDarkTheme(light)]) {
     const { surface, base } = tokens.colors;
+
     expect(
       compositedContrast(tokens.focusRing.color, surface),
     ).toBeGreaterThanOrEqual(3);
@@ -265,6 +272,7 @@ test('the default spinner color has 3:1 contrast in light and dark', () => {
   const light: Theme = themes.default;
   for (const { tokens } of [light, convertToDarkTheme(light)]) {
     const { secondary, surface } = tokens.colors;
+
     expect(compositedContrast(secondary, surface)).toBeGreaterThanOrEqual(3);
   }
 });
@@ -277,6 +285,7 @@ test.each(presetThemeKeys)(
     const variants: [string, Theme][] = [['light', light]];
     if (pairedDark) {
       expect(isDarkTheme(pairedDark)).toBe(true);
+
       variants.push(['paired-dark', pairedDark]);
     } else {
       // Every new preset without a paired dark theme must already be dark.
@@ -462,6 +471,7 @@ test.each(Object.keys(themes) as ThemeKey[])(
         );
       }
     }
+
     expect(failures).toEqual([]);
   },
 );

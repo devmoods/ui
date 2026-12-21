@@ -18,6 +18,7 @@ test('Image shows its fallback when it fails before hydration (#31)', async ({
   });
   await expectCleanHydration(page, '/images', { allowFailedRequests });
   const image = page.locator('#broken');
+
   await expect(image).toHaveAttribute('src', '/test.png');
   await expect
     .poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth))
@@ -38,10 +39,12 @@ test('Image fades in when it loads after hydration (#30)', async ({ page }) => {
     () => document.documentElement.dataset.hydrated === 'true',
   );
   const image = page.locator('#ok');
+
   await expect(image).toHaveAttribute('data-state', 'loading');
   await expect(image).toHaveCSS('opacity', '0');
 
   release();
+
   await expect(image).toHaveAttribute('data-state', 'loaded');
   await expect(image).toHaveCSS('opacity', '1');
 });

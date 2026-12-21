@@ -29,6 +29,7 @@ function renderDebounce<T>(initialValue: T, initialDelay = 100) {
 describe('useDebounce', () => {
   it('returns the first value at once', () => {
     const { result } = renderDebounce('a');
+
     expect(result.current).toBe('a');
   });
 
@@ -36,6 +37,7 @@ describe('useDebounce', () => {
     function Value() {
       return <span>{useDebounce('a', 100)}</span>;
     }
+
     expect(renderToString(<Value />)).toBe('<span>a</span>');
   });
 
@@ -44,9 +46,11 @@ describe('useDebounce', () => {
 
     rerender({ value: 'b', delay: 100 });
     advance(99);
+
     expect(result.current).toBe('a');
 
     advance(1);
+
     expect(result.current).toBe('b');
   });
 
@@ -59,9 +63,11 @@ describe('useDebounce', () => {
     advance(80);
     rerender({ value: 'abcd', delay: 100 });
     advance(99);
+
     expect(result.current).toBe('a');
 
     advance(1);
+
     expect(result.current).toBe('abcd');
     expect(vi.getTimerCount()).toBe(0);
   });
@@ -72,8 +78,11 @@ describe('useDebounce', () => {
     rerender({ value: 'b', delay: 100 });
     advance(50);
     rerender({ value: 'a', delay: 100 });
+
     expect(vi.getTimerCount()).toBe(0);
+
     advance(100);
+
     expect(result.current).toBe('a');
   });
 
@@ -81,6 +90,7 @@ describe('useDebounce', () => {
     const { rerender } = renderDebounce(value);
 
     rerender({ value, delay: 100 });
+
     expect(vi.getTimerCount()).toBe(0);
   });
 
@@ -91,9 +101,11 @@ describe('useDebounce', () => {
     advance(50);
     rerender({ value: 'b', delay: 200 });
     advance(199);
+
     expect(result.current).toBe('a');
 
     advance(1);
+
     expect(result.current).toBe('b');
   });
 
@@ -103,9 +115,11 @@ describe('useDebounce', () => {
       const { result, rerender } = renderDebounce('a', delay);
 
       rerender({ value: 'b', delay });
+
       expect(result.current).toBe('a');
 
       advance(0);
+
       expect(result.current).toBe('b');
     },
   );
@@ -117,6 +131,7 @@ describe('useDebounce', () => {
 
       rerender({ value: 'b', delay });
       advance(1000);
+
       expect(result.current).toBe('a');
       expect(vi.getTimerCount()).toBe(0);
     },
@@ -128,6 +143,7 @@ describe('useDebounce', () => {
     rerender({ value: 'b', delay: Infinity });
     rerender({ value: 'b', delay: 100 });
     advance(100);
+
     expect(result.current).toBe('b');
   });
 
@@ -138,12 +154,15 @@ describe('useDebounce', () => {
 
       rerender({ value: 'b', delay });
       advance(1);
+
       expect(result.current).toBe('a');
 
       advance(delay - 2);
+
       expect(result.current).toBe('a');
 
       advance(1);
+
       expect(result.current).toBe('b');
     },
   );
@@ -152,8 +171,11 @@ describe('useDebounce', () => {
     const { rerender, unmount } = renderDebounce('a');
 
     rerender({ value: 'b', delay: 100 });
+
     expect(vi.getTimerCount()).toBe(1);
+
     unmount();
+
     expect(vi.getTimerCount()).toBe(0);
   });
 
@@ -165,6 +187,7 @@ describe('useDebounce', () => {
     // The first timer has fired and set the next one.
     advance(2 ** 31 - 1);
     unmount();
+
     expect(vi.getTimerCount()).toBe(0);
   });
 
@@ -177,6 +200,7 @@ describe('useDebounce', () => {
     advance(50);
     rerender({ value: draft, delay: 100 });
     advance(50);
+
     expect(result.current).toBe(draft);
     expect(vi.getTimerCount()).toBe(0);
   });
@@ -185,10 +209,12 @@ describe('useDebounce', () => {
     const first = vi.fn(() => 'first result');
     const second = vi.fn(() => 'second result');
     const { result, rerender } = renderDebounce<() => string>(first);
+
     expect(result.current).toBe(first);
 
     rerender({ value: second, delay: 100 });
     advance(100);
+
     expect(result.current).toBe(second);
     expect(first).not.toHaveBeenCalled();
     expect(second).not.toHaveBeenCalled();
@@ -224,9 +250,11 @@ describe('useDebounce', () => {
     );
 
     await user.type(screen.getByRole('textbox', { name: 'Search' }), 'cat');
+
     expect(screen.getByRole('status')).toHaveTextContent('');
 
     advance(10_000);
+
     expect(screen.getByRole('status')).toHaveTextContent('cat');
     expect(new Set(seen)).toEqual(new Set(['', 'cat']));
   });

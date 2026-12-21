@@ -72,7 +72,9 @@ const visible = (role: string, name?: string) => popups(role, name).length > 0;
 const findPopup = (role: string, name?: string) =>
   waitFor(() => {
     const [popup] = popups(role, name);
+
     expect(popup).toBeDefined();
+
     return popup;
   });
 
@@ -516,10 +518,13 @@ describe.each(overlays)('$name', (overlay) => {
       await user.tab(); // The scrollable view precedes the trigger.
     }
     await overlay.open(user);
+
     expect(overlay.isOpen()).toBe(true);
+
     await user.keyboard('{F2}');
     await waitFor(() => expect(overlay.isOpen()).toBe(false));
     await user.click(screen.getByRole('button', { name: 'Continue' }));
+
     expect(screen.getByRole('button', { name: 'Continue' })).toHaveFocus();
   });
 
@@ -527,6 +532,7 @@ describe.each(overlays)('$name', (overlay) => {
     const user = userEvent.setup();
     render(overlay.render(), { wrapper: overlay.wrapper });
     await overlay.open(user);
+
     expect(overlay.isOpen()).toBe(true);
 
     await user.keyboard('{Escape}');
@@ -548,6 +554,7 @@ describe.each(overlays)('$name', (overlay) => {
     // A modal <dialog> is in the top layer, above the body, and makes the
     // rest of the page inert.
     const popup = await overlay.open(user);
+
     expect(screen.getByTestId('native')).toContainElement(popup);
     expect(popup.closest('[inert]')).toBeNull();
 
@@ -555,6 +562,7 @@ describe.each(overlays)('$name', (overlay) => {
     await waitFor(() => expect(overlay.isOpen()).toBe(false));
     // Wait for the dialog's cancel, which comes after the key press.
     await act(() => new Promise((resolve) => setTimeout(resolve)));
+
     expect(native.closed).toEqual([false]);
 
     const fieldEscapes = Array<boolean>(overlay.fieldEscapes ?? 0).fill(false);
@@ -562,11 +570,13 @@ describe.each(overlays)('$name', (overlay) => {
       await user.keyboard('{Escape}');
     }
     await act(() => new Promise((resolve) => setTimeout(resolve)));
+
     expect(native.closed).toEqual([false, ...fieldEscapes]);
 
     // With it closed, Escape closes the <dialog>.
     await user.keyboard('{Escape}');
     await act(() => new Promise((resolve) => setTimeout(resolve)));
+
     expect(native.closed).toEqual([false, ...fieldEscapes, true]);
   });
 
@@ -580,6 +590,7 @@ describe.each(overlays)('$name', (overlay) => {
       { wrapper: overlay.wrapper },
     );
     const popup = await overlay.open(user);
+
     expect(screen.getByTestId('host')).toContainElement(popup);
   });
 
@@ -594,6 +605,7 @@ describe.each(overlays)('$name', (overlay) => {
       { wrapper: overlay.wrapper },
     );
     const popup = await overlay.open(user);
+
     expect(popup.closest('[lang]')).toHaveAttribute('lang', 'nb');
     expect(variable(popup, '--colors-surface')).toBe('#06131c');
   });
@@ -604,11 +616,13 @@ describe.each(overlays)('$name', (overlay) => {
       wrapper: overlay.wrapper,
     });
     const popup = await overlay.open(user);
+
     expect(popup.closest('[lang]')).toHaveAttribute('lang', 'en');
 
     // React sets the new lang after the popup rendered, so the popup must
     // look again after that.
     rerender(<div lang="nb">{overlay.render()}</div>);
+
     expect(overlay.isOpen()).toBe(true);
     expect(popup.closest('[lang]')).toHaveAttribute('lang', 'nb');
   });
@@ -663,10 +677,12 @@ describe.each(
 
     // Not hidden from screen readers.
     const button = await screen.findByRole('button', { name: 'Undo' });
+
     expect(button.closest('[inert], [aria-hidden="true"]')).toBeNull();
     expect(button.closest('[aria-live]')).toHaveTextContent('Saved');
 
     await user.click(button);
+
     expect(undo).toHaveBeenCalledTimes(1);
     expect(overlay.isOpen()).toBe(true);
   });
@@ -715,12 +731,18 @@ test('the mobile sidebar blocks outside controls and keeps nested toasts availab
   const opener = screen.getAllByRole('button', { name: 'Menu' })[0];
   await user.click(opener);
   const blocked = '[inert], [aria-hidden="true"]';
+
   expect(outside.closest(blocked)).not.toBeNull();
   expect(screen.getByText('Save').closest(blocked)).not.toBeNull();
+
   const button = screen.getByRole('button', { name: 'Undo' });
+
   expect(button.closest(blocked)).toBeNull();
+
   await user.click(button);
+
   expect(undo).toHaveBeenCalledOnce();
+
   await user.click(screen.getAllByRole('button', { name: 'Menu' }).at(-1)!);
   await waitFor(() => expect(outside.closest(blocked)).toBeNull());
 });

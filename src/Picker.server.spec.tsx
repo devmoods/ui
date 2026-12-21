@@ -33,5 +33,6 @@ test('renders the placeholder with multiple on the server', () => {
   const html = renderToString(
     <Picker aria-label="Countries" options={options} multiple />,
   );
+
   expect(html).toContain('>Choose<');
 });

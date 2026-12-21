@@ -27,5 +27,6 @@ test('uses no regex lookbehind', () => {
   const withLookbehind = sourceFiles.filter((file) =>
     /\(\?<[=!]/.test(fs.readFileSync(path.join(src, file), 'utf8')),
   );
+
   expect(withLookbehind).toEqual([]);
 });

@@ -55,9 +55,11 @@ test('<Toast /> fades out and closes after the duration', () => {
   act(() => {
     vi.advanceTimersByTime(1000);
   });
+
   expect(fader.style.opacity).toBe('0');
 
   fireEvent.transitionEnd(fader);
+
   expect(onClose).toHaveBeenCalledTimes(1);
 });
 
@@ -67,6 +69,7 @@ test('<Toast /> closes when the browser drops the fade out', () => {
   act(() => {
     vi.advanceTimersByTime(1000);
   });
+
   // A toast that fades out does not block the page under it.
   expect(fader.style.pointerEvents).toBe('none');
   expect(onClose).not.toHaveBeenCalled();
@@ -75,10 +78,12 @@ test('<Toast /> closes when the browser drops the fade out', () => {
   act(() => {
     vi.advanceTimersByTime(500);
   });
+
   expect(onClose).toHaveBeenCalledTimes(1);
 
   // A late transitionend does not close it again.
   fireEvent.transitionEnd(fader);
+
   expect(onClose).toHaveBeenCalledTimes(1);
 });
 
@@ -87,9 +92,11 @@ test('<Toast /> can be closed with the close button', async () => {
   const { onClose, fader } = renderToast();
 
   await user.click(screen.getByRole('button', { name: 'Close' }));
+
   expect(fader.style.opacity).toBe('0');
 
   fireEvent.transitionEnd(fader);
+
   expect(onClose).toHaveBeenCalledTimes(1);
 });
 
@@ -97,6 +104,7 @@ test('<Toast /> only closes on the end of the fade out', () => {
   const { onClose, fader } = renderToast();
 
   fireEvent.transitionEnd(fader);
+
   expect(onClose).not.toHaveBeenCalled();
 });
 
@@ -116,12 +124,14 @@ test.each([
   act(() => {
     vi.advanceTimersByTime(5000);
   });
+
   expect(fader.style.opacity).toBe('1');
 
   fireEvent[end](swipeArea, { pointerId: 1, pointerType: 'mouse' });
   act(() => {
     vi.advanceTimersByTime(1000);
   });
+
   expect(fader.style.opacity).toBe('0');
 });
 
@@ -139,6 +149,7 @@ test('<Toast /> closes after the duration when it was tapped', () => {
   act(() => {
     vi.advanceTimersByTime(1000);
   });
+
   expect(fader.style.opacity).toBe('0');
 });
 
@@ -153,12 +164,14 @@ test.each(['pointerUp', 'pointerCancel'] as const)(
     act(() => {
       vi.advanceTimersByTime(5000);
     });
+
     expect(fader.style.opacity).toBe('1');
 
     fireEvent[end](swipeArea, { pointerId: 1 });
     act(() => {
       vi.advanceTimersByTime(1000);
     });
+
     expect(fader.style.opacity).toBe('0');
   },
 );
@@ -172,12 +185,14 @@ test.each(['pointerUp', 'pointerCancel'] as const)(
     act(() => {
       vi.advanceTimersByTime(5000);
     });
+
     expect(fader.style.opacity).toBe('1');
 
     fireEvent[end](document.body, { pointerId: 1 });
     act(() => {
       vi.advanceTimersByTime(1000);
     });
+
     expect(fader.style.opacity).toBe('0');
   },
 );
@@ -194,6 +209,7 @@ test('<Toast /> sees a release outside even when the page stops it', () => {
   act(() => {
     vi.advanceTimersByTime(1000);
   });
+
   expect(fader.style.opacity).toBe('0');
 });
 
@@ -205,6 +221,7 @@ test('<Toast /> stays when another pointer is released outside', () => {
   act(() => {
     vi.advanceTimersByTime(5000);
   });
+
   expect(fader.style.opacity).toBe('1');
 });
 
@@ -241,11 +258,13 @@ test('<Toast /> can be swiped away without an animation', async () => {
     clientX: 250,
     clientY: 100,
   });
+
   expect(swipeArea.style.transform).toBe('translateX(150px)');
 
   await act(async () => {
     fireEvent.pointerUp(swipeArea, { pointerId: 1 });
   });
+
   expect(onClose).toHaveBeenCalledTimes(1);
 });
 
@@ -279,6 +298,7 @@ test('<ToastProvider /> shows toasts from useToast', async () => {
   );
 
   await user.click(screen.getByRole('button', { name: 'Show' }));
+
   expect(screen.getByText('Hello')).toBeInTheDocument();
 });
 
@@ -299,6 +319,7 @@ test('a toast can have only a title', async () => {
   );
 
   await user.click(screen.getByRole('button', { name: 'Show' }));
+
   expect(screen.getByText('Saved')).toBeInTheDocument();
 });
 
@@ -355,11 +376,13 @@ test('<ToastProvider /> stacks toasts below each other', async () => {
   const wrappers = screen
     .getAllByText(/^Toast/)
     .map((title) => title.closest('[style*="translateY"]') as HTMLElement);
+
   expect(wrappers.map((wrapper) => wrapper.style.transform)).toEqual([
     'translateY(0px)',
     'translateY(58px)',
     'translateY(116px)',
   ]);
+
   vi.restoreAllMocks();
 });
 
@@ -414,6 +437,7 @@ test('<ToastProvider /> moves the toasts below when a toast changes size', async
   const second = screen
     .getByText('Oops')
     .closest('[style*="translateY"]') as HTMLElement;
+
   expect(second.style.transform).toBe('translateY(58px)');
 
   // The browser reports a new size for the element the first toast observes.
@@ -422,6 +446,7 @@ test('<ToastProvider /> moves the toasts below when a toast changes size', async
   )!;
   measure.mockReturnValue({ height: 80 } as DOMRect);
   act(() => firstObserver.callback());
+
   expect(second.style.transform).toBe('translateY(88px)');
 
   // The first toast closes, so its observer stops.
@@ -429,6 +454,7 @@ test('<ToastProvider /> moves the toasts below when a toast changes size', async
   const fader = screen.getByText(/^Toast/).closest('[style*="touch-action"]')!
     .parentElement as HTMLElement;
   fireEvent.transitionEnd(fader);
+
   expect(firstObserver.disconnect).toHaveBeenCalled();
   expect(
     observers.filter((observer) => !observer.disconnect.mock.calls.length),
@@ -468,6 +494,7 @@ test('<ToastProvider /> stacks toasts that have extra fields', async () => {
   const second = screen
     .getByText('Second')
     .closest('[style*="translateY"]') as HTMLElement;
+
   expect(second.style.transform).toBe('translateY(58px)');
 });
 
@@ -528,10 +555,13 @@ test('<Toast /> closes after ten seconds by default', () => {
   act(() => {
     vi.advanceTimersByTime(9999);
   });
+
   expect(fader.style.opacity).toBe('1');
+
   act(() => {
     vi.advanceTimersByTime(1);
   });
+
   expect(fader.style.opacity).toBe('0');
 });
 
@@ -542,11 +572,15 @@ test('<Toast duration={Infinity} /> stays until it is closed', async () => {
   act(() => {
     vi.advanceTimersByTime(2 ** 32);
   });
+
   expect(fader.style.opacity).toBe('1');
 
   await user.click(screen.getByRole('button', { name: 'Close' }));
+
   expect(fader.style.opacity).toBe('0');
+
   fireEvent.transitionEnd(fader);
+
   expect(onClose).toHaveBeenCalledTimes(1);
 });
 
@@ -558,6 +592,7 @@ test('useToast throws outside <ToastProvider />', () => {
   }
 
   expect(() => render(<App />)).toThrow();
+
   vi.restoreAllMocks();
 });
 
@@ -575,13 +610,17 @@ test('<Toast action /> runs the action and closes', async () => {
   );
 
   await user.click(screen.getByRole('button', { name: 'Undo' }));
+
   expect(onUndo).toHaveBeenCalledTimes(1);
 
   const fader = screen
     .getByText('Item removed')
     .closest('[style*="touch-action"]')!.parentElement!;
+
   expect(fader.style.opacity).toBe('0');
+
   fireEvent.transitionEnd(fader);
+
   expect(onClose).toHaveBeenCalledTimes(1);
 });
 
@@ -612,6 +651,7 @@ async function focusUndo(user: ReturnType<typeof setup>) {
   for (let i = 0; i < 5 && document.activeElement !== undo; i++) {
     await user.tab();
   }
+
   expect(undo).toHaveFocus();
 }
 
@@ -628,6 +668,7 @@ test('<Toast action /> runs once, also when pressed again while it fades out', a
   // The toast fades out for 200ms, and does not take clicks then. Keys
   // still reach the button.
   await user.keyboard('{Enter}{Enter} ');
+
   expect(screen.getByText(/^Undone/)).toHaveTextContent('Undone 1');
 });
 
@@ -646,6 +687,7 @@ test('<Toast action /> gives focus back to where it was when the toast goes', as
   act(() => {
     vi.advanceTimersByTime(500);
   });
+
   expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
   expect(remove).toHaveFocus();
 });
@@ -668,6 +710,7 @@ test('<Toast /> leaves focus alone when it is not in the toast', async () => {
   act(() => {
     vi.advanceTimersByTime(500);
   });
+
   expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
   expect(other).toHaveFocus();
 });
@@ -695,6 +738,7 @@ test('<ToastProvider /> gives focus back when a toast with focus is pushed out b
       addToast({ title: `Toast ${i}`, description: 'Text' });
     }
   });
+
   expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
   expect(remove).toHaveFocus();
 });
@@ -731,6 +775,7 @@ test('<Toast action /> that throws still closes the toast once', async () => {
   });
   window.removeEventListener('error', onError);
   consoleError.mockRestore();
+
   expect(action).toHaveBeenCalledTimes(1);
   expect(onClose).toHaveBeenCalledTimes(1);
   expect(before).toHaveFocus();
@@ -750,9 +795,11 @@ test('<ToastProvider /> lets clicks through a toast that fades out', async () =>
   ) {
     expect(element.style.pointerEvents).toBe('');
   }
+
   expect(fader).toHaveStyle({ pointerEvents: 'auto' });
 
   await user.click(screen.getByRole('button', { name: /close/i }));
+
   expect(fader).toHaveStyle({ pointerEvents: 'none' });
 });
 
@@ -762,6 +809,7 @@ test('<ToastProvider /> puts toasts in a live region', async () => {
   await showToast(user, 'Fail');
 
   const alert = screen.getByRole('alert');
+
   expect(alert).toHaveTextContent('Oops');
   expect(alert.closest('[aria-live]')).toHaveAttribute('aria-live', 'polite');
 });
@@ -782,6 +830,7 @@ test('useToast() says what is missing without a ToastProvider', () => {
     useToast();
     return null;
   }
+
   expect(() => render(<App />)).toThrow(/<ToastProvider>/);
 });
 
@@ -795,9 +844,11 @@ test('WithUndo story takes its Undo toast away when the story unmounts', async (
   );
 
   await user.click(screen.getByRole('button', { name: 'Remove Milk' }));
+
   expect(screen.getByRole('button', { name: 'Undo' })).toBeInTheDocument();
 
   rerender(<ToastProvider>{null}</ToastProvider>);
+
   expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
 });
 
@@ -822,6 +873,7 @@ describe('<ToastProvider /> with a native modal <dialog>', () => {
     HTMLElement.prototype.showPopover = vi.fn();
     HTMLElement.prototype.hidePopover = vi.fn();
   });
+
   afterEach(() => {
     vi.restoreAllMocks();
     delete (HTMLElement.prototype as Partial<HTMLElement>).showPopover;
@@ -857,6 +909,7 @@ describe('<ToastProvider /> with a native modal <dialog>', () => {
     );
     const { rerender } = render(app(true));
     const native = screen.getByTestId('native');
+
     // The live region is there before a toast is added, so screen readers
     // read it.
     expect(native).toContainElement(region());
@@ -864,25 +917,30 @@ describe('<ToastProvider /> with a native modal <dialog>', () => {
     const showPopover = vi.mocked(HTMLElement.prototype.showPopover);
     showPopover.mockClear();
     await user.click(screen.getByRole('button', { name: 'In the dialog' }));
+
     expect(native).toContainElement(screen.getByText('Saved.'));
     // Shown again, so it is above what opened since.
     expect(showPopover.mock.contexts).toContain(region());
+
     // A toggle of something else, like <details>, does not move it.
     fireEvent(
       screen.getByRole('button', { name: 'On the page' }),
       new Event('toggle'),
     );
+
     expect(native).toContainElement(region());
 
     // When the dialog closes, the toast stays, on the page.
     rerender(app(false));
     fireEvent(native, new Event('close'));
+
     expect(native).not.toContainElement(region());
     expect(screen.getByText('Saved.')).toBeInTheDocument();
 
     // And goes into a dialog that opens.
     rerender(app(true));
     fireEvent(native, new Event('toggle'));
+
     expect(native).toContainElement(screen.getByText('Saved.'));
   });
 
@@ -914,15 +972,18 @@ describe('<ToastProvider /> with a native modal <dialog>', () => {
     await user.click(screen.getByRole('button', { name: 'Details' }));
 
     const popup = await screen.findByText('Who can see it');
+
     // In the region, which is in the top layer, so it is on top.
     expect(region()).toContainElement(popup);
     // Not in the live region, so it is not read out as a toast.
     expect(popup.closest('[aria-live]')).toBeNull();
+
     // A direct child of the region, which takes clicks (the region and the
     // live region do not).
     const child = [...region().children].find((element) =>
       element.contains(popup),
     )!;
+
     expect(child.matches('[aria-live]')).toBe(false);
   });
 
@@ -943,6 +1004,7 @@ describe('<ToastProvider /> with a native modal <dialog>', () => {
     rerender(app(false));
     // The MutationObserver runs after the change.
     await act(() => Promise.resolve());
+
     expect(region().isConnected).toBe(true);
     expect(screen.getByText('Saved.')).toBeInTheDocument();
   });
@@ -958,6 +1020,7 @@ test('<Toast /> ignores bubbled transitionend events from children while fading 
 
   // A child transition finishing while the toast fades out must not cut it short.
   fireEvent.transitionEnd(closeButton, { propertyName: 'opacity' });
+
   expect(screen.getByRole('alert')).toBeInTheDocument();
 
   // Only the outer fader's opacity transition removes the toast.
@@ -965,6 +1028,7 @@ test('<Toast /> ignores bubbled transitionend events from children while fading 
   const event = new Event('transitionend', { bubbles: true });
   Object.defineProperty(event, 'propertyName', { value: 'opacity' });
   fireEvent(fader, event);
+
   expect(screen.queryByRole('alert')).toBeNull();
 });
 
@@ -974,6 +1038,7 @@ test('<Toast /> matches the Alert border radius on its shadow wrapper', async ()
   await showToast(user, 'Fail');
 
   const swipeWrapper = screen.getByRole('alert').parentElement!;
+
   expect(swipeWrapper.style.borderRadius).toBe('var(--border-radius-m)');
 });
 
@@ -998,10 +1063,13 @@ test('a toast stays mounted for its swipe release', async () => {
     clientY: 100,
   });
   fireEvent.pointerUp(swipeArea, { pointerId: 1 });
+
   expect(onClose).not.toHaveBeenCalled();
+
   await act(async () => {
     finish();
     await finished;
   });
+
   expect(onClose).toHaveBeenCalledTimes(1);
 });

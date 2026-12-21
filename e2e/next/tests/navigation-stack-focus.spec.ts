@@ -18,9 +18,12 @@ test('Tab from an iframe shows the view ring despite an earlier click in the par
   await page.getByRole('button', { name: 'Open item' }).click();
   const field = page.frameLocator('iframe').getByRole('textbox');
   await field.click();
+
   await expect(field).toBeFocused();
+
   // The frame receives the keydown, so the parent still remembers a click.
   await page.keyboard.press('Tab');
+
   await expect(view).toBeFocused();
   await expect(view).toHaveCSS('outline-style', 'solid');
 });
@@ -38,18 +41,24 @@ test('a nested view focused again after a tap has no ring until a key', async ({
   const item = page
     .getByTestId('inner')
     .locator(':scope > :last-child > [tabindex]');
+
   await expect(item).toBeFocused();
+
   await item.getByRole('button', { name: 'Show preview' }).tap();
   const back = page.getByText('Back', { exact: true });
   await back.tap();
+
   await expect(back).toHaveCount(0);
   await expect(item).toBeFocused();
   await expect(item).toHaveCSS('outline-style', 'none');
+
   await page.keyboard.press('ArrowDown');
+
   await expect(item).toHaveCSS('outline-style', 'solid');
 
   // Tapping empty space leaves focus on this view.
   await item.tap();
+
   await expect(item).toBeFocused();
   await expect(item).toHaveCSS('outline-style', 'none');
 });

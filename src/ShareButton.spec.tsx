@@ -35,8 +35,11 @@ test('<ShareButton /> shows a dialog to copy the URL without native share', asyn
   await user.click(screen.getByRole('button', { name: 'Share' }));
 
   expect(await screen.findByText('Share Page')).toBeInTheDocument();
+
   const input = screen.getByRole('textbox', { name: 'Link' });
+
   expect(input).toHaveValue('https://example.com');
+
   await user.click(input);
 
   await user.click(screen.getByRole('button', { name: 'Copy URL' }));
@@ -89,11 +92,13 @@ test('<ShareButton /> forwards ref, className, style, aria-label and onClick', a
   );
 
   const button = screen.getByRole('button', { name: 'Share recipe' });
+
   expect(ref.current).toBe(button);
   expect(button).toHaveClass('custom');
   expect(button).toHaveStyle({ marginTop: '8px' });
 
   await user.click(button);
+
   expect(onClick).toHaveBeenCalledTimes(1);
   // defaultPrevented stops opening the share dialog
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -117,6 +122,7 @@ test('<ShareButton /> keeps its Modal mounted and returns focus to the button on
   expect(document.querySelector('[data-dialog]')).toBeInTheDocument();
 
   await user.click(button);
+
   expect(await screen.findByRole('dialog')).toBeInTheDocument();
 
   await user.keyboard('{Escape}');
@@ -126,5 +132,6 @@ test('<ShareButton /> keeps its Modal mounted and returns focus to the button on
 test('<ShareButton /> hides its icon from screen readers', () => {
   render(<ShareButton title="Page" url="https://example.com" />);
   const button = screen.getByRole('button', { name: 'Share' });
+
   expect(button.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
 });

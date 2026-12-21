@@ -62,12 +62,14 @@ const pageBox = () =>
 
 test('<SmartTable /> has no checkboxes without selectedIds', () => {
   render(<SmartTable items={fruits} columns={columns} />);
+
   expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
   expect(screen.getAllByRole('columnheader')).toHaveLength(2);
 });
 
 test('<SmartTable selectedIds /> names each checkbox by the first column', () => {
   render(<Selectable />);
+
   expect(screen.getAllByRole('columnheader')).toHaveLength(3);
   expect(pageBox()).toBeInTheDocument();
   expect(row('Banana')).not.toBeChecked();
@@ -80,10 +82,13 @@ test('<SmartTable selectedIds /> gives two tables their own ids', () => {
       <Selectable />
     </>,
   );
+
   expect(
     screen.getAllByRole('checkbox', { name: 'Select Banana' }),
   ).toHaveLength(2);
+
   const ids = Array.from(document.querySelectorAll('[id]'), (el) => el.id);
+
   expect(new Set(ids).size).toBe(ids.length);
 });
 
@@ -93,12 +98,14 @@ test('<SmartTable selectedIds /> selects and unselects a row', async () => {
   render(<Selectable onChange={onChange} />);
 
   await user.click(row('Apple'));
+
   expect(onChange).toHaveBeenLastCalledWith([2]);
   expect(row('Apple')).toBeChecked();
   expect(row('Apple').closest('tr')).toHaveAttribute('data-selected', 'true');
   expect(row('Banana').closest('tr')).not.toHaveAttribute('data-selected');
 
   await user.click(row('Apple'));
+
   expect(onChange).toHaveBeenLastCalledWith([]);
   expect(row('Apple')).not.toBeChecked();
 });
@@ -113,14 +120,17 @@ test('<SmartTable selectedIds /> selects all rows on the page from the header', 
   expect(pageBox()).toHaveAttribute('aria-checked', 'false');
 
   await user.click(row('Apple'));
+
   expect(pageBox()).toHaveAttribute('aria-checked', 'mixed');
 
   // Only the missing one is added, and the order of the others is kept.
   await user.click(pageBox());
+
   expect(onChange).toHaveBeenLastCalledWith([5, 2, 1]);
   expect(pageBox()).toBeChecked();
 
   await user.click(pageBox());
+
   expect(onChange).toHaveBeenLastCalledWith([5]);
 });
 
@@ -131,11 +141,15 @@ test('<SmartTable selectedIds /> keeps the selection on other pages', async () =
 
   await user.click(row('Banana'));
   await user.click(screen.getByRole('button', { name: 'Increase' }));
+
   expect(pageBox()).not.toBeChecked();
+
   await user.click(row('Date'));
+
   expect(onChange).toHaveBeenLastCalledWith([1, 4]);
 
   await user.click(screen.getByRole('button', { name: 'Decrease' }));
+
   expect(row('Banana')).toBeChecked();
   expect(row('Apple')).not.toBeChecked();
 });
@@ -147,6 +161,7 @@ test('<SmartTable selectedIds /> keeps the selection when sorted', async () => {
   await user.click(row('Banana'));
   // Sorted by name, Banana is still on page 1, now second.
   await user.click(screen.getByRole('button', { name: 'Name' }));
+
   expect(row('Banana')).toBeChecked();
   expect(row('Apple')).not.toBeChecked();
 });
@@ -158,10 +173,12 @@ test('<SmartTable selectedIds /> keeps rows hidden by a search selected', async 
 
   await user.click(row('Banana'));
   rerender(<Selectable onChange={onChange} search="err" />);
+
   expect(screen.queryByRole('checkbox', { name: 'Select Banana' })).toBeNull();
 
   // The header covers only the rows that are shown.
   await user.click(pageBox());
+
   expect(onChange).toHaveBeenLastCalledWith([1, 3, 5]);
 });
 
@@ -174,6 +191,7 @@ test('<SmartTable selectedIds /> selects a range with Shift and click', async ()
   await user.keyboard('{Shift>}');
   await user.click(row('Date'));
   await user.keyboard('{/Shift}');
+
   expect(onChange).toHaveBeenLastCalledWith([2, 3, 4]);
 
   // Upwards from the last click, and unselecting, as the clicked row is
@@ -181,10 +199,12 @@ test('<SmartTable selectedIds /> selects a range with Shift and click', async ()
   await user.keyboard('{Shift>}');
   await user.click(row('Cherry'));
   await user.keyboard('{/Shift}');
+
   expect(onChange).toHaveBeenLastCalledWith([2]);
 
   // A plain click after a Shift click selects one row.
   await user.click(row('Elderberry'));
+
   expect(onChange).toHaveBeenLastCalledWith([2, 5]);
 });
 
@@ -195,10 +215,13 @@ test('<SmartTable selectedIds /> selects a range with Shift and a click on the l
   const label = (name: string) => row(name).closest('label')!;
 
   await user.click(label('Apple'));
+
   expect(onChange).toHaveBeenLastCalledWith([2]);
+
   await user.keyboard('{Shift>}');
   await user.click(label('Date'));
   await user.keyboard('{/Shift}');
+
   // Once, not again from the click the label sends to the checkbox.
   expect(onChange).toHaveBeenCalledTimes(2);
   expect(onChange).toHaveBeenLastCalledWith([2, 3, 4]);
@@ -206,6 +229,7 @@ test('<SmartTable selectedIds /> selects a range with Shift and a click on the l
   await user.keyboard('{Shift>}');
   await user.click(label('Cherry'));
   await user.keyboard('{/Shift}');
+
   expect(onChange).toHaveBeenLastCalledWith([2]);
 
   // The cell outside the label, like in a tall row, does nothing, also
@@ -214,6 +238,7 @@ test('<SmartTable selectedIds /> selects a range with Shift and a click on the l
   await user.keyboard('{Shift>}');
   await user.click(row('Elderberry').closest('td')!);
   await user.keyboard('{/Shift}');
+
   expect(onChange).toHaveBeenCalledTimes(3);
 });
 
@@ -227,6 +252,7 @@ test('<SmartTable selectedIds /> selects one row with Shift when the last click 
   await user.keyboard('{Shift>}');
   await user.click(row('Date'));
   await user.keyboard('{/Shift}');
+
   expect(onChange).toHaveBeenLastCalledWith([1, 4]);
 });
 
@@ -241,6 +267,7 @@ test('<SmartTable selectedIds /> starts no Shift range from the header', async (
   await user.keyboard('{Shift>}');
   await user.click(row('Date'));
   await user.keyboard('{/Shift}');
+
   expect(onChange).toHaveBeenLastCalledWith([4]);
 });
 
@@ -253,6 +280,7 @@ test('<SmartTable selectedIds /> does not select text on Shift and click', () =>
     shiftKey: true,
   });
   cell.dispatchEvent(shift);
+
   expect(shift.defaultPrevented).toBe(true);
 
   const plain = new MouseEvent('mousedown', {
@@ -260,6 +288,7 @@ test('<SmartTable selectedIds /> does not select text on Shift and click', () =>
     cancelable: true,
   });
   cell.dispatchEvent(plain);
+
   expect(plain.defaultPrevented).toBe(false);
 });
 
@@ -277,6 +306,7 @@ test('<SmartTable manual selectedIds /> keeps ids that are not on the page', asy
   );
 
   await user.click(pageBox());
+
   expect(onChange).toHaveBeenLastCalledWith([40, 41, 1, 2]);
 });
 
@@ -292,8 +322,11 @@ test('<SmartTable selectedIds /> matches ids as text, and uses getRowId', async 
       onSelectionChange={onChange}
     />,
   );
+
   expect(row('Apple')).toBeChecked();
+
   await user.click(row('Banana'));
+
   expect(onChange).toHaveBeenLastCalledWith(['fruit-2', 'fruit-1']);
 });
 
@@ -308,11 +341,16 @@ test('<SmartTable selectedIds /> sees a text id from the URL as the same row as 
       onSelectionChange={onChange}
     />,
   );
+
   expect(row('Apple')).toBeChecked();
+
   await user.click(row('Banana'));
+
   // The row's own id is a number, so the callback must take both.
   expect(onChange).toHaveBeenLastCalledWith(['2', 1]);
+
   await user.click(row('Apple'));
+
   expect(onChange).toHaveBeenLastCalledWith([]);
 });
 
@@ -361,6 +399,7 @@ test('<SmartTable selectedIds /> types the ids like getRowId, or else like the i
     );
   }
   render(<Typed />);
+
   expect(screen.getAllByRole('table')).toHaveLength(6);
 });
 
@@ -369,6 +408,7 @@ test('<SmartTable /> takes props typed as SmartTableProps, like in a wrapper', (
     return <SmartTable {...props} />;
   }
   render(<MyTable items={fruits} columns={columns} selectedIds={[1]} />);
+
   expect(row('Banana')).toBeChecked();
 });
 
@@ -388,8 +428,11 @@ test('<SmartTable selectedIds /> gives rows without an id no checkbox', async ()
       onSelectionChange={onChange}
     />,
   );
+
   expect(screen.getAllByRole('checkbox')).toHaveLength(2);
+
   await user.click(pageBox());
+
   expect(onChange).toHaveBeenLastCalledWith([1]);
   expect(pageBox()).not.toBeChecked();
 });
@@ -399,12 +442,14 @@ test('<SmartTable selectedIds /> works without onSelectionChange', async () => {
   render(<SmartTable items={fruits} columns={columns} selectedIds={[1]} />);
   await user.click(row('Apple'));
   await user.click(pageBox());
+
   expect(row('Banana')).toBeChecked();
   expect(row('Apple')).not.toBeChecked();
 });
 
 test('<SmartTable selectedIds /> names the checkbox without columns', () => {
   render(<SmartTable items={fruits} columns={[]} selectedIds={[]} />);
+
   expect(screen.getAllByRole('checkbox', { name: 'Select' })).toHaveLength(5);
 });
 
@@ -421,12 +466,14 @@ test('<SmartTable selectedIds /> disables the header checkbox while empty, and c
       )}
     />,
   );
+
   expect(pageBox()).toBeDisabled();
   expect(screen.getByText('Nothing')).toHaveAttribute('colspan', '3');
 });
 
 test('<SmartTable selectedIds /> without items yet', () => {
   render(<SmartTable items={null} columns={columns} selectedIds={[1]} />);
+
   expect(pageBox()).toBeDisabled();
 });
 
@@ -436,10 +483,13 @@ test('<SmartTable selectedIds /> names the checkboxes in Norwegian', () => {
       <Selectable />
     </LocaleProvider>,
   );
+
   expect(
     screen.getByRole('checkbox', { name: 'Velg alle rader på denne siden' }),
   ).toBeInTheDocument();
+
   const table = screen.getByRole('table');
+
   expect(
     within(table).getByRole('checkbox', { name: 'Velg Banana' }),
   ).toBeInTheDocument();
@@ -454,6 +504,7 @@ test('<SmartTable /> still takes the props of older versions', () => {
       <SmartTable items={fruits} getRowId={(fruit) => fruit.name} />
     </>,
   );
+
   expect(screen.getAllByRole('table')).toHaveLength(2);
 });
 
@@ -501,10 +552,12 @@ test('<SmartTable selectedIds /> is not part of a CheckboxGroup around it', asyn
 
   await user.click(row('Cherry'));
   await user.click(pageBox());
+
   expect(onSelection).toHaveBeenLastCalledWith([1, 3, 2, 4, 5]);
   expect(onGroup).not.toHaveBeenCalled();
 
   await user.click(screen.getByRole('checkbox', { name: 'Organic Banana' }));
+
   expect(onGroup).toHaveBeenLastCalledWith(['Apple', 'Banana']);
   expect(onSelection).toHaveBeenCalledTimes(2);
 });

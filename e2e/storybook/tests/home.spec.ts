@@ -9,8 +9,11 @@ test('choosing iOS in the gallery groups actions unless the caller chooses a lis
   await page.goto('/');
   const gallery = page.getByRole('region', { name: 'Pick a theme' });
   const ios = gallery.getByRole('button', { name: /iOS/ });
+
   await expect(ios).toBeVisible();
+
   await ios.click();
+
   await expect(ios).toHaveAttribute('aria-pressed', 'true');
 
   await page.goto('/components/ActionSheet');
@@ -19,9 +22,12 @@ test('choosing iOS in the gallery groups actions unless the caller chooses a lis
   const action = sheet.getByRole('button', { name: 'Make a copy' });
   const cancel = sheet.getByRole('button', { name: 'Cancel' });
   await more.click();
+
   await expect(action).toHaveCSS('text-align', 'center');
   await expect(cancel).toHaveCount(isMobile ? 1 : 0);
+
   await page.keyboard.press('Escape');
+
   await expect(sheet).toBeHidden();
 
   const appearance = page
@@ -29,6 +35,7 @@ test('choosing iOS in the gallery groups actions unless the caller chooses a lis
     .first();
   await appearance.getByText('List').click();
   await more.click();
+
   await expect(action).toHaveCSS('text-align', 'start');
   await expect(cancel).toBeVisible();
 });
@@ -38,9 +45,13 @@ for (const theme of ['porcelain', 'melon-soda', 'star-chart']) {
     test(`${theme} Hero SVG tiles decode in ${mode} mode`, async ({ page }) => {
       await storybookTheme(theme, mode)(page);
       await page.goto('/');
+
       await expect(page.locator('body')).toHaveAttribute('data-mode', mode);
+
       const hero = page.locator('main [data-tinted]').first();
+
       await expect(hero).toHaveCSS('background-image', /data:image\/svg\+xml/);
+
       const tileCount = await hero.evaluate(async (element) => {
         const background = getComputedStyle(element).backgroundImage;
         const urls = new Set(
@@ -56,6 +67,7 @@ for (const theme of ['porcelain', 'melon-soda', 'star-chart']) {
         }
         return urls.size;
       });
+
       // Each design has two distinct tiles. Porcelain repeats its rim.
       expect(tileCount).toBe(2);
     });
@@ -74,6 +86,7 @@ test('the gallery previews and applies illustrated themes without changing other
     gallery.getByRole('button', { name, exact: true }).click();
   const plain = gallery.locator('[data-theme-key="default"]');
   const racing = gallery.locator('[data-theme-key="pit-lane"]');
+
   await expect(hero).toHaveCSS('background-image', 'none');
   await expect(action).toHaveCSS('box-shadow', 'none');
   await expect(racing.locator('[data-illustrated]')).toHaveCSS(
@@ -90,6 +103,7 @@ test('the gallery previews and applies illustrated themes without changing other
   );
 
   await select('Pit Lane');
+
   await expect(hero).toHaveCSS('background-image', /conic-gradient/);
   await expect(title).toHaveCSS('font-weight', '400');
   await expect(plain.locator('button', { hasText: 'Save' })).toHaveCSS(
@@ -97,14 +111,20 @@ test('the gallery previews and applies illustrated themes without changing other
     'none',
   );
   await expect(action).not.toHaveCSS('box-shadow', 'none');
+
   await action.focus();
   await page.keyboard.down('Space');
+
   await expect(action).toHaveCSS('box-shadow', /inset/);
+
   await page.keyboard.up('Space');
+
   await expect(page.getByRole('dialog')).toBeVisible();
+
   await page.keyboard.press('Escape');
 
   await select('Default');
+
   await expect(hero).toHaveCSS('background-image', 'none');
   await expect(title).toHaveCSS('font-weight', '700');
   await expect(action).toHaveCSS('box-shadow', 'none');
@@ -123,21 +143,27 @@ test('an unavailable story does not block Home or other components', async ({
     return route.abort();
   });
   await page.goto('/');
+
   await expect(page.getByLabel('Search products')).toBeVisible();
   await expect(
     page.locator('li > span').filter({ hasText: /^forms$/i }),
   ).not.toHaveCount(0);
+
   await page.locator('main').getByRole('link', { name: 'forms' }).click();
+
   await expect(page.locator('main h1').first()).toHaveText('Forms');
   expect(blocked).toBe(false);
 
   await page.goto('/components/Spreadsheet');
+
   await expect(page.getByRole('alert')).toContainText(
     'Could not load Spreadsheet',
   );
   expect(blocked).toBe(true);
+
   await page.unrouteAll();
   await page.getByRole('button', { name: 'Reload page' }).click();
+
   await expect(page.locator('main h1').first()).toHaveText('Spreadsheet');
 });
 
@@ -145,6 +171,7 @@ test('navigating between pages keeps the previous page until the next story is r
   page,
 }) => {
   await page.goto('/components/Badge');
+
   await expect(page.locator('main h1').first()).toHaveText('Badge');
 
   let dividerRequested!: () => void;
@@ -197,6 +224,7 @@ test('navigating between pages keeps the previous page until the next story is r
   const clickSidebarLink = async (name: string) => {
     if (test.info().project.name === 'phone') {
       await expect(page.locator('aside')).toBeHidden();
+
       const menu = page.getByRole('button', { name: 'Menu', exact: true });
       const box = (await menu.boundingBox())!;
       const cdp = await page.context().newCDPSession(page);
@@ -204,6 +232,7 @@ test('navigating between pages keeps the previous page until the next story is r
         x: box.x + box.width / 2,
         y: box.y + box.height / 2,
       });
+
       await expect(page.locator('aside')).toBeVisible();
     }
     await page
@@ -225,19 +254,25 @@ test('navigating between pages keeps the previous page until the next story is r
     await expect(
       page.locator('main [role="status"][aria-label*="Loading"]'),
     ).toHaveCount(0);
+
     const progress = page.getByRole('progressbar', { name: 'Loading' });
+
     await expect(progress).toBeVisible();
+
     const box = (await progress.boundingBox())!;
+
     expect(box.y).toBe(0);
     expect(box.height).toBeGreaterThan(0);
 
     releaseDivider();
+
     await expect(heading).toBeVisible();
     await expect(heading).toHaveText('Divider');
     await expect(progress).toHaveCount(0);
 
     // Navigating back to the already-loaded Badge page also swaps cleanly.
     await clickSidebarLink('Badge');
+
     await expect(heading).toBeVisible();
     await expect(heading).toHaveText('Badge');
     await expect(progress).toHaveCount(0);
@@ -249,6 +284,7 @@ test('navigating between pages keeps the previous page until the next story is r
         hasLoader: boolean;
       }[];
     });
+
     expect(log.length).toBeGreaterThan(0);
     expect(
       log.every((entry) => entry.visibleHeading !== null && !entry.hasLoader),

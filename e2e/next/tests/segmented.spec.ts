@@ -41,10 +41,12 @@ test.describe('on a phone', () => {
     const below = await middle(segment(page, 'block-bottom', 'B'));
 
     await page.touchscreen.tap(above.x, above.y + 21);
+
     await expect.poll(() => checked(page, 'block-top')).toEqual(['b']);
     expect(await checked(page, 'block-bottom')).toEqual([]);
 
     await page.touchscreen.tap(below.x, below.y - 21);
+
     await expect.poll(() => checked(page, 'block-bottom')).toEqual(['b']);
   });
 });
@@ -67,6 +69,7 @@ test.describe('with a mouse and keyboard', () => {
         })
         .map((label) => label.textContent),
     );
+
     expect(wrapped).toEqual([]);
   });
 
@@ -75,6 +78,7 @@ test.describe('with a mouse and keyboard', () => {
   }) => {
     await page.getByRole('button', { name: 'Before' }).focus();
     await page.keyboard.press('Tab');
+
     await expect(
       page
         .getByRole('radio', { name: 'A' })
@@ -83,6 +87,7 @@ test.describe('with a mouse and keyboard', () => {
     expect(await outline(segment(page, 'unselected', 'A'))).toBe('solid');
 
     await page.keyboard.press('ArrowRight');
+
     expect(await outline(segment(page, 'unselected', 'B'))).toBe('solid');
     expect(await outline(segment(page, 'unselected', 'A'))).toBe('none');
   });
@@ -107,14 +112,19 @@ test.describe('with a mouse and keyboard', () => {
     const enabled = await look();
 
     await page.getByRole('button', { name: 'Toggle fieldset' }).click();
+
     await expect(page.locator('#in-fieldset input[value="b"]')).toBeDisabled();
+
     const disabled = await look();
+
     expect(disabled.cursor).toBe('not-allowed');
     expect(disabled.color).not.toBe(enabled.color);
 
     await option.hover();
     await page.mouse.down();
+
     expect(await look()).toEqual(disabled);
+
     await page.mouse.up();
   });
 });

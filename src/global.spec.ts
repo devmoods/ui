@@ -99,6 +99,7 @@ test('keeps utility classes and reduced motion out of layers', () => {
       expect(rule.selector).toMatch(/^\./);
     }
   }
+
   expect(selectors).toContain('.dmk-text-muted');
   expect(selectors).toContain('.dmk-mt-m,\n.dmk-margin-top-m');
   expect(selectors).toContain('.z-1');
@@ -130,6 +131,7 @@ test('turns off animations for reduced motion, outside any layer', () => {
       `${decl.value}${decl.important ? ' !important' : ''}`;
   });
   const all = '*,*::before,*::after';
+
   expect(overrides).toMatchObject({
     [`${all} animation-duration`]: '0.01ms !important',
     [`${all} animation-iteration-count`]: '1 !important',
@@ -164,6 +166,7 @@ test('stops text selection on buttons, weaker than any class', () => {
 
   const selector =
     ':where(button,summary,[role=button],[role=tab],[role=menuitem],[role=menuitemcheckbox],[role=menuitemradio])';
+
   expect(values[selector]).toEqual({
     '-webkit-user-select': 'none',
     '-moz-user-select': 'none',

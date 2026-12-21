@@ -80,6 +80,7 @@ test('sort array of tuples', () => {
 
 test('sort with nulls', () => {
   const names = ['a', 'b', 'c', 'D', null, undefined].map((name) => ({ name }));
+
   expect(sorted(names, 'name').map((x) => x.name)).toEqual([
     'a',
     'b',
@@ -130,6 +131,7 @@ test('sort by a number, then by text', () => {
     { n: 1, name: 'a' },
     { n: 0, name: 'c' },
   ];
+
   expect(sorted(rows, ['n', 'name'])).toEqual([
     rows[3],
     rows[1],
@@ -140,6 +142,7 @@ test('sort by a number, then by text', () => {
 
 test('sort puts NaN and invalid dates last, like null', () => {
   const rows = [10, NaN, 2, null, 1].map((value) => ({ value }));
+
   expect(sorted(rows, 'value').map((x) => x.value)).toEqual([
     1,
     2,
@@ -157,6 +160,7 @@ test('sort puts NaN and invalid dates last, like null', () => {
 
   const invalid = new Date('nope');
   const dates = [new Date(2024, 1, 1), invalid, new Date(2023, 1, 1)];
+
   expect(
     sorted(
       dates.map((date) => ({ date })),
@@ -181,6 +185,7 @@ test('sort keeps missing values first without keys', () => {
 test('sort dates, booleans and other values', () => {
   const a = new Date(2020, 0, 1);
   const b = new Date(2021, 0, 1);
+
   expect(sorted([b, a])).toEqual([a, b]);
   expect(sorted(['x', b, 1])).toEqual([1, b, 'x']);
   expect(sorted([true, false, true])).toEqual([false, true, true]);
@@ -191,6 +196,7 @@ test('sort by a key with values of different types', () => {
   const other = { x: 1 };
   const list = ['c'];
   const rows = ['b', list, other, 1, true, 'a'].map((value) => ({ value }));
+
   // Other values are compared as text: '[object Object]', then 'c'.
   expect(sorted(rows, 'value').map((x) => x.value)).toEqual([
     true,
@@ -229,6 +235,7 @@ test('createSorter uses getters with a context', () => {
     { name: (row, context) => context[row.name] },
     { a: 2, b: 1, c: 3 },
   );
+
   expect(sort([{ name: 'a' }, { name: 'b' }, { name: 'c' }])).toEqual([
     { name: 'c' },
     { name: 'a' },
@@ -236,6 +243,7 @@ test('createSorter uses getters with a context', () => {
   ]);
 
   const empty = createSorter<{ name: string }>(['name'], { name: undefined });
+
   expect(empty([{ name: 'b' }, { name: 'a' }])).toEqual([
     { name: 'b' },
     { name: 'a' },
@@ -261,6 +269,7 @@ test('createSorter sorts text as English, not in the language of the machine', a
     vi.resetModules();
     const fresh = await import('./sorting');
     const sort = fresh.createSorter<{ name: string }>(['name']);
+
     expect(sort([{ name: 'zebra' }, { name: 'ålesund' }])).toEqual([
       { name: 'ålesund' },
       { name: 'zebra' },
@@ -272,15 +281,23 @@ test('createSorter sorts text as English, not in the language of the machine', a
 
 test('createTableSorting cycles a column from asc to desc to off', () => {
   const { sortReducer, multi } = createTableSorting<{ a: 1; b: 2 }>();
+
   expect(multi).toBe(true);
 
   let state = sortReducer([], { column: 'a', shiftKey: false });
+
   expect(state).toEqual(['a']);
+
   state = sortReducer(state, { column: 'b', shiftKey: true });
+
   expect(state).toEqual(['a', 'b']);
+
   state = sortReducer(state, { column: 'a', shiftKey: false });
+
   expect(state).toEqual(['-a', 'b']);
+
   state = sortReducer(state, { column: 'a', shiftKey: false });
+
   expect(state).toEqual(['b']);
   expect(sortReducer(['a', 'b'], { column: null, shiftKey: false })).toEqual(
     [],
@@ -291,6 +308,7 @@ test('createTableSorting without multi sorts one column at a time', () => {
   const { sortReducer } = createTableSorting<{ a: 1; b: 2 }>({
     multi: false,
   });
+
   expect(sortReducer(['a'], { column: 'b', shiftKey: true })).toEqual(['b']);
 });
 
@@ -376,15 +394,18 @@ test('useSorting sorts when a header is clicked', async () => {
   expect(names()).toEqual(['Bob', 'Ann', 'Cid']);
 
   await user.click(sortButton(/Name/));
+
   expect(names()).toEqual(['Ann', 'Bob', 'Cid']);
   expect(name).toHaveAttribute('aria-sort', 'ascending');
   expect(name.querySelector('sup')).toBeNull();
 
   await user.click(sortButton(/Name/));
+
   expect(names()).toEqual(['Cid', 'Bob', 'Ann']);
   expect(name).toHaveAttribute('aria-sort', 'descending');
 
   await user.click(sortButton(/Name/));
+
   expect(names()).toEqual(['Bob', 'Ann', 'Cid']);
   expect(name).not.toHaveAttribute('aria-sort');
 });
@@ -394,13 +415,16 @@ test('useSorting sorts with the keyboard', async () => {
   render(<SortableTable />);
 
   await user.tab();
+
   expect(sortButton(/Name/)).toHaveFocus();
   expect(sortButton(/Name/)).toHaveAttribute('type', 'button');
 
   await user.keyboard('{Enter}');
+
   expect(names()).toEqual(['Ann', 'Bob', 'Cid']);
 
   await user.keyboard(' ');
+
   expect(names()).toEqual(['Cid', 'Bob', 'Ann']);
 });
 
@@ -413,6 +437,7 @@ test('useSorting shows the priority when sorting by many columns', async () => {
   await user.keyboard('{Shift>}');
   await user.click(sortButton(/Name/));
   await user.keyboard('{/Shift}');
+
   expect(names()).toEqual(['Bob', 'Cid', 'Ann']);
   expect(age.querySelector('sup')).toHaveTextContent('1');
   expect(name.querySelector('sup')).toHaveTextContent('2');
@@ -421,11 +446,13 @@ test('useSorting shows the priority when sorting by many columns', async () => {
   expect(name).not.toHaveAttribute('aria-sort');
 
   await user.click(sortButton(/age/));
+
   expect(names()).toEqual(['Ann', 'Bob', 'Cid']);
   expect(age.querySelector('sup')).toHaveTextContent('1');
   expect(age).toHaveAttribute('aria-sort', 'descending');
 
   await user.click(screen.getByRole('button', { name: 'Reset' }));
+
   expect(names()).toEqual(['Bob', 'Ann', 'Cid']);
   expect(age.querySelector('sup')).toBeNull();
 });
@@ -447,17 +474,21 @@ test('useSorting follows controlled sort columns', async () => {
   const { rerender } = render(
     <SortableTable sortColumns={['-name']} onSortChange={onSortChange} />,
   );
+
   expect(names()).toEqual(['Cid', 'Bob', 'Ann']);
 
   // The parent decides, so a click alone does not change the order.
   await user.click(sortButton(/Name/));
+
   expect(onSortChange).toHaveBeenLastCalledWith([]);
   expect(names()).toEqual(['Cid', 'Bob', 'Ann']);
 
   await user.click(sortButton(/age/));
+
   expect(onSortChange).toHaveBeenLastCalledWith(['age']);
 
   rerender(<SortableTable sortColumns={['age']} onSortChange={onSortChange} />);
+
   expect(names()).toEqual(['Bob', 'Cid', 'Ann']);
   expect(header(/age/)).toHaveAttribute('aria-sort', 'ascending');
 });
@@ -468,10 +499,12 @@ test('useSorting keeps a change the parent did not take', async () => {
   render(<SortableTable sortColumns={['-name']} onSortChange={onSortChange} />);
 
   await user.click(sortButton(/Name/));
+
   expect(onSortChange).toHaveBeenLastCalledWith([]);
 
   // The parent kept ['-name'], so the next click starts from that.
   await user.click(sortButton(/Name/));
+
   expect(onSortChange).toHaveBeenLastCalledWith([]);
 });
 
@@ -492,6 +525,7 @@ test('useSorting applies two toggles in one event in order', () => {
   act(() => {
     result.current.toggleSortColumn({ column: 'name', shiftKey: false });
   });
+
   expect(result.current.sortColumns).toEqual(['-name', 'amount']);
 });
 
@@ -536,6 +570,7 @@ test('useSorting tells screen readers the direction of later sort columns', asyn
   await user.keyboard('{Shift>}');
   await user.click(sortButton(/Name/));
   await user.keyboard('{/Shift}');
+
   expect(sortButton(/Name/)).toHaveAccessibleName(
     'Name sorted ascending, priority 2',
   );
@@ -544,6 +579,7 @@ test('useSorting tells screen readers the direction of later sort columns', asyn
   expect(sortButton(/age/)).toHaveAccessibleName('age');
 
   await user.click(sortButton(/Name/));
+
   expect(sortButton(/Name/)).toHaveAccessibleName(
     'Name sorted descending, priority 2',
   );
@@ -576,13 +612,16 @@ test('useSorting sorts as English without a LocaleProvider', () => {
   // Not the runtime's language, which can differ on the server and in the
   // browser.
   const Collator = vi.spyOn(Intl, 'Collator');
+
   expect(namesIn()).toEqual(['Åse', 'Zoe']);
   expect(Collator).toHaveBeenCalledWith(['en']);
+
   Collator.mockRestore();
 });
 
 test('createCompare orders text with the given collator', () => {
   const compare = createCompare(new Intl.Collator('nb'));
+
   expect(['Åse', 'Zoe'].sort(compare)).toEqual(['Zoe', 'Åse']);
   expect(compare(true, true)).toBe(0);
   expect(compare(false, true)).toBeLessThan(0);
@@ -591,6 +630,7 @@ test('createCompare orders text with the given collator', () => {
 
 test('createCompare sees equal infinite numbers as equal', () => {
   const compare = createCompare(new Intl.Collator('en'));
+
   expect(compare(Infinity, Infinity)).toBe(0);
   expect(compare(-Infinity, -Infinity)).toBe(0);
   expect(compare(-Infinity, Infinity)).toBeLessThan(0);
@@ -605,6 +645,7 @@ test('sort uses the next value of a list when infinite numbers are equal', () =>
     { score: Infinity, name: 'a' },
     { score: -Infinity, name: 'c' },
   ];
+
   expect(sorted(items, (x) => [x.score, x.name]).map((x) => x.name)).toEqual([
     'c',
     'd',
@@ -622,6 +663,7 @@ test('sort uses the next value of a list when infinite numbers are equal', () =>
 
 test('sort puts null from a sort function last', () => {
   const items = [2, null, 1, null, 3].map((value) => ({ value }));
+
   expect(sorted(items, (row) => row.value).map((x) => x.value)).toEqual([
     1,
     2,
@@ -629,9 +671,11 @@ test('sort puts null from a sort function last', () => {
     null,
     null,
   ]);
+
   const sort = createSorter<{ value: number | null }>(['-value'], {
     value: (row) => row.value,
   });
+
   expect(sort(items).map((x) => x.value)).toEqual([3, 2, 1, null, null]);
 });
 
@@ -643,6 +687,7 @@ test('sort puts a value after a list that starts with it', () => {
 test('sort keeps texts the collator sees as equal in their order', () => {
   // The same letter, written in two ways.
   const items = ['é', 'b', 'e\u0301', 'a'].map((name, id) => ({ id, name }));
+
   expect(sorted(items, 'name').map((x) => x.id)).toEqual([3, 1, 0, 2]);
   expect(sorted(items, '-name').map((x) => x.id)).toEqual([0, 2, 1, 3]);
 });
@@ -713,6 +758,7 @@ test('useSorting does not sort again when only the keys are new', () => {
     { name: 'Bob', age: 3 },
   ];
   const { result, rerender } = renderSorting(group, ['name']);
+
   expect(namesOf(result.current.rows)).toEqual(['Ann', 'Bob', 'Cid']);
   expect(counter.calls).toBeGreaterThan(0);
 
@@ -720,6 +766,7 @@ test('useSorting does not sort again when only the keys are new', () => {
   // A caller that changes the list does not change the next one.
   result.current.rows.reverse();
   rerender({ items: group.slice() });
+
   expect(namesOf(result.current.rows)).toEqual(['Ann', 'Bob', 'Cid']);
   expect(counter.calls).toBe(0);
 });
@@ -735,17 +782,22 @@ test('useSorting sorts again when the values change', () => {
   // Changed in place: the same items with new values.
   group[0].name = 'Abe';
   rerender({ items: group });
+
   expect(namesOf(result.current.rows)).toEqual(['Abe', 'Ann', 'Bob']);
 
   group[0].name = null;
   rerender({ items: group });
+
   expect(namesOf(result.current.rows)).toEqual(['Ann', 'Bob', null]);
+
   rerender({ items: group.slice() });
+
   expect(namesOf(result.current.rows)).toEqual(['Ann', 'Bob', null]);
 
   // Other items, as many as before.
   const others = [{ name: 'Dan', age: 4 }, group[1], group[2]];
   rerender({ items: others });
+
   expect(namesOf(result.current.rows)).toEqual(['Ann', 'Bob', 'Dan']);
 });
 
@@ -756,21 +808,25 @@ test('useSorting sorts again when the numbers or the direction change', () => {
     { name: 'Bob', age: 2 },
   ];
   const { result, rerender } = renderSorting(group, ['age']);
+
   expect(namesOf(result.current.rows)).toEqual(['Ann', 'Bob', 'Cid']);
 
   group[0].age = 0;
   rerender({ items: group });
+
   expect(namesOf(result.current.rows)).toEqual(['Cid', 'Ann', 'Bob']);
 
   act(() =>
     result.current.toggleSortColumn({ column: 'age', shiftKey: false }),
   );
+
   expect(namesOf(result.current.rows)).toEqual(['Bob', 'Ann', 'Cid']);
 
   // One more sort column: more values for each item.
   act(() =>
     result.current.toggleSortColumn({ column: 'name', shiftKey: true }),
   );
+
   expect(result.current.sortColumns).toEqual(['-age', 'name']);
   expect(namesOf(result.current.rows)).toEqual(['Bob', 'Ann', 'Cid']);
 });
@@ -782,6 +838,7 @@ test('useSorting uses the order of the texts again', () => {
   }));
   const counter = countCollatorCalls();
   const { result, rerender } = renderSorting(group, ['name']);
+
   expect(namesOf(result.current.rows)).toEqual(['Ann', 'Ann', 'Bob', 'Cid']);
 
   // The other direction needs no new text comparisons.
@@ -789,16 +846,19 @@ test('useSorting uses the order of the texts again', () => {
   act(() =>
     result.current.toggleSortColumn({ column: 'name', shiftKey: false }),
   );
+
   expect(result.current.rows.map((p) => p.age)).toEqual([0, 2, 1, 3]);
   expect(counter.calls).toBe(0);
 
   // Neither do fewer rows, like after a filter.
   rerender({ items: group.slice(1) });
+
   expect(namesOf(result.current.rows)).toEqual(['Bob', 'Ann', 'Ann']);
   expect(counter.calls).toBe(0);
 
   // A new text is put in its place.
   rerender({ items: [...group, { name: 'Bea', age: 4 }] });
+
   expect(namesOf(result.current.rows)).toEqual([
     'Cid',
     'Bob',
@@ -828,6 +888,7 @@ test('useSorting sorts again when the language changes', () => {
       <Names />
     </LocaleProvider>,
   );
+
   expect(screen.getByText(/Zoe/)).toHaveTextContent('Zoe,Åse');
 
   rerender(
@@ -835,6 +896,7 @@ test('useSorting sorts again when the language changes', () => {
       <Names />
     </LocaleProvider>,
   );
+
   expect(screen.getByText(/Zoe/)).toHaveTextContent('Åse,Zoe');
 });
 
@@ -851,6 +913,7 @@ test('sort with one long list among single values', () => {
   );
   items[5000] = long;
   const result = sorted(items, (x) => x);
+
   // The list starts with 0, like the value 0, but has more values after it.
   expect(result.slice(0, 3)).toEqual([long, 0, 1]);
   expect(result.at(-1)).toBe(9999);
@@ -860,6 +923,7 @@ test('sort keeps the holes of a sparse list at the end', () => {
   // eslint-disable-next-line no-sparse-arrays
   const items = [{ id: 2 }, , { id: 1 }] as { id: number }[];
   const result = sorted(items, 'id');
+
   expect(result).toHaveLength(3);
   expect(result.slice(0, 2)).toEqual([{ id: 1 }, { id: 2 }]);
   expect(1 in result).toBe(true);
@@ -874,6 +938,7 @@ test('sort turns each value of another type into text once', () => {
     value: { n: (i * 37) % 200, toString },
   }));
   const result = sorted(items, 'value');
+
   expect(result.map((x) => x.value.n)).toEqual(
     Array.from({ length: 200 }, (_, i) => i),
   );
@@ -883,6 +948,7 @@ test('sort turns each value of another type into text once', () => {
 test('sort values that can not be turned into text', () => {
   const dictionary = Object.create(null);
   const items = [{ value: dictionary }, { value: 1 }];
+
   expect(sorted(items, 'value').map((x) => x.value)).toEqual([1, dictionary]);
 });
 
@@ -893,9 +959,11 @@ test('createSorter uses keys added after it was made', () => {
     { name: 'a', id: 2 },
     { name: 'a', id: 1 },
   ];
+
   expect(sort(items).map((x) => x.id)).toEqual([2, 1]);
 
   keys.push('id');
+
   expect(sort(items).map((x) => x.id)).toEqual([1, 2]);
 });
 
@@ -920,16 +988,19 @@ test('useSorting sees rows replaced or added in the same list', () => {
     { name: 'Bob', age: 2 },
   ];
   const { result, rerender } = renderSorting(list, ['name']);
+
   expect(result.current.rows).toEqual([list[0], list[1]]);
 
   // Another row with the same name, in the same list.
   const otherAnn = { name: 'Ann', age: 3 };
   list[0] = otherAnn;
   rerender({ items: list });
+
   expect(result.current.rows[0]).toBe(otherAnn);
 
   list.push({ name: 'Abe', age: 4 });
   rerender({ items: list });
+
   expect(namesOf(result.current.rows)).toEqual(['Abe', 'Ann', 'Bob']);
 });
 
@@ -947,6 +1018,7 @@ test('useSorting lets the last items go when the sort is turned off', () => {
   act(() =>
     result.current.toggleSortColumn({ column: 'name', shiftKey: false }),
   );
+
   expect(namesOf(result.current.rows)).toEqual(['Ann', 'Bob']);
   expect(counter.calls).toBeGreaterThan(0);
 });

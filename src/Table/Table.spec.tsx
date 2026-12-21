@@ -49,6 +49,7 @@ test('<TableContainer /> keeps its own class and the given one', () => {
   render(<TableContainer className="mine" data-testid="container" />);
 
   const container = screen.getByTestId('container');
+
   expect(container).toHaveClass('mine');
   expect(container.className.split(' ')).toHaveLength(2);
 });
@@ -67,6 +68,7 @@ test('<Table /> renders the header and a row per item', () => {
   );
 
   const table = screen.getByRole('table', { name: 'Fruits' });
+
   expect(ref.current).toBe(table);
   expect(table).toHaveClass('mine');
   expect(screen.getAllByRole('columnheader')).toHaveLength(2);
@@ -117,7 +119,9 @@ test('<Table /> shows a spinner instead of the empty state while pending', () =>
   );
 
   expect(screen.queryByText('Nothing here')).toBeNull();
+
   const spinnerCell = container.querySelector('td[data-align="center"]');
+
   expect(spinnerCell).toHaveAttribute('colspan', '2');
   expect(spinnerCell?.querySelector('svg, [role="progressbar"], *')).not.toBe(
     null,
@@ -153,6 +157,7 @@ test('<SmartTable /> makes columns from the keys of the items', async () => {
   render(<SmartTable items={fruits} />);
 
   const headers = screen.getAllByRole('columnheader');
+
   expect(headers.map((th) => th.textContent?.trim())).toEqual([
     'id',
     'name',
@@ -161,9 +166,11 @@ test('<SmartTable /> makes columns from the keys of the items', async () => {
   expect(cellsInColumn(1)).toEqual(['Banana', 'Apple', 'Cherry']);
 
   await user.click(screen.getByRole('button', { name: /name/ }));
+
   expect(cellsInColumn(1)).toEqual(['Apple', 'Banana', 'Cherry']);
 
   await user.click(screen.getByRole('button', { name: /name/ }));
+
   expect(cellsInColumn(1)).toEqual(['Cherry', 'Banana', 'Apple']);
 });
 
@@ -197,6 +204,7 @@ test('<SmartTable /> uses the given columns', async () => {
 
   // A column without a sort function sorts by the field with its id.
   await user.click(screen.getByRole('button', { name: /Price/ }));
+
   expect(cellsInColumn(0)).toEqual(['CHERRY', 'BANANA', 'APPLE']);
 });
 
@@ -211,6 +219,7 @@ test('<SmartTable /> pages through many items', async () => {
   );
 
   await user.click(screen.getByRole('button', { name: 'Increase' }));
+
   expect(cellsInColumn(1)).toEqual(['10', '11', '12', '13', '14']);
 });
 
@@ -237,12 +246,15 @@ test('<SmartTable /> gives each row its own key when items have no id', () => {
   const { rerender } = render(<SmartTable items={items} />);
 
   expect(cellsInColumn(0)).toEqual(['a', 'b']);
+
   // The same objects keep their keys, also in a new order.
   const [a] = screen.getAllByRole('row').slice(1);
   rerender(<SmartTable items={items.slice().reverse()} />);
+
   expect(cellsInColumn(0)).toEqual(['b', 'a']);
   expect(screen.getAllByRole('row')[2]).toBe(a);
   expect(consoleError).not.toHaveBeenCalled();
+
   consoleError.mockRestore();
 });
 
@@ -261,13 +273,16 @@ test('<SmartTable /> gives each row its own key when the id is null or undefined
   const { rerender } = render(<SmartTable items={items} columns={columns} />);
 
   expect(cellsInColumn(0)).toEqual(['a', 'b', 'c', 'd', 'e']);
+
   // The same objects keep their keys, also in a new order.
   const [a, , c] = screen.getAllByRole('row').slice(1);
   rerender(<SmartTable items={items.slice().reverse()} columns={columns} />);
+
   expect(cellsInColumn(0)).toEqual(['e', 'd', 'c', 'b', 'a']);
   expect(screen.getAllByRole('row')[5]).toBe(a);
   expect(screen.getAllByRole('row')[3]).toBe(c);
   expect(consoleError).not.toHaveBeenCalled();
+
   consoleError.mockRestore();
 });
 
@@ -294,6 +309,7 @@ test('<SmartTable /> does not give a row without id the key of a real id', () =>
 
   expect(cellsInColumn(0)).toHaveLength(101);
   expect(consoleError).not.toHaveBeenCalled();
+
   consoleError.mockRestore();
 });
 
@@ -342,6 +358,7 @@ test('<Table /> counts the header cells again when the header changes', async ()
     />,
   );
   const footerCell = screen.getByRole('cell', { name: 'Footer' });
+
   expect(footerCell).toHaveAttribute('colspan', '2');
 
   // Rendering again with the same header does not count again.
@@ -354,7 +371,9 @@ test('<Table /> counts the header cells again when the header changes', async ()
       renderFooter={footer}
     />,
   );
+
   expect(rows).not.toHaveBeenCalled();
+
   rows.mockRestore();
 
   rerender(
@@ -463,6 +482,7 @@ test('<Table /> counts again when a header colSpan changes', async () => {
     />,
   );
   const footerCell = screen.getByRole('cell', { name: 'Footer' });
+
   expect(footerCell).toHaveAttribute('colspan', '2');
 
   rerender(
@@ -554,6 +574,7 @@ test('<SmartTable /> passes table props on to the table', () => {
   );
 
   const table = screen.getByRole('table', { name: 'Fruits' });
+
   expect(ref.current).toBe(table);
   expect(table).toHaveClass('mine');
   expect(table).toHaveStyle({ color: 'rgb(255, 0, 0)' });
@@ -609,6 +630,7 @@ test('<SmartTable /> aligns columns and leaves out sorting on some', () => {
   render(<SmartTable items={fruits} columns={fruitColumns} />);
 
   const price = screen.getByRole('columnheader', { name: /Price/ });
+
   expect(price).toHaveAttribute('data-align', 'right');
   expect(screen.getByRole('cell', { name: '$3' })).toHaveAttribute(
     'data-align',
@@ -619,6 +641,7 @@ test('<SmartTable /> aligns columns and leaves out sorting on some', () => {
   );
 
   const actions = screen.getByRole('columnheader', { name: 'Actions' });
+
   expect(actions).not.toHaveAttribute('data-sortable');
   expect(within(actions).queryByRole('button')).toBeNull();
   expect(screen.getAllByRole('button', { name: /Fruit|Price/ })).toHaveLength(
@@ -646,6 +669,7 @@ test('<SmartTable /> starts with the default sort columns and page size', async 
   );
 
   await user.click(screen.getByRole('button', { name: /^n/ }));
+
   expect(onSortChange).toHaveBeenLastCalledWith([]);
   expect(cellsInColumn(1)).toEqual(['0', '1', '2', '3', '4']);
 });
@@ -692,6 +716,7 @@ test('<SmartTable manual /> leaves sorting and paging to the server', async () =
   expect(screen.getByRole('spinbutton')).toHaveValue('2');
 
   await user.click(screen.getByRole('button', { name: /Fruit/ }));
+
   expect(onFetch).toHaveBeenLastCalledWith({
     sort: ['name'],
     page: 1,
@@ -704,6 +729,7 @@ test('<SmartTable manual /> leaves sorting and paging to the server', async () =
   );
 
   await user.click(screen.getByRole('button', { name: 'Increase' }));
+
   expect(onFetch).toHaveBeenLastCalledWith({
     sort: ['name'],
     page: 2,
@@ -714,6 +740,7 @@ test('<SmartTable manual /> leaves sorting and paging to the server', async () =
   await user.click(
     await screen.findByRole('menuitemradio', { name: '50 per page' }),
   );
+
   expect(onFetch).toHaveBeenLastCalledWith({
     sort: ['name'],
     page: 1,
@@ -730,6 +757,7 @@ test('<SmartTable manual /> counts the items when no total is given', () => {
 
   // While loading, it shows the last count.
   rerender(<SmartTable manual items={null} columns={fruitColumns} />);
+
   expect(screen.getByText(/to/).parentElement).toHaveTextContent('1 to 3 of 3');
 });
 
@@ -749,17 +777,21 @@ test('<SmartTable manual /> reports the page when a smaller total moves it', asy
   const input = screen.getByRole('spinbutton');
   await user.clear(input);
   await user.type(input, '5');
+
   expect(onPageChange).toHaveBeenLastCalledWith(5);
+
   onPageChange.mockClear();
 
   // A new filter gives fewer rows. The table moves to the last page and
   // tells the app, so it loads that page.
   rerender(table(15));
+
   expect(input).toHaveValue('2');
   expect(onPageChange).toHaveBeenCalledTimes(1);
   expect(onPageChange).toHaveBeenLastCalledWith(2);
 
   rerender(table(15));
+
   expect(onPageChange).toHaveBeenCalledTimes(1);
 });
 
@@ -773,6 +805,7 @@ test('<SmartTable manual /> keeps the last total when the total is NaN', () => {
   const { rerender } = render(
     <SmartTable manual items={fruits} total={30} columns={fruitColumns} />,
   );
+
   expect(screen.getByText(/to/).parentElement).toHaveTextContent(
     '1 to 10 of 30',
   );
@@ -781,6 +814,7 @@ test('<SmartTable manual /> keeps the last total when the total is NaN', () => {
   rerender(
     <SmartTable manual items={fruits} total={NaN} columns={fruitColumns} />,
   );
+
   expect(screen.getByText(/to/).parentElement).toHaveTextContent(
     '1 to 10 of 30',
   );
@@ -822,16 +856,19 @@ test('<SmartTable manual /> keeps the page while the next one loads', async () =
   render(<LoadingServerTable onPageChange={onPageChange} />);
 
   await user.click(screen.getByRole('button', { name: 'Increase' }));
+
   expect(onPageChange).toHaveBeenLastCalledWith(2);
   expect(screen.getByRole('spinbutton')).toHaveValue('2');
 
   await user.click(screen.getByRole('button', { name: 'Load' }));
+
   expect(screen.getByRole('spinbutton')).toHaveValue('2');
   expect(screen.getByText(/to/).parentElement).toHaveTextContent(
     '11 to 20 of 42',
   );
 
   await user.click(screen.getByRole('button', { name: 'Increase' }));
+
   expect(onPageChange).toHaveBeenLastCalledWith(3);
 });
 
@@ -874,13 +911,16 @@ test('<SmartTable manual /> keeps the page while pending with the last rows', as
   );
 
   await user.click(screen.getByRole('button', { name: 'Increase' }));
+
   expect(container.querySelector('td[data-align="center"]')).not.toBeNull();
   expect(screen.getByRole('spinbutton')).toHaveValue('2');
 
   await user.click(screen.getByRole('button', { name: 'Load' }));
+
   expect(screen.getByRole('spinbutton')).toHaveValue('2');
 
   await user.click(screen.getByRole('button', { name: 'Increase' }));
+
   expect(onPageChange.mock.calls.map(([page]) => page)).toEqual([2, 3]);
 });
 
@@ -944,11 +984,13 @@ test('<SmartTable /> does not sort again when the parent renders with new column
     );
   }
   render(<Fruits />);
+
   expect(cellsInColumn(0)).toEqual(['Apple', 'Banana', 'Cherry']);
   expect(calls).toBeGreaterThan(0);
 
   calls = 0;
   await user.click(screen.getByRole('button', { name: 'Render 0' }));
+
   expect(screen.getByRole('button', { name: 'Render 1' })).toBeInTheDocument();
   expect(cellsInColumn(0)).toEqual(['Apple', 'Banana', 'Cherry']);
   expect(calls).toBe(0);
@@ -1030,6 +1072,7 @@ test.each([
     render(
       <SmartTable items={people} columns={personColumns} search={search} />,
     );
+
     expect(names()).toEqual(expected);
   },
 );
@@ -1038,10 +1081,12 @@ test('<SmartTable /> searches only text and numbers by default', () => {
   const { rerender } = render(
     <SmartTable items={people} columns={personColumns} search="1995" />,
   );
+
   // Dates and lists are not text: give the column a `search` value.
   expect(names()).toEqual([]);
 
   rerender(<SmartTable items={people} columns={personColumns} search="y" />);
+
   expect(names()).toEqual([]);
 });
 
@@ -1065,12 +1110,15 @@ test('<SmartTable /> searches the value a column gives, and leaves out search: f
   const { rerender } = render(
     <SmartTable items={people} columns={columns} search="oslo" />,
   );
+
   expect(names()).toEqual([]);
 
   rerender(<SmartTable items={people} columns={columns} search="2019" />);
+
   expect(names()).toEqual(['Bjørn']);
 
   rerender(<SmartTable items={people} columns={columns} search="yes" />);
+
   expect(names()).toEqual(['Åse']);
 });
 
@@ -1078,11 +1126,13 @@ test('<SmartTable /> does not match across two columns', () => {
   render(
     <SmartTable items={people} columns={personColumns} search="zoëmalmö" />,
   );
+
   expect(names()).toEqual([]);
 });
 
 test('<SmartTable /> searches the columns it makes from the items', () => {
   render(<SmartTable items={fruits} search="cher" />);
+
   expect(cellsInColumn(1)).toEqual(['Cherry']);
 });
 
@@ -1092,11 +1142,15 @@ test('<SmartTable /> keeps the sort order while searching', async () => {
     <SmartTable items={people} columns={personColumns} search="o" />,
   );
   await user.click(screen.getByRole('button', { name: /^Age/ }));
+
   expect(names()).toEqual(['Bjørn', 'Zoë', 'Åse']);
 
   rerender(<SmartTable items={people} columns={personColumns} search="oe" />);
+
   expect(names()).toEqual(['Zoë']);
+
   rerender(<SmartTable items={people} columns={personColumns} search="o" />);
+
   expect(names()).toEqual(['Bjørn', 'Zoë', 'Åse']);
 });
 
@@ -1113,6 +1167,7 @@ test('<SmartTable /> counts and pages only the rows that match', async () => {
   await user.click(screen.getByRole('button', { name: 'Increase' }));
   await user.click(screen.getByRole('button', { name: 'Increase' }));
   await user.click(screen.getByRole('button', { name: 'Increase' }));
+
   expect(cellsInColumn(0)).toEqual([
     '30',
     '31',
@@ -1125,12 +1180,14 @@ test('<SmartTable /> counts and pages only the rows that match', async () => {
     '38',
     '39',
   ]);
+
   onPageChange.mockClear();
 
   // Page 4 is still there with 20 rows, but a new search starts on page 1.
   rerender(
     <SmartTable items={many} onPageChange={onPageChange} search="odd" />,
   );
+
   expect(cellsInColumn(1)).toHaveLength(10);
   expect(cellsInColumn(1)[0]).toBe('Odd 1');
   expect(screen.getByText(/to/).parentElement).toHaveTextContent(
@@ -1143,6 +1200,7 @@ test('<SmartTable /> counts and pages only the rows that match', async () => {
   rerender(
     <SmartTable items={many} onPageChange={onPageChange} search="odd " />,
   );
+
   expect(cellsInColumn(1)[0]).toBe('Odd 21');
 });
 
@@ -1173,6 +1231,7 @@ test('<SmartTable /> shows the empty state when no row matches', () => {
       )}
     />,
   );
+
   expect(screen.getByRole('cell', { name: 'No match' })).toHaveAttribute(
     'colspan',
     '5',
@@ -1182,13 +1241,17 @@ test('<SmartTable /> shows the empty state when no row matches', () => {
 test('<SmartTable /> finds a row again after its values change', () => {
   const person = { id: 1, name: 'Anna' };
   const { rerender } = render(<SmartTable items={[person]} search="anna" />);
+
   expect(cellsInColumn(1)).toEqual(['Anna']);
 
   // The same object with a new value, in a new list.
   person.name = 'Berit';
   rerender(<SmartTable items={[person]} search="anna" />);
+
   expect(names()).toEqual([]);
+
   rerender(<SmartTable items={[person]} search="berit" />);
+
   expect(cellsInColumn(1)).toEqual(['Berit']);
 });
 
@@ -1209,11 +1272,13 @@ test('<SmartTable /> makes the search text of a row once while the user types', 
   );
   vi.mocked(searchText).mockClear();
   rerender(<SmartTable items={people} columns={columns} search="a" />);
+
   expect(rowTexts()).toEqual(['Zoë', 'Åse', 'Bjørn']);
 
   // The next key uses the texts it has.
   vi.mocked(searchText).mockClear();
   rerender(<SmartTable items={people} columns={columns} search="as" />);
+
   expect(rowTexts()).toEqual([]);
   expect(names()).toEqual(['Åse']);
 
@@ -1221,6 +1286,7 @@ test('<SmartTable /> makes the search text of a row once while the user types', 
   vi.mocked(searchText).mockClear();
   const changed = [people[0], { ...people[1], name: 'Åsa' }, people[2]];
   rerender(<SmartTable items={changed} columns={columns} search="ase" />);
+
   expect(rowTexts()).toEqual(['Åsa']);
   expect(names()).toEqual([]);
 });
@@ -1231,6 +1297,7 @@ test('<SmartTable /> only matches a text on two lines inside one column', () => 
     { id: 2, name: 'Iris\nOslo', city: 'Bergen' },
   ];
   render(<SmartTable items={items} search={'iris\noslo'} />);
+
   expect(names()).toEqual(['2']);
 });
 
@@ -1240,6 +1307,7 @@ test('<SmartTable /> lower-cases the search in the language of LocaleProvider', 
     { id: 2, name: 'Bo' },
   ];
   const { rerender } = render(<SmartTable items={items} search="i" />);
+
   // English without a LocaleProvider, also on a Turkish machine.
   expect(names()).toEqual(['1']);
 
@@ -1249,12 +1317,15 @@ test('<SmartTable /> lower-cases the search in the language of LocaleProvider', 
       <SmartTable items={items} search="i" />
     </LocaleProvider>,
   );
+
   expect(names()).toEqual([]);
+
   rerender(
     <LocaleProvider locale="tr">
       <SmartTable items={items} search="ı" />
     </LocaleProvider>,
   );
+
   expect(names()).toEqual(['1']);
 
   // A tag that Intl does not know lower-cases as English, not in the
@@ -1265,6 +1336,7 @@ test('<SmartTable /> lower-cases the search in the language of LocaleProvider', 
       <SmartTable items={items} search="i" />
     </LocaleProvider>,
   );
+
   expect(names()).toEqual(['1']);
   expect(searchText).toHaveBeenCalledWith('i', 'en');
 });
@@ -1281,6 +1353,7 @@ test('<SmartTable /> finds İstanbul with istanbul in Turkish', () => {
       <SmartTable items={items} search="istanbul" />
     </LocaleProvider>,
   );
+
   expect(names()).toEqual(['1', '2']);
 
   rerender(
@@ -1288,10 +1361,12 @@ test('<SmartTable /> finds İstanbul with istanbul in Turkish', () => {
       <SmartTable items={items} search="ıstanbul" />
     </LocaleProvider>,
   );
+
   expect(names()).toEqual([]);
 
   // In English too.
   rerender(<SmartTable items={items} search="istanbul" />);
+
   expect(names()).toEqual(['1', '2']);
 });
 
@@ -1370,6 +1445,7 @@ test('<TableContainer /> adds tabIndex={0} only when horizontally scrollable, un
   try {
     // Empty container covers the no-firstElementChild branch.
     const { container: emptyContainer } = render(<TableContainer />);
+
     expect(emptyContainer.firstElementChild).not.toHaveAttribute('tabindex');
 
     const { container, rerender } = render(
@@ -1384,6 +1460,7 @@ test('<TableContainer /> adds tabIndex={0} only when horizontally scrollable, un
       </TableContainer>,
     );
     const wrapper = container.firstElementChild as HTMLElement;
+
     expect(wrapper).not.toHaveAttribute('tabindex');
 
     // Overflow appears after resize -> tabIndex={0} is added.
@@ -1391,6 +1468,7 @@ test('<TableContainer /> adds tabIndex={0} only when horizontally scrollable, un
     act(() => {
       resizeCallback?.([], {} as ResizeObserver);
     });
+
     expect(wrapper).toHaveAttribute('tabindex', '0');
 
     // Overflow goes away after resize -> tabIndex is removed.
@@ -1398,6 +1476,7 @@ test('<TableContainer /> adds tabIndex={0} only when horizontally scrollable, un
     act(() => {
       resizeCallback?.([], {} as ResizeObserver);
     });
+
     expect(wrapper).not.toHaveAttribute('tabindex');
 
     // Explicit tabIndex overrides automatic detection.
@@ -1412,6 +1491,7 @@ test('<TableContainer /> adds tabIndex={0} only when horizontally scrollable, un
         </table>
       </TableContainer>,
     );
+
     expect(wrapper).toHaveAttribute('tabindex', '-1');
   } finally {
     globalThis.ResizeObserver = originalResizeObserver;
@@ -1451,6 +1531,7 @@ describe('layout', () => {
         columns={cardColumns}
       />,
     );
+
     // An element header gets its `label`, or no label at all.
     expect(labels()).toEqual(['Name', '2026', 'Favorite', null]);
   });
@@ -1464,6 +1545,7 @@ describe('layout', () => {
         columns={cardColumns}
       />,
     );
+
     expect(labels()).toEqual(['Name', '2026', 'Favorite', null]);
   });
 
@@ -1476,8 +1558,11 @@ describe('layout', () => {
         columns={cardColumns}
       />,
     );
+
     expect(labels()).toEqual([null, null, null, null]);
+
     const table = container.querySelector('table')!;
+
     expect(table.getAttribute('style')).toBeNull();
     // Only the table's own class, so none of the card CSS.
     expect(table.classList).toHaveLength(1);
@@ -1500,6 +1585,7 @@ describe('layout', () => {
       />,
     );
     const table = container.querySelector('table')!;
+
     expect(table.style.color).toBe('red');
     expect(table.style.getPropertyValue('--dmk-table-cards-if-true')).toBe(
       'var(--dmk-bp-0, var(--dmk-invalid)) var(--dmk-bp-1,) var(--dmk-bp-2,)',
@@ -1523,6 +1609,7 @@ describe('layout', () => {
       />,
     );
     const table = container.querySelector('table')!;
+
     expect(table.getAttribute('style')).toBeNull();
     expect(table.classList).toHaveLength(2);
   });

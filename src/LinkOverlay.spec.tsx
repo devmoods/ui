@@ -11,6 +11,7 @@ test('<LinkOverlay /> is a link by default', () => {
   );
 
   const link = screen.getByRole('link', { name: 'Go' });
+
   expect(link).toHaveAttribute('href', '/a');
   expect(link).toHaveAttribute('data-link-overlay');
   expect(link).toHaveClass('custom');
@@ -26,6 +27,7 @@ test('<LinkOverlay as="button" /> can be a button', async () => {
   );
 
   await user.click(screen.getByRole('button', { name: 'Open' }));
+
   expect(onClick).toHaveBeenCalledTimes(1);
 });
 
@@ -42,7 +44,10 @@ test('<LinkOverlay as="button" /> does not submit a form', async () => {
   );
 
   await user.click(screen.getByRole('button', { name: 'Open' }));
+
   expect(onSubmit).not.toHaveBeenCalled();
+
   await user.click(screen.getByRole('button', { name: 'Send' }));
+
   expect(onSubmit).toHaveBeenCalledTimes(1);
 });

@@ -58,6 +58,7 @@ test('places the popover below the anchor', () => {
   render(<Example />);
 
   const popover = screen.getByTestId('popover');
+
   expect(popover.style.top).toBe('144px');
   expect(popover.style.left).toBe('50px');
   expect(popover.style.width).toBe('');
@@ -76,6 +77,7 @@ test('keeps the popover inside the window', () => {
   render(<Example />);
 
   const popover = screen.getByTestId('popover');
+
   // No room below or above, so it stays at the top edge.
   expect(popover.style.top).toBe('4px');
   expect(popover.style.left).toBe('720px');
@@ -104,15 +106,18 @@ test('moves with scroll and resize, once per frame', async () => {
   for (let i = 0; i < 20; i++) {
     fireEvent.scroll(window);
   }
+
   expect(measure).not.toHaveBeenCalled();
 
   await nextFrame();
+
   expect(measure).toHaveBeenCalledTimes(2);
   expect(popover.style.top).toBe('94px');
 
   anchorRect = rect({ top: 10, bottom: 50, left: 50 });
   fireEvent(window, new Event('resize'));
   await nextFrame();
+
   expect(popover.style.top).toBe('54px');
 });
 

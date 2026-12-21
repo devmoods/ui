@@ -37,6 +37,7 @@ function Menu({
 }
 
 let now = 0;
+
 beforeEach(() => {
   now = 0;
   vi.spyOn(performance, 'now').mockImplementation(() => now);
@@ -111,9 +112,11 @@ test('closes when swiped far enough to the left', () => {
   expect(panel.style.transition).toMatch(/^transform \d+ms cubic-bezier/);
   expect(overlay.style.opacity).toBe('0');
   expect(overlay.style.transition).toMatch(/^opacity \d+ms cubic-bezier/);
+
   // Both stay visible while they slide and fade, also when the CSS hides
   // them with `visibility` when closed.
   const duration = /^transform (\d+ms)/.exec(panel.style.transition)![1];
+
   expect(panel.style.transition).toMatch(
     new RegExp(`, visibility ${duration}$`),
   );
@@ -123,6 +126,7 @@ test('closes when swiped far enough to the left', () => {
 
   // Then the CSS for the closed panel takes over.
   vi.runAllTimers();
+
   expect(panel.style.transform).toBe('');
   expect(panel.style.transition).toBe('');
   expect(overlay.style.opacity).toBe('');
@@ -153,12 +157,15 @@ test('a slow release starts from rest, and a fast one is not too fast', () => {
   setWidth(panel, 300);
 
   swipe(panel, [{ x: -100 }]);
+
   expect(panel.style.transition).toBe(
     'transform 500ms cubic-bezier(0.32, 0, 0, 1), visibility 500ms',
   );
+
   vi.runAllTimers();
 
   swipe(panel, [{ x: -100 }], { duration: 10 });
+
   expect(panel.style.transition).toBe(
     'transform 200ms cubic-bezier(0.1, 1, 0, 1), visibility 200ms',
   );
@@ -211,12 +218,16 @@ test('can be caught while it springs back', () => {
 
   down(panel);
   move(panel, 190);
+
   expect(panel.style.transform).toBe('translateX(-40px)');
+
   move(panel, 180);
+
   expect(panel.style.transform).toBe('translateX(-50px)');
 
   // The old animation no longer removes the styles.
   vi.runAllTimers();
+
   expect(panel.style.transform).toBe('translateX(-50px)');
 });
 
@@ -228,7 +239,9 @@ test('reads where it is from a translate as well', () => {
   panel.style.transform = 'translateX(-30px)';
   down(panel);
   move(panel, 190);
+
   expect(panel.style.transform).toBe('translateX(-30px)');
+
   up(panel);
   vi.runAllTimers();
 
@@ -237,8 +250,11 @@ test('reads where it is from a translate as well', () => {
   panel.style.transform = 'none';
   down(panel);
   move(panel, 190);
+
   expect(panel.style.transform).toBe('translateX(0px)');
+
   move(panel, 180);
+
   expect(panel.style.transform).toBe('translateX(-10px)');
 });
 
@@ -283,6 +299,7 @@ test('follows the finger and fades the overlay while dragging', () => {
 
   // Never moves to the right of where it started.
   fireEvent.pointerMove(panel, { pointerId: 1, clientX: 260, clientY: 200 });
+
   expect(panel.style.transform).toBe('translateX(0px)');
 });
 
@@ -309,6 +326,7 @@ test('springs back after a short, slow swipe', () => {
   expect(overlay.style.opacity).toBe('1');
 
   vi.runAllTimers();
+
   expect(panel.style.transform).toBe('');
   expect(overlay.style.opacity).toBe('');
 });
@@ -412,7 +430,9 @@ test('a mouse drag with the button held still swipes', () => {
     clientY: 200,
   });
   fireEvent.pointerMove(panel, { ...mouse, clientX: 50, clientY: 200 });
+
   expect(panel.style.transform).not.toBe('');
+
   fireEvent.pointerUp(panel, { ...mouse, buttons: 0 });
 
   expect(onClose).toHaveBeenCalledTimes(1);
@@ -431,9 +451,11 @@ test('ignores other pointers during a swipe', () => {
   });
   fireEvent.pointerMove(panel, { pointerId: 2, clientX: 0, clientY: 200 });
   fireEvent.pointerUp(panel, { pointerId: 2 });
+
   expect(panel.style.transform).toBe('');
 
   fireEvent.pointerUp(panel, { pointerId: 1 });
+
   expect(onClose).not.toHaveBeenCalled();
 });
 
@@ -445,11 +467,15 @@ test('a cancelled second pointer does not end a swipe', () => {
   down(panel);
   move(panel, 120);
   fireEvent.pointerCancel(panel, { pointerId: 2 });
+
   expect(panel.style.transform).toBe('translateX(-80px)');
 
   move(panel, 100);
+
   expect(panel.style.transform).toBe('translateX(-100px)');
+
   up(panel);
+
   expect(onClose).toHaveBeenCalledTimes(1);
 });
 
@@ -466,13 +492,16 @@ test('cancel resets the panel without closing', () => {
   // A cancel before the drag started does not stop the spring back.
   down(panel);
   fireEvent.pointerCancel(panel, { pointerId: 1 });
+
   expect(panel.style.transform).toBe('translateX(0px)');
 
   vi.runAllTimers();
+
   expect(panel.style.transform).toBe('');
 
   down(panel);
   fireEvent.pointerCancel(panel, { pointerId: 1 });
+
   expect(panel.style.transform).toBe('');
 });
 
@@ -488,10 +517,12 @@ test('a swipe that ends on a link does not follow it', async () => {
   // The click the browser sends after the swipe. user.click would start a
   // new tap first.
   fireEvent.click(link, { detail: 1 });
+
   expect(onLinkClick).not.toHaveBeenCalled();
 
   // A normal tap still works.
   await user.click(link);
+
   expect(onLinkClick).toHaveBeenCalledTimes(1);
 });
 
@@ -508,6 +539,7 @@ test('Enter on a link after a touch swipe follows it', async () => {
 
   link.focus();
   await user.keyboard('{Enter}');
+
   expect(onLinkClick).toHaveBeenCalledTimes(1);
 });
 
@@ -530,18 +562,23 @@ test('opening again right after a swipe close removes the close styles', () => {
   const overlay = screen.getByTestId('overlay');
 
   swipe(panel, [{ x: -120 }]);
+
   expect(onClose).toHaveBeenCalledTimes(1);
+
   rerender(<Menu onClose={onClose} enabled={false} />);
+
   // Still on its way out.
   expect(panel.style.transform).toBe('translateX(-100%)');
 
   // Opened again before the release is over.
   rerender(<Menu onClose={onClose} />);
+
   expect(panel.style.transform).toBe('');
   expect(overlay.style.opacity).toBe('');
 
   // The old timer does nothing when it runs.
   vi.runAllTimers();
+
   expect(panel.style.transform).toBe('');
 });
 
@@ -553,15 +590,18 @@ test('turning it off during a drag ends the drag', () => {
 
   down(panel);
   move(panel, 150);
+
   expect(panel.style.transform).toBe('translateX(-50px)');
 
   // Closed another way while the finger is still on it.
   rerender(<Menu onClose={onClose} enabled={false} />);
+
   expect(panel.style.transform).toBe('');
   expect(overlay.style.opacity).toBe('');
 
   move(panel, 50);
   up(panel);
+
   expect(panel.style.transform).toBe('');
   expect(onClose).not.toHaveBeenCalled();
 });
@@ -575,9 +615,11 @@ test('turning it off during a release lets the release finish', () => {
   swipe(panel, [{ x: -30 }]);
   down(panel);
   rerender(<Menu onClose={onClose} enabled={false} />);
+
   expect(panel.style.transform).toBe('translateX(0px)');
 
   vi.runAllTimers();
+
   expect(panel.style.transform).toBe('');
 });
 
@@ -606,10 +648,13 @@ test('fades the overlay even before the panel is mounted', () => {
     clientY: 200,
   });
   fireEvent.pointerMove(overlay, { pointerId: 1, clientX: 0, clientY: 200 });
+
   expect(overlay.style.opacity).toBe('0');
 
   fireEvent.pointerUp(overlay, { pointerId: 1 });
+
   expect(onClose).toHaveBeenCalledTimes(1);
+
   vi.runAllTimers();
 
   // A short swipe springs back, and can be caught again. With no panel it
@@ -617,8 +662,11 @@ test('fades the overlay even before the panel is mounted', () => {
   swipe(overlay, [{ x: -30 }]);
   down(overlay);
   move(overlay, 150);
+
   expect(overlay.style.opacity).toBe('1');
+
   move(overlay, 140);
+
   expect(overlay.style.opacity).toBe('0');
 });
 
@@ -633,6 +681,7 @@ test('hiding the panel during a release leaves no inline styles', () => {
   const overlay = screen.getByTestId('overlay');
 
   swipe(panel, [{ x: -120 }]);
+
   expect(onClose).toHaveBeenCalledTimes(1);
   expect(panel.style.transform).toBe('translateX(-100%)');
 
@@ -649,6 +698,7 @@ test('hiding the panel during a release leaves no inline styles', () => {
       <Menu onClose={onClose} />
     </Activity>,
   );
+
   expect(panel.style.transform).toBe('');
   expect(panel.style.transition).toBe('');
   expect(overlay.style.opacity).toBe('');
@@ -666,6 +716,7 @@ test('hiding the panel during a drag leaves no inline styles', () => {
 
   down(panel);
   move(panel, 150);
+
   expect(panel.style.transform).toBe('translateX(-50px)');
 
   rerender(
@@ -678,11 +729,13 @@ test('hiding the panel during a drag leaves no inline styles', () => {
       <Menu onClose={onClose} />
     </Activity>,
   );
+
   expect(panel.style.transform).toBe('');
   expect(overlay.style.opacity).toBe('');
 
   // The old drag is over, so its pointer up does nothing.
   up(panel);
+
   expect(onClose).not.toHaveBeenCalled();
   expect(panel.style.transform).toBe('');
 });
@@ -711,13 +764,16 @@ test('can be swiped away in several directions', () => {
   const toast = screen.getByTestId('toast');
 
   swipe(toast, [{ x: 120 }]);
+
   expect(toast.style.transform).toBe('translateX(100%)');
   // The panel is also the overlay, so it fades as it moves.
   expect(toast.style.transition).toMatch(/^transform .+, opacity /);
+
   vi.runAllTimers();
   swipe(toast, [{ x: -120 }]);
   vi.runAllTimers();
   swipe(toast, [{ x: 0, y: -120 }]);
+
   expect(toast.style.transform).toBe('translateY(-100%)');
 
   expect(onClose).toHaveBeenCalledTimes(3);
@@ -740,6 +796,7 @@ test('moves and fades along the swiped axis', () => {
 
   // It cannot be pulled the other way.
   fireEvent.pointerMove(toast, { pointerId: 1, clientX: 200, clientY: 260 });
+
   expect(toast.style.transform).toBe('translateY(0px)');
 });
 
@@ -752,9 +809,11 @@ test('ignores directions that are not allowed', () => {
   swipe(toast, [{ x: 120 }]);
 
   expect(onClose).not.toHaveBeenCalled();
+
   vi.runAllTimers();
 
   swipe(toast, [{ x: 0, y: 120 }]);
+
   expect(onClose).toHaveBeenCalledTimes(1);
 });
 
@@ -768,7 +827,9 @@ test('catches a panel on the axis it springs back along', () => {
   swipe(toast, [{ x: 0, y: -40 }]);
   down(toast);
   move(toast, 200, 190);
+
   expect(toast.style.transform).toBe('translateY(-20px)');
+
   now += 1000;
   up(toast);
 
@@ -776,6 +837,7 @@ test('catches a panel on the axis it springs back along', () => {
   swipe(toast, [{ x: 0, y: -40 }]);
   down(toast);
   move(toast, 215);
+
   expect(toast.style.transform).toBe('translateX(15px)');
 });
 
@@ -785,18 +847,23 @@ test('the spring back on one axis does not stop a drag on the other', () => {
 
   // A short swipe up springs back.
   swipe(toast, [{ x: 0, y: -40 }]);
+
   expect(toast.style.transform).toBe('translateY(0px)');
 
   // A drag sideways starts before the spring back is done.
   down(toast);
   move(toast, 230);
+
   expect(toast.style.transform).toBe('translateX(30px)');
 
   // The end of the spring back must not reset the drag.
   vi.runAllTimers();
+
   expect(toast.style.transform).toBe('translateX(30px)');
   expect(toast.style.transition).toBe('none');
+
   move(toast, 240);
+
   expect(toast.style.transform).toBe('translateX(40px)');
 });
 
@@ -805,8 +872,11 @@ test('the spring back stops when the panel is removed', () => {
   const toast = screen.getByTestId('toast');
 
   swipe(toast, [{ x: -40 }]);
+
   expect(vi.getTimerCount()).toBe(1);
+
   unmount();
+
   expect(vi.getTimerCount()).toBe(0);
 });
 
@@ -873,15 +943,19 @@ test('with a rubber band, moves a little the wrong way', () => {
 
   down(panel);
   move(panel, 200, 100);
+
   // 60 * (1 - 1 / (0.55 * 100 / 60 + 1))
   expect(panel.style.transform).toMatch(/^translateY\(-28\.69\d*px\)$/);
   expect(overlay.style.opacity).toBe('1');
+
   move(panel, 200, -800);
+
   expect(parseFloat(panel.style.transform.slice(11))).toBeGreaterThan(-60);
 
   // Even a flick that way does not close it.
   now = 10;
   up(panel);
+
   expect(onClose).not.toHaveBeenCalled();
   expect(panel.style.transform).toBe('translateY(0px)');
 });
@@ -898,6 +972,7 @@ test('a rubber band can be caught where it is', () => {
 
   down(panel);
   move(panel, 200, 190);
+
   expect(parseFloat(panel.style.transform.slice(11))).toBeCloseTo(-28.7, 1);
 
   // Caught further out than a rubber band can go.
@@ -907,6 +982,7 @@ test('a rubber band can be caught where it is', () => {
   } as CSSStyleDeclaration);
   down(panel);
   move(panel, 200, 190);
+
   expect(parseFloat(panel.style.transform.slice(11))).toBeCloseTo(-59, 0);
 });
 
@@ -921,27 +997,39 @@ test('is swiped from a scroll area only when it is at the top', () => {
   // Scrolled down: the finger scrolls it back up, and the browser does that.
   down(item);
   move(item, 200, 204);
+
   expect(touchMove(item)).toBe(true);
+
   move(item, 200, 300);
+
   expect(touchMove(item)).toBe(true);
+
   up(item);
+
   expect(panel.style.transform).toBe('');
 
   // At the top: the panel follows, and the browser does not scroll.
   setScroll(scroller, { scrollTop: 0 });
   down(item);
   move(item, 200, 204);
+
   expect(touchMove(item)).toBe(false);
+
   move(item, 200, 300);
+
   expect(touchMove(item)).toBe(false);
   expect(panel.style.transform).toBe('translateY(100px)');
+
   up(item);
+
   expect(onClose).toHaveBeenCalledTimes(1);
+
   vi.runAllTimers();
 
   // At the top, moving up scrolls.
   down(item);
   move(item, 200, 100);
+
   expect(touchMove(item)).toBe(true);
   expect(panel.style.transform).toBe('');
 });
@@ -955,6 +1043,7 @@ test('leaves a swipe up to a scroll area at the bottom only with a rubber band',
 
   down(item);
   move(item, 200, 100);
+
   expect(touchMove(item)).toBe(false);
   expect(panel.style.transform).toMatch(/^translateY\(-/);
 });
@@ -983,12 +1072,15 @@ test('leaves sideways moves to a scroll area that can scroll that way', () => {
   setScroll(row, { scrollLeft: 0, scrollWidth: 600, clientWidth: 300 });
   down(item);
   move(item, 150);
+
   expect(panel.style.transform).toBe('');
+
   up(item);
 
   setScroll(row, { scrollLeft: 300 });
   down(item);
   move(item, 150);
+
   expect(panel.style.transform).toBe('translateX(-50px)');
 });
 
@@ -1000,6 +1092,7 @@ test('does not start on a pointer down that was handled', () => {
 
   down(item);
   move(item, 200, 300);
+
   expect(touchMove(item)).toBe(true);
   expect(panel.style.transform).toBe('');
 });
@@ -1070,21 +1163,28 @@ test('does not start on a field, an editable area or a slider', () => {
     screen.getByTestId('bold'),
   ]) {
     swipe(element, [{ x: -20 }, { x: -100 }]);
+
     expect(panel.style.transform).toBe('');
   }
+
   expect(onClose).not.toHaveBeenCalled();
 
   // Not an editable part, or a checkbox or button, which take no drag.
   swipe(screen.getByTestId('locked'), [{ x: -20 }, { x: -100 }]);
+
   expect(onClose).toHaveBeenCalledTimes(1);
+
   vi.runAllTimers();
   swipe(screen.getByRole('checkbox'), [{ x: -20 }, { x: -100 }]);
+
   expect(onClose).toHaveBeenCalledTimes(2);
+
   vi.runAllTimers();
   swipe(screen.getByRole('button', { name: 'Apply' }), [
     { x: -20 },
     { x: -100 },
   ]);
+
   expect(onClose).toHaveBeenCalledTimes(3);
 });
 
@@ -1116,12 +1216,16 @@ test('reads a sideways scroll area right to left', () => {
   setScroll(row, { scrollLeft: 0, scrollWidth: 600, clientWidth: 300 });
   down(item);
   move(item, 250);
+
   expect(panel.style.transform).toBe('');
+
   up(item);
   // The finger to the left can not scroll back past the start.
   down(item);
   move(item, 150);
+
   expect(panel.style.transform).toBe('translateX(-50px)');
+
   up(item);
   vi.runAllTimers();
 
@@ -1129,10 +1233,13 @@ test('reads a sideways scroll area right to left', () => {
   setScroll(row, { scrollLeft: -300 });
   down(item);
   move(item, 150);
+
   expect(panel.style.transform).toBe('');
+
   up(item);
   down(item);
   move(item, 250);
+
   expect(panel.style.transform).toBe('translateX(50px)');
 });
 
@@ -1150,14 +1257,17 @@ test('stops the browser from scrolling only on the panel and overlay', () => {
 
   down(overlay);
   move(overlay, 150);
+
   expect(touchMove(overlay)).toBe(false);
   // Not on the rest of the page.
   expect(touchMove(document.body)).toBe(true);
+
   up(overlay);
   vi.runAllTimers();
 
   down(panel);
   move(panel, 190);
+
   expect(touchMove(panel)).toBe(false);
 });
 
@@ -1168,13 +1278,17 @@ test('stops listening for touch moves when turned off or removed', () => {
 
   // A render that keeps the elements keeps the listener.
   rerender(<Menu onClose={vi.fn()} />);
+
   expect(remove).not.toHaveBeenCalled();
 
   rerender(<Menu onClose={vi.fn()} enabled={false} />);
+
   expect(remove).toHaveBeenCalledWith('touchmove', expect.any(Function));
+
   rerender(<Menu onClose={vi.fn()} />);
   remove.mockClear();
   unmount();
+
   expect(remove).toHaveBeenCalledWith('touchmove', expect.any(Function));
 });
 
@@ -1196,13 +1310,16 @@ test('an inline onParkedChange callback does not cancel an active drag on re-ren
 
   down(panel);
   move(panel, 250);
+
   expect(panel.style.transform).toBe('translateX(50px)');
 
   rerender(<StackPanel count={1} />);
+
   expect(onParkedChange).not.toHaveBeenCalled();
   expect(panel.style.transform).toBe('translateX(50px)');
 
   move(panel, 280);
+
   expect(panel.style.transform).toBe('translateX(80px)');
 });
 

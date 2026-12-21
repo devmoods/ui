@@ -61,6 +61,7 @@ async function settle(page: Page) {
 async function pick(group: Locator, name: string) {
   const radio = group.getByRole('radio', { name });
   await radio.locator('xpath=ancestor::label[1]').click();
+
   await expect(radio).toBeChecked();
 }
 
@@ -76,6 +77,7 @@ test('a theme sets the look of SegmentedControl, and intent fills the chosen seg
   const first = await look(group);
   const { track } = first;
   let { segments } = first;
+
   expect(track).toEqual({
     background: 'rgb(231, 234, 239)',
     radius: '15px',
@@ -86,11 +88,13 @@ test('a theme sets the look of SegmentedControl, and intent fills the chosen seg
   expect(segments.blocked.background).toBe('rgb(255, 255, 255)');
   // The corners of the track, less the 3px inset.
   expect(segments.all.radius).toBe('12px');
+
   // The control is 44px: the segment and 3px above and below. On a phone
   // the story is too narrow, and counts go under the labels.
   if (!isMobile) {
     expect(segments.all.height).toBeCloseTo(38, 1);
   }
+
   expect(segments.working).toMatchObject({
     background: 'rgba(0, 0, 0, 0)',
     color: 'rgb(85, 94, 112)',
@@ -99,8 +103,11 @@ test('a theme sets the look of SegmentedControl, and intent fills the chosen seg
   });
 
   await group.getByText('Working').click();
+
   await expect(group.getByRole('radio', { name: 'Working 5' })).toBeChecked();
+
   ({ segments } = await look(group));
+
   expect(segments.working).toMatchObject({
     background: 'rgb(255, 255, 255)',
     fontWeight: '600',
@@ -121,9 +128,11 @@ test('a SegmentedControl outside the themed scopes keeps the default look', asyn
   });
   await group.scrollIntoViewIfNeeded();
   await group.getByText('Working').click();
+
   await expect(group.getByRole('radio', { name: 'Working 5' })).toBeChecked();
 
   const { track, segments } = await look(group);
+
   // A pill: ten times the 10px field radius of the default theme.
   expect(track.radius).toBe('1000px');
   expect(track.background).not.toBe('rgb(231, 234, 239)');
@@ -224,7 +233,9 @@ for (const theme of ['default', 'ios']) {
       for (const name of ['Failing 2', 'Warnings 5', 'Passing 12', 'All 19']) {
         await pick(group, name);
         const contrasts = await intentCountContrasts(group);
+
         expect(Object.keys(contrasts)).toHaveLength(3);
+
         for (const [intent, { count }] of Object.entries(contrasts)) {
           expect(count, `${intent} with ${name} chosen`).toBeGreaterThanOrEqual(
             4.5,
@@ -247,6 +258,7 @@ test('counts with an intent are readable in the themed looks, chosen or not', as
     for (const option of ['All', 'Needs you 2']) {
       await pick(group, option);
       const { warning } = await intentCountContrasts(group);
+
       expect(warning.count, `${name}, ${option} chosen`).toBeGreaterThanOrEqual(
         4.5,
       );
@@ -273,6 +285,7 @@ test('a see-through intent fill keeps its text readable over the track', async (
   await pick(group, 'Failing 2');
 
   const { danger } = await intentCountContrasts(group);
+
   expect(danger.label).toBeGreaterThanOrEqual(4.5);
   expect(danger.count).toBeGreaterThanOrEqual(4.5);
 });
@@ -308,9 +321,11 @@ test('the height token can make a control smaller, and keeps a 44px tap area on 
       hitsSegment: hit?.closest('label') === label,
     };
   });
+
   // 32px with the 3px inset above and below.
   expect(size.segment).toBeCloseTo(26, 1);
   expect(size.pill).toBeCloseTo(32, 1);
+
   if (isMobile) {
     expect(size.hitsSegment).toBe(true);
     // The room for taps is inside the control, so a control above or below
@@ -342,7 +357,9 @@ test('large count digits are not cut', async ({ page, isMobile }) => {
       segment: node.querySelector('label')!.getBoundingClientRect().height,
     };
   });
+
   expect(box).toBeGreaterThanOrEqual(ink);
+
   // The count's line (1.6 × 32px) is taller than 56px less the inset, so
   // the padding is 0 and the segment is just as tall as the count. On a
   // phone the count goes under the label.
@@ -373,6 +390,7 @@ test('large text from the font size token is not cut', async ({ page }) => {
       ink: metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent,
     };
   });
+
   expect(box).toBeGreaterThanOrEqual(ink);
 });
 
@@ -458,6 +476,7 @@ test('stacked controls with a relative font size keep their own taps', async ({
 
   expect(heights['0.75em']).toEqual(heights['12px']);
   expect(heights['75%']).toEqual(heights['12px']);
+
   if (isMobile) {
     for (const height of heights['12px']) {
       expect(height).toBeGreaterThanOrEqual(44);

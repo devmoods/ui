@@ -88,6 +88,7 @@ test('hover styles are only for devices that can hover', () => {
       }
     });
   }
+
   expect(outside).toEqual([]);
 });
 
@@ -117,6 +118,7 @@ test('text uses the -text tokens for status colors', () => {
       }
     });
   }
+
   expect(found.filter((rule) => !statusColorIcons.includes(rule))).toEqual([]);
   // Remove a rule from the list when it is gone.
   expect(statusColorIcons.filter((rule) => !found.includes(rule))).toEqual([]);
@@ -133,6 +135,7 @@ test('backgrounds do not use --colors-white', () => {
       }
     });
   }
+
   expect(found).toEqual([]);
 });
 
@@ -159,6 +162,7 @@ test('visually hidden text stays on one line', () => {
       }
     });
   }
+
   expect(found).toContain(
     'VisuallyHidden.module.scss: .visuallyHidden, .focusable:not(:focus):not(:focus-within)',
   );
@@ -178,6 +182,7 @@ test('an empty Alert content box is hidden', () => {
       display.push(decl.value);
     });
   });
+
   expect(display).toEqual(['none']);
 });
 
@@ -189,6 +194,7 @@ test('an Alert without a title puts the text next to the icon', () => {
       decls[`${rule.selector} ${decl.prop}`] = decl.value;
     });
   });
+
   expect(decls).toMatchObject({
     '.noTitle display': 'flex',
     '.noTitle .content margin-top': '0',
@@ -205,6 +211,7 @@ test('ListGroupItem content is not a flex box, so text flows', () => {
       display.push(decl.value);
     });
   });
+
   expect(display).not.toContain('flex');
 });
 
@@ -214,6 +221,7 @@ test('Alert styles its own icon by class, not every svg in the title', () => {
   getSheet('Alert.module.scss').root.walkRules((rule) => {
     selectors.push(rule.selector);
   });
+
   expect(selectors.filter((selector) => /\bsvg\b/.test(selector))).toEqual([]);
   expect(selectors).toContain('.icon');
 });
@@ -238,6 +246,7 @@ test.each([
       });
     }
   });
+
   expect(values).toContain('anywhere');
 });
 
@@ -252,6 +261,7 @@ test('Counter is as tall as Input, from the forms tokens', () => {
     /\s+/g,
     ' ',
   );
+
   expect(height).toContain('22px * var(--typography-scale, 1)');
   expect(height).toContain('var(--colors-forms-padding, 12px)');
   expect(height).toContain('var(--colors-forms-border-width)');
@@ -280,14 +290,18 @@ test('Input keeps the error border and background with focus', () => {
   const error = rules.find(({ selectors }) =>
     selectors.includes('.root[data-error=true] .inputContainer'),
   );
+
   expect(error?.props).toMatchObject({
     'border-color': 'var(--colors-forms-border-error)',
     background: 'var(--colors-forms-background-error)',
   });
+
   const focus = rules.find(({ selectors }) =>
     selectors.includes('.inputContainer:focus-within'),
   );
+
   expect(focus?.props['box-shadow']).toContain('var(--focus-ring-color)');
+
   // No focus rule for an error field takes the error look away.
   for (const { selectors, props } of rules) {
     if (selectors.some((item) => /data-error.*:focus/.test(item))) {
@@ -313,6 +327,7 @@ test('RadioGroup toggleGroup is as tall as Input', () => {
       declarations[`${file} ${selector} { ${decl.prop} }`] = decl.value;
     });
   }
+
   expect(
     declarations[
       'RadioGroup.module.scss .radioGroup[data-variant=toggleGroup] .root { line-height }'
@@ -333,6 +348,7 @@ test('RadioGroup toggleGroup is as tall as Input', () => {
       });
     }
   });
+
   expect(touch).toEqual(['.root { 44px }']);
 });
 
@@ -364,8 +380,10 @@ test('RadioGroup toggleGroup has a disabled style, also when checked', () => {
     expect(
       declarations[`${disabled}:not([data-checked=true]) { background }`],
     ).toBe('var(--colors-forms-background-disabled)');
+
     const checked =
       declarations[`${disabled}[data-checked=true] { background }`];
+
     expect(checked).toContain('color-mix(');
     expect(checked).not.toContain('linear-gradient');
     expect(checked).toContain('var(--colors-forms-text-disabled)');
@@ -374,6 +392,7 @@ test('RadioGroup toggleGroup has a disabled style, also when checked', () => {
       'inset 0 0 0 2px var(--colors-forms-text-disabled)',
     );
   }
+
   expect(declarations['.root[data-disabled=true] { cursor }']).toBe(
     'not-allowed',
   );
@@ -403,6 +422,7 @@ test('RadioGroup toggleGroup shows the checked option with a tinted fill and ins
   });
   const option = '.radioGroup[data-variant=toggleGroup] .root';
   const checkedBg = declarations[`${option}[data-checked=true] { background }`];
+
   expect(checkedBg).toContain('color-mix(');
   expect(checkedBg).toContain('var(--colors-primary)');
   expect(checkedBg).toContain('var(--colors-surface)');
@@ -444,6 +464,7 @@ test('RadioGroup toggleGroup shows the checked option with a tinted fill and ins
       `${option}[data-checked=true]:not([data-disabled=true]):active { background }`
     ],
   ).toBe('Highlight');
+
   for (const disabled of [
     `${option}[data-disabled=true]`,
     `${option}:has(.input:disabled)`,
@@ -469,8 +490,11 @@ test('RadioGroup error and pressed styles work without :has()', () => {
       expect(rule.selector).not.toContain(':has(');
     }
   });
+
   expect(selectors.filter((s) => s.includes(':not(:has('))).toEqual([]);
+
   const option = '.radioGroup[data-variant=toggleGroup] .root';
+
   expect(selectors).toEqual(
     expect.arrayContaining([
       `${option}[data-error=true]:not([data-disabled=true])`,
@@ -488,6 +512,7 @@ const disabledColors = {
   'border-color': 'var(--colors-forms-border-disabled)',
   background: 'var(--colors-forms-background-disabled)',
 };
+
 test.each([
   ['Input.module.scss', '.inputContainer:has(.input:disabled)', disabledColors],
   [
@@ -551,6 +576,7 @@ test.each([
     const selectors = rule.selectors.map((item) => item.replace(/\s+/g, ' '));
     if (selectors.includes(selector)) {
       expect(selectors).toEqual([selector]);
+
       rule.each((decl) => {
         if (decl.type === 'decl') {
           found[decl.prop] = decl.value;
@@ -558,6 +584,7 @@ test.each([
       });
     }
   });
+
   expect(found).toMatchObject(look);
 });
 
@@ -580,12 +607,15 @@ test('Chip in a disabled fieldset looks disabled in forced colors', () => {
       .replace(':not([data-disabled=true])', '')
       .includes('[data-disabled=true]'),
   );
+
   expect(disabled.length).toBeGreaterThan(0);
+
   for (const selector of disabled) {
     const twin = selector.replace(
       '[data-disabled=true]',
       ':has(input:disabled)',
     );
+
     expect(rules[twin], twin).toBe(rules[selector]);
   }
 });
@@ -603,6 +633,7 @@ test.each([
     // Sass leaves out the quotes.
     selectors.push(...rule.selectors.map((s) => s.replace(/['"]/g, '')));
   });
+
   expect(selectors).toContain(selector);
 });
 
@@ -626,6 +657,7 @@ test.each([
       lifted.push(rule.selector.replace(/\s+/g, ' '));
     }
   });
+
   // Not the fields of a table inside: its rows hold their own links.
   expect(lifted).toEqual([
     `${root} :is(a, button, input, select, textarea, label, [tabindex]):not([data-link-overlay]):not(${root} td *):not(${root} th *)`,
@@ -650,6 +682,7 @@ test('every table row holds a LinkOverlay without :has()', () => {
       );
     }
   });
+
   expect(found).toEqual([
     '.root > tbody > tr { --link-overlay-z-index: -1 }',
     '.root > tbody > tr { position: relative }',
@@ -671,6 +704,7 @@ test('a rich or link ListGroupItem is 44px high without :has()', () => {
       heights[selector.replace(/\s+/g, ' ')] ??= decl.value;
     }
   });
+
   expect(heights['.rich']).toBe('44px');
   // A row that is a link or a button itself needs no :has() either.
   expect(heights[':is(a, button, label).listGroupItem']).toBe('44px');
@@ -685,6 +719,7 @@ test('the toast region keeps clear of the safe area', () => {
       found[decl.prop] = decl.value;
     });
   });
+
   expect(found.margin).toContain('env(safe-area-inset-top)');
   expect(found.left).toContain('env(safe-area-inset-left)');
   expect(found.right).toContain('env(safe-area-inset-right)');
@@ -701,6 +736,7 @@ test('shadows do not use --colors-black or --colors-white', () => {
       }
     });
   }
+
   expect(found).toEqual([]);
 });
 
@@ -718,6 +754,7 @@ test('dark mode styles do not use data-mode on body for the grays', () => {
       }
     });
   }
+
   expect(found).toEqual([]);
 });
 
@@ -741,6 +778,7 @@ test.each(keyboardFocusOnly)(
         });
       }
     });
+
     expect(found).toEqual([]);
   },
 );
@@ -763,6 +801,7 @@ test.each(tapTargets)('%s: %s has an :active style', (file, selector) => {
       found = true;
     }
   });
+
   expect(found).toBe(true);
 });
 
@@ -784,6 +823,7 @@ test('Loader keeps its delay under prefers-reduced-motion', () => {
       });
     });
   });
+
   expect(found).toBe(true);
 });
 
@@ -794,6 +834,7 @@ test('Tooltip wraps and is never wider than the screen', () => {
   getSheet('Tooltip.module.scss').root.walkDecls((decl) => {
     declarations[`${selectorOf(decl.parent)} { ${decl.prop} }`] = decl.value;
   });
+
   expect(declarations['.tooltip { max-width }']).toContain('100vw');
   expect(declarations['.tooltip { overflow-wrap }']).toBe('anywhere');
 });
@@ -808,6 +849,7 @@ test.each([
   getSheet(file).root.walkDecls((decl) => {
     declarations[`${selectorOf(decl.parent)} { ${decl.prop} }`] = decl.value;
   });
+
   expect(declarations[`${popup} { max-height }`]).toContain(
     '--popover-available-height',
   );
@@ -833,6 +875,7 @@ test.each(['Checkbox.module.scss', 'RadioGroup.module.scss'])(
         stackGap = rule.selector;
       }
     });
+
     expect(stackGap).not.toBe('');
 
     const gaps: string[] = [];
@@ -844,12 +887,14 @@ test.each(['Checkbox.module.scss', 'RadioGroup.module.scss'])(
       // Only the gap between rows: options side by side keep theirs.
       rule.walkDecls(/^(gap|row-gap|column-gap)$/, (decl) => {
         gaps.push(`${rule.selector} { ${decl.prop}: ${decl.value} }`);
+
         expect(classCount(rule.selector)).toBeGreaterThan(classCount(stackGap));
       });
       rule.walkDecls('padding-block', () => {
         padded.push(rule.selector);
       });
     });
+
     expect(gaps).toEqual(['.options.options.options { row-gap: 0 }']);
     expect(padded).toEqual(['.root']);
   },
@@ -870,6 +915,7 @@ test('a Switch gets row padding only from the default CheckboxGroup layout', () 
     });
     return found;
   };
+
   expect(touchDecls('Checkbox.module.scss', /^--CheckboxGroup-/)).toEqual([
     '.options.options.options { --CheckboxGroup-rowPadding: 10px }',
   ]);
@@ -888,6 +934,7 @@ test('a Switch gets row padding only from the default CheckboxGroup layout', () 
       }
     },
   );
+
   expect(resets).toEqual(['.group { initial }']);
 });
 
@@ -903,6 +950,7 @@ test('Checkbox rows keep some padding on touch screens, also with big boxes', ()
       });
     }
   });
+
   // Sass drops the calc() inside max().
   expect(padding).toEqual(['max(4px, (44px - var(--Checkbox-size)) / 2)']);
 });
@@ -924,9 +972,11 @@ test('Button, Badge and NotificationBadge use the same --Badge-* variables', () 
     if (decl.prop.startsWith('--Badge-')) {
       expect(selectorOf(decl.parent)).toBe('.notificationBadge');
       expect(decl.value).toBe('initial');
+
       reset.push(decl.prop);
     }
   });
+
   expect(set.length).toBeGreaterThan(0);
   expect(set.sort()).toEqual([...read].sort());
   expect(reset.sort()).toEqual([...read].sort());
@@ -940,6 +990,7 @@ test('Popover leaves room for the focus ring of a button at its edge', () => {
     declarations[`${selectorOf(decl.parent)} { ${decl.prop} }`] = decl.value;
   });
   const room = declarations['.content { --Popover-ring-room }'];
+
   expect(room).toContain('var(--focus-ring-width');
   expect(room).toContain('+ 2px');
   expect(declarations['.content { padding }']).toBe('var(--Popover-ring-room)');
@@ -982,6 +1033,7 @@ test('focus rings drawn with a box-shadow also show in forced colors', () => {
       }
     });
   }
+
   expect(found).toEqual([]);
 });
 
@@ -1010,6 +1062,7 @@ test('error outlines do not hide the focus outline', () => {
       });
     });
   }
+
   expect(found).toEqual([]);
 });
 
@@ -1024,7 +1077,9 @@ test('Picker keeps the outline of an open field in forced colors', () => {
       hidden.push(selector);
     }
   });
+
   expect(hidden.length).toBeGreaterThan(0);
+
   for (const selector of hidden) {
     expect(selector).toMatch(/:not\([^)]*\[aria-expanded=true\]/);
   }
@@ -1055,6 +1110,7 @@ test('the active option of a list also shows in forced colors', () => {
       }
     });
   }
+
   expect(found).toEqual([]);
 });
 
@@ -1065,8 +1121,11 @@ test('Tabs draws the focus ring inside the tab', () => {
   getSheet('Tabs.module.scss').root.walkDecls((decl) => {
     declarations[`${selectorOf(decl.parent)} { ${decl.prop} }`] = decl.value;
   });
+
   expect(declarations['.list { overflow-x }']).toBe('scroll');
+
   const focus = '.tab:focus-visible,\n.tab[data-focus-visible]';
+
   expect(declarations[`${focus} { outline }`]).toContain('--focus-ring-width');
   expect(declarations[`${focus} { outline-offset }`]).toBe(
     'calc(-1 * var(--focus-ring-width))',
@@ -1085,6 +1144,7 @@ test('the current page in the sidebar has the active text color', () => {
       });
     },
   );
+
   expect(colors).toEqual(['var(--colors-active-text, var(--colors-primary))']);
 });
 
@@ -1105,6 +1165,7 @@ test('the bars for iOS Safari under the open sidebar menu are found, and paint n
 
   // Full width, and over the point Safari checks, also if it were 8px in.
   expect(bar).toMatchObject({ position: 'fixed', left: '0', right: '0' });
+
   const height = px(bar.height) + 2 * px(bar.padding.split(' ')[0]);
   for (const [side, edge] of [
     ['top', decls['.safariBarTop'].top],

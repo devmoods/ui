@@ -39,6 +39,7 @@ afterEach(() => {
 });
 
 const ran = vi.fn<(id: string) => void>();
+
 beforeEach(() => ran.mockClear());
 
 const item = (
@@ -106,9 +107,11 @@ test('opens with focus in the search, and Enter runs the first item', async () =
   const user = userEvent.setup();
   const onSelect = vi.fn();
   render(<App onSelect={onSelect} />);
+
   expect(isOpen()).toBeNull();
 
   await openPalette(user);
+
   expect(isOpen()).toBeInTheDocument();
   expect(input()).toHaveAttribute('placeholder', 'Type a command or search');
   expect(options()).toEqual([
@@ -122,6 +125,7 @@ test('opens with focus in the search, and Enter runs the first item', async () =
   expect(screen.getByRole('group', { name: 'Pages' })).toContainElement(
     option('Home'),
   );
+
   await waitFor(() =>
     expect(input()).toHaveAttribute(
       'aria-activedescendant',
@@ -131,6 +135,7 @@ test('opens with focus in the search, and Enter runs the first item', async () =
 
   await user.keyboard('{Enter}');
   await waitFor(() => expect(isOpen()).toBeNull());
+
   expect(ran).toHaveBeenCalledExactlyOnceWith('Search');
   expect(onSelect).toHaveBeenCalledExactlyOnceWith(
     expect.objectContaining({ id: 'Search' }),
@@ -147,13 +152,18 @@ test('arrow keys move past disabled items', async () => {
   for (let i = 0; i < 4; i++) {
     await user.keyboard('{ArrowDown}');
   }
+
   expect(input()).toHaveAttribute('aria-activedescendant', option('Save').id);
+
   await user.keyboard('{ArrowUp}');
+
   expect(input()).toHaveAttribute(
     'aria-activedescendant',
     option('Café menu').id,
   );
+
   await user.keyboard('{Enter}');
+
   expect(ran).toHaveBeenCalledExactlyOnceWith('Café menu');
 });
 
@@ -162,8 +172,11 @@ test('a disabled item does nothing and keeps it open', async () => {
   const user = userEvent.setup({ pointerEventsCheck: 0 });
   render(<App />);
   await openPalette(user);
+
   expect(option('Archive')).toHaveAttribute('aria-disabled', 'true');
+
   await user.click(option('Archive'));
+
   expect(ran).not.toHaveBeenCalled();
   expect(isOpen()).toBeInTheDocument();
 });
@@ -174,6 +187,7 @@ test('a click runs the item', async () => {
   await openPalette(user);
   await user.click(option('Home'));
   await waitFor(() => expect(isOpen()).toBeNull());
+
   expect(ran).toHaveBeenCalledExactlyOnceWith('Home');
 });
 
@@ -183,6 +197,7 @@ test('search matches labels and keywords, without case and accents', async () =>
   await openPalette(user);
 
   await user.keyboard('PREF');
+
   expect(options()).toEqual(['Settings']);
   // A group without matches is left out.
   expect(screen.queryByRole('group', { name: 'Actions' })).toBeNull();
@@ -193,12 +208,16 @@ test('search matches labels and keywords, without case and accents', async () =>
 
   await user.clear(input());
   await user.keyboard('cafe');
+
   expect(options()).toEqual(['Café menu']);
 
   await user.keyboard('xyz');
+
   expect(options()).toEqual([]);
   expect(screen.getByRole('status')).toHaveTextContent('No results');
+
   await user.keyboard('{Enter}');
+
   expect(ran).not.toHaveBeenCalled();
   expect(isOpen()).toBeInTheDocument();
 });
@@ -210,10 +229,13 @@ test('a custom filter, or none', async () => {
   );
   await openPalette(user);
   await user.keyboard('e');
+
   expect(options()).toEqual(['Home', 'Archive', 'SaveKeep your changes⌘S']);
 
   rerender(<App filter={false} />);
+
   expect(options()).toHaveLength(6);
+
   await waitFor(() =>
     expect(input()).toHaveAttribute(
       'aria-activedescendant',
@@ -226,6 +248,7 @@ test('description and shortcut are read as a description', async () => {
   const user = userEvent.setup();
   render(<App />);
   await openPalette(user);
+
   expect(option('Save')).toHaveAccessibleDescription('Keep your changes ⌘S');
   expect(option('Home')).not.toHaveAttribute('aria-describedby');
 });
@@ -250,6 +273,7 @@ test('Escape closes it, and focus goes back', async () => {
   await waitFor(() => expect(input()).toHaveFocus());
   await user.keyboard('{Escape}');
   await waitFor(() => expect(isOpen()).toBeNull());
+
   expect(onDismiss).toHaveBeenCalledTimes(1);
 });
 
@@ -267,6 +291,7 @@ test('keys of an input method do not run or close it', async () => {
   fireEvent.keyDown(input(), { key: 'Escape', isComposing: true });
   // Ariakit handles Escape after the key press.
   await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+
   expect(ran).not.toHaveBeenCalled();
   expect(isOpen()).toBeInTheDocument();
 });
@@ -281,8 +306,10 @@ test('opens again with an empty search and the first item active', async () => {
   await waitFor(() => expect(isOpen()).toBeNull());
 
   await openPalette(user);
+
   expect(input()).toHaveValue('');
   expect(options()).toHaveLength(6);
+
   await waitFor(() =>
     expect(input()).toHaveAttribute(
       'aria-activedescendant',
@@ -307,6 +334,7 @@ test('an item can move focus', async () => {
   await openPalette(user);
   await user.keyboard('{Enter}');
   await waitFor(() => expect(isOpen()).toBeNull());
+
   expect(screen.getByRole('textbox', { name: 'Name' })).toHaveFocus();
 });
 
@@ -333,6 +361,7 @@ test('an item can open a modal', async () => {
   await waitFor(() =>
     expect(modal).toContainElement(document.activeElement as HTMLElement),
   );
+
   expect(isOpen()).toBeNull();
 });
 
@@ -342,6 +371,7 @@ test('runs the item when the app keeps it open', async () => {
   await waitFor(() => expect(input()).toHaveFocus());
   await user.click(option('Home'));
   await user.click(option('Home'));
+
   expect(ran.mock.calls).toEqual([['Home'], ['Home']]);
   expect(isOpen()).toBeInTheDocument();
 });
@@ -357,6 +387,7 @@ test('runs the item when the app unmounts it on close', async () => {
   render(<Unmounting />);
   await waitFor(() => expect(input()).toHaveFocus());
   await user.click(option('Home'));
+
   expect(ran).toHaveBeenCalledExactlyOnceWith('Home');
   expect(isOpen()).toBeNull();
 });
@@ -407,6 +438,7 @@ test('search done by the app, with loading', async () => {
   render(<Remote />);
   await openPalette(user);
   await user.keyboard('G');
+
   expect(searches).toHaveBeenLastCalledWith('G');
   expect(options()).toEqual([]);
   expect(screen.getByRole('status')).toHaveTextContent('Loading');
@@ -416,6 +448,7 @@ test('search done by the app, with loading', async () => {
   );
 
   await user.keyboard('r');
+
   expect(options()).toEqual(['Grace']);
   expect(screen.getByRole('status')).toHaveTextContent('');
 
@@ -423,6 +456,7 @@ test('search done by the app, with loading', async () => {
   await user.keyboard('{Escape}');
   await waitFor(() => expect(isOpen()).toBeNull());
   await openPalette(user);
+
   expect(input()).toHaveValue('');
   expect(options()).toEqual(['Ada', 'Grace', 'Linus']);
 
@@ -432,6 +466,7 @@ test('search done by the app, with loading', async () => {
   searches.mockClear();
   await user.click(screen.getByRole('button', { name: 'Find Li' }));
   await waitFor(() => expect(input()).toHaveFocus());
+
   expect(input()).toHaveValue('Li');
   expect(options()).toEqual(['Linus']);
   expect(searches).not.toHaveBeenCalled();
@@ -450,7 +485,9 @@ test('an item and a group with the same name stay apart', async () => {
   );
   await openPalette(user);
   await user.keyboard('gr');
+
   expect(options()).toEqual(['Grace']);
+
   await waitFor(() =>
     expect(input()).toHaveAttribute(
       'aria-activedescendant',
@@ -459,6 +496,7 @@ test('an item and a group with the same name stay apart', async () => {
   );
   await user.keyboard('{Enter}');
   await waitFor(() => expect(isOpen()).toBeNull());
+
   expect(ran).toHaveBeenCalledExactlyOnceWith('Grace');
 });
 
@@ -496,6 +534,7 @@ test('the handlers of the choice run, also when onDismiss changes them', async (
   await openPalette(user);
   await user.keyboard('{Enter}');
   await waitFor(() => expect(isOpen()).toBeNull());
+
   expect(calls).toEqual(['item A', 'palette rename A']);
 });
 
@@ -513,26 +552,33 @@ test('the list is in the page only while open or fading out', async () => {
       items={[item('Home', { icon: <Icon /> })]}
     />,
   );
+
   expect(icons).not.toHaveBeenCalled();
   expect(screen.queryByRole('option', { hidden: true })).toBeNull();
 
   await openPalette(user);
+
   expect(screen.getByTestId('icon')).toBeInTheDocument();
+
   await user.keyboard('ho{Escape}');
+
   // Still there while it fades out, with the same search.
   expect(screen.getByRole('option', { hidden: true })).toHaveTextContent(
     'Home',
   );
   expect(screen.getByRole('combobox', { hidden: true })).toHaveValue('ho');
+
   const dialog = screen.getByRole('dialog', { hidden: true });
   await waitFor(() => expect(dialog).toHaveAttribute('data-leave'));
   fireEvent.transitionEnd(dialog);
   await waitFor(() =>
     expect(screen.queryByRole('option', { hidden: true })).toBeNull(),
   );
+
   expect(screen.queryByTestId('icon')).toBeNull();
 
   await openPalette(user);
+
   expect(input()).toHaveValue('');
   expect(screen.getByTestId('icon')).toBeInTheDocument();
 });
@@ -542,6 +588,7 @@ test('the server search story runs no old result while it waits', async () => {
   render(<SearchOnTheServer />);
   // The first results, for an empty search.
   await user.click(screen.getByRole('button', { name: 'Find a person' }));
+
   expect(
     await screen.findByRole(
       'option',
@@ -551,9 +598,12 @@ test('the server search story runs no old result while it waits', async () => {
   ).toBeInTheDocument();
 
   await user.keyboard('Grace');
+
   expect(options()).toEqual([]);
   expect(screen.getByRole('status')).toHaveTextContent('Loading');
+
   await user.keyboard('{Enter}');
+
   expect(screen.getByRole('dialog')).toBeInTheDocument();
 
   const grace = await screen.findByRole(
@@ -565,6 +615,7 @@ test('the server search story runs no old result while it waits', async () => {
     expect(input()).toHaveAttribute('aria-activedescendant', grace.id),
   );
   await user.keyboard('{Enter}');
+
   expect(await screen.findByText('Opened Grace Hopper.')).toBeInTheDocument();
 });
 
@@ -578,6 +629,7 @@ test('a new list without the active item makes its first item active', async () 
   );
   await openPalette(user);
   await user.keyboard('{ArrowDown}');
+
   expect(input()).toHaveAttribute('aria-activedescendant', option('Beta').id);
 
   rerender(
@@ -594,6 +646,7 @@ test('a new list without the active item makes its first item active', async () 
     expect(input()).toHaveAttribute('aria-activedescendant', option('New').id),
   );
   await user.keyboard('{Enter}');
+
   expect(ran).toHaveBeenCalledExactlyOnceWith('New');
 });
 
@@ -606,6 +659,7 @@ test('an active item that becomes disabled is left for the first one', async () 
   const { rerender } = render(<App items={list(false)} />);
   await openPalette(user);
   await user.keyboard('{ArrowDown}');
+
   expect(input()).toHaveAttribute('aria-activedescendant', option('Beta').id);
 
   rerender(<App items={list(true)} />);
@@ -616,6 +670,7 @@ test('an active item that becomes disabled is left for the first one', async () 
     ),
   );
   await user.keyboard('{Enter}');
+
   expect(ran).toHaveBeenCalledExactlyOnceWith('Alpha');
 });
 
@@ -637,6 +692,7 @@ test('the search text is made ready once, however long the list', async () => {
     return made;
   };
   const few = await calls(3);
+
   expect(few).toBeGreaterThan(0);
   expect(await calls(100)).toBe(few);
 });
@@ -648,6 +704,7 @@ test('a custom filter gets the text as typed, and no index is made', async () =>
   await openPalette(user);
   vi.mocked(searchText).mockClear();
   await user.keyboard('  Café ');
+
   expect(filter).toHaveBeenLastCalledWith(expect.anything(), 'Café');
   expect(searchText).not.toHaveBeenCalled();
 });
@@ -667,6 +724,7 @@ test('keeps className, style, ref and other props', async () => {
     />,
   );
   const dialog = await screen.findByRole('dialog', { name: 'Jump to' });
+
   expect(ref.current).toBe(dialog);
   expect(dialog).toHaveClass('mine');
   expect(dialog).toHaveStyle({ width: '300px' });
@@ -677,12 +735,15 @@ test('an icon is only a picture, and a heading can name it', async () => {
   const user = userEvent.setup();
   render(<App aria-labelledby="palette-title" />);
   await openPalette(user);
+
   expect(screen.getByTestId('home-icon').parentElement).toHaveAttribute(
     'aria-hidden',
     'true',
   );
   expect(option('Home')).toHaveAccessibleName('Home');
+
   const dialog = screen.getByRole('dialog');
+
   expect(dialog).toHaveAttribute('aria-labelledby', 'palette-title');
   expect(dialog).not.toHaveAttribute('aria-label');
 });
@@ -693,6 +754,7 @@ test('own texts, and the texts of the locale', async () => {
       <CommandPalette items={[]} isOpen onDismiss={() => {}} />
     </LocaleProvider>,
   );
+
   expect(
     await screen.findByRole('dialog', { name: 'Kommandoer' }),
   ).toBeInTheDocument();
@@ -709,13 +771,16 @@ test('the close button for screen readers is in the language of the locale', asy
   );
   await openPalette(user);
   const dialog = screen.getByRole('dialog', { name: 'Kommandoer' });
+
   expect(
     within(dialog).queryByRole('button', { name: 'Dismiss popup' }),
   ).toBeNull();
+
   await user.click(within(dialog).getByRole('button', { name: 'Lukk' }));
   await waitFor(() =>
     expect(screen.queryByRole('dialog', { name: 'Kommandoer' })).toBeNull(),
   );
+
   expect(screen.getByRole('button', { name: 'Open' })).toHaveFocus();
 });
 
@@ -729,6 +794,7 @@ test('placeholder and emptyText props win', async () => {
       emptyText="Nothing here"
     />,
   );
+
   expect(await screen.findByRole('combobox', { name: 'Find a page' })).toBe(
     input(),
   );
@@ -738,6 +804,7 @@ test('placeholder and emptyText props win', async () => {
 test('the item and group types compile', () => {
   const group: CommandPaletteGroup = { label: 'Pages', items: [item('Home')] };
   const list: CommandPaletteProps['items'] = [group, item('Search')];
+
   expect(list).toHaveLength(2);
 });
 
@@ -745,6 +812,7 @@ test('the search field disables autocorrect and auto-capitalization', async () =
   const user = userEvent.setup();
   render(<App />);
   await openPalette(user);
+
   expect(input()).toHaveAttribute('autocorrect', 'off');
   expect(input()).toHaveAttribute('autocapitalize', 'none');
 });
@@ -758,8 +826,10 @@ test('hovering an item makes it active only on devices that can hover', async ()
     expect(option('Search')).toHaveAttribute('data-active-item', 'true'),
   );
   await user.hover(option('Home'));
+
   expect(option('Search')).toHaveAttribute('data-active-item', 'true');
   expect(option('Home')).not.toHaveAttribute('data-active-item');
+
   unmount();
 
   vi.spyOn(window, 'matchMedia').mockImplementation(
@@ -772,6 +842,7 @@ test('hovering an item makes it active only on devices that can hover', async ()
   render(<App />);
   await openPalette(user);
   await user.hover(option('Home'));
+
   expect(option('Home')).toHaveAttribute('data-active-item', 'true');
 });
 
@@ -790,14 +861,20 @@ test('moving between options with arrows and hover does not rerun the filter', a
   render(<App filter={filter} />);
   await openPalette(user);
   await user.keyboard('e');
+
   expect(filter).toHaveBeenCalled();
 
   filter.mockClear();
   await user.keyboard('{ArrowDown}');
+
   expect(input()).toHaveAttribute('aria-activedescendant', option('Home').id);
+
   await user.keyboard('{ArrowUp}');
+
   expect(input()).toHaveAttribute('aria-activedescendant', option('Search').id);
+
   await user.hover(option('Settings'));
+
   expect(option('Settings')).toHaveAttribute('data-active-item', 'true');
   expect(filter).not.toHaveBeenCalled();
 });

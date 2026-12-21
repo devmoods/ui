@@ -11,7 +11,9 @@ test('the package does not install type packages in apps', () => {
   const types = Object.keys(packageJson.dependencies).filter((name) =>
     name.startsWith('@types/'),
   );
+
   expect(types).toEqual([]);
+
   for (const name of Object.keys(packageJson.peerDependencies)) {
     if (name.startsWith('@types/')) {
       expect(packageJson.peerDependenciesMeta[name]).toEqual({
@@ -31,7 +33,9 @@ test('the publish workflow checks the files that package.json exports', () => {
     'utf8',
   );
   const block = /^( +)files: \|\n((?:\1 +.*\n)+)/m.exec(workflow);
+
   expect(block).not.toBeNull();
+
   const listed = block![2]
     .split('\n')
     .map((line) => line.trim())

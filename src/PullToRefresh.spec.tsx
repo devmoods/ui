@@ -59,6 +59,7 @@ test('pulling down far enough and letting go refreshes', async () => {
   expect(navigator.vibrate).toHaveBeenCalledTimes(1);
 
   const root = screen.getByTestId('root');
+
   expect(root).toHaveAttribute('aria-busy', 'true');
   expect(indicator().className).toMatch(/refreshing/);
   expect(indicator()).not.toHaveAttribute('data-pulling');
@@ -71,8 +72,11 @@ test('pulling down far enough and letting go refreshes', async () => {
 
   // The spinner stays until the promise is done.
   await act(() => vi.advanceTimersByTimeAsync(1000));
+
   expect(root).toHaveAttribute('aria-busy', 'true');
+
   await act(async () => resolve());
+
   expect(root).not.toHaveAttribute('aria-busy');
   expect(indicator().className).not.toMatch(/refreshing/);
 });
@@ -93,9 +97,11 @@ test.each(['resolves', 'rejects'])(
     pull(screen.getByText('Item'), [5, 30, 60, 95]);
     const root = screen.getByTestId('root');
     await act(() => vi.advanceTimersByTimeAsync(1000));
+
     expect(root).toHaveAttribute('aria-busy', 'true');
 
     await act(async () => settle());
+
     expect(root).not.toHaveAttribute('aria-busy');
   },
 );
@@ -106,14 +112,17 @@ test('the indicator follows the finger', () => {
 
   fireEvent.touchStart(item, touch(100, 100));
   fireEvent.touchMove(item, touch(100, 145));
+
   expect(indicator()).toHaveAttribute('data-pulling');
   expect(indicator().style.getPropertyValue('--pull')).toBe('0.5');
 
   // Pulling back up past the start does not go below 0.
   fireEvent.touchMove(item, touch(100, 80));
+
   expect(indicator().style.getPropertyValue('--pull')).toBe('0');
 
   fireEvent.touchEnd(item, { touches: [] });
+
   expect(indicator()).not.toHaveAttribute('data-pulling');
   expect(indicator().style.getPropertyValue('--pull')).toBe('');
 });
@@ -192,11 +201,14 @@ test('moving up or sideways scrolls as normal', () => {
 
   // Up
   expect(pull(item, [-5, -20, 100])).toEqual([true, true, true]);
+
   // Sideways
   fireEvent.touchStart(item, touch(100, 100));
+
   expect(fireEvent.touchMove(item, touch(105, 102))).toBe(true);
   expect(fireEvent.touchMove(item, touch(130, 110))).toBe(true);
   expect(fireEvent.touchMove(item, touch(130, 300))).toBe(true);
+
   fireEvent.touchEnd(item, { touches: [] });
 
   expect(onRefresh).not.toHaveBeenCalled();
@@ -207,6 +219,7 @@ test('does not pull when the page is scrolled down', () => {
   render(<List onRefresh={onRefresh} />);
 
   window.scrollY = 50;
+
   expect(pull(screen.getByText('Item'), [20, 100])).toEqual([true, true]);
 
   expect(onRefresh).not.toHaveBeenCalled();
@@ -240,6 +253,7 @@ test('pulls when the scroll area around it is at the top', () => {
   // The page around the scroll area does not matter.
   window.scrollY = 50;
   pull(screen.getByText('Item'), [20, 100]);
+
   expect(onRefresh).toHaveBeenCalledTimes(1);
 });
 
@@ -253,6 +267,7 @@ test('a box with overflow auto that does not scroll is not the scroll area', () 
   setScrollSize(screen.getByTestId('outer'), 500, 500);
 
   window.scrollY = 500;
+
   expect(pull(screen.getByText('Item'), [20, 100])).toEqual([true, true]);
   expect(onRefresh).not.toHaveBeenCalled();
 });
@@ -267,6 +282,7 @@ test('does not pull when the scroll area around it is scrolled down', () => {
 
   screen.getByTestId('outer').scrollTop = 50;
   pull(screen.getByText('Item'), [20, 100]);
+
   expect(onRefresh).not.toHaveBeenCalled();
 });
 
@@ -284,9 +300,11 @@ test('a refresh that does not return a promise spins for a moment', async () => 
 
   pull(screen.getByText('Item'), [20, 100]);
   const root = screen.getByTestId('root');
+
   expect(root).toHaveAttribute('aria-busy', 'true');
 
   await act(() => vi.advanceTimersByTimeAsync(500));
+
   expect(root).not.toHaveAttribute('aria-busy');
 });
 
@@ -296,9 +314,11 @@ test('a fast refresh still spins for a moment', async () => {
   pull(screen.getByText('Item'), [20, 100]);
   const root = screen.getByTestId('root');
   await act(() => vi.advanceTimersByTimeAsync(100));
+
   expect(root).toHaveAttribute('aria-busy', 'true');
 
   await act(() => vi.advanceTimersByTimeAsync(400));
+
   expect(root).not.toHaveAttribute('aria-busy');
 });
 
@@ -316,10 +336,12 @@ test('refreshing shows the spinner', () => {
   const { rerender } = render(<List onRefresh={onRefresh} refreshing />);
 
   const root = screen.getByTestId('root');
+
   expect(root).toHaveAttribute('aria-busy', 'true');
   expect(indicator().className).toMatch(/refreshing/);
 
   rerender(<List onRefresh={onRefresh} refreshing={false} />);
+
   expect(root).not.toHaveAttribute('aria-busy');
 });
 
@@ -332,6 +354,7 @@ test('a pull that refreshes does not follow the link', async () => {
   fireEvent.pointerDown(item);
   await act(async () => pull(item, [20, 100]));
   fireEvent.click(item, { detail: 1 });
+
   expect(onClick).not.toHaveBeenCalled();
 });
 
@@ -342,11 +365,14 @@ test('a pull stops when a refresh starts from outside', () => {
 
   fireEvent.touchStart(item, touch(100, 100));
   fireEvent.touchMove(item, touch(100, 150));
+
   expect(indicator()).toHaveAttribute('data-pulling');
 
   rerender(<List onRefresh={onRefresh} refreshing />);
+
   expect(fireEvent.touchMove(item, touch(100, 200))).toBe(false);
   expect(indicator()).not.toHaveAttribute('data-pulling');
+
   fireEvent.touchEnd(item, { touches: [] });
 
   expect(onRefresh).not.toHaveBeenCalled();
@@ -361,11 +387,13 @@ test('a pull that ends on a link does not follow it', () => {
   fireEvent.pointerDown(item);
   pull(item, [20, 50]);
   fireEvent.click(item, { detail: 1 });
+
   expect(onClick).not.toHaveBeenCalled();
 
   // The next tap works.
   fireEvent.pointerDown(item);
   fireEvent.click(item, { detail: 1 });
+
   expect(onClick).toHaveBeenCalledTimes(1);
 });
 
@@ -385,6 +413,7 @@ test('a keyboard click after a pull is not stopped', async () => {
   const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
   button.focus();
   await user.keyboard('{Enter}');
+
   expect(onClick).toHaveBeenCalledTimes(1);
 });
 
@@ -399,6 +428,7 @@ test('a new touch clears the guard from the last pull', () => {
   fireEvent.touchStart(item, touch(100, 100));
   fireEvent.touchEnd(item, { touches: [] });
   fireEvent.click(item, { detail: 1 });
+
   expect(onClick).toHaveBeenCalledTimes(1);
 });
 
@@ -413,15 +443,18 @@ test('ticks with a switch where vibrate is missing', async () => {
 
   pull(screen.getByText('Item'), [20, 100]);
   const toggle = document.querySelector<HTMLInputElement>('input[switch]');
+
   expect(toggle?.checked).toBe(true);
 
   await act(() => vi.advanceTimersByTimeAsync(500));
   pull(screen.getByText('Item'), [20, 100]);
+
   expect(toggle?.checked).toBe(false);
   expect(document.querySelectorAll('input[switch]')).toHaveLength(1);
 
   // The app does not see the switch, for example as a click outside.
   expect(onEvent).not.toHaveBeenCalled();
+
   for (const type of ['click', 'input', 'change']) {
     document.removeEventListener(type, onEvent);
   }
@@ -437,6 +470,7 @@ test('does not vibrate before the user has tapped the page', () => {
   pull(screen.getByText('Item'), [20, 100]);
 
   expect(navigator.vibrate).not.toHaveBeenCalled();
+
   // @ts-expect-error clean up the stub
   delete navigator.userActivation;
 });
@@ -482,6 +516,7 @@ test('ticks with the HapticsProvider instead of the web fallback', async () => {
   );
 
   pull(screen.getByText('Item'), [20, 100]);
+
   expect(haptic).toHaveBeenCalledExactlyOnceWith('impact');
   expect(navigator.vibrate).not.toHaveBeenCalled();
 
@@ -494,6 +529,7 @@ test('ticks with the HapticsProvider instead of the web fallback', async () => {
   );
   await act(() => vi.advanceTimersByTimeAsync(500));
   pull(screen.getByText('Item'), [20, 100]);
+
   expect(next).toHaveBeenCalledExactlyOnceWith('impact');
   expect(haptic).toHaveBeenCalledTimes(1);
 });
@@ -544,6 +580,7 @@ test.each([
   const element = container.querySelector(
     '[data-testid=control]',
   )!.firstElementChild!;
+
   expect(pull(element.firstElementChild ?? element, [15, 100])).toEqual([
     true,
     true,
@@ -559,6 +596,7 @@ test.each(['touchstart', 'touchmove', 'touchend'])(
     const item = screen.getByText('Item');
     item.addEventListener(event, (e) => e.preventDefault(), { passive: false });
     pull(item, [20, 100]);
+
     expect(onRefresh).not.toHaveBeenCalled();
   },
 );
@@ -581,9 +619,12 @@ test('a React child can cancel release without blocking the next pull', () => {
   );
   const child = screen.getByText('Child');
   pull(child, [20, 100]);
+
   expect(indicator()).not.toHaveAttribute('data-pulling');
   expect(onRefresh).not.toHaveBeenCalled();
+
   cancel = false;
   pull(child, [20, 100]);
+
   expect(onRefresh).toHaveBeenCalledTimes(1);
 });

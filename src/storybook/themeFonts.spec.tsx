@@ -36,6 +36,7 @@ describe('themeFonts', () => {
     const linksAfterFirst = document.head.querySelectorAll(
       'link[data-storybook-fonts]',
     );
+
     expect(linksAfterFirst).toHaveLength(1);
     expect(linksAfterFirst[0].getAttribute('href')).toBe(
       'https://fonts.googleapis.com/css2?family=Syne:wght@500;700;800&display=swap',
@@ -43,6 +44,7 @@ describe('themeFonts', () => {
 
     // Bauhaus and Acid share Syne, so no duplicate link is added.
     loadThemeFonts(['bauhaus', 'acid']);
+
     expect(
       document.head.querySelectorAll('link[data-storybook-fonts]'),
     ).toHaveLength(1);
@@ -54,6 +56,7 @@ describe('themeFonts', () => {
     const linksAfterNotebook = document.head.querySelectorAll(
       'link[data-storybook-fonts]',
     );
+
     expect(linksAfterNotebook).toHaveLength(3);
     expect(linksAfterNotebook[2].getAttribute('href')).toBe(
       'https://fonts.googleapis.com/css2?family=Architects+Daughter&display=swap',
@@ -85,7 +88,9 @@ describe('themeFonts', () => {
     );
 
     const links = document.head.querySelectorAll('link[data-storybook-fonts]');
+
     expect(links.length).toBeGreaterThanOrEqual(2);
+
     for (const link of links) {
       expect(link.getAttribute('rel')).toBe('stylesheet');
       expect(link.getAttribute('href')).toContain(
@@ -96,11 +101,13 @@ describe('themeFonts', () => {
 
   test('supports single-key and empty-list calls in useThemeFonts', () => {
     const { rerender } = render(<FontLoader keys={[]} />);
+
     expect(
       document.head.querySelectorAll('link[data-storybook-fonts]'),
     ).toHaveLength(0);
 
     rerender(<FontLoader keys="lcars" />);
+
     expect(
       document.head.querySelectorAll('link[data-storybook-fonts]'),
     ).toHaveLength(1);
@@ -111,10 +118,13 @@ describe('themeFonts', () => {
     const firstLinks = document.head.querySelectorAll(
       'link[data-storybook-fonts]',
     );
+
     expect(firstLinks).toHaveLength(1);
+
     const firstLink = firstLinks[0];
 
     firstLink.dispatchEvent(new Event('error'));
+
     expect(
       document.head.querySelectorAll('link[data-storybook-fonts]'),
     ).toHaveLength(0);
@@ -123,6 +133,7 @@ describe('themeFonts', () => {
     const retriedLinks = document.head.querySelectorAll(
       'link[data-storybook-fonts]',
     );
+
     expect(retriedLinks).toHaveLength(1);
     expect(retriedLinks[0]).not.toBe(firstLink);
     expect(retriedLinks[0].getAttribute('href')).toBe(
@@ -152,6 +163,7 @@ describe('themeFonts', () => {
         if (primary === 'system-ui' || primary.startsWith('var(')) {
           continue;
         }
+
         expect(
           htmlFamilies.has(primary) || lazyFamilies.has(primary),
           `Font "${primary}" in preset "${key}" must be in index.html or themeFontSpecs`,

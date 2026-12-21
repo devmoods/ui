@@ -48,9 +48,12 @@ test.each(['ResponsiveSidebarAppLayout', 'ResponsiveMobileAppLayout'] as const)(
 
     const dialog = await screen.findByRole('dialog', { name: 'Settings' });
     const theme = within(dialog).getByRole('combobox', { name: 'Theme' });
+
     expect(theme).toBeVisible();
+
     // Focus in the theme picker would open it on a phone.
     await waitFor(() => expect(dialog).toHaveFocus());
+
     expect(theme).not.toHaveFocus();
     expect(
       within(dialog).getByRole('button', { name: 'Share' }),
@@ -76,6 +79,7 @@ test('the phone row has a sign in icon with a name', () => {
   const phoneRow = screen.getByRole('button', { name: 'Settings' })
     .parentElement as HTMLElement;
   const icon = within(phoneRow).getByRole('link', { name: 'Sign in' });
+
   expect(icon).toHaveAttribute('href', '/login');
   expect(icon).toHaveAttribute('aria-label', 'Sign in');
   expect(icon).toHaveTextContent('');
@@ -83,8 +87,11 @@ test('the phone row has a sign in icon with a name', () => {
 
   // The row for larger screens has the words.
   const links = screen.getAllByRole('link', { name: 'Sign in' });
+
   expect(links).toHaveLength(2);
+
   const words = links.find((link) => link !== icon);
+
   expect(words).toHaveTextContent('Sign in');
   expect(words).toHaveAttribute('href', '/login');
 });
@@ -105,6 +112,7 @@ test('the layout picker in the popover does not share its radio name with the he
       .getAllByRole('radio', { name: 'Phone layout' })
       .map((radio) => radio.getAttribute('name')),
   );
+
   expect(names.size).toBe(2);
   expect(
     within(dialog).getByRole('radio', { name: 'Phone layout' }),
@@ -120,6 +128,7 @@ test('the theme picker in the header searches and chooses a theme', async () => 
   );
 
   const theme = screen.getByRole('combobox', { name: 'Theme' });
+
   expect(theme).toHaveTextContent('Default');
 
   await user.click(theme);
@@ -128,10 +137,13 @@ test('the theme picker in the header searches and chooses a theme', async () => 
     'tron',
   );
   const options = screen.getAllByRole('option');
+
   expect(options.map((option) => option.textContent)).toEqual(['Tron Legacy']);
+
   await user.click(options[0]);
 
   await waitFor(() => expect(theme).toHaveTextContent('Tron Legacy'));
+
   expect(localStorage.getItem('theme')).toBe('"tron-legacy"');
 });
 
@@ -151,6 +163,7 @@ test('the locale picker in the header goes back to no locale with Default', asyn
   await user.click(await screen.findByRole('option', { name: 'Default' }));
 
   await waitFor(() => expect(locale).toHaveTextContent('Default'));
+
   expect(JSON.parse(localStorage.getItem('locale') ?? '""')).toBe('');
 });
 
@@ -180,9 +193,11 @@ test('Tab goes from the theme picker straight to the locale picker, and Enter op
   const theme = screen.getByRole('combobox', { name: 'Theme' });
   act(() => theme.focus());
   await user.tab();
+
   expect(screen.getByRole('combobox', { name: 'Locale' })).toHaveFocus();
 
   await user.keyboard('{Enter}');
+
   expect(
     await screen.findByRole('option', { name: 'Default' }),
   ).toBeInTheDocument();

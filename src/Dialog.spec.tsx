@@ -18,6 +18,7 @@ describe('<Dialog />', () => {
     render(<Dialog isOpen>Are you sure?</Dialog>);
 
     const element = screen.getByRole('dialog');
+
     expect(element).toMatchInlineSnapshot(`
       <div
         class="_dialog_08ce9f _withTitle_08ce9f tx-fade-in"
@@ -99,6 +100,7 @@ describe('<Dialog />', () => {
       ] as unknown as DOMRectList);
       Element.prototype.scrollIntoView = vi.fn();
     });
+
     afterEach(() => {
       vi.restoreAllMocks();
     });
@@ -116,6 +118,7 @@ describe('<Dialog />', () => {
       );
 
       await user.keyboard('{Enter}');
+
       expect(onCancel).toHaveBeenCalledTimes(1);
     });
 
@@ -141,17 +144,23 @@ describe('<Dialog />', () => {
       await waitFor(() =>
         expect(cancel).toHaveAttribute('aria-disabled', 'true'),
       );
+
       expect(cancel).toBeEnabled();
       expect(cancel).toHaveFocus();
+
       await user.keyboard('{Enter}');
       await user.keyboard(' ');
+
       expect(onCancel).not.toHaveBeenCalled();
 
       // A failed save keeps the dialog open, with focus where it was.
       reject(new Error('Network error'));
       await waitFor(() => expect(cancel).not.toHaveAttribute('aria-disabled'));
+
       expect(cancel).toHaveFocus();
+
       await user.keyboard('{Enter}');
+
       expect(onCancel).toHaveBeenCalledTimes(1);
     });
 
@@ -168,8 +177,11 @@ describe('<Dialog />', () => {
       );
 
       await user.tab();
+
       expect(screen.getByRole('button', { name: 'Confirm' })).toHaveFocus();
+
       await user.keyboard('{Enter}');
+
       expect(onConfirm).toHaveBeenCalledTimes(1);
     });
   });
@@ -190,6 +202,7 @@ describe('<Dialog />', () => {
         'Their invoices are deleted too.',
       ),
     );
+
     expect(
       within(dialog).getByRole('button', { name: 'Confirm' }),
     ).toBeVisible();
@@ -215,9 +228,11 @@ describe('<Dialog />', () => {
     ).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
     expect(onCancel).toHaveBeenCalledTimes(1);
 
     await userEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+
     expect(onConfirm).toHaveBeenCalledTimes(1);
   });
 
@@ -233,9 +248,11 @@ describe('<Dialog />', () => {
 
     await screen.findByRole('dialog');
     await user.keyboard('{Escape}');
+
     expect(onCancel).toHaveBeenCalledTimes(1);
 
     await user.click(document.body);
+
     expect(onCancel).toHaveBeenCalledTimes(2);
     expect(onConfirm).not.toHaveBeenCalled();
   });
@@ -257,15 +274,19 @@ describe('<Dialog />', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Delete' }));
     const cancel = screen.getByRole('button', { name: 'Cancel' });
+
     expect(cancel).toHaveAttribute('aria-disabled', 'true');
+
     await user.click(cancel);
     await user.keyboard('{Escape}');
     await user.click(document.body);
+
     expect(onCancel).not.toHaveBeenCalled();
 
     resolve();
     await waitFor(() => expect(cancel).not.toHaveAttribute('aria-disabled'));
     await user.keyboard('{Escape}');
+
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
@@ -288,6 +309,7 @@ describe('<Dialog />', () => {
     const native = watchDialogEscape(screen.getByTestId('native'));
     await user.keyboard('{Escape}');
     await user.keyboard('{Escape}');
+
     expect(native.closed).toEqual([false, false]);
     expect(onCancel).not.toHaveBeenCalled();
   });
@@ -316,11 +338,13 @@ describe('<Dialog />', () => {
       );
       await user.click(await screen.findByRole('button', { name: 'Confirm' }));
       const cancel = screen.getByRole('button', { name: 'Cancel' });
+
       expect(cancel).toHaveAttribute('aria-disabled', 'true');
 
       act(() => settle());
       await waitFor(() => expect(cancel).not.toHaveAttribute('aria-disabled'));
       await user.click(cancel);
+
       expect(onCancel).toHaveBeenCalledTimes(1);
     },
   );
@@ -345,6 +369,7 @@ describe('<Dialog />', () => {
     fireEvent.pointerDown(header, { ...touch, clientX: 100, clientY: 100 });
     fireEvent.pointerMove(header, { ...touch, clientX: 100, clientY: 400 });
     fireEvent.pointerUp(header, { ...touch, clientX: 100, clientY: 400 });
+
     expect(onCancel).not.toHaveBeenCalled();
   });
 
@@ -356,6 +381,7 @@ describe('<Dialog />', () => {
     );
 
     const dialog = await screen.findByRole('dialog');
+
     expect(
       within(dialog)
         .getAllByRole('button')
@@ -374,6 +400,7 @@ describe('<Dialog />', () => {
       await screen.findByRole('button', { name: 'Delete customer' }),
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Keep' })).toBeInTheDocument();
+
     await screen.findByRole('dialog');
   });
 
@@ -394,28 +421,36 @@ describe('<Dialog />', () => {
     );
 
     const confirm = await screen.findByRole('button', { name: 'Save' });
+
     expect(confirm).toHaveAttribute('data-state', 'initial');
 
     await user.click(confirm);
+
     expect(confirm).toHaveAttribute('data-state', 'pending');
     expect(confirm).toHaveAttribute('aria-disabled', 'true');
     // It keeps focus, and pressing it again does nothing.
     expect(confirm).toHaveFocus();
+
     await user.keyboard('{Enter}');
+
     expect(onConfirm).toHaveBeenCalledTimes(1);
 
     resolve();
     await waitFor(() =>
       expect(confirm).toHaveAttribute('data-state', 'initial'),
     );
+
     expect(confirm).not.toHaveAttribute('aria-disabled');
 
     await user.click(confirm);
+
     expect(confirm).toHaveAttribute('data-state', 'pending');
+
     reject(new Error('Network error'));
     await waitFor(() =>
       expect(confirm).toHaveAttribute('data-state', 'initial'),
     );
+
     expect(onConfirm).toHaveBeenCalledTimes(2);
   });
 
@@ -428,9 +463,12 @@ describe('<Dialog />', () => {
     );
 
     const dialog = await screen.findByRole('dialog');
+
     expect(dialog).toHaveClass(modalStyles.sheet);
     expect(dialog).not.toHaveClass('tx-fade-in');
+
     const cancel = within(dialog).getByRole('button', { name: 'Cancel' });
+
     expect(cancel.parentElement).toHaveStyle({
       flexDirection: 'column-reverse',
     });
@@ -448,6 +486,7 @@ describe('<Dialog />', () => {
         clientY,
       });
     }
+
     expect(onCancel).toHaveBeenCalledTimes(1);
   });
 
@@ -457,6 +496,7 @@ describe('<Dialog />', () => {
         Are you sure?
       </Dialog>,
     );
+
     expect(
       await screen.findByRole('dialog', { name: 'Delete the customer' }),
     ).toBeInTheDocument();
@@ -466,6 +506,7 @@ describe('<Dialog />', () => {
         <p id="question">Delete the file?</p>
       </Dialog>,
     );
+
     expect(
       screen.getByRole('dialog', { name: 'Delete the file?' }),
     ).toBeInTheDocument();

@@ -86,6 +86,7 @@ test('<Button /> color', () => {
   render(<Button color="#ff0000" />);
 
   const element = screen.getByRole('button');
+
   expect(element.style.getPropertyValue('--Button-color' as any)).toEqual(
     '#ff0000',
   );
@@ -108,6 +109,7 @@ test('<Button isPending /> shows a spinner and can not be clicked', async () => 
   expect(button.querySelector('svg')).toBeInTheDocument();
 
   await userEvent.click(button);
+
   expect(onClick).not.toHaveBeenCalled();
 });
 
@@ -119,6 +121,7 @@ test('<Button isPending /> keeps focus, and keys do not press it', async () => {
   const { rerender } = render(<Button onClick={onClick}>Save</Button>);
   const button = screen.getByRole('button', { name: 'Save' });
   await user.tab();
+
   expect(button).toHaveFocus();
 
   rerender(
@@ -126,15 +129,20 @@ test('<Button isPending /> keeps focus, and keys do not press it', async () => {
       Save
     </Button>,
   );
+
   expect(button).toHaveFocus();
   expect(button).not.toHaveAttribute('disabled');
 
   await user.keyboard('{Enter} ');
+
   expect(onClick).not.toHaveBeenCalled();
 
   rerender(<Button onClick={onClick}>Save</Button>);
+
   expect(button).not.toHaveAttribute('aria-disabled');
+
   await user.keyboard('{Enter}');
+
   expect(onClick).toHaveBeenCalledTimes(1);
 });
 
@@ -154,6 +162,7 @@ test('a pending submit <Button /> does not submit the form again', async () => {
 
   await user.click(screen.getByRole('button', { name: 'Send' }));
   await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Ann{Enter}');
+
   expect(onSubmit).not.toHaveBeenCalled();
 });
 
@@ -187,13 +196,17 @@ test.each(['disabled', 'pending'])(
     expect(link).not.toHaveAttribute('href');
 
     await user.click(link);
+
     expect(onClick).not.toHaveBeenCalled();
     expect(followed).not.toHaveBeenCalled();
 
     await user.tab({ shift: true });
     await user.tab();
+
     expect(link).toHaveFocus();
+
     await user.keyboard('{Enter}');
+
     expect(onClick).not.toHaveBeenCalled();
   },
 );
@@ -204,6 +217,7 @@ test('a disabled <Button as="a" /> has no href in the server HTML', () => {
       Next
     </Button>,
   );
+
   expect(disabled).not.toContain('href');
   expect(disabled).toContain('role="link"');
 
@@ -212,6 +226,7 @@ test('a disabled <Button as="a" /> has no href in the server HTML', () => {
       Next
     </Button>,
   );
+
   expect(enabled).toContain('href="/next"');
   expect(enabled).not.toContain('aria-disabled');
 });
@@ -231,11 +246,13 @@ test('a disabled <Button as /> component that renders a button gets disabled', a
     </>,
   );
   const button = screen.getByRole('button', { name: 'Save' });
+
   expect(button).toBeDisabled();
 
   await user.click(button);
   await user.click(screen.getByLabelText('Before'));
   await user.tab();
+
   expect(button).not.toHaveFocus();
   expect(onClick).not.toHaveBeenCalled();
 });
@@ -252,11 +269,13 @@ test('a pending <Button as /> component keeps focus and can not be pressed', asy
     </Button>,
   );
   const button = screen.getByRole('button', { name: 'Save' });
+
   expect(button).toHaveAttribute('aria-disabled', 'true');
   expect(button).toBeEnabled();
 
   await user.click(button);
   await user.keyboard('{Enter} ');
+
   expect(button).toHaveFocus();
   expect(onClick).not.toHaveBeenCalled();
 });
@@ -286,6 +305,7 @@ test('<Button startIcon endIcon /> puts icons around the text, hidden from scree
 
   const button = screen.getByRole('button', { name: 'Next' });
   const content = button.firstElementChild!;
+
   expect(content.firstElementChild).toContainElement(
     screen.getByTestId('start'),
   );
@@ -303,9 +323,11 @@ test('<Button icon /> is a square button named by aria-label', () => {
   );
 
   const button = screen.getByRole('button', { name: 'Delete' });
+
   expect(button.className).toMatch(/iconOnly/);
   expect(button).toContainElement(screen.getByTestId('icon'));
   expect(warn).not.toHaveBeenCalled();
+
   warn.mockRestore();
 });
 
@@ -313,6 +335,7 @@ test('<Button icon>Delete</Button> reads the children but does not show them', (
   render(<Button icon={<svg />}>Delete</Button>);
 
   const button = screen.getByRole('button', { name: 'Delete' });
+
   expect(screen.getByText('Delete').className).toMatch(/visuallyHidden/);
   expect(button.className).toMatch(/iconOnly/);
 });
@@ -320,7 +343,9 @@ test('<Button icon>Delete</Button> reads the children but does not show them', (
 test('<Button icon /> without a name warns', () => {
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
   render(<Button icon={<svg />} />);
+
   expect(warn).toHaveBeenCalledWith(expect.stringMatching(/aria-label/));
+
   warn.mockRestore();
 });
 
@@ -330,6 +355,7 @@ test('<Button icon={false} /> is a normal button with visible text', () => {
       Edit
     </Button>,
   );
+
   expect(screen.getByRole('button').className).toMatch(/iconOnly/);
 
   rerender(
@@ -338,6 +364,7 @@ test('<Button icon={false} /> is a normal button with visible text', () => {
     </Button>,
   );
   const button = screen.getByRole('button', { name: 'Edit' });
+
   expect(button.className).not.toMatch(/iconOnly/);
   expect(screen.getByText('Edit').className).not.toMatch(/visuallyHidden/);
   expect(button.querySelector('[aria-hidden="true"]')).toBeNull();
@@ -357,6 +384,7 @@ test('disabled <Button as="a"> does not bubble click events to ancestors', async
   );
 
   await user.click(screen.getByRole('link', { name: 'Docs' }));
+
   expect(onClick).not.toHaveBeenCalled();
   expect(onParentClick).not.toHaveBeenCalled();
 });
@@ -380,7 +408,9 @@ test('a disabled <Button as /> component that renders a link can not be followed
     </Button>,
   );
   const link = screen.getByText('Next').closest('a')!;
+
   expect(link).toHaveAttribute('aria-disabled', 'true');
+
   // The browser follows a link when the default of its click is not
   // prevented.
   const events: Event[] = [];
@@ -394,6 +424,7 @@ test('a disabled <Button as /> component that renders a link can not be followed
 
   await user.click(link);
   await user.pointer({ keys: '[MouseMiddle]', target: link });
+
   expect(onClick).not.toHaveBeenCalled();
   expect(onAuxClick).not.toHaveBeenCalled();
   expect(events.map((event) => [event.type, event.defaultPrevented])).toEqual([
@@ -414,11 +445,13 @@ test('a pending <Button /> does not call onClickCapture, and keeps focus', async
 
   await user.click(button);
   await user.keyboard('{Enter} ');
+
   expect(button).toHaveFocus();
   expect(onClickCapture).not.toHaveBeenCalled();
 
   rerender(<Button onClickCapture={onClickCapture}>Save</Button>);
   await user.keyboard('{Enter}');
+
   expect(onClickCapture).toHaveBeenCalledTimes(1);
 });
 
@@ -441,19 +474,24 @@ test('a pending submit <Button /> in the server HTML does not submit before hydr
   const onSubmit = vi.fn((e: Event) => e.preventDefault());
   container.querySelector('form')!.addEventListener('submit', onSubmit);
   const button = screen.getByRole('button', { name: 'Send' });
+
   expect(button).toBeDisabled();
 
   await user.click(button);
   await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Ann{Enter}');
+
   expect(onSubmit).not.toHaveBeenCalled();
 
   // After hydration it keeps focus, and still does not submit.
   await act(async () => {
     hydrateRoot(container, form);
   });
+
   expect(button).toBeEnabled();
   expect(button).toHaveAttribute('aria-disabled', 'true');
+
   await user.click(button);
+
   expect(onSubmit).not.toHaveBeenCalled();
 });
 
@@ -464,6 +502,7 @@ test('the SaveForm story keeps focus on Save while it saves', async () => {
   save.focus();
 
   await user.keyboard('{Enter}');
+
   expect(save).toHaveAttribute('data-state', 'pending');
   expect(save).toHaveFocus();
   expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();

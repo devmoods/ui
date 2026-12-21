@@ -13,6 +13,7 @@ test('<ListGroup /> renders a list with items', () => {
   );
 
   const list = screen.getByRole('list');
+
   expect(list).toHaveClass('custom');
   expect(list.style.color).toBe('red');
   expect(list.style.getPropertyValue('--list-group-padding')).toBe(
@@ -26,6 +27,7 @@ test('<ListGroup flush padding /> sets flush and padding', () => {
   render(<ListGroup flush padding="l" />);
 
   const list = screen.getByRole('list');
+
   expect(list).toHaveAttribute('data-flush', 'true');
   expect(list.style.getPropertyValue('--list-group-padding')).toBe(
     'var(--spacing-l)',
@@ -57,6 +59,7 @@ test('<ListGroupItem /> lays out start, title, description and end', () => {
   );
 
   const item = screen.getByRole('listitem');
+
   expect(item).toHaveTextContent('iconKarikari@example.comExtraMore');
   expect(item.children).toHaveLength(3);
   expect(screen.getByRole('button', { name: 'More' })).toBeInTheDocument();
@@ -70,6 +73,7 @@ test('<ListGroupItem /> with only a title has no start or end', () => {
   );
 
   const item = screen.getByRole('listitem');
+
   expect(item).toHaveClass('item');
   expect(item.children).toHaveLength(1);
   expect(item).toHaveTextContent('Kari');
@@ -89,6 +93,7 @@ test('<Card /> and <Panel /> let a flush <ListGroup /> reach their edges', () =>
 
   for (const name of ['In card', 'In panel']) {
     const parent = screen.getByRole('list', { name }).parentElement!;
+
     expect(parent).toHaveAttribute('data-list-group-bleed');
   }
 });

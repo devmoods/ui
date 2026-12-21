@@ -71,11 +71,13 @@ describe('useHotkeys', () => {
     const { callback } = setup(['g', 'shift+?']);
 
     await user.keyboard('g');
+
     expect(callback).toHaveBeenCalledTimes(1);
     expect(callback.mock.calls[0][1]).toBe('g');
     expect(callback.mock.calls[0][0]).toBeInstanceOf(KeyboardEvent);
 
     await user.keyboard('h');
+
     expect(callback).toHaveBeenCalledTimes(1);
   });
 
@@ -83,21 +85,30 @@ describe('useHotkeys', () => {
     setPlatform('MacIntel');
     const { callback } = setup('mod+k');
     press({ key: 'k', ctrlKey: true });
+
     expect(callback).not.toHaveBeenCalled();
+
     press({ key: 'k', metaKey: true });
+
     expect(callback).toHaveBeenCalledTimes(1);
 
     setPlatform('iPhone');
     press({ key: 'k', metaKey: true });
+
     expect(callback).toHaveBeenCalledTimes(2);
 
     setPlatform('Win32');
     press({ key: 'k', metaKey: true });
+
     expect(callback).toHaveBeenCalledTimes(2);
+
     press({ key: 'k', ctrlKey: true });
+
     expect(callback).toHaveBeenCalledTimes(3);
+
     // Both modifiers is another shortcut.
     press({ key: 'k', ctrlKey: true, metaKey: true });
+
     expect(callback).toHaveBeenCalledTimes(3);
   });
 
@@ -112,6 +123,7 @@ describe('useHotkeys', () => {
     try {
       const { callback } = setup('mod+s');
       press({ key: 's', metaKey: true });
+
       expect(callback).toHaveBeenCalledTimes(1);
     } finally {
       delete (navigator as { userAgentData?: unknown }).userAgentData;
@@ -121,17 +133,22 @@ describe('useHotkeys', () => {
   it('needs the exact modifiers for letters and named keys', () => {
     const { callback } = setup(['ctrl+shift+p', 'alt+enter', 'a']);
     press({ key: 'P', ctrlKey: true, shiftKey: true });
+
     expect(callback).toHaveBeenLastCalledWith(
       expect.any(KeyboardEvent),
       'ctrl+shift+p',
     );
+
     press({ key: 'p', ctrlKey: true });
     press({ key: 'Enter' });
     press({ key: 'A', shiftKey: true });
     press({ key: 'a', altKey: true });
+
     expect(callback).toHaveBeenCalledTimes(1);
+
     press({ key: 'Enter', altKey: true });
     press({ key: 'a' });
+
     expect(callback).toHaveBeenCalledTimes(3);
   });
 
@@ -153,6 +170,7 @@ describe('useHotkeys', () => {
     press({ key: 'ArrowUp' });
     press({ key: 'Delete' });
     press({ key: 'Enter' });
+
     expect(callback.mock.calls.map((call) => call[1])).toEqual([
       'Mod+K',
       'esc',
@@ -162,8 +180,10 @@ describe('useHotkeys', () => {
       'del',
       'return',
     ]);
+
     // Space is a key, not a character: Shift+Space is another shortcut.
     press({ key: ' ', shiftKey: true });
+
     expect(callback).toHaveBeenCalledTimes(7);
   });
 
@@ -180,16 +200,19 @@ describe('useHotkeys', () => {
       altKey: true,
       modifierAltGraph: true,
     } as KeyboardEventInit);
+
     expect(callback.mock.calls.map((call) => call[1])).toEqual([
       '?',
       '/',
       '@',
       '@',
     ]);
+
     // Ctrl and Meta still count.
     press({ key: '@', ctrlKey: true, altKey: true });
     press({ key: '/', metaKey: true });
     press({ key: '/', ctrlKey: true });
+
     expect(callback.mock.calls.map((call) => call[1])).toEqual([
       '?',
       '/',
@@ -210,15 +233,19 @@ describe('useHotkeys', () => {
     const { callback, rerender } = setup(['ctrl+alt+q', 'q'], {
       ignoreInputs: false,
     });
+
     // German layout: AltGr+Q types @.
     expect(press(altGrQ).defaultPrevented).toBe(false);
     expect(callback).not.toHaveBeenCalled();
+
     // Ctrl+Alt+Q without AltGr is the shortcut.
     press({ key: 'q', code: 'KeyQ', ctrlKey: true, altKey: true });
+
     expect(callback).toHaveBeenCalledTimes(1);
 
     rerender(<Shortcut keys={['ctrl+alt+q', '@']} callback={callback} />);
     press(altGrQ);
+
     expect(callback).toHaveBeenLastCalledWith(expect.any(KeyboardEvent), '@');
   });
 
@@ -230,11 +257,13 @@ describe('useHotkeys', () => {
       modifierAltGraph: true,
     } as KeyboardEventInit;
     const { callback, rerender } = setup('q', { ignoreInputs: false });
+
     expect(press(altGrQ).defaultPrevented).toBe(false);
     expect(callback).not.toHaveBeenCalled();
 
     rerender(<Shortcut keys={['q', '@']} callback={callback} />);
     press(altGrQ);
+
     expect(callback).toHaveBeenLastCalledWith(expect.any(KeyboardEvent), '@');
   });
 
@@ -248,6 +277,7 @@ describe('useHotkeys', () => {
       altKey: true,
       modifierAltGraph: true,
     } as KeyboardEventInit);
+
     expect(callback).toHaveBeenCalledTimes(1);
   });
 
@@ -260,6 +290,7 @@ describe('useHotkeys', () => {
       altKey: true,
       modifierAltGraph: true,
     } as KeyboardEventInit);
+
     expect(callback).toHaveBeenCalledTimes(1);
   });
 
@@ -267,6 +298,7 @@ describe('useHotkeys', () => {
     const { callback } = setup(['ø', 'shift+ø']);
     press({ key: 'ø' });
     press({ key: 'Ø', shiftKey: true });
+
     expect(callback.mock.calls.map((call) => call[1])).toEqual([
       'ø',
       'shift+ø',
@@ -277,14 +309,19 @@ describe('useHotkeys', () => {
     const { callback } = setup(['shift+?', 'alt+-']);
     press({ key: '?' });
     press({ key: '-' });
+
     expect(callback).not.toHaveBeenCalled();
+
     // Windows and Linux.
     press({ key: '?', shiftKey: true });
     press({ key: '-', altKey: true, code: 'Minus' });
+
     expect(callback).toHaveBeenCalledTimes(2);
+
     // A Mac types another character with Option, so `alt+-` does not run
     // there. The guide says so.
     press({ key: '–', altKey: true, code: 'Minus' });
+
     expect(callback).toHaveBeenCalledTimes(2);
   });
 
@@ -299,22 +336,27 @@ describe('useHotkeys', () => {
     press({ key: '&', ctrlKey: true, code: 'Digit1' });
     // Russian layout.
     press({ key: 'о', ctrlKey: true, code: 'KeyJ' });
+
     expect(callback.mock.calls.map((call) => call[1])).toEqual([
       'alt+k',
       'shift+1',
       'mod+1',
       'ctrl+j',
     ]);
+
     // Dvorak types the letter on another key: the letter wins.
     press({ key: 'p', ctrlKey: true, code: 'KeyJ' });
     // A Dead key with the wrong place.
     press({ key: 'Dead', altKey: true, code: 'KeyE' });
+
     expect(callback).toHaveBeenCalledTimes(4);
   });
 
   it('prevents the default, unless told not to', () => {
     const { callback, rerender } = setup('/');
+
     expect(press({ key: '/' }).defaultPrevented).toBe(true);
+
     rerender(
       <Shortcut
         keys="/"
@@ -322,6 +364,7 @@ describe('useHotkeys', () => {
         options={{ preventDefault: false }}
       />,
     );
+
     expect(press({ key: '/' }).defaultPrevented).toBe(false);
     expect(callback).toHaveBeenCalledTimes(2);
     // A key that does not match is left alone.
@@ -338,6 +381,7 @@ describe('useHotkeys', () => {
       </>,
     );
     press({ key: 'Escape' });
+
     expect(first).toHaveBeenCalledTimes(1);
     expect(second).not.toHaveBeenCalled();
   });
@@ -351,6 +395,7 @@ describe('useHotkeys', () => {
       </button>,
     );
     press({ key: 'Escape' }, screen.getByRole('button'));
+
     expect(callback).not.toHaveBeenCalled();
   });
 
@@ -362,8 +407,11 @@ describe('useHotkeys', () => {
     // Safari ends composition with keyCode 229 and the real key.
     // oxlint-disable-next-line typescript/no-deprecated
     press({ key: 'Enter', keyCode: 229 });
+
     expect(callback).not.toHaveBeenCalled();
+
     press({ key: 'Enter' });
+
     expect(callback).toHaveBeenCalledTimes(1);
   });
 
@@ -371,11 +419,14 @@ describe('useHotkeys', () => {
     const { callback, rerender } = setup('j');
     press({ key: 'j' });
     press({ key: 'j', repeat: true });
+
     expect(callback).toHaveBeenCalledTimes(1);
+
     rerender(
       <Shortcut keys="j" callback={callback} options={{ repeat: true }} />,
     );
     press({ key: 'j', repeat: true });
+
     expect(callback).toHaveBeenCalledTimes(2);
   });
 
@@ -416,10 +467,12 @@ describe('useHotkeys', () => {
     }
     press({ key: 'g' }, screen.getByLabelText('Size'));
     press({ key: 'g' }, screen.getByText('bold'));
+
     expect(callback).not.toHaveBeenCalled();
 
     press({ key: 'g' }, screen.getByText('text'));
     press({ key: 'g' }, screen.getByRole('button'));
+
     expect(callback).toHaveBeenCalledTimes(2);
 
     rerender(
@@ -428,6 +481,7 @@ describe('useHotkeys', () => {
       </Shortcut>,
     );
     await user.type(screen.getByLabelText('Text'), 'g');
+
     expect(callback).toHaveBeenCalledTimes(3);
   });
 
@@ -448,9 +502,12 @@ describe('useHotkeys', () => {
 
     await user.click(screen.getByLabelText('Agree'));
     await user.keyboard(' ');
+
     expect(screen.getByLabelText('Agree')).not.toBeChecked();
+
     await user.click(screen.getByLabelText('Small'));
     await user.keyboard('{ArrowDown}');
+
     expect(screen.getByLabelText('Large')).toBeChecked();
     expect(callback).not.toHaveBeenCalled();
 
@@ -466,6 +523,7 @@ describe('useHotkeys', () => {
     );
     await user.click(screen.getByLabelText('Agree'));
     await user.keyboard(' ');
+
     expect(callback).toHaveBeenCalledTimes(1);
   });
 
@@ -474,6 +532,7 @@ describe('useHotkeys', () => {
     const span = screen.getByText('Rich text');
     Object.defineProperty(span, 'isContentEditable', { value: true });
     press({ key: 'g' }, span);
+
     expect(callback).not.toHaveBeenCalled();
   });
 
@@ -485,8 +544,11 @@ describe('useHotkeys', () => {
     root.append(input);
     // The event target outside the shadow root is the host, not the input.
     press({ key: 'g' }, input);
+
     expect(callback).not.toHaveBeenCalled();
+
     press({ key: 'g' }, host);
+
     expect(callback).toHaveBeenCalledTimes(1);
   });
 
@@ -499,6 +561,7 @@ describe('useHotkeys', () => {
     const root = screen.getByTestId('host').attachShadow({ mode: 'open' });
     const button = document.createElement('button');
     root.append(button);
+
     expect(press({ key: ' ' }, button).defaultPrevented).toBe(false);
     expect(callback).not.toHaveBeenCalled();
 
@@ -512,6 +575,7 @@ describe('useHotkeys', () => {
       </Shortcut>,
     );
     press({ key: ' ' }, button);
+
     expect(callback).toHaveBeenCalledTimes(1);
   });
 
@@ -531,8 +595,11 @@ describe('useHotkeys', () => {
     }
     render(<Panel />);
     press({ key: 'Delete' }, screen.getByRole('button', { name: 'Outside' }));
+
     expect(callback).not.toHaveBeenCalled();
+
     press({ key: 'Delete' }, screen.getByRole('button', { name: 'Inside' }));
+
     expect(callback).toHaveBeenCalledTimes(1);
   });
 
@@ -554,6 +621,7 @@ describe('useHotkeys', () => {
     }
     render(<Page />);
     press({ key: 'Escape' }, screen.getByRole('button'));
+
     expect(order).toEqual(['panel']);
   });
 
@@ -580,6 +648,7 @@ describe('useHotkeys', () => {
     const { rerender } = render(<Page key="first" />);
     rerender(<Page key="second" />);
     press({ key: 'Escape' }, screen.getByRole('button'));
+
     expect(order).toEqual(['inner']);
   });
 
@@ -599,15 +668,20 @@ describe('useHotkeys', () => {
     }
     render(<Panel />);
     await user.tab();
+
     expect(await screen.findByRole('tooltip')).toBeVisible();
+
     await user.keyboard('{Escape}');
     await waitFor(() =>
       expect(
         screen.queryByRole('tooltip', { hidden: true })?.hidden ?? true,
       ).toBe(true),
     );
+
     expect(panel).not.toHaveBeenCalled();
+
     await user.keyboard('{Escape}');
+
     expect(panel).toHaveBeenCalledTimes(1);
   });
 
@@ -637,9 +711,12 @@ describe('useHotkeys', () => {
     }
     render(<Panel />);
     press({ key: 'Escape' }, screen.getByRole('button', { name: 'Editing' }));
+
     expect(page).not.toHaveBeenCalled();
     expect(panel).not.toHaveBeenCalled();
+
     press({ key: 'Escape' }, screen.getByRole('button', { name: 'Close' }));
+
     expect(panel).toHaveBeenCalledTimes(1);
     expect(page).not.toHaveBeenCalled();
   });
@@ -657,19 +734,26 @@ describe('useHotkeys', () => {
     }
     const { rerender } = render(<Panel section={null} />);
     press({ key: 'Delete' });
+
     expect(callback).not.toHaveBeenCalled();
+
     rerender(<Panel section="First" />);
     const first = screen.getByRole('button', { name: 'First' });
     press({ key: 'Delete' }, first);
+
     expect(callback).toHaveBeenCalledTimes(1);
 
     rerender(<Panel section="Second" />);
     press({ key: 'Delete' }, screen.getByRole('button', { name: 'Second' }));
+
     expect(callback).toHaveBeenCalledTimes(2);
+
     // The old section is out of the page, and out of reach.
     document.body.append(first);
     press({ key: 'Delete' }, first);
+
     expect(callback).toHaveBeenCalledTimes(2);
+
     first.remove();
   });
 
@@ -689,10 +773,12 @@ describe('useHotkeys', () => {
       <MobileNavigationStack views={views.slice(0, 1)} onBack={() => {}} />,
     );
     await user.keyboard('{Delete}');
+
     expect(list).toHaveBeenCalledTimes(1);
 
     rerender(<MobileNavigationStack views={views} onBack={() => {}} />);
     press({ key: 'Delete' }, screen.getByRole('button', { name: 'Details' }));
+
     expect(details).toHaveBeenCalledTimes(1);
     expect(list).toHaveBeenCalledTimes(1);
 
@@ -701,6 +787,7 @@ describe('useHotkeys', () => {
       <MobileNavigationStack views={views.slice(0, 1)} onBack={() => {}} />,
     );
     await user.keyboard('{Delete}');
+
     expect(list).toHaveBeenCalledTimes(2);
     expect(details).toHaveBeenCalledTimes(1);
   });
@@ -712,12 +799,17 @@ describe('useHotkeys', () => {
       <Shortcut keys="j" callback={callback} options={{ enabled: false }} />,
     );
     press({ key: 'j' });
+
     expect(callback).not.toHaveBeenCalled();
+
     rerender(<Shortcut keys="j" callback={callback} />);
     press({ key: 'j' });
+
     expect(callback).toHaveBeenCalledTimes(1);
+
     unmount();
     press({ key: 'j' });
+
     expect(callback).toHaveBeenCalledTimes(1);
     expect(remove).toHaveBeenCalledWith('keydown', expect.any(Function));
   });
@@ -740,6 +832,7 @@ describe('useHotkeys', () => {
     }
     render(<Page />);
     press({ key: 'j' });
+
     expect(second).not.toHaveBeenCalled();
   });
 
@@ -754,6 +847,7 @@ describe('useHotkeys', () => {
     const listeners = add.mock.calls.filter(([type]) => type === 'keydown');
     press({ key: 'j' });
     press({ key: 'j' });
+
     expect(screen.getByRole('status')).toHaveTextContent('2');
     expect(add.mock.calls.filter(([type]) => type === 'keydown')).toEqual(
       listeners,
@@ -763,10 +857,13 @@ describe('useHotkeys', () => {
   it('warns about a hotkey it can not read', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const { callback } = setup(['ctrl+', 'a+b', '', 'shift', 'x']);
+
     expect(warn).toHaveBeenCalledTimes(4);
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('"a+b"'));
+
     press({ key: 'x' });
     press({ key: 'Shift', shiftKey: true });
+
     expect(callback.mock.calls.map((call) => call[1])).toEqual(['x']);
   });
 
@@ -777,6 +874,7 @@ describe('useHotkeys', () => {
     act(() => {
       document.body.dispatchEvent(event);
     });
+
     expect(callback).not.toHaveBeenCalled();
   });
 
@@ -789,9 +887,12 @@ describe('useHotkeys', () => {
       act(() => {
         document.body.dispatchEvent(new Event('keydown', { bubbles: true }));
       });
+
       expect(errors).not.toHaveBeenCalled();
       expect(callback).not.toHaveBeenCalled();
+
       press({ key: 'a' });
+
       expect(callback).toHaveBeenCalledTimes(1);
     } finally {
       window.removeEventListener('error', errors);
@@ -801,6 +902,7 @@ describe('useHotkeys', () => {
   it('runs for a key sent to the window itself', () => {
     const { callback } = setup('a');
     press({ key: 'a' }, window);
+
     expect(callback).toHaveBeenCalledTimes(1);
   });
 
@@ -814,6 +916,7 @@ describe('useHotkeys', () => {
         return null;
       }
       render(<Panel />);
+
       expect(warn).not.toHaveBeenCalled();
     } finally {
       vi.unstubAllEnvs();
@@ -850,12 +953,14 @@ describe('useHotkeys', () => {
       }
       render(<App />);
       await user.keyboard('n');
+
       expect(page).toHaveBeenCalledTimes(1);
 
       await user.click(screen.getByRole('button', { name: 'Open' }));
       await screen.findByRole('dialog');
       press({ key: 'n' }, screen.getByRole('button', { name: 'Save' }));
       press({ key: 'n' });
+
       expect(page).toHaveBeenCalledTimes(1);
       expect(inModal).toHaveBeenCalledTimes(1);
 
@@ -864,6 +969,7 @@ describe('useHotkeys', () => {
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
       );
       press({ key: 'n' });
+
       expect(page).toHaveBeenCalledTimes(2);
     });
 
@@ -899,6 +1005,7 @@ describe('useHotkeys', () => {
       const button = screen.getByRole('button');
       press({ key: 'Delete' }, button);
       press({ key: 'Enter' }, button);
+
       expect(panel).not.toHaveBeenCalled();
       expect(inDialog).toHaveBeenCalledTimes(1);
     });
@@ -921,9 +1028,12 @@ describe('useHotkeys', () => {
       const { rerender } = render(<Section sheet />);
       const field = screen.getByRole('button', { name: 'Field' });
       press({ key: 'Delete' }, field);
+
       expect(callback).not.toHaveBeenCalled();
+
       rerender(<Section sheet={false} />);
       press({ key: 'Delete' }, field);
+
       expect(callback).toHaveBeenCalledTimes(1);
     });
 
@@ -947,6 +1057,7 @@ describe('useHotkeys', () => {
       }
       render(<Stack />);
       press({ key: 'Enter' }, screen.getByRole('button', { hidden: true }));
+
       expect(callback).toHaveBeenCalledTimes(1);
     });
 
@@ -960,9 +1071,12 @@ describe('useHotkeys', () => {
         </Popover>,
       );
       await user.click(screen.getByRole('button', { name: 'Filter' }));
+
       expect(await screen.findByRole('dialog')).toHaveAttribute('data-open');
+
       setPlatform('Win32');
       press({ key: 'k', ctrlKey: true }, screen.getByRole('dialog'));
+
       expect(callback).toHaveBeenCalledTimes(1);
     });
 
@@ -981,6 +1095,7 @@ describe('useHotkeys', () => {
       dialog.append(button);
       root.append(dialog);
       press({ key: 'n' }, button);
+
       expect(callback).not.toHaveBeenCalled();
     });
 
@@ -1004,6 +1119,7 @@ describe('useHotkeys', () => {
       Object.defineProperty(menu, 'checkVisibility', { value: () => false });
       try {
         press({ key: 'n' });
+
         expect(callback).toHaveBeenCalledTimes(1);
       } finally {
         aside.remove();
@@ -1015,6 +1131,7 @@ describe('useHotkeys', () => {
       const query = vi.spyOn(document, 'querySelectorAll');
       press({ key: 'a' });
       press({ key: 'b' });
+
       expect(query).not.toHaveBeenCalled();
     });
 
@@ -1025,6 +1142,7 @@ describe('useHotkeys', () => {
         <div role="dialog" aria-modal="true" aria-label="Menu" />,
       );
       press({ key: 'n' });
+
       expect(callback).not.toHaveBeenCalled();
 
       // A closed one that stays in the page does not count.
@@ -1036,6 +1154,7 @@ describe('useHotkeys', () => {
         </Shortcut>,
       );
       press({ key: 'n' });
+
       expect(callback).toHaveBeenCalledTimes(1);
     });
 
@@ -1061,10 +1180,12 @@ describe('useHotkeys', () => {
         return matches.call(this, selector);
       });
       press({ key: 'n' });
+
       expect(callback).not.toHaveBeenCalled();
 
       modal.removeAttribute('open');
       press({ key: 'n' });
+
       expect(callback).toHaveBeenCalledTimes(1);
       expect(plain).toBeInTheDocument();
     });
@@ -1082,6 +1203,7 @@ describe('useHotkeys', () => {
         return matches.call(this, selector);
       });
       press({ key: 'n' });
+
       expect(callback).toHaveBeenCalledTimes(1);
     });
   });
@@ -1093,6 +1215,7 @@ describe('useHotkeys', () => {
         <p>Page</p>
       </Shortcut>,
     );
+
     expect(html).toBe('<p>Page</p>');
   });
 });
@@ -1101,8 +1224,11 @@ it('does not warn or listen with an empty list of hotkeys', () => {
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
   const add = vi.spyOn(window, 'addEventListener');
   const { rerender, callback } = setup([]);
+
   expect(warn).not.toHaveBeenCalled();
   expect(add.mock.calls.some(([type]) => type === 'keydown')).toBe(false);
+
   rerender(<Shortcut keys={['']} callback={callback} />);
+
   expect(warn).toHaveBeenCalledTimes(1);
 });

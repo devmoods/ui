@@ -33,6 +33,7 @@ describe('literal cells', () => {
       ['12', ' -1.5 ', '1e3', '25%', 'TRUE', 'false', 'hello', "'0047", ''],
       [7, true, null, undefined, Number.NaN],
     ]);
+
     expect(engine.getValue(0, 0)).toBe(12);
     expect(engine.getValue(0, 1)).toBe(-1.5);
     expect(engine.getValue(0, 2)).toBe(1000);
@@ -58,6 +59,7 @@ describe('literal cells', () => {
       [1, 2],
       [3, '=A2*2'],
     ]);
+
     expect(engine.getValue('B2')).toBe(6);
     expect(engine.getValue('$a$2')).toBe(3);
     expect(code(engine.getValue('nope'))).toBe('#REF!');
@@ -70,10 +72,12 @@ describe('literal cells', () => {
       if (order === 0) {
         expect(code(engine.getValue(0, 32_768))).toBe('#REF!');
       }
+
       expect(engine.getValue(1, 0)).toBe(12);
       expect(code(engine.getValue(0, 32_768))).toBe('#REF!');
     }
     const engine = createSpreadsheetEngine(data);
+
     expect(code(engine.getValue(-1, 0))).toBe('#REF!');
     expect(code(engine.getValue(0, 1.5))).toBe('#REF!');
     expect(code(engine.getValue(2 ** 40, 0))).toBe('#REF!');
@@ -123,6 +127,7 @@ describe('formulas', () => {
       [null, 1, 2, 3],
       [null, '4', 'text', true],
     ];
+
     expect(evaluate('=B1+C1*D1', data)).toBe(7);
     expect(evaluate('=B2*2', data)).toBe(8);
     expect(evaluate('=SUM(B1:D2)', data)).toBe(10);
@@ -146,6 +151,7 @@ describe('formulas', () => {
     for (let row = 1; row < 50_000; row++) {
       (data as unknown[][]).push([`=A${row}+1`]);
     }
+
     expect(createSpreadsheetEngine(data).getValue(49_999, 0)).toBe(50_000);
   });
 
@@ -175,6 +181,7 @@ describe('formulas', () => {
       '#NAME?',
       '#NAME?',
     ];
+
     expect(formulas.map((_, col) => engine.getText(2, col))).toEqual(expected);
     expect(formulas.map((_, col) => engine.getText(3, col))).toEqual(expected);
   });
@@ -185,6 +192,7 @@ describe('formulas', () => {
       [2, '=A2*2', '=$A$1+A2', '=A$1+$A2', '="A1"&A2'],
       [3, '=A3*2', '=$A$1+A3', '=A$1+$A3', '="A1"&A3'],
     ]);
+
     expect([0, 1, 2].map((row) => engine.getValue(row, 1))).toEqual([2, 4, 6]);
     expect([0, 1, 2].map((row) => engine.getValue(row, 2))).toEqual([2, 3, 4]);
     expect([0, 1, 2].map((row) => engine.getValue(row, 3))).toEqual([2, 3, 4]);
@@ -200,6 +208,7 @@ describe('formulas', () => {
       [4, '=\0c1r-1\0'],
       [5, '=\0'],
     ]);
+
     expect(engine.getValue(0, 1)).toBe('\u00001');
     expect(engine.getValue(1, 1)).toBe('\u00002');
     expect(engine.getValue(2, 1)).toBe('\u00001');
@@ -210,6 +219,7 @@ describe('formulas', () => {
   it('computes each cell once', () => {
     const data = [[1, '=A1+1', '=B1+B1', '=C1+B1']];
     const engine = createSpreadsheetEngine(data);
+
     expect(engine.getValue(0, 3)).toBe(6);
     expect(engine.getValue(0, 2)).toBe(4);
     expect(engine.getText(0, 3)).toBe('6');
@@ -256,6 +266,7 @@ describe('formulas', () => {
     const engine = createSpreadsheetEngine([
       ['=B1', '=A1', '=C1+1', '=SUM(A1:B1)', '=IF(TRUE, 1, E1)'],
     ]);
+
     expect(code(engine.getValue(0, 0))).toBe('#CYCLE!');
     expect(code(engine.getValue(0, 1))).toBe('#CYCLE!');
     expect(code(engine.getValue(0, 2))).toBe('#CYCLE!');
@@ -269,6 +280,7 @@ describe('formulas', () => {
     const data: SpreadsheetData = [['=IFERROR(B1, 0)', '=A1+1', '=A1']];
     const first = createSpreadsheetEngine(data);
     const second = createSpreadsheetEngine(data);
+
     expect(code(first.getValue(0, 0))).toBe('#CYCLE!');
     expect(code(first.getValue(0, 1))).toBe('#CYCLE!');
     expect(code(second.getValue(0, 1))).toBe('#CYCLE!');
@@ -281,18 +293,21 @@ describe('formulas', () => {
     // A1 reads B1 and C1, and C1 reads A1. B1 waits on the stack between
     // them, but is not in the cycle.
     const engine = createSpreadsheetEngine([['=B1+C1', '=1', '=A1']]);
+
     expect(code(engine.getValue(0, 0))).toBe('#CYCLE!');
     expect(engine.getValue(0, 1)).toBe(1);
   });
 
   it('turns a formula that is too long to compute into #NUM!', () => {
     const long = `=${'1+'.repeat(20_000)}1`;
+
     expect(code(evaluate(long))).toBe('#NUM!');
     expect(evaluate(`=IFERROR(${long.slice(1)}, 0)`)).toBe(0);
   });
 
   it('skips text in a reference, like a range', () => {
     const data: SpreadsheetData = [[null, 'Item', 5, true]];
+
     expect(evaluate('=SUM(B1, C1)', data)).toBe(5);
     expect(evaluate('=SUM(D1, C1)', data)).toBe(5);
     expect(evaluate('=COUNT(B1, C1, Z1)', data)).toBe(1);
@@ -312,6 +327,7 @@ describe('formulas', () => {
       expect(evaluate('=COUNTIF(B1:B1000000, "x")', data)).toBe(1);
       expect(evaluate('=SUMIF(B1:B1000000, "y", C1:C1000000)', data)).toBe(2);
     }
+
     expect(performance.now() - start).toBeLessThan(500);
     // Criteria that match empty cells count the cells after the data.
     expect(evaluate('=COUNTIF(B1:C5, "")', data)).toBe(6);
@@ -323,6 +339,7 @@ describe('formulas', () => {
     for (const first of [0, 1, 2]) {
       const engine = createSpreadsheetEngine(data);
       engine.getValue(0, first);
+
       expect([0, 1, 2].map((col) => code(engine.getValue(0, col)))).toEqual([
         '#CYCLE!',
         '#CYCLE!',
@@ -336,9 +353,12 @@ describe('formulas', () => {
       [1, 7, '=SUMIF(A1:A2, 1, B1)', '=AVERAGEIF(A1:A2, 1, B1)'],
       [1, '=2+3'],
     ];
+
     expect(createSpreadsheetEngine(data).getValue(0, 2)).toBe(12);
+
     const warm = createSpreadsheetEngine(data);
     warm.getValue(1, 1);
+
     expect(warm.getValue(0, 2)).toBe(12);
     expect(createSpreadsheetEngine(data).getValue(0, 3)).toBe(6);
   });
@@ -346,6 +366,7 @@ describe('formulas', () => {
   it('passes on an error used as the criteria', () => {
     // The formula goes in A1, so the data starts in row 2.
     const data: SpreadsheetData = [[], [1, '=#REF!'], [2]];
+
     expect(code(evaluate('=SUMIF(A2:A3, B2)', data))).toBe('#REF!');
     expect(code(evaluate('=COUNTIF(A2:A3, B2)', data))).toBe('#REF!');
     expect(code(evaluate('=AVERAGEIF(A2:A3, B2)', data))).toBe('#REF!');
@@ -360,17 +381,21 @@ describe('formulas', () => {
       [1, 7],
       [null, '=SUMIF(A2, 1, B2:B3)'],
     ]);
+
     expect(engine.getValue(2, 1)).toBe(7);
   });
 
   it('passes on an error in a summed cell that matches', () => {
     // The formula goes in A1, so the data starts in row 2.
     const matching: SpreadsheetData = [[], [1, 7], [1, '=1/0']];
+
     expect(code(evaluate('=SUMIF(A2:A3, 1, B2:B3)', matching))).toBe('#DIV/0!');
     expect(code(evaluate('=AVERAGEIF(A2:A3, 1, B2:B3)', matching))).toBe(
       '#DIV/0!',
     );
+
     const excluded: SpreadsheetData = [[], [1, 7], [2, '=1/0']];
+
     expect(evaluate('=SUMIF(A2:A3, 1, B2:B3)', excluded)).toBe(7);
   });
 
@@ -384,6 +409,7 @@ describe('formulas', () => {
       expect(evaluate('=SUMIF(B1:B1000000, "", C1:C1000000)', data)).toBe(2);
       expect(evaluate('=SUMIF(B1:B1000000, "<>x", C1)', data)).toBe(2);
     }
+
     expect(performance.now() - start).toBeLessThan(500);
   });
 
@@ -399,6 +425,7 @@ describe('formulas', () => {
         return Reflect.get(target, property, receiver);
       },
     });
+
     expect(code(createSpreadsheetEngine(data).getValue(0, 0))).toBe('#N/A');
     expect(reads).toBeLessThan(20);
   });
@@ -408,6 +435,7 @@ describe('formulas', () => {
       null,
       i,
     ]);
+
     expect(evaluate('=MIN(B1:B150000)', data)).toBe(0);
     expect(evaluate('=MAX(B1:B150000)', data)).toBe(149_999);
     expect(evaluate('=MAX(-3, -1, -2)', data)).toBe(-1);
@@ -416,6 +444,7 @@ describe('formulas', () => {
   it('reads data with missing rows', () => {
     // eslint-disable-next-line no-sparse-arrays
     const data: SpreadsheetData = [['=SUM(A2:A4)'], , ['=A2+1'], [4]];
+
     expect(evaluate('=SUM(A2:A4)', data)).toBe(5);
     expect(createSpreadsheetEngine(data).getValue(2, 0)).toBe(1);
     expect(evaluate('=COUNTIF(A2:A4, ">0")', data)).toBe(2);
@@ -423,11 +452,13 @@ describe('formulas', () => {
 
   it('computes a cell once when two formulas read it', () => {
     const engine = createSpreadsheetEngine([['=B1+C1', '=1', '=B1*2']]);
+
     expect(engine.getValue(0, 0)).toBe(3);
   });
 
   it('turns a formula that is too deep into #ERROR!', () => {
     const deep = `=${'('.repeat(20_000)}1${')'.repeat(20_000)}`;
+
     expect(code(evaluate(deep))).toBe('#ERROR!');
   });
 
@@ -478,7 +509,9 @@ describe('numbers in other languages', () => {
     ['1,234', 'not a tag!', 1234],
   ])('reads %j in %s as %j', (cell, locale, expected) => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
     expect(value(cell, locale)).toBe(expected);
+
     warn.mockRestore();
   });
 
@@ -487,6 +520,7 @@ describe('numbers in other languages', () => {
       [['1,5', '=A1*3', '=A1/4', '=1.5+1', 2.5, 'text']],
       { locale: 'nb' },
     );
+
     expect(engine.getText(0, 0)).toBe('1,5');
     expect(engine.getText(0, 1)).toBe('4,5');
     expect(engine.getText(0, 2)).toBe('0,375');
@@ -503,6 +537,7 @@ describe('numbers in other languages', () => {
       [['1,5', '2,5', '=SUM(A1:B1)', '=SUMIF(A1:B1, ">1,5")', '="1,5"*2']],
       { locale: 'nb' },
     );
+
     expect(engine.getValue(0, 2)).toBe(4);
     expect(engine.getValue(0, 3)).toBe(2.5);
     expect(engine.getValue(0, 4)).toBe(3);
@@ -516,14 +551,17 @@ describe('numbers in other languages', () => {
         { type: 'decimal', value: ',' },
         { type: 'fraction', value: '6' },
       ]);
+
     // A tag no other test uses, so the style is not cached yet.
     expect(value('1,5', 'nn-SJ')).toBe(1.5);
     expect(value('1 234', 'nn-SJ')).toBe('1 234');
+
     formatToParts.mockRestore();
   });
 
   it('keeps the language when updated', () => {
     const engine = createSpreadsheetEngine([['1,5']], { locale: 'nb' });
+
     expect(updateSpreadsheetEngine(engine, [['2,5']]).getValue(0, 0)).toBe(2.5);
   });
 
@@ -537,6 +575,7 @@ describe('numbers in other languages', () => {
   it('saves typed numbers as numbers, and codes as text', () => {
     const nb = numberStyleFor('nb');
     const en = numberStyleFor('en');
+
     expect(typedCell('1,5', nb)).toBe(1.5);
     expect(typedCell(' 1 234,5 ', nb)).toBe(1234.5);
     expect(typedCell('-0,5', nb)).toBe(-0.5);
@@ -545,6 +584,7 @@ describe('numbers in other languages', () => {
     expect(typedCell('1,234', en)).toBe(1234);
     expect(typedCell('1e3', en)).toBe(1000);
     expect(typedCell('1,5', en)).toBe('1,5');
+
     for (const text of [
       '0150',
       '-01',
@@ -596,12 +636,14 @@ describe('updateSpreadsheetEngine', () => {
   it('keeps values that an edit can not touch', () => {
     const data = sales();
     const engine = createSpreadsheetEngine(data);
+
     expect(engine.getValue(49_999, 1)).toBe(50_000);
 
     // A cell no formula reads: the chain is kept.
     const edited = set(data, 10, 2, 'other note');
     const next = updateSpreadsheetEngine(engine, edited);
     const start = performance.now();
+
     expect(next.getValue(49_999, 1)).toBe(50_000);
     expect(performance.now() - start).toBeLessThan(5);
     expect(next.getValue(10, 2)).toBe('other note');
@@ -610,6 +652,7 @@ describe('updateSpreadsheetEngine', () => {
 
     // An input of the chain: the total follows.
     const changed = updateSpreadsheetEngine(next, set(edited, 10, 0, '11'));
+
     expect(changed.getValue(49_999, 1)).toBe(50_010);
     expect(changed.getValue(9, 1)).toBe(10);
   });
@@ -622,12 +665,15 @@ describe('updateSpreadsheetEngine', () => {
       [3, '=B2'],
     ];
     const engine = createSpreadsheetEngine(data);
+
     expect(engine.getValue(0, 1)).toBe(6);
     expect(code(engine.getValue(2, 1))).toBe('#CYCLE!');
+
     const next = updateSpreadsheetEngine(
       engine,
       set(set(data, 2, 0, '10'), 1, 2, '1'),
     );
+
     expect(next.getValue(0, 1)).toBe(13);
     expect(next.getValue(1, 1)).toBe(1);
     expect(next.getValue(2, 1)).toBe(1);
@@ -636,8 +682,11 @@ describe('updateSpreadsheetEngine', () => {
   it('gives each engine values from its own data', () => {
     const data: SpreadsheetData = [[1, '=A1*2', '=A1*3']];
     const engine = createSpreadsheetEngine(data);
+
     expect(engine.getValue(0, 1)).toBe(2);
+
     const next = updateSpreadsheetEngine(engine, set(data, 0, 0, '5'));
+
     // The old engine computes C1 from the old data, but keeps no value
     // that the new engine could read.
     expect(engine.getValue(0, 2)).toBe(3);
@@ -652,6 +701,7 @@ describe('updateSpreadsheetEngine', () => {
     for (let i = 1; i <= 40; i++) {
       data = set(data, 0, i % 2 === 0 ? 0 : 2, String(i));
       engine = updateSpreadsheetEngine(engine, data);
+
       expect(engine.getValue(0, 1)).toBe(Number(data[0]![0]) + 1);
       expect(engine.getText(0, 2)).toBe(String(data[0]![2]));
     }
@@ -660,7 +710,9 @@ describe('updateSpreadsheetEngine', () => {
   it('keeps edits cheap across merges of the chain', () => {
     let data = sales();
     let engine = createSpreadsheetEngine(data);
+
     expect(engine.getValue(49_999, 1)).toBe(50_000);
+
     // Counts the values written to maps, instead of the time, so a busy
     // machine does not fail the test. Copying the cache in a merge would
     // write about 50 000.
@@ -673,13 +725,16 @@ describe('updateSpreadsheetEngine', () => {
       data = set(data, i, 2, `note ${i}`);
       writes.mockClear();
       engine = commitNext(engine, data);
+
       expect(engine.getValue(49_999, 1)).toBe(50_000);
+
       most = Math.max(most, writes.mock.calls.length);
     }
     // The count works: a value not in the cache is written.
     writes.mockClear();
     engine.getValue(60_000, 0);
     const counted = writes.mock.calls.length;
+
     expect(counted).toBeGreaterThan(0);
     expect(most).toBeLessThan(1000);
   });
@@ -687,11 +742,16 @@ describe('updateSpreadsheetEngine', () => {
   it('can make two engines from one, and the old one keeps working', () => {
     const data: SpreadsheetData = [[1, '=A1*2', '=A1*3']];
     const engine = createSpreadsheetEngine(data);
+
     expect(engine.getValue(0, 1)).toBe(2);
+
     // Like a render that React throws away, and then the one it keeps.
     const thrownAway = updateSpreadsheetEngine(engine, set(data, 0, 0, '2'));
+
     expect(thrownAway.getValue(0, 1)).toBe(4);
+
     const kept = commitNext(engine, set(data, 0, 0, '3'));
+
     expect(kept.getValue(0, 1)).toBe(6);
     // The old engine still computes and keeps values for its own data.
     expect(engine.getValue(0, 2)).toBe(3);
@@ -705,11 +765,14 @@ describe('updateSpreadsheetEngine', () => {
     for (let i = 1; i <= 40; i++) {
       data = set(data, 0, 0, String(i));
       const made = updateSpreadsheetEngine(engine, data);
+
       // The old engine computes B1 for its data after the new one is made.
       expect(engine.getValue(0, 1)).toBe((i - 1) * 2);
+
       commitSpreadsheetEngine(made);
       commitSpreadsheetEngine(made);
       engine = made;
+
       expect(engine.getValue(0, 1)).toBe(i * 2);
     }
   });
@@ -725,11 +788,15 @@ describe('updateSpreadsheetEngine', () => {
     for (let row = 0; row < 1000; row++) {
       engine.getValue(row, 1);
     }
+
     expect(dependencyCount(engine)).toBe(1000);
+
     // Another file with no formulas.
     engine = commitNext(engine, [[5]]);
+
     expect(engine.getValue(0, 0)).toBe(5);
     expect(dependencyCount(engine)).toBe(0);
+
     // A formula that changes leaves only its new links.
     let data: SpreadsheetData = [[1, 2, '=A1']];
     engine = commitNext(engine, data);
@@ -739,6 +806,7 @@ describe('updateSpreadsheetEngine', () => {
       engine = commitNext(engine, data);
       engine.getValue(0, 2);
     }
+
     expect(dependencyCount(engine)).toBe(1);
   });
 
@@ -756,10 +824,13 @@ describe('updateSpreadsheetEngine', () => {
     for (let row = 0; row < rows; row++) {
       engine.getValue(row, 2);
     }
+
     // Each formula reads its B cell and A1.
     expect(dependencyCount(engine)).toBe(2 * rows);
+
     const start = performance.now();
     const made = commitNext(engine, set(data, 0, 0, '3'));
+
     // About 0.3 s. The old code took 50 s. A loose limit, so a busy CI
     // machine does not fail it.
     expect(performance.now() - start).toBeLessThan(5000);
@@ -774,8 +845,11 @@ describe('updateSpreadsheetEngine', () => {
     const engine = createSpreadsheetEngine(data);
     engine.getValue(0, 1);
     engine.getValue(0, 2);
+
     expect(dependencyCount(engine)).toBe(2);
+
     const made = commitNext(engine, set(data, 0, 2, '5'));
+
     expect(dependencyCount(made)).toBe(1);
     // B1 still follows A1.
     expect(
@@ -788,6 +862,7 @@ describe('updateSpreadsheetEngine', () => {
     const engine = createSpreadsheetEngine(data);
     engine.getValue(0, 0);
     const other = data.map(() => [2]);
+
     expect(updateSpreadsheetEngine(engine, other).getValue(0, 0)).toBe(2);
   });
 
@@ -803,6 +878,7 @@ describe('updateSpreadsheetEngine', () => {
       expect(engine.getValue(row, 1)).toBe(row + 1);
     }
     const next = updateSpreadsheetEngine(engine, set(data, 0, 0, '2'));
+
     expect(next.getValue(rows - 1, 1)).toBe(rows + 1);
     expect(next.getValue(0, 1)).toBe(2);
   });
@@ -923,6 +999,7 @@ describe('functions', () => {
       [null, '=1/0', 'a', 5],
       [null, 'b', 2, 7],
     ];
+
     expect(evaluate('=SUMIF(B1:B2, "b", D1:D2)', errorData)).toBe(7);
     expect(evaluate('=VLOOKUP("b", B1:D2, 3)', errorData)).toBe(7);
     expect(code(evaluate('=VLOOKUP(B1, Z1:Z2, 1)', errorData))).toBe('#DIV/0!');

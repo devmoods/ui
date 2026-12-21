@@ -38,6 +38,7 @@ afterEach(() => {
 });
 
 const ran = vi.fn<(id: string) => void>();
+
 beforeEach(() => ran.mockClear());
 
 const item = (
@@ -93,15 +94,18 @@ test('Backspace keeps focus in the search field and keeps the palette open', asy
   expect(input()).not.toHaveAttribute('aria-activedescendant');
 
   await user.keyboard('se');
+
   expect(input()).toHaveValue('se');
   expect(input()).toHaveFocus();
 
   await user.keyboard('{Backspace}');
+
   expect(input()).toHaveValue('s');
   expect(input()).toHaveFocus();
   expect(isOpen()).toBeInTheDocument();
 
   await user.keyboard('{Backspace}{Backspace}');
+
   expect(input()).toHaveValue('');
   expect(input()).toHaveFocus();
   expect(isOpen()).toBeInTheDocument();
@@ -119,8 +123,11 @@ test('hover does not activate an item even when hover matches (iPad trackpad)', 
   render(<App />);
   await openPalette(user);
   await user.hover(option('Home'));
+
   expect(option('Home')).not.toHaveAttribute('data-active-item');
+
   await user.keyboard('a{Backspace}');
+
   expect(input()).toHaveFocus();
   expect(input()).toHaveValue('');
 });
@@ -148,18 +155,23 @@ test('Enter in the search field runs the first enabled item, unless composing or
     keyCode: 229,
     isComposing: false,
   });
+
   expect(ran).not.toHaveBeenCalled();
   expect(isOpen()).toBeInTheDocument();
   expect(input()).toHaveFocus();
 
   await user.keyboard('zzz{Enter}');
+
   expect(ran).not.toHaveBeenCalled();
   expect(isOpen()).toBeInTheDocument();
 
   await user.clear(input());
+
   expect(option('Run me')).toHaveAttribute('data-default-active', 'true');
+
   await user.keyboard('{Enter}');
   await waitFor(() => expect(isOpen()).toBeNull());
+
   expect(ran).toHaveBeenCalledExactlyOnceWith('Run me');
 });
 
@@ -182,6 +194,7 @@ test('Enter canceled in capture does not select or dismiss', async () => {
   );
   await waitFor(() => expect(input()).toHaveFocus());
   await user.keyboard('{Enter}');
+
   expect(ran).not.toHaveBeenCalled();
   expect(onSelect).not.toHaveBeenCalled();
   expect(onDismiss).not.toHaveBeenCalled();
@@ -198,15 +211,18 @@ test('default highlight clears when focus moves to an option or Close', async ()
   expect(option('Beta')).not.toHaveAttribute('data-default-active');
 
   await user.tab();
+
   expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
   expect(option('Alpha')).not.toHaveAttribute('data-default-active');
 
   await user.tab({ shift: true });
+
   expect(input()).toHaveFocus();
   expect(option('Alpha')).toHaveAttribute('data-default-active', 'true');
 
   await user.keyboard('{ArrowDown}');
   await waitFor(() => expect(option('Alpha')).toHaveFocus());
+
   expect(option('Alpha')).not.toHaveAttribute('data-default-active');
   expect(option('Alpha')).toHaveAttribute('data-active-item', 'true');
 });
@@ -229,6 +245,7 @@ test('arrow navigation works with a hardware keyboard, and recovers if the focus
   );
   await waitFor(() => expect(input()).toHaveFocus());
   await user.keyboard('{Backspace}');
+
   expect(input()).toHaveFocus();
 
   // Arrow to Alpha and remove it while focused; focus returns to the input.
@@ -242,6 +259,7 @@ test('arrow navigation works with a hardware keyboard, and recovers if the focus
   await waitFor(() => expect(option('Gamma')).toHaveFocus());
   await user.keyboard('{Enter}');
   await waitFor(() => expect(isOpen()).toBeNull());
+
   expect(ran).toHaveBeenCalledExactlyOnceWith('Gamma');
 });
 
@@ -251,6 +269,7 @@ test('tapping an item runs it in a single click', async () => {
   await openPalette(user);
   await user.click(option('Home'));
   await waitFor(() => expect(isOpen()).toBeNull());
+
   expect(ran).toHaveBeenCalledExactlyOnceWith('Home');
 });
 
@@ -265,12 +284,14 @@ test('does not steal focus from the close button when an item disappears', async
 
   const closeButton = screen.getByRole('button', { name: 'Close' });
   await user.tab({ shift: true });
+
   expect(closeButton).toHaveFocus();
 
   rerender(<App filter={false} items={[item('Beta')]} />);
   await waitFor(() =>
     expect(screen.queryByRole('option', { name: 'Alpha' })).toBeNull(),
   );
+
   expect(closeButton).toHaveFocus();
 });
 
@@ -319,12 +340,14 @@ test('scrolls the default option into view when refocusing search or shrinking t
     ).mockReturnValueOnce(new DOMRect(0, 40, 300, 44));
 
     await user.click(input());
+
     expect(input()).toHaveFocus();
     expect(list.scrollTop).toBe(60);
 
     // Growing the list does not touch scrollTop.
     listHeight = 260;
     onResize?.([], {} as ResizeObserver);
+
     expect(list.scrollTop).toBe(60);
 
     // Shrinking the list reveals a default option below the bottom edge.
@@ -334,6 +357,7 @@ test('scrolls the default option into view when refocusing search or shrinking t
     ).mockReturnValueOnce(new DOMRect(0, 260, 300, 44));
     listHeight = 140;
     onResize?.([], {} as ResizeObserver);
+
     // listRect.bottom is 240, itemRect.bottom is 304 -> scrolls by 64.
     expect(list.scrollTop).toBe(124);
   } finally {

@@ -571,6 +571,7 @@ const controls: FormControl[] = [
       field.focus();
       await user.keyboard('{ArrowDown}{Enter}b');
       await clickIfThere(user, screen.queryByRole('button', { name: 'Clear' }));
+
       expect(screen.queryByRole('listbox')).toBeNull();
     },
     prevented: {
@@ -603,6 +604,7 @@ const controls: FormControl[] = [
       await user.click(field);
       field.focus();
       await user.keyboard('{ArrowDown}{Enter}b');
+
       expect(screen.queryByRole('listbox')).toBeNull();
     },
     prevented: {
@@ -633,6 +635,7 @@ const controls: FormControl[] = [
     change: typeText('p'),
     tries: async (user, field) => {
       await typeText('{ArrowDown}{Enter}p')(user, field);
+
       expect(screen.queryByRole('listbox')).toBeNull();
     },
     prevented: {
@@ -660,6 +663,7 @@ const controls: FormControl[] = [
       await typeText('{ArrowDown}{Enter}')(user, field);
       await user.keyboard('{Control>}a{/Control}2026-01-01{Enter}');
       await blur(user, field);
+
       expect(screen.queryByRole('dialog')).toBeNull();
     },
     prevented: { prop: 'onKeyDown', action: arrowDownAfterEscape },
@@ -695,6 +699,7 @@ const controls: FormControl[] = [
         '{Control>}a{/Control}2026-01-01 - 2026-01-05{Enter}',
       );
       await blur(user, field);
+
       expect(screen.queryByRole('dialog')).toBeNull();
     },
     prevented: { prop: 'onKeyDown', action: arrowDownAfterEscape },
@@ -715,6 +720,7 @@ const controls: FormControl[] = [
       await typeText('{ArrowDown}{Enter}')(user, field);
       await user.keyboard('{Control>}a{/Control}11:00{Enter}');
       await blur(user, field);
+
       expect(screen.queryByRole('dialog')).toBeNull();
     },
     prevented: { prop: 'onKeyDown', action: arrowDownAfterEscape },
@@ -775,6 +781,7 @@ describe.each(controls)('$name', (control) => {
   test('gives the ref to the field', async () => {
     const ref = createRef<HTMLElement>();
     await renderControl({ ...control.controlled, ref });
+
     expect(ref.current).toBe(field());
   });
 
@@ -785,6 +792,7 @@ describe.each(controls)('$name', (control) => {
       style: { marginTop: '7px' },
     });
     const element = container.querySelector<HTMLElement>('.mine')!;
+
     expect(element).not.toBeNull();
     expect(element.classList.length).toBeGreaterThan(1);
     expect(element.style.marginTop).toBe('7px');
@@ -835,9 +843,12 @@ describe.each(controls)('$name', (control) => {
       await waitFor(() => expect(control.shown(field())).not.toBe(before));
 
       act(() => form.reset());
+
       // Code that reads the form right after a reset gets the default too.
       expect(sent()).toEqual(sentBefore);
+
       await waitFor(() => expect(control.shown(field())).toBe(before));
+
       expect(sent()).toEqual(sentBefore);
     });
 
@@ -870,8 +881,11 @@ describe.each(controls)('$name', (control) => {
       await waitFor(() => expect(control.shown(field())).not.toBe(before));
 
       act(() => form.reset());
+
       expect(sent()).toEqual(sentBefore);
+
       await waitFor(() => expect(control.shown(field())).toBe(before));
+
       expect(sent()).toEqual(sentBefore);
     });
   }
@@ -886,9 +900,12 @@ describe.each(controls)('$name', (control) => {
       const shown = control.shown(field());
 
       act(() => form.reset());
+
       // Read at once, like code that reads the form right after a reset.
       expect(sent()).toEqual(before);
+
       await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+
       expect(sent()).toEqual(before);
       expect(control.shown(field())).toBe(shown);
     };
@@ -951,17 +968,24 @@ describe.each(controls)('$name', (control) => {
           const before = sent();
           await user.clear(field());
           await user.keyboard(draft);
+
           expect(sent()).toBe(draft);
+
           act(() => {
             form.reset();
+
             expect(sent()).toBe(cancelled ? draft : before);
+
             if (!during) {
               screen.getByText('Next').focus();
             }
           });
+
           // React has rendered the blur, but the reset timer has not run.
           expect(sent() === before).toBe(!cancelled);
+
           await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+
           expect(change).toHaveBeenCalledTimes(cancelled ? 1 : 0);
           expect(sent() === before).toBe(!cancelled);
           expect(control.shown(field())).toBe(sent());
@@ -1016,6 +1040,7 @@ describe.each(controls)('$name', (control) => {
 
   if (control.prevented) {
     const { prop, action } = control.prevented;
+
     test('a handler of the user that prevents the default stops it', async () => {
       const user = userEvent.setup();
       const onChange = vi.fn();
@@ -1049,6 +1074,7 @@ describe.each(controls)('$name', (control) => {
         hint: 'The hint',
         error: 'The error',
       });
+
       expect(screen.getByLabelText('Name')).toBe(field());
       expect(field()).toHaveAccessibleDescription(/The hint/);
       expect(field()).toHaveAccessibleDescription(/The error/);
@@ -1061,6 +1087,7 @@ describe.each(controls)('$name', (control) => {
       const inputHint = screen.getByText('The hint').className;
       unmount();
       await renderControl({ ...control.controlled, hint: 'The hint' });
+
       expect(screen.getByText('The hint').className).toBe(inputHint);
     });
   }
@@ -1071,6 +1098,7 @@ describe.each(controls)('$name', (control) => {
         ...control.controlled,
         error: control.error === 'text' ? 'Wrong' : true,
       });
+
       expect(invalidTarget()).toHaveAttribute('aria-invalid', 'true');
     });
 
@@ -1079,6 +1107,7 @@ describe.each(controls)('$name', (control) => {
         ...control.controlled,
         [control.ariaInvalidProp ?? 'aria-invalid']: true,
       });
+
       expect(invalidTarget()).toHaveAttribute('aria-invalid', 'true');
     });
   }
@@ -1103,7 +1132,9 @@ describe.each(controls)('$name', (control) => {
     if (control.error === 'text') {
       expect(ids.length).toBeGreaterThan(0);
     }
+
     expect(new Set(ids).size).toBe(ids.length);
+
     // Every id that is pointed at is there.
     for (const element of container.querySelectorAll(
       '[aria-describedby], [aria-labelledby], [for]',

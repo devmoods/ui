@@ -108,6 +108,7 @@ test('groupBy with string keys', () => {
 
 test('toArray', () => {
   const value = 'hello';
+
   expect(toArray(value)).toEqual([value]);
   expect(toArray([value])).toEqual([value]);
 });
@@ -151,10 +152,12 @@ test('useForkedRef runs the cleanup a callback ref returns', () => {
 
   const { unmount, getByTestId } = render(<ForkedDiv refs={[callbackRef]} />);
   const node = getByTestId('node');
+
   expect(callbackRef).toHaveBeenCalledTimes(1);
   expect(callbackRef).toHaveBeenCalledWith(node);
 
   unmount();
+
   expect(cleanup).toHaveBeenCalledTimes(1);
   expect(callbackRef).not.toHaveBeenCalledWith(null);
 });
@@ -167,10 +170,12 @@ test('useForkedRef calls a callback ref with null when it returns nothing', () =
     <ForkedDiv refs={[callbackRef, objectRef]} />,
   );
   const node = getByTestId('node');
+
   expect(callbackRef).toHaveBeenLastCalledWith(node);
   expect(objectRef.current).toBe(node);
 
   unmount();
+
   expect(callbackRef).toHaveBeenCalledTimes(2);
   expect(callbackRef).toHaveBeenLastCalledWith(null);
   expect(objectRef.current).toBe(null);
@@ -193,6 +198,7 @@ test('useForkedRef cleans up the old refs when a ref changes', () => {
   const node = getByTestId('node');
 
   rerender(<ForkedDiv refs={[newRef, objectRef]} />);
+
   expect(oldCleanup).toHaveBeenCalledTimes(1);
   expect(oldRef).toHaveBeenCalledTimes(1);
   expect(newRef).toHaveBeenCalledTimes(1);
@@ -202,10 +208,12 @@ test('useForkedRef cleans up the old refs when a ref changes', () => {
 
   // The same refs again give the same forked ref, so nothing is called.
   rerender(<ForkedDiv refs={[newRef, objectRef]} />);
+
   expect(newRef).toHaveBeenCalledTimes(1);
   expect(newCleanup).not.toHaveBeenCalled();
 
   unmount();
+
   expect(oldCleanup).toHaveBeenCalledTimes(1);
   expect(newCleanup).toHaveBeenCalledTimes(1);
   expect(newRef).not.toHaveBeenCalledWith(null);
@@ -219,6 +227,7 @@ test('useForkedRef returns null when there are no refs', () => {
     return null;
   }
   render(<NoRefs />);
+
   expect(forked).toBe(null);
 });
 
@@ -228,13 +237,17 @@ test('useForkedRef treats a value that is not a function as no cleanup', () => {
   const callbackRef = vi.fn((node: HTMLDivElement | null) => (saved = node));
 
   const { unmount, getByTestId } = render(<ForkedDiv refs={[callbackRef]} />);
+
   expect(saved).toBe(getByTestId('node'));
+
   unmount();
+
   expect(callbackRef).toHaveBeenCalledTimes(2);
   expect(callbackRef).toHaveBeenLastCalledWith(null);
   expect(saved).toBe(null);
 
   assignRef(callbackRef, 1);
+
   expect(callbackRef).toHaveBeenLastCalledWith(1);
 });
 
@@ -249,11 +262,13 @@ test('useForkedRef runs the cleanup once per attach in StrictMode', () => {
       <ForkedDiv refs={[callbackRef]} />
     </StrictMode>,
   );
+
   // StrictMode attaches, cleans up and attaches again.
   expect(callbackRef).toHaveBeenCalledTimes(2);
   expect(cleanup).toHaveBeenCalledTimes(1);
 
   unmount();
+
   expect(cleanup).toHaveBeenCalledTimes(2);
   expect(callbackRef).not.toHaveBeenCalledWith(null);
 });
@@ -280,6 +295,7 @@ test('useForkedRef undoes the refs already set when a ref throws', () => {
   const after = vi.fn();
 
   const forked = forkRefs(withCleanup, withNull, objectRef, throwing, after);
+
   expect(() => forked(node)).toThrow(error);
   // React got no cleanup, so it calls the ref with null. All is undone, so
   // this does nothing.
@@ -319,6 +335,7 @@ test('useForkedRef undoes a failed ref through React', () => {
   expect(cleanup).toHaveBeenCalledTimes(1);
   expect(objectRef.current).toBe(null);
   expect(saved).toBe(null);
+
   consoleError.mockRestore();
 });
 
@@ -333,6 +350,7 @@ test('useForkedRef runs every cleanup when one throws', () => {
 
   const forked = forkRefs(throwingCleanup, objectRef, after);
   const cleanup = forked(node) as () => void;
+
   expect(objectRef.current).toBe(node);
 
   expect(() => cleanup()).toThrow(error);
@@ -341,6 +359,7 @@ test('useForkedRef runs every cleanup when one throws', () => {
 
   // A second cleanup does nothing.
   cleanup();
+
   expect(after).toHaveBeenCalledTimes(2);
 });
 
@@ -362,6 +381,7 @@ test('useForkedRef keeps the error of the ref when undoing it fails', () => {
       }
     },
   );
+
   expect(() => forked(node)).toThrow(error);
   expect(objectRef.current).toBe(null);
   expect(after.mock.calls).toEqual([[node], [null]]);
@@ -380,12 +400,14 @@ test('useForkedRef detaches when called with null the old way', () => {
   // cleanup.
   const detach = forked(node) as () => void;
   forked(null);
+
   expect(cleanup).toHaveBeenCalledTimes(1);
   expect(objectRef.current).toBe(null);
 
   // It is detached only once.
   forked(null);
   detach();
+
   expect(cleanup).toHaveBeenCalledTimes(1);
   expect(withCleanup.mock.calls).toEqual([[node]]);
 });
@@ -412,13 +434,16 @@ test('useForkedRef cleans up each element when it is on several', () => {
   );
   const a = getByTestId('a');
   const b = getByTestId('b');
+
   expect(withCleanup.mock.calls).toEqual([[a], [b]]);
   expect(detached).toEqual([]);
 
   rerender(<ForkedList items={['b']} refs={[withCleanup]} />);
+
   expect(detached).toEqual([a]);
 
   rerender(<ForkedList items={[]} refs={[withCleanup]} />);
+
   expect(detached).toEqual([a, b]);
   expect(withCleanup).not.toHaveBeenCalledWith(null);
 });
@@ -428,10 +453,12 @@ test('assignRef sets callback and object refs', () => {
 
   const callbackRef = vi.fn();
   assignRef(callbackRef, 1);
+
   expect(callbackRef).toHaveBeenCalledWith(1);
 
   const objectRef = createRef<number>();
   assignRef(objectRef, 2);
+
   expect(objectRef.current).toBe(2);
 
   expect(() => assignRef(Object.freeze({ current: 0 }), 3)).toThrow(

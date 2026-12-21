@@ -49,6 +49,7 @@ test.each([
     act(() => day.focus());
     fireEvent(window, new Event('resize'));
     await sleep();
+
     expect(reveal).not.toHaveBeenCalled();
 
     // A key in the calendar ends that.

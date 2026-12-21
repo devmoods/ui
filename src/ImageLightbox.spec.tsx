@@ -52,12 +52,14 @@ function mockReducedMotion() {
 }
 
 const scrollTo = vi.fn();
+
 beforeEach(() => {
   scrollTo.mockClear();
   HTMLElement.prototype.scrollTo = scrollTo;
 });
 
 let now = 0;
+
 beforeEach(() => {
   now = 0;
   vi.spyOn(performance, 'now').mockImplementation(() => now);
@@ -91,6 +93,7 @@ describe('<ImageLightbox />', () => {
     const { onClose, dialog } = await renderLightbox();
 
     await userEvent.click(dialog);
+
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
@@ -100,6 +103,7 @@ describe('<ImageLightbox />', () => {
 
     await userEvent.click(stage);
     await userEvent.click(stage.parentElement!);
+
     expect(onClose).toHaveBeenCalledTimes(2);
   });
 
@@ -107,6 +111,7 @@ describe('<ImageLightbox />', () => {
     const { onClose } = await renderLightbox();
 
     await userEvent.click(screen.getByRole('img'));
+
     expect(onClose).not.toHaveBeenCalled();
   });
 
@@ -127,11 +132,13 @@ describe('<ImageLightbox />', () => {
     const { onImageChange } = await renderLightbox({ currentImage: 0 });
 
     await userEvent.click(screen.getByRole('button', { name: 'Next image' }));
+
     expect(onImageChange).toHaveBeenLastCalledWith(1);
 
     await userEvent.click(
       screen.getByRole('button', { name: 'Previous image' }),
     );
+
     expect(onImageChange).toHaveBeenLastCalledWith(2);
   });
 
@@ -139,18 +146,23 @@ describe('<ImageLightbox />', () => {
     const { onImageChange } = await renderLightbox();
 
     await userEvent.keyboard('{ArrowRight}');
+
     expect(onImageChange).toHaveBeenLastCalledWith(2);
 
     await userEvent.keyboard('{ArrowLeft}');
+
     expect(onImageChange).toHaveBeenLastCalledWith(0);
 
     await userEvent.keyboard('{End}');
+
     expect(onImageChange).toHaveBeenLastCalledWith(2);
 
     await userEvent.keyboard('{Home}');
+
     expect(onImageChange).toHaveBeenLastCalledWith(0);
 
     await userEvent.keyboard('a');
+
     expect(onImageChange).toHaveBeenCalledTimes(4);
   });
 
@@ -162,6 +174,7 @@ describe('<ImageLightbox />', () => {
         expect(fireEvent.keyDown(dialog, { key, [modifier]: true })).toBe(true);
       }
     }
+
     expect(onImageChange).not.toHaveBeenCalled();
   });
 
@@ -171,6 +184,7 @@ describe('<ImageLightbox />', () => {
     for (const key of ['ArrowLeft', 'ArrowRight', 'Home', 'End']) {
       expect(fireEvent.keyDown(dialog, { key })).toBe(false);
     }
+
     expect(fireEvent.keyDown(dialog, { key: 'a' })).toBe(true);
   });
 
@@ -178,6 +192,7 @@ describe('<ImageLightbox />', () => {
     const { onClose } = await renderLightbox();
 
     await userEvent.keyboard('{Escape}');
+
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
@@ -185,6 +200,7 @@ describe('<ImageLightbox />', () => {
     const { onClose } = await renderLightbox();
 
     await userEvent.click(screen.getByRole('button', { name: 'Close' }));
+
     expect(onClose).toHaveBeenCalled();
   });
 
@@ -206,9 +222,11 @@ describe('<ImageLightbox />', () => {
       <ImageLightbox {...props} open={false} images={[]} />,
     );
     rerender(<ImageLightbox {...props} open images={[]} />);
+
     expect(screen.queryByRole('dialog')).toBeNull();
 
     rerender(<ImageLightbox {...props} open images={['a.jpg', 'b.jpg']} />);
+
     expect(await screen.findByRole('dialog')).toBeVisible();
     expect(screen.getByRole('img')).toHaveAccessibleName('Image 1 of 2');
     expect(props.onClose).not.toHaveBeenCalled();
@@ -221,6 +239,7 @@ describe('<ImageLightbox />', () => {
     });
 
     rerender({ images: ['a.jpg'], currentImage: 1 });
+
     expect(screen.getByRole('img')).toHaveAccessibleName('Image 1 of 1');
     expect(onImageChange).not.toHaveBeenCalled();
   });
@@ -229,20 +248,26 @@ describe('<ImageLightbox />', () => {
     const { rerender, onImageChange } = await renderLightbox({
       currentImage: 5,
     });
+
     expect(screen.getByText('3 / 3')).toBeInTheDocument();
     expect(
       within(screen.getByRole('toolbar')).getByRole('button', {
         current: true,
       }),
     ).toHaveAccessibleName('Image 3 of 3');
+
     await userEvent.click(screen.getByRole('button', { name: 'Next image' }));
+
     expect(onImageChange).toHaveBeenLastCalledWith(0);
 
     rerender({ currentImage: -1 });
+
     expect(screen.getByText('1 / 3')).toBeInTheDocument();
+
     await userEvent.click(
       screen.getByRole('button', { name: 'Previous image' }),
     );
+
     expect(onImageChange).toHaveBeenLastCalledWith(2);
   });
 
@@ -255,9 +280,11 @@ describe('<ImageLightbox />', () => {
     act(() => screen.getByRole('button', { name: 'Image 3 of 3' }).focus());
 
     rerender({ images: images.slice(0, 2), currentImage: 2 });
+
     expect(screen.getByRole('button', { name: 'Image 2 of 2' })).toHaveFocus();
 
     await userEvent.keyboard('{ArrowLeft}');
+
     expect(onImageChange).toHaveBeenLastCalledWith(0);
   });
 
@@ -266,6 +293,7 @@ describe('<ImageLightbox />', () => {
     act(() => screen.getByRole('button', { name: 'Next image' }).focus());
 
     rerender({ images: ['a.jpg'] });
+
     expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
   });
 
@@ -275,6 +303,7 @@ describe('<ImageLightbox />', () => {
     act(() => thumbnail.focus());
 
     rerender({ images: ['a.jpg', 'b.jpg'], currentImage: 0 });
+
     expect(thumbnail).toHaveFocus();
   });
 
@@ -309,10 +338,12 @@ describe('<ImageLightbox />', () => {
 
     rerender(<Gallery images={[]} />);
     await waitFor(() => expect(dialog).not.toBeVisible());
+
     expect(onClose).toHaveBeenCalledTimes(1);
 
     // A new photo later does not open it again by itself.
     rerender(<Gallery images={['b.jpg']} />);
+
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(onClose).toHaveBeenCalledTimes(1);
   });
@@ -357,9 +388,11 @@ describe('<ImageLightbox />', () => {
     });
     await userEvent.click(screen.getByRole('textbox', { name: 'Note' }));
     await userEvent.keyboard('{Enter}');
+
     expect(document.body).toHaveFocus();
 
     rerender({});
+
     expect(screen.getByRole('button', { name: 'Close' })).not.toHaveFocus();
     expect(document.body).toHaveFocus();
   });
@@ -378,6 +411,7 @@ describe('<ImageLightbox />', () => {
     rerender(
       <ImageLightbox {...props} onClose={onClose} open={false} images={[]} />,
     );
+
     expect(onClose).not.toHaveBeenCalled();
   });
 
@@ -385,14 +419,17 @@ describe('<ImageLightbox />', () => {
     const { onImageChange, dialog, onClose } = await renderLightbox();
 
     swipe(dialog, { x: -100 });
+
     expect(onImageChange).toHaveBeenLastCalledWith(2);
 
     swipe(dialog, { x: 100 });
+
     expect(onImageChange).toHaveBeenLastCalledWith(0);
 
     // The click the browser sends after the swipe does not close the
     // lightbox. user.click would start a new tap, so fire it by hand.
     fireEvent.click(dialog);
+
     expect(onClose).not.toHaveBeenCalled();
   });
 
@@ -400,9 +437,11 @@ describe('<ImageLightbox />', () => {
     const { onImageChange, dialog } = await renderLightbox();
 
     swipe(dialog, { x: -30, duration: 1000 });
+
     expect(onImageChange).not.toHaveBeenCalled();
 
     swipe(dialog, { x: -30, duration: 30 });
+
     expect(onImageChange).toHaveBeenLastCalledWith(2);
   });
 
@@ -418,9 +457,11 @@ describe('<ImageLightbox />', () => {
       clientY: 200,
     });
     fireEvent.pointerMove(dialog, { pointerId: 1, clientX: 202, clientY: 202 });
+
     expect(track.style.transform).toBe('');
 
     fireEvent.pointerMove(dialog, { pointerId: 1, clientX: 300, clientY: 220 });
+
     // A sideways swipe moves the row of images, and stays on its line.
     expect(track.style.transform).toBe('translateX(100px)');
     expect(stage.style.transform).toBe('');
@@ -429,9 +470,11 @@ describe('<ImageLightbox />', () => {
     // Other pointers are ignored.
     fireEvent.pointerMove(dialog, { pointerId: 2, clientX: 0, clientY: 0 });
     fireEvent.pointerUp(dialog, { pointerId: 2 });
+
     expect(track.style.transform).toBe('translateX(100px)');
 
     fireEvent.pointerCancel(dialog, { pointerId: 1 });
+
     expect(track.style.transform).toBe('');
   });
 
@@ -441,6 +484,7 @@ describe('<ImageLightbox />', () => {
     const sources = [...track.querySelectorAll('img')].map((img) =>
       img.getAttribute('src'),
     );
+
     expect(sources).toEqual(['a.jpg', 'b.jpg', 'c.jpg']);
     expect(screen.getAllByRole('img')).toHaveLength(1);
   });
@@ -456,14 +500,18 @@ describe('<ImageLightbox />', () => {
 
     // jsdom has no layout, so the next image is only the 16px gap away.
     swipe(dialog, { x: -100 });
+
     expect(onImageChange).toHaveBeenLastCalledWith(2);
+
     rerender({ currentImage: 2 });
+
     expect(transforms()).toContain('translateX(-84px)');
     expect(track.style.transform).toBe('');
 
     setProperty.mockClear();
     swipe(dialog, { x: 100 });
     rerender({ currentImage: 1 });
+
     expect(transforms()).toContain('translateX(84px)');
 
     // A swipe the parent did not follow does not slide a later change.
@@ -471,6 +519,7 @@ describe('<ImageLightbox />', () => {
     setProperty.mockClear();
     await userEvent.keyboard('{ArrowRight}');
     rerender({ currentImage: 2 });
+
     expect(transforms()).toEqual([]);
   });
 
@@ -506,6 +555,7 @@ describe('<ImageLightbox />', () => {
     // Let go while moving 5px per ms: the curve starts steep.
     swipeLeft(10);
     rerender({ currentImage: 2 });
+
     expect(lastTransition()).toMatch(
       /^transform 300ms cubic-bezier\(0\.23\d, 1\.000, 0\.3, 1\)$/,
     );
@@ -513,6 +563,7 @@ describe('<ImageLightbox />', () => {
     // Let go after the finger stopped: the curve starts flat.
     swipeLeft(500);
     rerender({ currentImage: 0 });
+
     expect(lastTransition()).toBe(
       'transform 300ms cubic-bezier(0.330, 0.000, 0.3, 1)',
     );
@@ -529,16 +580,19 @@ describe('<ImageLightbox />', () => {
       clientY: 200,
     });
     fireEvent.pointerMove(dialog, { pointerId: 1, clientX: 200, clientY: 350 });
+
     expect(stage.style.transform).toBe('translate(0px, 150px) scale(0.875)');
     expect(dialog).toHaveAttribute('data-pulling');
 
     // Stays a pull for the rest of the gesture, and follows sideways too.
     fireEvent.pointerMove(dialog, { pointerId: 1, clientX: 260, clientY: 260 });
+
     expect(stage.style.transform).toBe('translate(60px, 60px) scale(0.95)');
 
     // Short of the threshold, it springs back.
     now += 1000;
     fireEvent.pointerUp(dialog, { pointerId: 1, clientX: 260, clientY: 260 });
+
     expect(stage.style.transform).toBe('');
     expect(dialog).not.toHaveAttribute('data-pulling');
     expect(onClose).not.toHaveBeenCalled();
@@ -549,9 +603,11 @@ describe('<ImageLightbox />', () => {
     const stage = screen.getByRole('img').parentElement!;
 
     swipe(dialog, { y: 50 });
+
     expect(onClose).not.toHaveBeenCalled();
 
     swipe(dialog, { y: 150 });
+
     expect(dialog).toHaveAttribute('data-dismissing');
     expect(stage.style.transform).toMatch(/^translate\(0px, \d+px\)/);
     expect(onClose).not.toHaveBeenCalled();
@@ -564,11 +620,13 @@ describe('<ImageLightbox />', () => {
     // must stay out there, not spring back first.
     const flownOut = stage.style.transform;
     rerender({ open: false });
+
     expect(dialog).toHaveAttribute('data-dismissing');
     expect(stage.style.transform).toBe(flownOut);
 
     // It is back in place the next time it opens.
     rerender({ open: true });
+
     expect(dialog).not.toHaveAttribute('data-dismissing');
     expect(stage.style.transform).toBe('');
   });
@@ -578,6 +636,7 @@ describe('<ImageLightbox />', () => {
 
     mockReducedMotion();
     swipe(dialog, { y: -150 });
+
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
@@ -590,9 +649,11 @@ describe('<ImageLightbox />', () => {
     // A parent that closes it a bit later, like after a route change,
     // does not see the image come back first.
     await act(() => new Promise((resolve) => setTimeout(resolve, 300)));
+
     expect(dialog).toHaveAttribute('data-dismissing');
 
     await waitFor(() => expect(dialog).not.toHaveAttribute('data-dismissing'));
+
     expect(stage.style.transform).toBe('');
 
     // And it can be pulled again.
@@ -605,6 +666,7 @@ describe('<ImageLightbox />', () => {
     const next = screen.getByRole('button', { name: 'Next image' });
 
     swipe(dialog, { y: 150 });
+
     expect(dialog).toHaveAttribute('data-dismissing');
 
     fireEvent.click(next);
@@ -613,6 +675,7 @@ describe('<ImageLightbox />', () => {
     act(() => next.focus());
     await userEvent.keyboard('{ArrowRight}{Enter}{Escape}');
     await userEvent.click(document.body);
+
     expect(onImageChange).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
 
@@ -622,6 +685,7 @@ describe('<ImageLightbox />', () => {
     // When the parent keeps it open, the buttons work again.
     await waitFor(() => expect(dialog).not.toHaveAttribute('data-dismissing'));
     await userEvent.click(next);
+
     expect(onImageChange).toHaveBeenLastCalledWith(2);
   });
 
@@ -631,6 +695,7 @@ describe('<ImageLightbox />', () => {
 
     mockReducedMotion();
     swipe(dialog, { y: 150 });
+
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(stage.style.transform).toBe('');
     expect(dialog).not.toHaveAttribute('data-pulling');
@@ -642,6 +707,7 @@ describe('<ImageLightbox />', () => {
     swipe(dialog, { y: 150 });
     rerender({ open: false });
     await act(() => new Promise((resolve) => setTimeout(resolve, 300)));
+
     expect(onClose).not.toHaveBeenCalled();
   });
 
@@ -652,6 +718,7 @@ describe('<ImageLightbox />', () => {
     });
 
     swipe(dialog, { x: -150 });
+
     expect(onImageChange).not.toHaveBeenCalled();
   });
 
@@ -659,6 +726,7 @@ describe('<ImageLightbox />', () => {
     const { onImageChange, onClose, dialog } = await renderLightbox();
 
     swipe(dialog, { x: 2 });
+
     expect(onImageChange).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
   });
@@ -721,6 +789,7 @@ describe('<ImageLightbox /> thumbnails', () => {
 
     const strip = screen.getByRole('toolbar', { name: 'Images' });
     const thumbnails = within(strip).getAllByRole('button');
+
     expect(
       thumbnails.map((button) => button.getAttribute('aria-label')),
     ).toEqual(['Image 1 of 3', 'A blanket', 'Image 3 of 3']);
@@ -739,6 +808,7 @@ describe('<ImageLightbox /> thumbnails', () => {
     const { onImageChange, onClose } = await renderLightbox();
 
     await userEvent.click(screen.getByRole('button', { name: 'Image 3 of 3' }));
+
     expect(onImageChange).toHaveBeenLastCalledWith(2);
     expect(onClose).not.toHaveBeenCalled();
   });
@@ -758,6 +828,7 @@ describe('<ImageLightbox /> thumbnails', () => {
     Object.defineProperty(third, 'offsetWidth', { value: 60 });
 
     rerender({ currentImage: 2 });
+
     expect(scrollTo).toHaveBeenLastCalledWith({
       left: 280,
       behavior: 'smooth',
@@ -766,6 +837,7 @@ describe('<ImageLightbox /> thumbnails', () => {
     // No smooth scrolling with reduced motion.
     mockReducedMotion();
     rerender({ currentImage: 1 });
+
     expect(scrollTo).toHaveBeenLastCalledWith(
       expect.objectContaining({ behavior: 'instant' }),
     );
@@ -788,6 +860,7 @@ describe('<ImageLightbox /> thumbnails', () => {
       await renderLightbox();
       scrollTo.mockClear();
       act(() => callbacks.forEach((callback) => callback()));
+
       expect(scrollTo).toHaveBeenCalledWith(
         expect.objectContaining({ behavior: 'instant' }),
       );
@@ -804,9 +877,11 @@ describe('<ImageLightbox /> thumbnails', () => {
 
     act(() => thumbnails[1].focus());
     await userEvent.keyboard('{ArrowRight}');
+
     expect(onImageChange).toHaveBeenLastCalledWith(2);
 
     rerender({ currentImage: 2 });
+
     expect(thumbnails[2]).toHaveFocus();
   });
 
@@ -815,6 +890,7 @@ describe('<ImageLightbox /> thumbnails', () => {
 
     swipe(dialog, { x: -150, target: screen.getByRole('toolbar') });
     swipe(dialog, { y: 150, target: screen.getByRole('toolbar') });
+
     expect(onImageChange).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
   });
@@ -845,12 +921,16 @@ test('<ImageLightbox /> leaves keys to fields and to content that used them', as
 
   await userEvent.click(screen.getByRole('textbox', { name: 'Note' }));
   await userEvent.keyboard('{Home}{ArrowLeft}');
+
   expect(onImageChange).not.toHaveBeenCalled();
 
   act(() => screen.getByRole('button', { name: 'Own keys' }).focus());
   await userEvent.keyboard('{End}');
+
   expect(onImageChange).not.toHaveBeenCalled();
+
   await userEvent.keyboard('{Home}');
+
   expect(onImageChange).toHaveBeenLastCalledWith(0);
 });
 
@@ -863,8 +943,10 @@ test('<ImageLightbox /> names a thumbnail when the alt text is empty', async () 
     'aria-current',
     'true',
   );
+
   // The big image keeps the empty alt text it was given.
   const image = screen.getByText('Shown in text').parentElement!.firstChild;
+
   expect(image).toHaveAttribute('src', 'b.jpg');
   expect(image).toHaveAttribute('alt', '');
 });
@@ -878,10 +960,12 @@ test('<ImageLightbox /> renders the thumbnails only while open', async () => {
   const { rerender } = render(
     <ImageLightbox {...props} open={false} currentImage={0} />,
   );
+
   expect(document.querySelectorAll('img[loading="lazy"]')).toHaveLength(0);
 
   rerender(<ImageLightbox {...props} open currentImage={2} />);
   const strip = await screen.findByRole('toolbar');
+
   expect(within(strip).getAllByRole('button')).toHaveLength(4);
   expect(
     within(strip).getByRole('button', { name: 'Image 3 of 4' }),
@@ -889,6 +973,7 @@ test('<ImageLightbox /> renders the thumbnails only while open', async () => {
 
   rerender(<ImageLightbox {...props} open={false} currentImage={2} />);
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
   expect(document.querySelectorAll('img[loading="lazy"]')).toHaveLength(0);
 });
 
@@ -900,6 +985,7 @@ test('<ImageLightbox /> keeps the thumbnails while it fades out', async () => {
 
   rerender({ open: false });
   await waitFor(() => expect(dialog).toHaveAttribute('data-leave'));
+
   expect(screen.getByRole('toolbar', { hidden: true })).toBeInTheDocument();
 
   fireEvent.transitionEnd(dialog);
@@ -947,6 +1033,7 @@ describe('<ImageLightbox zoom />', () => {
       );
     if (match == null) {
       expect(image.style.transform).toBe('');
+
       return { x: 0, y: 0, scale: 1 };
     }
     return {
@@ -989,11 +1076,13 @@ describe('<ImageLightbox zoom />', () => {
   test('is off by default', async () => {
     await renderLightbox();
     const image = screen.getByRole('img');
+
     expect(screen.queryByRole('group', { name: 'Zoom' })).toBeNull();
 
     tap(image, 200, 300);
     now += 100;
     tap(image, 200, 300);
+
     expect(image.style.transform).toBe('');
   });
 
@@ -1002,11 +1091,13 @@ describe('<ImageLightbox zoom />', () => {
     const { image } = await renderZoom();
     const zoomIn = screen.getByRole('button', { name: 'Zoom in' });
     const zoomOut = screen.getByRole('button', { name: 'Zoom out' });
+
     expect(screen.getByRole('group', { name: 'Zoom' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Reset zoom (100%)' }));
     expect(zoomOut).toHaveAttribute('aria-disabled', 'true');
 
     await user.click(zoomIn);
+
     expect(zoomOf(image)).toEqual({ x: 0, y: 0, scale: 2 });
     // It animates.
     expect(image.style.getPropertyValue('--ImageLightbox-zoom-duration')).toBe(
@@ -1017,20 +1108,27 @@ describe('<ImageLightbox zoom />', () => {
 
     await user.click(zoomIn);
     await user.click(zoomIn);
+
     expect(zoomOf(image)).toEqual({ x: 0, y: 0, scale: 4 });
     expect(zoomIn).toHaveAttribute('aria-disabled', 'true');
 
     await user.click(zoomOut);
+
     expect(zoomLevel()).toBe('200%');
+
     // Focus stays on the button, also when it can not zoom out further.
     await user.click(zoomOut);
+
     expect(image.style.transform).toBe('');
     expect(zoomOut).toHaveFocus();
     expect(screen.getByRole('dialog')).not.toHaveAttribute('data-zoomed');
 
     await user.click(zoomIn);
+
     expect(screen.getByRole('dialog')).toHaveAttribute('data-zoomed');
+
     await user.click(screen.getByRole('button', { name: 'Reset zoom (200%)' }));
+
     expect(image.style.transform).toBe('');
     expect(zoomLevel()).toBe('100%');
   });
@@ -1040,16 +1138,26 @@ describe('<ImageLightbox zoom />', () => {
     const { image, dialog } = await renderZoom();
 
     await user.keyboard('+');
+
     expect(zoomLevel()).toBe('200%');
+
     await user.keyboard('=');
+
     expect(zoomLevel()).toBe('400%');
+
     await user.keyboard('-');
+
     expect(zoomLevel()).toBe('200%');
+
     await user.keyboard('0');
+
     expect(image.style.transform).toBe('');
+
     // Shift is often needed to type +.
     await user.keyboard('{Shift>}+{/Shift}');
+
     expect(zoomLevel()).toBe('200%');
+
     await user.keyboard('0');
 
     expect(fireEvent.keyDown(dialog, { key: '+', ctrlKey: true })).toBe(true);
@@ -1062,21 +1170,31 @@ describe('<ImageLightbox zoom />', () => {
     await user.keyboard('+');
 
     await user.keyboard('{ArrowRight}');
+
     expect(zoomOf(image)).toEqual({ x: -100, y: 0, scale: 2 });
+
     // It stays inside the edge.
     await user.keyboard('{ArrowRight}');
+
     expect(zoomOf(image)).toEqual({ x: -100, y: 0, scale: 2 });
+
     await user.keyboard('{ArrowUp}');
+
     expect(zoomOf(image)).toEqual({ x: -100, y: 100, scale: 2 });
+
     // A quarter of the view, 150px down, but only 100px fit.
     await user.keyboard('{ArrowLeft}{ArrowDown}');
+
     expect(zoomOf(image)).toEqual({ x: 0, y: -50, scale: 2 });
     expect(onImageChange).not.toHaveBeenCalled();
+
     // Home and End still change image.
     await user.keyboard('{End}');
+
     expect(onImageChange).toHaveBeenLastCalledWith(2);
 
     await user.keyboard('0{ArrowRight}');
+
     expect(onImageChange).toHaveBeenLastCalledWith(2);
     expect(image.style.transform).toBe('');
   });
@@ -1087,6 +1205,7 @@ describe('<ImageLightbox zoom />', () => {
     tap(image, 250, 300);
     now += 200;
     tap(image, 250, 300);
+
     // The tapped spot, 50px right of the middle, stays under the finger.
     expect(zoomOf(image)).toEqual({ x: -50, y: 0, scale: 2 });
     expect(zoomLevel()).toBe('200%');
@@ -1095,6 +1214,7 @@ describe('<ImageLightbox zoom />', () => {
     tap(image, 200, 300);
     now += 100;
     tap(image, 210, 310);
+
     expect(image.style.transform).toBe('');
     expect(onClose).not.toHaveBeenCalled();
   });
@@ -1108,10 +1228,12 @@ describe('<ImageLightbox zoom />', () => {
     up(image, 1, 200, 300);
     now += 100;
     tap(image, 200, 300);
+
     expect(image.style.transform).toBe('');
 
     now += 100;
     tap(image, 200, 300);
+
     expect(zoomOf(image).scale).toBe(2);
   });
 
@@ -1121,18 +1243,21 @@ describe('<ImageLightbox zoom />', () => {
     tap(image, 200, 300);
     now += 400;
     tap(image, 200, 300);
+
     expect(image.style.transform).toBe('');
 
     now += 1000;
     tap(image, 200, 300);
     now += 100;
     tap(image, 260, 300);
+
     expect(image.style.transform).toBe('');
 
     now += 1000;
     tap(dialog, 200, 300);
     now += 100;
     tap(dialog, 200, 300);
+
     expect(image.style.transform).toBe('');
 
     // A drag is not a tap.
@@ -1142,6 +1267,7 @@ describe('<ImageLightbox zoom />', () => {
     down(image, 1, 200, 300);
     move(image, 1, 200, 330);
     up(image, 1, 200, 330);
+
     expect(image.style.transform).toBe('');
   });
 
@@ -1151,6 +1277,7 @@ describe('<ImageLightbox zoom />', () => {
     down(image, 1, 150, 300);
     down(image, 2, 250, 300);
     move(image, 2, 350, 300);
+
     // Twice as far apart, and the middle moved 50px to the right.
     expect(zoomOf(image)).toEqual({ x: 50, y: 0, scale: 2 });
     expect(image.style.getPropertyValue('--ImageLightbox-zoom-duration')).toBe(
@@ -1163,8 +1290,11 @@ describe('<ImageLightbox zoom />', () => {
     // Lifting one finger: the other one moves the image.
     up(image, 1, 150, 300);
     move(image, 2, 300, 280);
+
     expect(zoomOf(image)).toEqual({ x: 0, y: -20, scale: 2 });
+
     up(image, 2, 300, 280);
+
     expect(zoomLevel()).toBe('200%');
 
     // Pinching in goes back to fit, and no further.
@@ -1172,20 +1302,26 @@ describe('<ImageLightbox zoom />', () => {
     down(image, 2, 300, 300);
     move(image, 1, 190, 300);
     move(image, 2, 210, 300);
+
     expect(image.style.transform).toBe('');
+
     up(image, 1);
     up(image, 2);
+
     expect(zoomLevel()).toBe('100%');
 
     // Two fingers on the same spot have no distance to compare with.
     down(image, 1, 200, 300);
     down(image, 2, 200, 300);
     move(image, 2, 300, 300);
+
     expect(image.style.transform).toBe('');
+
     up(image, 1);
     up(image, 2);
 
     fireEvent.click(dialog);
+
     expect(onImageChange).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
   });
@@ -1199,7 +1335,9 @@ describe('<ImageLightbox zoom />', () => {
     down(image, 2, 190, 300);
     move(image, 1, 80, 300);
     move(image, 2, 200, 300);
+
     expect(zoomOf(image)).toEqual({ x: 0, y: 0, scale: 1.2 });
+
     // A third finger changes nothing.
     fireEvent.pointerDown(image, {
       pointerId: 3,
@@ -1209,6 +1347,7 @@ describe('<ImageLightbox zoom />', () => {
     });
     move(image, 1, 40, 300);
     move(image, 2, 240, 300);
+
     // Twice as big, the spot is back under the fingers.
     expect(zoomOf(image)).toEqual({ x: 60, y: 0, scale: 2 });
   });
@@ -1232,16 +1371,20 @@ describe('<ImageLightbox zoom />', () => {
       down(image, 1, 150, 300);
       down(image, 2, 250, 300);
       move(image, 2, 350, 300);
+
       expect(zoomOf(image).scale).toBe(2);
 
       // A landscape photo of 400 × 100 that is already loaded.
       mockLayout(400, 600, 400, 100);
       rerender({ currentImage: 2 });
+
       expect(image.style.transform).toBe('');
+
       // 1.1 times as far apart, and the middle 160px lower. At 1.1 the
       // photo is still lower than the view, so it stays in the middle.
       move(image, 1, 150, 620);
       move(image, 2, 370, 620);
+
       expect(zoomOf(image)).toEqual({ x: 5, y: 0, scale: 1.1 });
 
       // A photo that loads during the pinch gets its edges when it has its
@@ -1251,9 +1394,11 @@ describe('<ImageLightbox zoom />', () => {
       mockLayout(400, 600, 300, 400);
       act(() => callbacks.forEach((callback) => callback()));
       move(image, 2, 590, 620);
+
       // 440 / 220 = twice as big. The middle went 320px down from the
       // middle of the view, but the 600 × 800 image may only move 100px.
       expect(zoomOf(image)).toEqual({ x: 50, y: -100, scale: 2 });
+
       up(image, 1);
       up(image, 2);
     } finally {
@@ -1279,6 +1424,7 @@ describe('<ImageLightbox zoom />', () => {
     };
     for (const dx of [-15, 15]) {
       moveTogether(dx);
+
       expect(zoomOf(image).scale).toBe(1);
     }
 
@@ -1286,6 +1432,7 @@ describe('<ImageLightbox zoom />', () => {
     await user.keyboard('++');
     for (const dx of [-15, 15]) {
       moveTogether(dx);
+
       expect(zoomOf(image).scale).toBe(4);
     }
   });
@@ -1303,12 +1450,15 @@ describe('<ImageLightbox zoom />', () => {
       clientY: 300,
     });
     move(image, 2, 180, 300);
+
     // 200 / 100 = twice as big.
     expect(zoomOf(image).scale).toBe(2);
+
     up(next, 1, 380, 300);
     up(image, 2, 180, 300);
     // The click the browser may make from the finger on the button.
     fireEvent.click(next, { detail: 1 });
+
     expect(onImageChange).not.toHaveBeenCalled();
 
     // A finger on a button alone does not move a zoomed image, and the
@@ -1316,9 +1466,12 @@ describe('<ImageLightbox zoom />', () => {
     const zoomed = zoomOf(image);
     down(next, 1, 380, 300);
     move(next, 1, 300, 300);
+
     expect(zoomOf(image)).toEqual(zoomed);
+
     up(next, 1, 300, 300);
     await user.click(next);
+
     expect(onImageChange).toHaveBeenCalledTimes(1);
 
     // A finger on a button, while the first one is outside the lightbox, is
@@ -1328,6 +1481,7 @@ describe('<ImageLightbox zoom />', () => {
     fireEvent.pointerDown(next, { ...other, pointerId: 7, clientX: 380 });
     fireEvent.pointerDown(image, { ...other, pointerId: 8, clientX: 280 });
     move(image, 8, 100, 300);
+
     expect(image.style.transform).toBe('');
   });
 
@@ -1341,6 +1495,7 @@ describe('<ImageLightbox zoom />', () => {
     up(image, 1);
     up(image, 2);
     await user.click(screen.getByRole('button', { name: 'Close' }));
+
     expect(onClose).toHaveBeenCalled();
   });
 
@@ -1348,9 +1503,11 @@ describe('<ImageLightbox zoom />', () => {
     const user = userEvent.setup();
     const { image, dialog, viewport } = await renderZoom();
     swipe(dialog, { y: 150 });
+
     expect(dialog).toHaveAttribute('data-dismissing');
 
     await user.keyboard('+');
+
     expect(fireEvent.wheel(viewport, { ctrlKey: true, deltaY: -50 })).toBe(
       true,
     );
@@ -1374,8 +1531,10 @@ describe('<ImageLightbox zoom />', () => {
     ]) {
       move(image, 1, x, y);
     }
+
     expect(track.style.transform).toBe('');
     expect(stage.style.transform).toBe('');
+
     now += 50;
     up(image, 1, -200, 700);
 
@@ -1400,8 +1559,10 @@ describe('<ImageLightbox zoom />', () => {
       });
       move(image, 1, 120, 300);
       move(image, 1, 120, 450);
+
       expect(track.style.transform).toBe('');
       expect(dialog).not.toHaveAttribute('data-pulling');
+
       if (lastUp === next) {
         up(image, 1, 120, 450);
         up(next, 2, 380, 300);
@@ -1413,18 +1574,22 @@ describe('<ImageLightbox zoom />', () => {
       fireEvent.click(next, { detail: 1 });
       now += 1000;
     }
+
     expect(onImageChange).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
 
     // A tap on the button, and Enter on it, still work.
     await user.click(next);
+
     expect(onImageChange).toHaveBeenCalledTimes(1);
+
     down(image, 1, 200, 300);
     down(image, 2, 300, 300);
     up(image, 1);
     up(image, 2);
     next.focus();
     await user.keyboard('{Enter}');
+
     expect(onImageChange).toHaveBeenCalledTimes(2);
   });
 
@@ -1435,33 +1600,48 @@ describe('<ImageLightbox zoom />', () => {
 
     down(image, 1, 200, 300);
     move(image, 1, 100, 300);
+
     expect(track.style.transform).toBe('translateX(-100px)');
+
     down(image, 2, 240, 300);
+
     expect(track.style.transform).toBe('');
+
     // The pinch starts from where the first finger is now, 140px from the
     // second, and not from where it touched down.
     move(image, 1, 99, 300);
+
     expect(zoomOf(image).scale).toBeCloseTo(141 / 140);
+
     // 210px apart: 1.5 times as far as when the pinch started. The spot
     // between the fingers follows their middle, which moved left.
     move(image, 1, 30, 300);
+
     expect(zoomOf(image)).toEqual({
       x: expect.closeTo(-20, 0),
       y: 0,
       scale: expect.closeTo(1.5),
     });
+
     up(image, 1, 30, 300);
     up(image, 2, 240, 300);
+
     expect(onImageChange).not.toHaveBeenCalled();
+
     await userEvent.keyboard('0');
 
     down(image, 1, 200, 300);
     move(image, 1, 200, 500);
+
     expect(dialog).toHaveAttribute('data-pulling');
+
     down(image, 2, 300, 300);
+
     expect(dialog).not.toHaveAttribute('data-pulling');
+
     up(image, 1, 200, 500);
     up(image, 2, 300, 300);
+
     expect(onClose).not.toHaveBeenCalled();
   });
 
@@ -1473,12 +1653,14 @@ describe('<ImageLightbox zoom />', () => {
     move(image, 2, 350, 300);
     cancel(image, 1);
     cancel(image, 2);
+
     expect(zoomOf(image)).toEqual({ x: 50, y: 0, scale: 2 });
     expect(zoomLevel()).toBe('200%');
 
     down(image, 1, 200, 300);
     move(image, 1, 150, 300);
     up(image, 1, 150, 300);
+
     expect(zoomOf(image)).toEqual({ x: 0, y: 0, scale: 2 });
     expect(onImageChange).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
@@ -1492,20 +1674,29 @@ describe('<ImageLightbox zoom />', () => {
     // A tap that moves a little does not move the image.
     down(image, 1, 200, 300);
     move(image, 1, 205, 300);
+
     expect(zoomOf(image)).toEqual({ x: 0, y: 0, scale: 2 });
+
     // Once it moves more, the image follows from where the finger started.
     move(image, 1, 230, 300);
+
     expect(zoomOf(image)).toEqual({ x: 30, y: 0, scale: 2 });
+
     move(image, 1, 600, 1000);
+
     expect(zoomOf(image)).toEqual({ x: 100, y: 100, scale: 2 });
+
     // Back the other way, it follows at once.
     move(image, 1, 590, 1000);
+
     expect(zoomOf(image)).toEqual({ x: 90, y: 100, scale: 2 });
+
     now += 10;
     up(image, 1, 590, 1000);
 
     // The click after the drag does not close it.
     fireEvent.click(dialog);
+
     expect(onImageChange).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
   });
@@ -1523,6 +1714,7 @@ describe('<ImageLightbox zoom />', () => {
     });
     move(image, 5, 50, 300);
     up(image, 5, 50, 300);
+
     expect(image.style.transform).toBe('');
     expect(onImageChange).toHaveBeenLastCalledWith(2);
   });
@@ -1536,15 +1728,20 @@ describe('<ImageLightbox zoom />', () => {
     down(image, 1, 200, 300);
 
     rerender({ zoom: false });
+
     expect(image.style.transform).toBe('');
     expect(dialog).not.toHaveAttribute('data-zoomed');
     expect(screen.queryByRole('group', { name: 'Zoom' })).toBeNull();
+
     up(image, 1, 200, 300);
 
     swipe(dialog, { x: -100 });
+
     expect(onImageChange).toHaveBeenLastCalledWith(2);
+
     mockReducedMotion();
     swipe(dialog, { y: 150 });
+
     expect(onClose).toHaveBeenCalled();
   });
 
@@ -1554,14 +1751,18 @@ describe('<ImageLightbox zoom />', () => {
 
     await user.keyboard('+');
     rerender({ currentImage: 2 });
+
     expect(image.style.transform).toBe('');
     expect(zoomLevel()).toBe('100%');
     expect(dialog).not.toHaveAttribute('data-zoomed');
 
     await user.keyboard('+');
     rerender({ images: ['a.jpg', 'new.jpg', 'c.jpg'], currentImage: 2 });
+
     expect(zoomOf(image)).toEqual({ x: 0, y: 0, scale: 2 });
+
     rerender({ images: ['a.jpg', 'new.jpg', 'other.jpg'], currentImage: 2 });
+
     expect(image.style.transform).toBe('');
 
     await user.keyboard('+');
@@ -1570,13 +1771,16 @@ describe('<ImageLightbox zoom />', () => {
       currentImage: 2,
       open: false,
     });
+
     // Not while it fades out.
     expect(zoomOf(image)).toEqual({ x: 0, y: 0, scale: 2 });
+
     rerender({
       images: ['a.jpg', 'new.jpg', 'other.jpg'],
       currentImage: 2,
       open: true,
     });
+
     expect(screen.getByRole('img').style.transform).toBe('');
   });
 
@@ -1602,6 +1806,7 @@ describe('<ImageLightbox zoom />', () => {
     });
     // The buttons show it when the wheel stops.
     expect(zoomLevel()).toBe('100%');
+
     await waitFor(() => expect(zoomLevel()).toBe('165%'));
 
     expect(
@@ -1612,22 +1817,28 @@ describe('<ImageLightbox zoom />', () => {
       y: -20,
       scale: expect.closeTo(Math.exp(0.5)),
     });
+
     // Lines, from some mice.
     fireEvent.wheel(viewport, { deltaX: 1, deltaMode: 1 });
+
     expect(zoomOf(image)).toEqual({
       x: -26,
       y: -20,
       scale: expect.closeTo(Math.exp(0.5)),
     });
+
     // Pages are the height of the view.
     fireEvent.wheel(viewport, { deltaX: 0.01, deltaMode: 2 });
+
     expect(zoomOf(image)).toEqual({
       x: -32,
       y: -20,
       scale: expect.closeTo(Math.exp(0.5)),
     });
+
     // An unknown unit counts as px.
     fireEvent.wheel(viewport, { deltaX: 2, deltaMode: 7 });
+
     expect(zoomOf(image)).toEqual({
       x: -34,
       y: -20,
@@ -1639,11 +1850,14 @@ describe('<ImageLightbox zoom />', () => {
     await renderLightbox();
     const viewport =
       screen.getByRole('img').parentElement!.parentElement!.parentElement!;
+
     expect(fireEvent.wheel(viewport, { ctrlKey: true, deltaY: -50 })).toBe(
       true,
     );
+
     const gesture = new Event('gesturestart', { cancelable: true });
     viewport.dispatchEvent(gesture);
+
     expect(gesture.defaultPrevented).toBe(false);
   });
 
@@ -1651,6 +1865,7 @@ describe('<ImageLightbox zoom />', () => {
     const { viewport } = await renderZoom();
     const gesture = new Event('gesturestart', { cancelable: true });
     viewport.dispatchEvent(gesture);
+
     expect(gesture.defaultPrevented).toBe(true);
   });
 
@@ -1671,11 +1886,13 @@ describe('<ImageLightbox zoom />', () => {
       const user = userEvent.setup();
       const { image } = await renderZoom();
       await user.keyboard('+{ArrowLeft}');
+
       expect(zoomOf(image)).toEqual({ x: 100, y: 0, scale: 2 });
 
       // Turned sideways: the image can move 60px less each way.
       mockLayout(520, 600);
       act(() => callbacks.forEach((callback) => callback()));
+
       expect(zoomOf(image)).toEqual({ x: 40, y: 0, scale: 2 });
 
       // A finger that is down when the size changes goes on with the new
@@ -1683,12 +1900,17 @@ describe('<ImageLightbox zoom />', () => {
       mockLayout(400, 600);
       down(image, 1, 200, 300);
       move(image, 1, 260, 300);
+
       expect(zoomOf(image)).toEqual({ x: 100, y: 0, scale: 2 });
+
       mockLayout(580, 600);
       act(() => callbacks.forEach((callback) => callback()));
+
       expect(zoomOf(image)).toEqual({ x: 10, y: 0, scale: 2 });
+
       move(image, 1, 300, 300);
       up(image, 1, 300, 300);
+
       expect(zoomOf(image)).toEqual({ x: 10, y: 0, scale: 2 });
 
       // A pinch too.
@@ -1697,7 +1919,9 @@ describe('<ImageLightbox zoom />', () => {
       mockLayout(400, 600);
       act(() => callbacks.forEach((callback) => callback()));
       move(image, 2, 252, 300);
+
       expect(zoomOf(image).x).toBeLessThanOrEqual(100);
+
       up(image, 1);
       up(image, 2);
     } finally {

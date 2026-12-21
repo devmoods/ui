@@ -43,6 +43,7 @@ for (const sizing of ['native', 'fallback']) {
       // field has scrolled, Chromium keeps the old scroll position.
       await page.evaluate(() => document.fonts.ready);
       const reply = page.getByRole('textbox', { name: 'Reply' });
+
       await expect(reply).toHaveCSS(
         'field-sizing',
         sizing === 'native' ? 'content' : 'fixed',
@@ -63,20 +64,30 @@ for (const sizing of ['native', 'fallback']) {
         };
       });
       const initial = padding + row;
+
       expect(await height(reply)).toBe(initial);
+
       await reply.click();
       await reply.pressSequentially('Hi');
+
       expect(await reply.evaluate((el) => el.scrollHeight)).toBe(initial);
+
       await reply.press('Enter');
+
       expect(await height(reply)).toBe(initial + row);
+
       await reply.press('Backspace');
+
       expect(await height(reply)).toBe(initial);
 
       // A multiline insertion in one input event, as with paste.
       await page.keyboard.insertText('\nThanks!'.repeat(20));
+
       expect(await height(reply)).toBe(cap);
+
       await reply.press('Enter');
       await reply.pressSequentially('End');
+
       await expect(reply).toBeFocused();
       expect(await reply.evaluate((el) => el.scrollHeight)).toBeGreaterThan(
         cap,
@@ -89,7 +100,9 @@ for (const sizing of ['native', 'fallback']) {
           ),
         )
         .toBeLessThanOrEqual(padding / 2 + 1);
+
       await page.getByRole('button', { name: 'Clear reply' }).click();
+
       await expect(reply).toHaveValue('');
       await expect.poll(() => height(reply)).toBe(initial);
     });
@@ -100,10 +113,15 @@ for (const sizing of ['native', 'fallback']) {
       const brief = page.getByRole('textbox', { name: 'Project brief' });
       const initial = await height(brief);
       await page.getByRole('button', { name: 'Insert template' }).click();
+
       expect(await height(brief)).toBeGreaterThan(initial);
+
       await brief.fill('Line\n'.repeat(40));
+
       expect(await height(brief)).toBe(page.viewportSize()!.height / 2);
+
       await page.getByRole('button', { name: 'Clear brief' }).click();
+
       expect(await height(brief)).toBe(initial);
     });
 
@@ -114,9 +132,12 @@ for (const sizing of ['native', 'fallback']) {
       // The default cap follows the viewport, even when it becomes
       // shorter than the field's starting rows.
       await page.setViewportSize({ ...viewport, height: 128 });
+
       await expect.poll(() => height(brief)).toBe(64);
       expect(await brief.evaluate((el) => el.scrollHeight)).toBeGreaterThan(64);
+
       await page.setViewportSize(viewport);
+
       await expect.poll(() => height(brief)).toBeGreaterThan(64);
     });
 
@@ -130,6 +151,7 @@ for (const sizing of ['native', 'fallback']) {
       await reply.evaluate((el) =>
         el.style.setProperty('--typography-scale', String(32 / 22)),
       );
+
       await expect
         .poll(() =>
           reply.evaluate((el) => ({
@@ -139,9 +161,11 @@ for (const sizing of ['native', 'fallback']) {
         )
         .toEqual({ height: 116, content: 116 });
       expect(await reply.evaluate((el) => el.clientWidth)).toBe(width);
+
       await reply.evaluate((el) =>
         el.style.removeProperty('--typography-scale'),
       );
+
       await expect.poll(() => height(reply)).toBe(initial);
     });
 
@@ -154,10 +178,13 @@ for (const sizing of ['native', 'fallback']) {
       await reply.evaluate((el) => {
         el.style.width = '120px';
       });
+
       await expect.poll(() => height(reply)).toBeGreaterThan(wide);
+
       await reply.evaluate((el) => {
         el.style.width = '';
       });
+
       await expect.poll(() => height(reply)).toBe(wide);
     });
 
@@ -170,15 +197,20 @@ for (const sizing of ['native', 'fallback']) {
         el.style.setProperty('--typography-scale', '1.5');
       });
       await reply.fill('hello '.repeat(16));
+
       await expect.poll(() => height(reply)).toBe(128);
+
       // Let the field settle at its cap before changing typography.
       await reply.click();
+
       expect(await reply.evaluate((el) => el.scrollHeight)).toBeGreaterThan(
         128,
       );
+
       await reply.evaluate((el) =>
         el.style.setProperty('--typography-scale', '0.9'),
       );
+
       await expect.poll(() => height(reply)).toBeLessThan(128);
       expect(
         await reply.evaluate((el) => el.scrollHeight - el.clientHeight),
@@ -193,8 +225,11 @@ for (const sizing of ['native', 'fallback']) {
         content: '.customReply { line-height: normal }',
       });
       await reply.evaluate((el) => el.classList.add('customReply'));
+
       await expect(reply).toHaveCSS('line-height', 'normal');
+
       await reply.fill('One\nTwo\nThree\nFour');
+
       await expect
         .poll(() => reply.evaluate((el) => el.scrollHeight - el.clientHeight))
         .toBe(0);
@@ -216,8 +251,11 @@ for (const sizing of ['native', 'fallback']) {
           'Write a reply to the customer with details of the order and when it will be delivered.',
         ),
       );
+
       await expect.poll(() => height(reply)).toBe(128);
+
       await reply.evaluate((el) => el.setAttribute('placeholder', 'Reply'));
+
       await expect.poll(() => height(reply)).toBe(initial);
     });
 
@@ -226,11 +264,13 @@ for (const sizing of ['native', 'fallback']) {
       isMobile,
     }) => {
       test.skip(isMobile, 'Desktop resize handle');
+
       const reply = page.getByRole('textbox', { name: 'Reply' });
       await reply.scrollIntoViewIfNeeded();
       const box = (await reply.boundingBox())!;
       await dragCorner(page, box, 58);
       await reply.scrollIntoViewIfNeeded();
+
       expect(await height(reply)).toBeCloseTo(box.height, 0);
     });
   });
@@ -241,6 +281,7 @@ test('dragging the resize handle of a plain text area keeps the chosen height', 
   isMobile,
 }) => {
   test.skip(isMobile, 'Touch screens have no resize handle');
+
   await storybookTheme('default', 'light')(page);
   await page.goto('/components/Input');
   const message = page.getByRole('textbox', { name: 'Message' });
@@ -248,5 +289,6 @@ test('dragging the resize handle of a plain text area keeps the chosen height', 
   const box = (await message.boundingBox())!;
   await dragCorner(page, box, 58);
   await message.scrollIntoViewIfNeeded();
+
   expect(await height(message)).toBeCloseTo(box.height + 58, 0);
 });

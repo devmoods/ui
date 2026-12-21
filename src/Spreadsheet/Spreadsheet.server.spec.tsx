@@ -27,6 +27,7 @@ test('formats numbers the same on the server without a language', () => {
       columns={[{ format: { style: 'currency', currency: 'NOK' } }]}
     />,
   );
+
   // English has a no-break space after NOK.
   expect(html).toMatch(/>NOK\s1,234\.50</);
 });

@@ -51,7 +51,9 @@ test('adds the sources to stories files only', () => {
   ) => { code: string } | null;
 
   expect(transform(code, '/src/Button.tsx')).toBeNull();
+
   const result = transform(code, '/src/Button.stories.tsx');
+
   expect(result?.code.startsWith(code)).toBe(true);
   expect(result?.code).toContain(
     'export const storySources = {"Basic":"/** Shows a counter. */',

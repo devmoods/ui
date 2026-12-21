@@ -26,9 +26,11 @@ test('an open Accordion row only highlights its header on hover', async ({
   const plain = await backgroundAt(text);
 
   await text.hover();
+
   expect(await backgroundAt(text)).toBe(plain);
 
   await header.hover();
+
   await expect.poll(() => backgroundAt(header)).not.toBe(plain);
 });
 
@@ -65,6 +67,7 @@ test('a Slider fills its track from the right in a right-to-left page', async ({
 }) => {
   const ltr = await trackEnds(page, 'Left to right');
   const rtl = await trackEnds(page, 'Right to left');
+
   // At 25%, the filled part is at the start: left, or right in RTL.
   expect(ltr.left).not.toBe(ltr.right);
   expect(rtl.right).toBe(ltr.left);

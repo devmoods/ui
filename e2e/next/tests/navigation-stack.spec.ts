@@ -53,14 +53,21 @@ test('a popover owns its view even when a swipe starts outside the portal', asyn
   const panel = page.getByTestId('outer').locator(':scope > :last-child');
   const finger = await drag(page, 440);
   await finger.move();
+
   expect(await left(panel)).toBe(0);
+
   await finger.end();
+
   await expect(note).toBeVisible();
   await expect(note).toHaveValue('Unsaved');
   await expect(page.locator('output')).toHaveText('Outer 0, inner 0');
+
   await page.keyboard.press('Escape');
+
   await expect(note).toBeHidden();
+
   await swipeBack(page);
+
   await expect(page.locator('output')).toHaveText('Outer 1, inner 0');
 });
 
@@ -71,19 +78,25 @@ test('an off-screen view cannot receive focus until a delayed Back is declined',
   const button = page.getByRole('button', { name: 'Wide content' });
   await button.focus();
   await swipeBack(page);
+
   await expect(page.locator('output')).toHaveText('Outer 1, inner 0');
   expect(await left(panel)).toBe(390);
   await expect(button).not.toBeFocused();
+
   for (let i = 0; i < 4; i++) {
     await page.keyboard.press('Tab');
+
     expect(
       await panel.evaluate((el) => el.contains(document.activeElement)),
     ).toBe(false);
   }
   await page.getByRole('button', { name: 'Keep editing' }).tap();
+
   await expect.poll(() => left(panel)).toBe(0);
   await expect(button).toBeFocused();
+
   await page.keyboard.press('Enter');
+
   await expect(page.getByText('Far end')).toBeAttached();
 });
 
@@ -99,15 +112,22 @@ for (const mode of ['reduced motion', 'no transition']) {
     const errors: Error[] = [];
     page.on('pageerror', (error) => errors.push(error));
     await swipeBack(page);
+
     await expect(page.locator('output')).toHaveText('Outer 1, inner 0');
+
     await swipeBack(page);
     await page.getByRole('button', { name: 'Reject' }).tap();
+
     await expect(page.getByRole('button', { name: 'Reject' })).toBeHidden();
     expect(errors).toEqual([]);
     await expect(page.locator('output')).toHaveText('Outer 1, inner 0');
+
     await swipeBack(page);
+
     await expect(page.locator('output')).toHaveText('Outer 2, inner 0');
+
     await page.getByRole('button', { name: 'Finish pop' }).tap();
+
     await expect(page.getByTestId('outer')).toHaveText('Home');
   });
 }
@@ -123,20 +143,29 @@ for (const [role, name, title] of [
     const sheet = page.getByRole('dialog', { name: title });
     const bottom = () =>
       sheet.evaluate((el) => el.getBoundingClientRect().bottom);
+
     await expect.poll(bottom).toBe(844);
+
     const y = (await sheet.boundingBox())!.y + 20;
     const finger = await drag(page, y, 190, 190, 108);
     await finger.move();
+
     expect(await bottom()).toBeGreaterThan(940);
+
     await page.keyboard.press('F2');
     const back = page.getByRole('button', { name: 'Return to options' });
+
     await expect(back).toBeVisible();
+
     await finger.end();
     await back.tap();
+
     await expect.poll(bottom).toBe(844);
+
     const again = await drag(page, y, 190, 190, 108);
     await again.move();
     await again.end();
+
     await expect(sheet).toBeHidden();
   });
 }
@@ -145,11 +174,16 @@ test('scrubbing the first point keeps the chart on screen', async ({
   page,
 }) => {
   const finger = await drag(page, 60, 20);
+
   await expect(page.locator('strong')).toHaveText('10');
+
   await finger.move();
+
   await expect(page.locator('strong')).toHaveText('20');
   await expect(page.locator('strong')).toBeVisible();
+
   await finger.end();
+
   expect(await left(page.getByLabel('Visits'))).toBe(16);
   await expect(page.locator('output')).toHaveText('Outer 0, inner 0');
 });
@@ -160,14 +194,21 @@ test('a covered modal releases its focus trap and the new view accepts taps', as
   await page.getByRole('button', { name: 'Open dialog' }).tap();
   await page.getByLabel('Draft').fill('Unsaved');
   await page.getByRole('button', { name: 'Push view' }).tap();
+
   await expect(page.getByRole('dialog', { includeHidden: true })).toBeHidden();
+
   const button = page.getByRole('button', { name: 'Return to options' });
   await page.keyboard.press('Tab');
+
   await expect(button).toBeFocused();
+
   await button.tap();
+
   await expect(page.getByRole('dialog')).toBeVisible();
   await expect(page.getByLabel('Draft')).toHaveValue('Unsaved');
+
   await page.keyboard.press('Escape');
+
   await expect(page.getByRole('dialog')).toBeHidden();
 });
 
@@ -178,8 +219,11 @@ test('reduced motion requests Back on release without waiting for a slide', asyn
   const finger = await drag(page, 440);
   await finger.move();
   await finger.end();
+
   await expect(page.locator('output')).toHaveText('Outer 1, inner 0');
+
   await page.getByRole('button', { name: 'Finish pop' }).tap();
+
   await expect(page.getByTestId('outer')).toHaveText('Home');
 });
 
@@ -209,16 +253,25 @@ test('the slide waits for the transition and stays off screen through an async p
   await finger.move();
   await finger.end();
   const paused = await left(panel);
+
   expect(paused).toBeGreaterThan(180);
   expect(paused).toBeLessThan(390);
+
   await page.clock.fastForward(1000);
+
   expect(await left(panel)).toBeCloseTo(paused);
   await expect(page.locator('output')).toHaveText('Outer 0, inner 0');
+
   await panel.evaluate((el) => el.getAnimations()[0].play());
+
   await expect(page.locator('output')).toHaveText('Outer 1, inner 0');
+
   await page.clock.fastForward(1000);
+
   expect(await left(panel)).toBe(390);
+
   await page.getByRole('button', { name: 'Finish pop' }).tap();
+
   await expect(panel).toHaveText('Home');
   await expect(page.locator('output')).toHaveText('Outer 1, inner 0');
 });
@@ -230,6 +283,7 @@ test('a wide direct child can be panned to the far end', async ({ page }) => {
     await finger.move();
     await finger.end();
   }
+
   await expect(page.getByText('Far end')).toBeInViewport({ ratio: 1 });
   await expect(page.locator('output')).toHaveText('Outer 0, inner 0');
 });
@@ -241,20 +295,26 @@ test('swiping the outer view hides the inner focus ring until the next key', asy
   const item = inner.getByText('Nested item');
   await page.getByRole('combobox', { name: 'Fruit' }).focus();
   await page.keyboard.press('Tab');
+
   await expect(item).toBeFocused();
   await expect(item).toHaveCSS('outline-style', 'solid');
 
   // Start below the inner stack, so only the outer view sees the touch.
   const finger = await drag(page, 440, 10, 120);
   await finger.move();
+
   await expect.poll(() => left(inner)).toBeCloseTo(110, 0);
   await expect(item).toBeFocused();
   await expect(item).toHaveCSS('outline-style', 'none');
+
   await finger.cancel();
+
   await expect.poll(() => left(inner)).toBe(0);
   await expect(item).toBeFocused();
   await expect(item).toHaveCSS('outline-style', 'none');
+
   await page.keyboard.press('ArrowDown');
+
   await expect(item).toHaveCSS('outline-style', 'solid');
 });
 
@@ -267,9 +327,12 @@ test('only the inner stack handles a drag and both panels settle after cancellat
   for (const action of ['cancel', 'end'] as const) {
     const finger = await drag(page, y);
     await finger.move();
+
     expect(await left(inner)).toBe(0);
     expect(await left(item)).toBeGreaterThan(100);
+
     await finger[action]();
+
     await expect.poll(() => left(item)).toBe(0);
     expect(await left(inner)).toBe(0);
     await expect(page.locator('output')).toHaveText(

@@ -14,6 +14,7 @@ import {
   ThemeScope,
   createTheme,
 } from '@devmoods/ui';
+
 const dense = createTheme({ spacing: { m: '8px', s: '4px' } });
 export default function Page() {
   return (

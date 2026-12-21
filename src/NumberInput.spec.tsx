@@ -82,6 +82,7 @@ describe('<NumberInput />', () => {
     render(<NumberInput as="textarea" />);
 
     const element = screen.getByRole('textbox');
+
     expect(element.tagName).toEqual('TEXTAREA');
   });
 
@@ -89,6 +90,7 @@ describe('<NumberInput />', () => {
     render(<NumberInput multiline={multiline} />);
 
     const element = await screen.findByRole('textbox');
+
     expect(element.tagName).toEqual(multiline ? 'TEXTAREA' : 'INPUT');
   });
 
@@ -155,8 +157,11 @@ test('controlled NumberInput preserves signed decimal input', async () => {
   const user = userEvent.setup();
   const input = screen.getByRole('textbox');
   await user.type(input, '-0.5');
+
   expect(screen.getByTestId('value')).toHaveTextContent('-0.5');
+
   await user.tab();
+
   expect(input).toHaveValue('-0.5');
   expect(input).toBeValid();
 });
@@ -166,11 +171,16 @@ test('NumberInput follows external negative values and resets', async () => {
   const user = userEvent.setup();
   const input = screen.getByRole('textbox');
   rerender(<NumberInput value={-24} />);
+
   expect(input).toHaveValue('-24');
+
   await user.click(input);
   await user.tab();
+
   expect(input).toHaveValue('-24');
+
   rerender(<NumberInput value={undefined} />);
+
   expect(input).toHaveValue('');
 });
 
@@ -179,15 +189,18 @@ test('NumberInput shows an empty field for NaN', async () => {
   render(<NumberInput value={NaN} onChange={onChange} />);
   const user = userEvent.setup();
   const input = screen.getByRole('textbox');
+
   expect(input).toHaveValue('');
 
   await user.type(input, '-');
+
   expect(input).toHaveValue('-');
   expect(lastValue(onChange)).toBe('');
 });
 
 test('NumberInput preserves an explicit maximum of zero', () => {
   render(<NumberInput min={-100} max={0} />);
+
   expect(screen.getByRole('textbox')).toHaveAttribute('max', '0');
 });
 
@@ -198,6 +211,7 @@ test('NumberInput reads a comma as a decimal point', async () => {
   const input = screen.getByRole('textbox');
 
   await user.type(input, '1,5');
+
   expect(onChange).toHaveBeenLastCalledWith(
     expect.objectContaining({
       target: expect.objectContaining({ value: '1.5' }),
@@ -205,6 +219,7 @@ test('NumberInput reads a comma as a decimal point', async () => {
   );
 
   await user.tab();
+
   expect(input).toHaveValue('1.5');
 });
 
@@ -216,6 +231,7 @@ test('NumberInput clamps to min and max when leaving the field', async () => {
 
   await user.type(input, '50');
   await user.tab();
+
   expect(input).toHaveValue('10');
   expect(onChange).toHaveBeenLastCalledWith(
     expect.objectContaining({
@@ -226,6 +242,7 @@ test('NumberInput clamps to min and max when leaving the field', async () => {
   await user.clear(input);
   await user.type(input, '-3');
   await user.tab();
+
   expect(input).toHaveValue('1');
 });
 
@@ -263,19 +280,23 @@ test('NumberInput gives onChange the number and the field', async () => {
   const input = screen.getByLabelText('Amount');
 
   await user.type(input, '1,5');
+
   expect(seen).toEqual([
     { value: '1', name: 'amount', sameField: true, valid: true },
     // `1,` is still being typed, so it is 1.
     { value: '1', name: 'amount', sameField: true, valid: true },
     { value: '1.5', name: 'amount', sameField: true, valid: true },
   ]);
+
   const form = screen.getByRole('form', { name: 'Invoice' });
+
   expect(new FormData(form as HTMLFormElement).get('amount')).toBe('1,5');
 
   // Clamping when leaving the field gives the same kind of event.
   await user.clear(input);
   await user.type(input, '50');
   await user.tab();
+
   expect(seen.at(-1)).toEqual({
     value: '10',
     name: 'amount',
@@ -292,7 +313,9 @@ test('NumberInput takes no handler typed for DOM events', () => {
   // A DOM event handler can call methods that onChange does not give.
   // @ts-expect-error -- the event is a NumberInputChangeEvent
   const element = <NumberInput onChange={validate} />;
+
   expect(element).toBeTruthy();
+
   // One handler for Input and NumberInput takes what both give.
   const shared = (event: { currentTarget: { value: string } }) =>
     event.currentTarget.value;
@@ -310,6 +333,7 @@ test('NumberInput with multiline gives onChange the textarea', async () => {
   const user = userEvent.setup();
 
   await user.type(screen.getByRole('textbox'), '7');
+
   expect(onChange.mock.lastCall?.[0].field).toBeInstanceOf(HTMLTextAreaElement);
   expect(lastValue(onChange)).toBe('7');
 });
@@ -349,6 +373,7 @@ test('NumberInput types the ref, events and field after what it renders', () => 
     // @ts-expect-error -- not a select
     <NumberInput key="select" as="select" />,
   ];
+
   expect(elements).toHaveLength(6);
 });
 
@@ -381,6 +406,7 @@ test('NumberInput with a multiline known when the app runs takes what both field
       onChange={(event) => event.field.rows}
     />,
   ];
+
   expect(elements).toHaveLength(4);
 });
 
@@ -400,6 +426,7 @@ test('NumberInput with multiline clamps to min and max', async () => {
 
   await user.type(textarea, '12');
   await user.tab();
+
   expect(lastValue(onChange)).toBe('9');
   expect(onChange.mock.lastCall?.[0].field).toBe(textarea);
   expect(textarea).toHaveValue('9');
@@ -439,6 +466,7 @@ test.each(['{Tab}', '{Enter}'])(
     const input = screen.getByRole('textbox');
 
     await user.type(input, `12${key}`);
+
     expect(seen.at(-1)).toEqual({ value: '9', valid: true, data: '9' });
     expect(input).toHaveValue('9');
     expect(input).toBeValid();
@@ -456,6 +484,7 @@ test('controlled NumberInput shows the parent value when the parent does not tak
   for (const time of [1, 2]) {
     await user.click(input);
     await user.tab();
+
     expect(onChange).toHaveBeenCalledTimes(time);
     expect(lastValue(onChange)).toBe('9');
     expect(input).toHaveValue('12');
@@ -480,6 +509,7 @@ test('NumberInput leaves a read-only field as it is when leaving it', async () =
 
   await user.click(input);
   await user.tab();
+
   expect(input).toHaveValue('50');
   expect(onChange).not.toHaveBeenCalled();
   expect(onBlur).toHaveBeenCalledTimes(1);
@@ -495,6 +525,7 @@ test('NumberInput leaves a field as it is when it is disabled while in focus', a
   rerender(<NumberInput max={10} onChange={onChange} disabled />);
   // A browser moves focus away from a field that turns disabled.
   fireEvent.blur(input);
+
   expect(input).toHaveValue('-');
 });
 
@@ -505,6 +536,7 @@ test('NumberInput without min still allows negative numbers', async () => {
 
   await user.type(input, '-3');
   await user.tab();
+
   expect(input).toHaveValue('-3');
 });
 
@@ -532,9 +564,11 @@ test('NumberInput starts with defaultValue and lets the user change it', async (
 
   await user.click(input);
   await user.tab();
+
   expect(input).toHaveValue('1.5');
 
   await user.type(input, '2');
+
   expect(input).toHaveValue('1.52');
   expect(onChange).toHaveBeenLastCalledWith(
     expect.objectContaining({
@@ -542,6 +576,7 @@ test('NumberInput starts with defaultValue and lets the user change it', async (
     }),
   );
   expect(consoleError).not.toHaveBeenCalled();
+
   consoleError.mockRestore();
 });
 
@@ -564,9 +599,11 @@ test('controlled NumberInput shows the value when the parent rejects a change', 
   const input = screen.getByRole('textbox');
 
   await user.type(input, '5');
+
   expect(input).toHaveValue('10');
 
   await user.tab();
+
   expect(input).toHaveValue('10');
   expect(onBlur).toHaveBeenCalledTimes(1);
 });
@@ -592,9 +629,11 @@ test('controlled NumberInput shows the value when the parent changes it', async 
   const input = screen.getByRole('textbox');
 
   await user.type(input, '2.6');
+
   expect(input).toHaveValue('3');
 
   await user.clear(input);
+
   expect(input).toHaveValue('');
 });
 
@@ -604,6 +643,7 @@ test('NumberInput with a fixed value and no onChange keeps the value', async () 
   const input = screen.getByRole('textbox');
 
   await user.type(input, '1');
+
   expect(input).toHaveValue('7');
 });
 
@@ -623,12 +663,14 @@ test('controlled NumberInput shows 0 when the parent stores an empty field as 0'
   const input = screen.getByRole('textbox');
 
   await user.clear(input);
+
   expect(input).toHaveValue('0');
 
   await user.type(input, '-', {
     initialSelectionStart: 0,
     initialSelectionEnd: 1,
   });
+
   expect(input).toHaveValue('0');
 });
 
@@ -647,6 +689,7 @@ describe('NumberInput with a locale', () => {
     const input = screen.getByRole('textbox');
 
     await user.type(input, typed);
+
     expect(lastValue(onChange)).toBe(
       afterBlur.startsWith('-') ? '-1234.5' : afterBlur.replace(',', '.'),
     );
@@ -654,6 +697,7 @@ describe('NumberInput with a locale', () => {
 
     // Written back with the locale's decimal mark, without groups.
     await user.tab();
+
     expect(input).toHaveValue(afterBlur);
   });
 
@@ -664,8 +708,11 @@ describe('NumberInput with a locale', () => {
     const input = screen.getByRole('textbox');
 
     await user.type(input, '1,5');
+
     expect(lastValue(onChange)).toBe('1.5');
+
     await user.tab();
+
     expect(input).toHaveValue('1,5');
   });
 
@@ -678,11 +725,13 @@ describe('NumberInput with a locale', () => {
     const input = screen.getByRole('textbox');
 
     await user.type(input, '1.5');
+
     expect(lastValue(onChange)).toBe('1.5');
 
     rerender(<NumberInput locale="de" onChange={onChange} />);
     await user.clear(input);
     await user.type(input, '1.500');
+
     expect(lastValue(onChange)).toBe('1500');
   });
 
@@ -715,11 +764,13 @@ describe('NumberInput with a locale', () => {
     const input = screen.getByRole('textbox');
 
     await user.type(input, typed);
+
     expect(input).toHaveValue(typed);
     expect(lastValue(onChange)).toBe('');
 
     // The text is kept on blur, so the user can fix it, and is marked.
     await user.tab();
+
     expect(input).toHaveValue(typed);
     expect(input).toHaveAttribute('aria-invalid', 'true');
   });
@@ -731,6 +782,7 @@ describe('NumberInput with a locale', () => {
 
     await user.type(input, '1e999');
     await user.tab();
+
     expect(input).toHaveAttribute('aria-invalid', 'true');
     // So `pattern` alone does not catch it.
     expect((input as HTMLInputElement).checkValidity()).toBe(true);
@@ -750,6 +802,7 @@ describe('NumberInput with a locale', () => {
 
     await user.click(screen.getByRole('textbox'));
     await user.paste(typed);
+
     expect(lastValue(onChange)).toBe(expected);
   });
 
@@ -762,6 +815,7 @@ describe('NumberInput with a locale', () => {
     fireEvent.change(screen.getByRole('textbox'), {
       target: { value: typed },
     });
+
     expect(lastValue(onChange)).toBe('');
     expect(performance.now() - start).toBeLessThan(1000);
   });
@@ -774,6 +828,7 @@ describe('NumberInput with a locale', () => {
 
     await user.type(input, '1,5');
     await user.tab();
+
     expect(input).toHaveValue('1,5');
     expect(input).toBeInvalid();
     expect(lastValue(onChange)).toBe('');
@@ -809,10 +864,12 @@ describe('NumberInput with a locale', () => {
 
     await user.type(screen.getByRole('textbox'), '1,5');
     await user.tab();
+
     expect(screen.getByRole('textbox')).toHaveValue('1,5');
     expect(screen.getByTestId('value')).toHaveTextContent('');
 
     await user.click(screen.getByRole('button', { name: 'Clear' }));
+
     expect(screen.getByRole('textbox')).toHaveValue('');
     expect(screen.getByRole('textbox')).toBeValid();
   });
@@ -837,11 +894,13 @@ describe('NumberInput with a locale', () => {
       const input = screen.getByRole('textbox');
 
       await user.type(input, '12345,6');
+
       expect(lastValue(onChange)).toBe('12345.6');
       expect(input).toBeValid();
 
       await user.clear(input);
       await user.type(input, '12 345,6');
+
       expect(lastValue(onChange)).toBe('');
       expect(input).toBeInvalid();
     } finally {
@@ -869,6 +928,7 @@ describe('NumberInput with a locale', () => {
       for (const text of texts) {
         await user.clear(input);
         await user.type(input, text);
+
         expect([text, pattern.test(text)]).toEqual([
           text,
           lastValue(onChange) !== '',
@@ -888,28 +948,36 @@ describe('NumberInput with a locale', () => {
     const input = screen.getByRole('textbox');
 
     await user.type(input, '1 234,5');
+
     expect(lastValue(onChange)).toBe('1234.5');
+
     await user.tab();
+
     expect(input).toHaveValue('1234,5');
   });
 
   test('shows the value from the parent with the decimal mark of the locale', () => {
     const { rerender } = render(<NumberInput locale="nb" value={1.5} />);
     const input = screen.getByRole('textbox');
+
     expect(input).toHaveValue('1,5');
 
     rerender(<NumberInput locale="nb" value="2.5" />);
+
     expect(input).toHaveValue('2,5');
 
     rerender(<NumberInput locale="de" value="1234.5" />);
+
     expect(input).toHaveValue('1234,5');
 
     rerender(<NumberInput locale="nb" value="3,5" />);
+
     expect(input).toHaveValue('3,5');
   });
 
   test('starts with defaultValue in the locale', () => {
     render(<NumberInput locale="nb" defaultValue={0.25} />);
+
     expect(screen.getByRole('textbox')).toHaveValue('0,25');
   });
 
@@ -930,11 +998,16 @@ describe('NumberInput with a locale', () => {
     const input = screen.getByRole('textbox');
 
     await user.type(input, '-0,');
+
     expect(input).toHaveValue('-0,');
+
     await user.clear(input);
     await user.type(input, '1.234,5');
+
     expect(input).toHaveValue('1.234,5');
+
     await user.tab();
+
     expect(input).toHaveValue('1234,5');
   });
 
@@ -945,11 +1018,13 @@ describe('NumberInput with a locale', () => {
 
     await user.type(input, '1 234,5');
     rerender(<NumberInput locale="en-US" />);
+
     expect(input).toHaveValue('1234.5');
 
     await user.clear(input);
     await user.type(input, 'abc');
     rerender(<NumberInput locale="nb" />);
+
     expect(input).toHaveValue('abc');
   });
 
@@ -980,6 +1055,7 @@ test('NumberInput works with useInputState', async () => {
   render(<Example />);
 
   await user.type(screen.getByRole('textbox'), '12');
+
   expect(screen.getByRole('textbox')).toHaveValue('12');
 });
 
@@ -993,6 +1069,7 @@ test('NumberInput goes back to defaultValue on a form reset', async () => {
     </form>,
   );
   const input = screen.getByRole('textbox', { name: 'Amount' });
+
   expect(ref.current).toBe(input);
 
   await user.clear(input);
@@ -1001,6 +1078,7 @@ test('NumberInput goes back to defaultValue on a form reset', async () => {
   await waitFor(() => expect(input).toHaveValue('5'));
   // The field still works after the reset.
   await user.type(input, '0');
+
   expect(input).toHaveValue('50');
 });
 
@@ -1014,13 +1092,17 @@ test('NumberInput sees the old text typed again after a form reset', async () =>
   );
   const input = screen.getByRole('textbox', { name: 'Amount' });
   await user.type(input, '1');
+
   expect(input).toHaveValue('51');
 
   act(() => screen.getByTestId<HTMLFormElement>('form').reset());
+
   expect(input).toHaveValue('5');
+
   await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
   onChange.mockClear();
   fireEvent.change(input, { target: { value: '51' } });
+
   expect(lastValue(onChange)).toBe('51');
 });
 
@@ -1037,10 +1119,12 @@ test('NumberInput keeps its text when a form reset is stopped', async () => {
     </form>,
   );
   const input = screen.getByRole('textbox', { name: 'Amount' });
+
   expect(input).toHaveValue('');
 
   act(() => screen.getByTestId<HTMLFormElement>('form').reset());
   await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+
   expect(input).toHaveValue('');
 });
 
@@ -1052,6 +1136,7 @@ test.each([
   ['a min above 0', 'decimal', { min: '1' }],
 ])('<NumberInput /> with %s has inputmode %s', (_, inputMode, props) => {
   render(<NumberInput aria-label="Amount" {...props} />);
+
   expect(screen.getByLabelText('Amount')).toHaveAttribute(
     'inputmode',
     inputMode,
@@ -1089,6 +1174,7 @@ describe('<NumberInput /> in a form', () => {
       render(<Order locale={locale} min={1} max={10} onChange={onChange} />);
 
       await user.type(screen.getByRole('textbox'), `${typed}{Enter}`);
+
       expect(sent).toHaveBeenLastCalledWith({ amount: shown });
       expect(screen.getByRole('textbox')).toHaveValue(shown);
       expect(lastValue(onChange)).toBe(number);
@@ -1114,6 +1200,7 @@ describe('<NumberInput /> in a form', () => {
       const input = screen.getByRole('textbox');
 
       await user.type(input, `${typed}{Enter}`);
+
       expect(input).toHaveValue(shown);
       expect(input).toBeValid();
       expect(sent).toHaveBeenLastCalledWith({ amount: shown });
@@ -1130,11 +1217,13 @@ describe('<NumberInput /> in a form', () => {
       />,
     );
     await user.type(screen.getByRole('textbox'), '50{Enter}');
+
     expect(screen.getByRole('textbox')).toHaveValue('50');
 
     rerender(<Order min={1} max={10} readOnly value="50" />);
     await user.click(screen.getByRole('textbox'));
     await user.keyboard('{Enter}');
+
     expect(sent).toHaveBeenLastCalledWith({ amount: '50' });
   });
 });
@@ -1170,10 +1259,12 @@ describe('NumberInput with text that is not a number', () => {
       const input = screen.getByRole('textbox');
 
       await user.type(input, typed);
+
       // Not while the user is still typing.
       expect(input).toHaveAttribute('aria-invalid', 'false');
 
       await user.keyboard(key);
+
       expect(input).toHaveValue(typed);
       expect(screen.getByTestId('value')).toHaveTextContent('');
       expect(input).toHaveAttribute('aria-invalid', 'true');
@@ -1182,6 +1273,7 @@ describe('NumberInput with text that is not a number', () => {
       // Fixing the text removes the mark at once.
       await user.clear(input);
       await user.type(input, '5');
+
       expect(input).toHaveAttribute('aria-invalid', 'false');
       expect(wrapperOf(input)).toHaveAttribute('data-error', 'false');
       expect(screen.getByTestId('value')).toHaveTextContent('5');
@@ -1204,6 +1296,7 @@ describe('NumberInput with text that is not a number', () => {
       await user.clear(input);
       for (const key of keys) {
         await user.keyboard(key);
+
         expect(input).toHaveAttribute('aria-invalid', 'false');
       }
     },
@@ -1216,13 +1309,19 @@ describe('NumberInput with text that is not a number', () => {
 
     await user.type(input, '5x');
     await user.tab();
+
     expect(input).toHaveAttribute('aria-invalid', 'true');
 
     await user.type(input, '{Backspace}');
+
     expect(input).toHaveAttribute('aria-invalid', 'false');
+
     await user.type(input, 'x');
+
     expect(input).toHaveAttribute('aria-invalid', 'false');
+
     await user.keyboard('{Enter}');
+
     expect(input).toHaveAttribute('aria-invalid', 'true');
   });
 
@@ -1233,11 +1332,13 @@ describe('NumberInput with text that is not a number', () => {
 
     await user.type(input, '5');
     await user.tab();
+
     expect(input).toHaveAttribute('aria-invalid', 'false');
 
     await user.clear(input);
     await user.type(input, '-');
     await user.tab();
+
     expect(input).toHaveValue('');
     expect(input).toHaveAttribute('aria-invalid', 'false');
   });
@@ -1249,9 +1350,11 @@ describe('NumberInput with text that is not a number', () => {
 
     await user.type(input, '5x');
     await user.tab();
+
     expect(input).toHaveAttribute('aria-invalid', 'true');
 
     rerender(<Controlled error="Write a number" />);
+
     expect(input).toHaveAttribute('aria-invalid', 'true');
     expect(screen.getByRole('alert')).toHaveTextContent('Write a number');
     expect(input).toHaveAccessibleDescription('Write a number');
@@ -1264,6 +1367,7 @@ describe('NumberInput with text that is not a number', () => {
 
     await user.type(input, '5x');
     await user.tab();
+
     expect(input).toHaveValue('5x');
     expect(input).toHaveAttribute('aria-invalid', 'true');
   });
@@ -1281,15 +1385,18 @@ describe('NumberInput with text that is not a number', () => {
     await user.clear(input);
     await user.type(input, '5x');
     await user.tab();
+
     expect(input).toHaveAttribute('aria-invalid', 'true');
 
     await user.click(screen.getByRole('button', { name: 'Reset' }));
+
     expect(input).toHaveValue('5');
     expect(input).toHaveAttribute('aria-invalid', 'false');
 
     // Typing it again is not marked before the user leaves the field.
     await user.clear(input);
     await user.type(input, '5x');
+
     expect(input).toHaveAttribute('aria-invalid', 'false');
   });
 
@@ -1300,6 +1407,7 @@ describe('NumberInput with text that is not a number', () => {
 
     await user.click(input);
     await user.tab();
+
     expect(input).toHaveValue('5x');
     expect(input).toHaveAttribute('aria-invalid', 'false');
   });
@@ -1313,9 +1421,11 @@ describe('NumberInput with text that is not a number', () => {
 
       await user.type(input, '5x');
       await user.tab();
+
       expect(input).toHaveAttribute('aria-invalid', 'true');
 
       rerender(<NumberInput label="Amount" {...{ [mode]: true }} />);
+
       expect(input).toHaveValue('5x');
       expect(input).toHaveAttribute('aria-invalid', 'false');
       expect(wrapperOf(input)).toHaveAttribute('data-error', 'false');
@@ -1328,9 +1438,11 @@ describe('NumberInput with text that is not a number', () => {
           {...{ [mode]: true }}
         />,
       );
+
       expect(input).toHaveAttribute('aria-invalid', 'true');
 
       rerender(<NumberInput label="Amount" />);
+
       expect(input).toHaveValue('5x');
       expect(input).toHaveAttribute('aria-invalid', 'true');
     },
@@ -1357,6 +1469,7 @@ describe('NumberInput with text that is not a number', () => {
     await user.clear(input);
     await user.type(input, '5x');
     await user.tab();
+
     expect(input).toHaveAttribute('aria-invalid', 'true');
 
     await user.click(screen.getByRole('button', { name: 'Reset' }));
@@ -1365,9 +1478,12 @@ describe('NumberInput with text that is not a number', () => {
 
     // Not marked again before the user leaves the field.
     await user.type(input, 'x');
+
     expect(input).toHaveValue('7x');
     expect(input).toHaveAttribute('aria-invalid', 'false');
+
     await user.tab();
+
     expect(input).toHaveAttribute('aria-invalid', 'true');
   });
 
@@ -1399,15 +1515,18 @@ describe('NumberInput with text that is not a number', () => {
 
       await user.type(input, '5x');
       await user.tab();
+
       expect(input).toHaveAttribute('aria-invalid', 'true');
 
       // The value stays `''`, so only the reset can remove the kept text.
       await user.click(screen.getByRole('button', { name: 'Reset' }));
       await waitFor(() => expect(input).toHaveValue(''));
+
       expect(input).toHaveAttribute('aria-invalid', 'false');
 
       // The field still takes new text.
       await user.type(input, '5');
+
       expect(input).toHaveValue('5');
     },
   );
@@ -1435,8 +1554,11 @@ describe('NumberInput with text that is not a number', () => {
     await user.tab();
 
     act(() => form.reset());
+
     expect(new FormData(form).get('amount')).toBe('');
+
     await waitFor(() => expect(input).toHaveAttribute('aria-invalid', 'false'));
+
     expect(input).toHaveValue('');
   });
 
@@ -1462,14 +1584,18 @@ describe('NumberInput with text that is not a number', () => {
 
     await user.type(input, '0.0000001');
     await user.tab();
+
     expect(screen.getByTestId('value')).toHaveTextContent('1e-7');
 
     act(() => form.reset());
+
     expect(new FormData(form).get('amount')).toBe('0.0000001');
+
     await waitFor(() => expect(input).toHaveValue('0.0000001'));
 
     await user.click(input);
     await user.tab();
+
     expect(input).toHaveValue('0.0000001');
     expect(input.checkValidity()).toBe(true);
     expect(input).toHaveAttribute('aria-invalid', 'false');
@@ -1482,6 +1608,7 @@ describe('NumberInput with text that is not a number', () => {
     [undefined, '1e999', '1e999'],
   ])('in %s, shows a value of %j as %j', (locale, value, shown) => {
     render(<NumberInput locale={locale} value={value} onChange={() => {}} />);
+
     expect(screen.getByRole('textbox')).toHaveValue(shown);
   });
 
@@ -1515,17 +1642,22 @@ describe('NumberInput with text that is not a number', () => {
 
     await user.type(input, '5x');
     await user.tab();
+
     expect(input).toHaveAttribute('aria-invalid', 'true');
 
     act(() => {
       form.reset();
       form.reset();
     });
+
     expect(resets).toBe(2);
+
     await waitFor(() => expect(input).toHaveAttribute('aria-invalid', 'false'));
+
     expect(input).toHaveValue('');
 
     rerender(<ControlledForm label="Price" />);
+
     expect(input).toHaveValue('');
     expect(input).toHaveAttribute('aria-invalid', 'false');
   });
@@ -1554,6 +1686,7 @@ describe('NumberInput with text that is not a number', () => {
       await user.tab();
       await user.click(screen.getByRole('button', { name: 'Reset' }));
       await act(() => vi.runAllTimersAsync());
+
       expect(input).toHaveValue('5x');
       expect(input).toHaveAttribute('aria-invalid', 'true');
     } finally {
@@ -1585,14 +1718,17 @@ describe('NumberInput with text that is not a number', () => {
 
     await user.click(screen.getByRole('button', { name: 'Multiline' }));
     const textarea = screen.getByRole('textbox');
+
     expect(textarea.tagName).toBe('TEXTAREA');
 
     await user.type(textarea, '5x');
     await user.tab();
+
     expect(textarea).toHaveAttribute('aria-invalid', 'true');
 
     await user.click(screen.getByRole('button', { name: 'Reset' }));
     await waitFor(() => expect(textarea).toHaveValue(''));
+
     expect(textarea).toHaveAttribute('aria-invalid', 'false');
   });
 
@@ -1607,10 +1743,12 @@ describe('NumberInput with text that is not a number', () => {
 
       await user.type(input, '1,5');
       await user.tab();
+
       expect(input).toHaveAttribute('aria-invalid', 'true');
 
       read.mockClear();
       rerender(<NumberInput label="Price" locale="en-US" />);
+
       expect(input).toHaveAttribute('aria-invalid', 'true');
       expect(read).not.toHaveBeenCalled();
     } finally {

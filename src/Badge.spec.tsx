@@ -30,13 +30,16 @@ test('<NotificationBadge /> shows the count next to the children', () => {
 
 test('<NotificationBadge max /> caps the count', () => {
   const { rerender } = render(<NotificationBadge count={120} max={99} />);
+
   expect(screen.getByText('99+')).toBeInTheDocument();
 
   rerender(<NotificationBadge count={50} max={99} />);
+
   expect(screen.getByText('50')).toBeInTheDocument();
 
   // 0 is a max too, not "no max".
   rerender(<NotificationBadge count={3} max={0} />);
+
   expect(screen.getByText('0+')).toBeInTheDocument();
 });
 
@@ -57,9 +60,11 @@ test('<NotificationBadge count={0} /> hides the badge', () => {
 
 test('<Badge uppercase={false} /> keeps the case of the text', () => {
   const { rerender } = render(<Badge>New</Badge>);
+
   expect(screen.getByText('New').className).not.toMatch(/badge-keepCase/);
 
   rerender(<Badge uppercase={false}>New</Badge>);
+
   expect(screen.getByText('New').className).toMatch(/badge-keepCase/);
 });
 
@@ -72,6 +77,7 @@ test('<NotificationBadge /> writes the count as the locale does', () => {
       </NotificationBadge>
     </LocaleProvider>,
   );
+
   expect(screen.getByText('Inbox')).toHaveTextContent('Inbox1 500');
   expect(screen.getByText('Sent')).toHaveTextContent('Sent1 000+');
 });
@@ -85,6 +91,7 @@ test('<NotificationBadge /> writes the count in English without a locale', () =>
       </NotificationBadge>
     </>,
   );
+
   expect(screen.getByText('Inbox')).toHaveTextContent('Inbox1,500');
   expect(screen.getByText('Sent')).toHaveTextContent('Sent1,000+');
 });
@@ -151,8 +158,10 @@ test('<NotificationBadge /> uses the texts of the locale', () => {
 test('<NotificationBadge dot gap /> forwards gap via --notification-badge-gap', () => {
   const { container, rerender } = render(<NotificationBadge count={1} dot />);
   const root = container.firstChild as HTMLElement;
+
   expect(root.style.getPropertyValue('--notification-badge-gap')).toBe('');
 
   rerender(<NotificationBadge count={1} dot gap="6px" />);
+
   expect(root.style.getPropertyValue('--notification-badge-gap')).toBe('6px');
 });

@@ -69,6 +69,7 @@ for (const theme of ['default', 'clay']) {
     const pick = async (name: string) => {
       const radio = page.getByRole('radio', { name, exact: true }).first();
       await radio.locator('xpath=ancestor::label[1]').click();
+
       await expect(radio).toBeChecked();
     };
     await pick('Outlined');
@@ -76,6 +77,7 @@ for (const theme of ['default', 'clay']) {
     const button = page.getByRole('button', { name: 'New invoice' }).first();
 
     const atRest = await seen(button);
+
     expect(contrast(atRest.border, atRest.behind)).toBeGreaterThanOrEqual(1.5);
     expect(contrast(atRest.text, atRest.behind)).toBeGreaterThanOrEqual(4.5);
 
@@ -90,25 +92,31 @@ for (const theme of ['default', 'clay']) {
       bar.append(node);
     });
     const onHeader = await seen(button);
+
     expect(onHeader.behind).toEqual([11, 29, 58]);
     expect(onHeader.text).toEqual([255, 255, 255]);
     expect(contrast(onHeader.border, onHeader.behind)).toBeGreaterThanOrEqual(
       1.5,
     );
+
     // The hover tint is of the header's white text too: white at 2% for
     // outlined and 4% for text buttons, in every theme.
     if (!isMobile) {
       await button.hover();
+
       await expect(button).toHaveCSS(
         'background-color',
         'color(srgb 1 1 1 / 0.02)',
       );
+
       await pick('Text');
       await button.hover();
+
       await expect(button).toHaveCSS(
         'background-color',
         'color(srgb 1 1 1 / 0.04)',
       );
+
       await pick('Outlined');
     }
     await button.evaluate((node) => {
@@ -118,10 +126,13 @@ for (const theme of ['default', 'clay']) {
     });
 
     await pick('Pending');
+
     await expect(
       button.getByRole('progressbar', { includeHidden: true }),
     ).toBeAttached();
+
     const pending = await seen(button);
+
     expect(contrast(pending.spinner!, pending.behind)).toBeGreaterThanOrEqual(
       4.5,
     );
@@ -129,6 +140,7 @@ for (const theme of ['default', 'clay']) {
     await expect(button).toHaveCSS('cursor', 'default');
 
     await pick('Disabled');
+
     await expect(button).toHaveCSS('opacity', '0.5');
     await expect(button).toHaveCSS('cursor', 'default');
   });

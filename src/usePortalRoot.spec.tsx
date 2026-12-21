@@ -10,8 +10,11 @@ test('a trigger moved to a different native dialog uses its new portal', () => {
   const second = document.createElement('dialog');
   const button = document.createElement('button');
   first.append(button);
+
   expect(portalRootOf(button, first).root).toBe(first);
+
   second.append(button);
+
   expect(portalRootOf(button, first).root).toBe(second);
 });
 
@@ -21,6 +24,7 @@ test('a modal mounted directly in a shadow root opens on the page', async () => 
   try {
     const root = host.attachShadow({ mode: 'open' });
     render(createPortal(<Modal title="Project" />, root));
+
     expect(
       await screen.findByRole('dialog', { name: 'Project' }),
     ).toBeVisible();
@@ -46,7 +50,10 @@ test('a popup receiving React keyboard events leaves composing Escape to the inp
   const input = screen.getByRole('textbox');
   await user.click(input);
   fireEvent.keyDown(input, { key: 'Escape', isComposing: true });
+
   expect(close).not.toHaveBeenCalled();
+
   await user.keyboard('{Escape}');
+
   expect(close).toHaveBeenCalledOnce();
 });

@@ -22,6 +22,7 @@ const shown = (container: HTMLElement) =>
 
 test('shows one box per character', () => {
   const { container } = render(<OtpInput label="Code" length={4} />);
+
   expect(boxes(container)).toHaveLength(4);
   expect(screen.getByLabelText('Code')).toHaveAttribute(
     'autocomplete',
@@ -39,10 +40,12 @@ test('typing fills the boxes and calls onComplete once full', async () => {
   );
 
   await user.type(screen.getByLabelText('Code'), '012');
+
   expect(shown(container)).toBe('012_');
   expect(onComplete).not.toHaveBeenCalled();
 
   await user.keyboard('3');
+
   expect(shown(container)).toBe('0123');
   expect(screen.getByLabelText('Code')).toHaveValue('0123');
   expect(onComplete).toHaveBeenCalledExactlyOnceWith('0123');
@@ -53,6 +56,7 @@ test('keeps leading zeros, and drops letters in a digit code', async () => {
   render(<OtpInput label="Code" />);
 
   await user.type(screen.getByLabelText('Code'), '0a0-1 2');
+
   expect(screen.getByLabelText('Code')).toHaveValue('0012');
 });
 
@@ -76,6 +80,7 @@ test('alphanumeric codes take letters', async () => {
   const input = screen.getByLabelText('Code');
 
   await user.type(input, 'a1-B2');
+
   expect(input).toHaveValue('a1B2');
   expect(input).toHaveAttribute('inputmode', 'text');
   expect(input).toHaveAttribute('autocapitalize', 'characters');
@@ -164,14 +169,17 @@ test('typing in a full code replaces the last character', async () => {
   const input = screen.getByLabelText('Code') as HTMLInputElement;
 
   await user.click(input);
+
   expect([input.selectionStart, input.selectionEnd]).toEqual([3, 4]);
   expect(boxes(container)[3]).toHaveAttribute('data-active');
 
   await user.keyboard('9');
+
   expect(input).toHaveValue('1239');
   expect(onComplete).toHaveBeenCalledExactlyOnceWith('1239');
 
   await user.keyboard('{Backspace}');
+
   expect(input).toHaveValue('123');
   expect(shown(container)).toBe('123_');
 });
@@ -183,14 +191,17 @@ test('marks the box at the caret while focused, with a caret in an empty box', a
   expect(container.querySelector('[data-active]')).toBeNull();
 
   await user.type(screen.getByLabelText('Code'), '1');
+
   expect(boxes(container)[1]).toHaveAttribute('data-active');
   expect(boxes(container)[1].querySelector('span')).not.toBeNull();
 
   await user.keyboard('{ArrowLeft}');
+
   expect(boxes(container)[0]).toHaveAttribute('data-active');
   expect(boxes(container)[0].querySelector('span')).toBeNull();
 
   await user.tab();
+
   expect(container.querySelector('[data-active]')).toBeNull();
 });
 
@@ -280,6 +291,7 @@ test('two inputs on a page get their own ids', () => {
     );
   }
   render(<Two />);
+
   expect(screen.getByLabelText('First').id).not.toBe(
     screen.getByLabelText('Second').id,
   );
@@ -315,22 +327,28 @@ test('arrow keys move between the characters of a full code', async () => {
   const selected = () => [input.selectionStart, input.selectionEnd];
 
   await user.click(input);
+
   expect(selected()).toEqual([3, 4]);
 
   await user.keyboard('{ArrowLeft}{ArrowLeft}');
+
   expect(selected()).toEqual([1, 2]);
   expect(boxes(container)[1]).toHaveAttribute('data-active');
 
   await user.keyboard('{ArrowLeft}{ArrowLeft}');
+
   expect(selected()).toEqual([0, 1]);
 
   await user.keyboard('{ArrowRight}');
+
   expect(selected()).toEqual([1, 2]);
 
   await user.keyboard('7');
+
   expect(input).toHaveValue('1734');
 
   await user.keyboard('{ArrowRight}{ArrowRight}{ArrowRight}{ArrowRight}');
+
   expect(selected()).toEqual([3, 4]);
 });
 
@@ -353,10 +371,12 @@ test('arrow keys are left alone when the user prevents them or holds Shift', asy
 
   await user.click(input);
   await user.keyboard('{ArrowLeft}');
+
   expect([input.selectionStart, input.selectionEnd]).toEqual([3, 4]);
   expect(onKeyDown).toHaveBeenCalled();
 
   await user.keyboard('{Shift>}{ArrowRight}{/Shift}');
+
   expect([input.selectionStart, input.selectionEnd]).toEqual([3, 4]);
 });
 
@@ -365,9 +385,11 @@ test('a null value is not controlled, and shows no text', async () => {
   const { container } = render(
     <OtpInput label="Code" length={4} value={null as unknown as string} />,
   );
+
   expect(shown(container)).toBe('____');
 
   await user.type(screen.getByLabelText('Code'), '12');
+
   expect(shown(container)).toBe('12__');
 });
 
@@ -396,10 +418,12 @@ test('onComplete runs after the new value is rendered, so a submit sees it', asy
   render(<CodeForm />);
 
   await user.type(screen.getByLabelText('Code'), '012345');
+
   expect(logIn).toHaveBeenCalledExactlyOnceWith('012345');
 
   await user.click(screen.getByLabelText('Code'));
   await user.keyboard('9');
+
   expect(logIn).toHaveBeenLastCalledWith('012349');
 });
 
@@ -503,11 +527,13 @@ test.each([
 
   await user.click(input);
   await user.keyboard('{Backspace}{Backspace}987654');
+
   expect(shown(container)).toBe('987654');
 
   await user.click(screen.getByRole('button', { name: 'Start over' }));
 
   await waitFor(() => expect(shown(container)).toBe(after));
+
   expect(input).toHaveValue(after.replace(/_/g, ''));
   expect(
     new FormData(screen.getByRole('form', { name: 'Login' })).get('code'),
@@ -533,15 +559,18 @@ test('values from props follow the length and the characters', () => {
     <OtpInput label="Code" defaultValue="12-34 56" />,
   );
   const input = screen.getByLabelText('Code') as HTMLInputElement;
+
   expect(input).toHaveValue('123456');
   expect(input.checkValidity()).toBe(true);
 
   rerender(<OtpInput label="Code" defaultValue="12-34 56" length={4} />);
+
   expect(shown(container)).toBe('1234');
   expect(input).toHaveValue('1234');
   expect(input.checkValidity()).toBe(true);
 
   rerender(<OtpInput label="Code" value="9 8-7" onChange={() => {}} />);
+
   expect(shown(container)).toBe('987___');
   expect(input).toHaveValue('987');
 });
@@ -561,10 +590,12 @@ test('a key that is not allowed keeps the selected digit', async () => {
 
   await user.click(input);
   await user.keyboard('{ArrowLeft}x');
+
   expect(input).toHaveValue('1234');
   expect(onChange).not.toHaveBeenCalled();
 
   await user.keyboard('{Backspace}');
+
   expect(input).toHaveValue('124');
 });
 
@@ -591,10 +622,12 @@ test('a tap on a box picks that character', async () => {
     target: input,
     coords: { clientX: 60 },
   });
+
   expect([input.selectionStart, input.selectionEnd]).toEqual([1, 2]);
   expect(boxes(container)[1]).toHaveAttribute('data-active');
 
   await user.keyboard('9');
+
   expect(input).toHaveValue('1934');
   expect(onComplete).toHaveBeenCalledExactlyOnceWith('1934');
 
@@ -604,6 +637,7 @@ test('a tap on a box picks that character', async () => {
     target: input,
     coords: { clientX: 500 },
   });
+
   expect([input.selectionStart, input.selectionEnd]).toEqual([3, 4]);
 });
 
@@ -623,6 +657,7 @@ test('a tap after the last character of a partial code puts the caret at the end
     target: input,
     coords: { clientX: 160 },
   });
+
   expect([input.selectionStart, input.selectionEnd]).toEqual([2, 2]);
 });
 
@@ -652,6 +687,7 @@ test('onComplete does not run again when a hidden Activity is shown', async () =
   const { rerender } = render(<Page mode="visible" />);
 
   await user.type(screen.getByLabelText('Code'), '1234');
+
   expect(onComplete).toHaveBeenCalledTimes(1);
 
   rerender(<Page mode="hidden" />);
@@ -724,6 +760,7 @@ test('a reset follows the form the input belongs to now', async () => {
     (screen.getByRole('form', { name: 'A' }) as HTMLFormElement).reset(),
   );
   await wait();
+
   expect(shown(container)).toBe('1234');
 
   act(() =>
@@ -769,6 +806,7 @@ test('the boxes and the input run left to right', () => {
       <OtpInput label="Code" />
     </div>,
   );
+
   expect(screen.getByLabelText('Code').closest('[dir]')).toHaveAttribute(
     'dir',
     'ltr',
@@ -821,10 +859,12 @@ test('a form reset in a shadow root goes back to the default', async () => {
 
   await user.click(input);
   await user.keyboard('{Backspace}{Backspace}987654');
+
   expect(input).toHaveValue('987654');
 
   await user.click(container.querySelector('button')!);
 
   await waitFor(() => expect(shown(container)).toBe('12____'));
+
   expect(input).toHaveValue('12');
 });

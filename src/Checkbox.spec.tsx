@@ -16,9 +16,13 @@ test('<Checkbox /> toggles with useCheckboxState', async () => {
   const checkbox = screen.getByRole('checkbox', { name: 'Accept' });
 
   expect(checkbox).not.toBeChecked();
+
   await user.click(checkbox);
+
   expect(checkbox).toBeChecked();
+
   await user.click(checkbox);
+
   expect(checkbox).not.toBeChecked();
 });
 
@@ -28,6 +32,7 @@ test('<Checkbox error /> is marked as invalid', () => {
   expect(screen.getByRole('checkbox')).toHaveAttribute('aria-invalid', 'true');
 
   rerender(<Checkbox>Accept</Checkbox>);
+
   expect(screen.getByRole('checkbox')).toHaveAttribute('aria-invalid', 'false');
 });
 
@@ -81,6 +86,7 @@ test.each(['normal', 'chips'] as const)(
     expect(screen.getByLabelText('Apple')).toBeChecked();
 
     rerender(group(false));
+
     expect(citrus).not.toBePartiallyChecked();
     expect(citrus).toHaveProperty('indeterminate', false);
     expect(citrus).toBeChecked();
@@ -96,6 +102,7 @@ test('<Checkbox indeterminate /> stays partly checked after a click', async () =
   );
 
   await user.click(screen.getByLabelText('All'));
+
   expect(screen.getByLabelText('All')).toHaveProperty('indeterminate', true);
 });
 
@@ -106,10 +113,12 @@ test('<Checkbox /> without indeterminate leaves the input alone', async () => {
 
   ref.current!.indeterminate = true;
   rerender(<Checkbox ref={ref}>All of it</Checkbox>);
+
   expect(ref.current).toBePartiallyChecked();
 
   // The browser turns it off on a click.
   await user.click(ref.current!);
+
   expect(ref.current).not.toBePartiallyChecked();
 });
 
@@ -125,9 +134,11 @@ test('<Checkbox /> runs the cleanup the ref callback returns', () => {
   const ref = vi.fn<(input: HTMLInputElement | null) => () => void>(() => stop);
 
   const { unmount } = render(<Checkbox ref={ref}>Accept</Checkbox>);
+
   expect(ref).toHaveBeenCalledWith(screen.getByRole('checkbox'));
 
   unmount();
+
   expect(stop).toHaveBeenCalledTimes(1);
   expect(ref).not.toHaveBeenCalledWith(null);
 });
