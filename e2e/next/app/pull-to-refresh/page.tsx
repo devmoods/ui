@@ -22,7 +22,8 @@ export default function Page() {
       }
       onRefresh={() => setCount((last) => last + 1)}
     >
-      <p>Refreshed {count} times</p>
+      {/* A top margin on the first child must not add scroll. */}
+      <p style={{ marginTop: 16 }}>Refreshed {count} times</p>
       <div
         data-testid="contained"
         style={{
