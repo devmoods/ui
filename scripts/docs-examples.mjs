@@ -22,9 +22,12 @@ export function hasDefaultExport(code) {
 }
 
 /**
- * The exported function components, and if they take parameters. Read
- * with the TypeScript parser, so parameters on the next line and generics
- * like `<T extends () => void>` do not hide a component.
+ * The exported function components, and if they take parameters: function
+ * declarations with a body (not overload signatures), and constants set to
+ * an arrow function or function expression. Read with the TypeScript
+ * parser, so parameters on the next line and generics like
+ * `<T extends () => void>` do not hide a component. Names that do not start
+ * with a capital letter, like `theme`, are not components.
  */
 export function exportedComponents(code) {
   const source = ts.createSourceFile(
@@ -34,21 +37,47 @@ export function exportedComponents(code) {
     false,
     ts.ScriptKind.TSX,
   );
-  return source.statements
-    .filter(
-      (statement) =>
-        ts.isFunctionDeclaration(statement) &&
-        statement.name &&
-        /^[A-Z]/.test(statement.name.text) &&
-        ts
-          .getModifiers(statement)
-          ?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword) &&
-        !ts
-          .getModifiers(statement)
-          ?.some((m) => m.kind === ts.SyntaxKind.DefaultKeyword),
-    )
-    .map((statement) => ({
-      name: statement.name.text,
-      hasProps: statement.parameters.length > 0,
-    }));
+  const has = (statement, kind) =>
+    ts.getModifiers(statement)?.some((m) => m.kind === kind) ?? false;
+  const components = [];
+  const add = (name, fn) => {
+    if (/^[A-Z]/.test(name)) {
+      components.push({ name, hasProps: fn.parameters.length > 0 });
+    }
+  };
+  for (const statement of source.statements) {
+    if (
+      !has(statement, ts.SyntaxKind.ExportKeyword) ||
+      has(statement, ts.SyntaxKind.DefaultKeyword)
+    ) {
+      continue;
+    }
+    if (
+      ts.isFunctionDeclaration(statement) &&
+      statement.name &&
+      statement.body
+    ) {
+      add(statement.name.text, statement);
+    } else if (ts.isVariableStatement(statement)) {
+      for (const declaration of statement.declarationList.declarations) {
+        let value = declaration.initializer;
+        while (
+          value &&
+          (ts.isParenthesizedExpression(value) ||
+            ts.isAsExpression(value) ||
+            ts.isSatisfiesExpression(value))
+        ) {
+          value = value.expression;
+        }
+        if (
+          ts.isIdentifier(declaration.name) &&
+          value &&
+          (ts.isArrowFunction(value) || ts.isFunctionExpression(value))
+        ) {
+          add(declaration.name.text, value);
+        }
+      }
+    }
+  }
+  return components;
 }

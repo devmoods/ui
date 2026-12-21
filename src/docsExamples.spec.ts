@@ -21,6 +21,14 @@ describe('exportedComponents', () => {
           'export function Generic<T>(p: { items: T[] }) {}',
           'export function SaveButton<T extends () => void>({ onSave }: { onSave: T }) {}',
           'export default function DefaultPage() {}',
+          'export const Arrow = ({ title }: { title: string }) => null;',
+          'export const NoParams = (() => null) satisfies () => null;',
+          'export const Expression = function (p: { id: string }) {};',
+          "export const theme = createTheme({ name: 'x' });",
+          'export const useLower = (a: number) => a;',
+          'export function Overloaded<T extends string>(p: { a: T }): null;',
+          'export function Overloaded<T extends number>(p: { b: T }): null;',
+          'export function Overloaded(p: object) { return null; }',
           'export function useNotAComponent(a: number) {}',
           'function NotExported(a: number) {}',
         ].join('\n'),
@@ -31,6 +39,10 @@ describe('exportedComponents', () => {
       { name: 'NextLine', hasProps: true },
       { name: 'Generic', hasProps: true },
       { name: 'SaveButton', hasProps: true },
+      { name: 'Arrow', hasProps: true },
+      { name: 'NoParams', hasProps: false },
+      { name: 'Expression', hasProps: true },
+      { name: 'Overloaded', hasProps: true },
     ]);
   });
 
