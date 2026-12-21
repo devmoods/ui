@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import postcss, {
   type AtRule,
   type Container,
+  type Declaration,
   type Node,
   type Root,
   type Rule,
@@ -1216,16 +1217,49 @@ test('the bars for iOS Safari under the open sidebar menu are found, and paint n
 // drops a declaration it does not know, and inside `var()` it does so with
 // no error, so newer CSS needs a fallback.
 const altTextQuery = /^\(\s*content:.*\/.*\)$/;
-const hasAltText = (value: string) =>
-  value
-    .replace(/(["'])(?:\\.|(?!\1).)*\1/g, '')
-    .replace(/url\([^)]*\)/g, '')
-    .includes('/');
-const sameSelector = (a: string, b: string) =>
-  a.replace(/\s+/g, ' ') === b.replace(/\s+/g, ' ');
+const logicalQuery = /^\(\s*(float|clear):\s*inline-(start|end)\s*\)$/;
+const withoutStrings = (value: string) =>
+  value.replace(/(["'])(?:\\.|(?!\1).)*\1/g, '').replace(/url\([^)]*\)/g, '');
+const hasAltText = (value: string) => withoutStrings(value).includes('/');
+// The value without its alt text: `attr(x) / ''` gives `attr(x)`.
+const withoutAltText = (value: string) =>
+  value.replace(/\s*\/\s*(["'])(?:\\.|(?!\1).)*\1/g, '');
+const normalize = (text: string) => text.replace(/\s+/g, ' ').trim();
+// The @media and other at-rules around a node, but not @supports.
+const conditions = (node: Node) => {
+  const list: string[] = [];
+  for (let parent = node.parent; parent; parent = parent.parent) {
+    if (parent.type === 'atrule' && (parent as AtRule).name !== 'supports') {
+      list.push(`${(parent as AtRule).name} ${(parent as AtRule).params}`);
+    }
+  }
+  return normalize(list.join(' | '));
+};
 const physical: Record<string, RegExp> = {
   float: /^(left|right)$/,
   clear: /^(left|right|both)$/,
+};
+
+// A rule for the same selector, under the same @media, outside any
+// @supports, that has a declaration `test` accepts.
+const hasOuterFallback = (
+  root: Root,
+  rule: Rule,
+  test: (decl: Declaration) => boolean,
+) => {
+  let found = false;
+  root.walkRules((other) => {
+    if (
+      other !== rule &&
+      normalize(other.selector) === normalize(rule.selector) &&
+      !inAtRule(other, 'supports', /./) &&
+      conditions(other) === conditions(rule) &&
+      other.nodes.some((node) => node.type === 'decl' && test(node))
+    ) {
+      found = true;
+    }
+  });
+  return found;
 };
 
 const missingFallbacks = (file: string, root: Root) => {
@@ -1233,45 +1267,50 @@ const missingFallbacks = (file: string, root: Root) => {
 
   // Alt text after `/` needs Safari 17.4 and Firefox 128, and the whole
   // value is lost without it. Put it in `@supports (content: '' / '')`,
-  // and give the same selector a `content` without alt text outside it.
+  // and give the same selector the same `content` without the alt text
+  // outside it.
   root.walkDecls('content', (decl) => {
     if (!hasAltText(decl.value)) {
       return;
     }
     const rule = decl.parent as Rule;
-    const supported = inAtRule(decl, 'supports', altTextQuery);
-    let hasFallback = false;
-    root.walkRules((other) => {
-      if (
-        other !== rule &&
-        sameSelector(other.selector, rule.selector) &&
-        !inAtRule(other, 'supports', /./) &&
-        other.nodes.some(
-          (node) =>
-            node.type === 'decl' &&
-            node.prop === 'content' &&
-            !hasAltText(node.value),
-        )
-      ) {
-        hasFallback = true;
-      }
-    });
-    if (!supported || !hasFallback) {
+    const plain = normalize(withoutAltText(decl.value));
+    if (
+      !inAtRule(decl, 'supports', altTextQuery) ||
+      !hasOuterFallback(
+        root,
+        rule,
+        (other) => other.prop === 'content' && normalize(other.value) === plain,
+      )
+    ) {
       found.push(`${where(file, rule)} { ${decl} }`);
     }
   });
 
-  // `inline-start` and `inline-end` need Chrome 118: set `left` or
-  // `right` earlier in the same rule.
+  // `inline-start` and `inline-end` need Chrome 118. A literal value can
+  // follow `left` or `right` in the same rule. A value from `var()`, like
+  // `pick()` gives, replaces the earlier one before the browser knows the
+  // value, so it goes in `@supports (float: inline-start)`, with the
+  // physical value outside it.
   root.walkDecls(/^(float|clear)$/, (decl) => {
     if (!/inline-(start|end)/.test(decl.value)) {
       return;
     }
-    let before = decl.prev();
-    while (before && !(before.type === 'decl' && before.prop === decl.prop)) {
-      before = before.prev();
+    const isPhysical = (other: Declaration) =>
+      other.prop === decl.prop && physical[decl.prop].test(other.value);
+    let ok: boolean;
+    if (/var\(/.test(decl.value)) {
+      ok =
+        inAtRule(decl, 'supports', logicalQuery) &&
+        hasOuterFallback(root, decl.parent as Rule, isPhysical);
+    } else {
+      let before = decl.prev();
+      while (before && !(before.type === 'decl' && before.prop === decl.prop)) {
+        before = before.prev();
+      }
+      ok = before?.type === 'decl' && isPhysical(before);
     }
-    if (before?.type !== 'decl' || !physical[decl.prop].test(before.value)) {
+    if (!ok) {
       found.push(`${where(file, decl.parent)} { ${decl} }`);
     }
   });
@@ -1294,6 +1333,13 @@ test('the browser fallback check finds what is missing', () => {
 
   expect(check(`${label} ${altText}`)).toEqual([]);
   expect(check(`.a::before { content: '/' url(a/b.png); }`)).toEqual([]);
+  // The compiled form of `pick()`.
+  expect(
+    check(`.a::before { content: var(--t, attr(x)) var(--f, none); }
+      @supports (content: '' / '') {
+        .a::before { content: var(--t, attr(x)/"") var(--f, none); }
+      }`),
+  ).toEqual([]);
   // No `@supports`, a negated one, or no plain `content` outside it.
   expect(check(`${label} .a::before { content: attr(x) / ''; }`)).toHaveLength(
     1,
@@ -1302,6 +1348,11 @@ test('the browser fallback check finds what is missing', () => {
     check(`${label} ${altText.replace('(content', 'not (content')}`),
   ).toHaveLength(1);
   expect(check(altText)).toHaveLength(1);
+  // A plain `content` that shows no label, or only on some screens.
+  expect(check(`.a::before { content: none; } ${altText}`)).toHaveLength(1);
+  expect(
+    check(`@media (min-width: 900px) { ${label} } ${altText}`),
+  ).toHaveLength(1);
 
   // A fallback, also with other declarations or comments between.
   expect(check(`.a { float: left; float: inline-start; }`)).toEqual([]);
@@ -1314,5 +1365,16 @@ test('the browser fallback check finds what is missing', () => {
   expect(check(`.a { clear: inline-start; }`)).toHaveLength(1);
   expect(
     check(`.a { float: left; float: none; float: inline-start; }`),
+  ).toHaveLength(1);
+
+  // A logical value from `var()` replaces `left` before it is known.
+  const picked = `float: var(--t, inline-start) var(--f, none);`;
+  expect(check(`.a { float: left; ${picked} }`)).toHaveLength(1);
+  expect(
+    check(`.a { float: left; }
+      @supports (float: inline-start) { .a { ${picked} } }`),
+  ).toEqual([]);
+  expect(
+    check(`@supports (float: inline-start) { .a { ${picked} } }`),
   ).toHaveLength(1);
 });
