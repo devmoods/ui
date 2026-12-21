@@ -589,6 +589,39 @@ test.each([
   expect(onRefresh).not.toHaveBeenCalled();
 });
 
+test.each([
+  <dialog key="dialog" open>
+    <span />
+  </dialog>,
+  <div key="popover" popover="manual">
+    <span />
+  </div>,
+])('leaves a pull in %s to it', (popup) => {
+  const onRefresh = vi.fn();
+  const { container } = render(
+    <PullToRefresh onRefresh={onRefresh}>
+      <div data-testid="popup">{popup}</div>
+    </PullToRefresh>,
+  );
+  const span = container.querySelector('[data-testid=popup] span')!;
+
+  expect(pull(span, [15, 100])).toEqual([true, true]);
+  expect(onRefresh).not.toHaveBeenCalled();
+});
+
+test('pulls inside a PullToRefresh that is a dialog itself', () => {
+  const onRefresh = vi.fn();
+  render(
+    <PullToRefresh as="dialog" open onRefresh={onRefresh}>
+      <span>Item</span>
+    </PullToRefresh>,
+  );
+
+  pull(screen.getByText('Item'), [15, 100]);
+
+  expect(onRefresh).toHaveBeenCalledTimes(1);
+});
+
 test.each(['touchstart', 'touchmove', 'touchend'])(
   'respects a cancelled %s',
   (event) => {
