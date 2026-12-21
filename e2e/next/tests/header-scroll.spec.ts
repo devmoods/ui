@@ -8,8 +8,8 @@ import { waitForHydration } from './helpers';
 
 const header = '.test-header';
 
-async function load(page: Page) {
-  await page.goto('/header-scroll');
+async function load(page: Page, path = '/header-scroll') {
+  await page.goto(path);
   await waitForHydration(page);
 }
 
@@ -48,6 +48,29 @@ test.describe('on a phone', () => {
     await headerBottom(page).toBe(Math.round(height));
   });
 
+  // In a <header>, after a hidden element. The header is measured, not the
+  // hidden element, and moves.
+  test('a wrapped header stays near the top and slides away further down', async ({
+    page,
+  }) => {
+    await load(page, '/header-scroll/wrapped');
+    const height = (await page.locator(header).boundingBox())!.height;
+
+    await scrollTo(page, 20);
+    await page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(resolve)),
+    );
+
+    await expect(page.locator(header)).not.toHaveAttribute(
+      'data-scrolled-away',
+    );
+    await headerBottom(page).toBe(Math.round(height));
+
+    await scrollTo(page, 1000);
+
+    await headerBottom(page).toBe(0);
+  });
+
   test('Tab to the hidden header shows it', async ({ page, browserName }) => {
     await load(page);
     await scrollTo(page, 1000);
@@ -74,7 +97,7 @@ test.describe('on a phone', () => {
       'aria-expanded',
       'true',
     );
-    await expect(page.locator('[data-header-hidden]')).toHaveCount(1);
+    await expect(page.locator(header)).toHaveAttribute('data-scrolled-away');
     await headerBottom(page).toBeGreaterThan(0);
   });
 });
@@ -117,6 +140,27 @@ test.describe('on an iPhone', () => {
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(900);
     await headerBottom(page).toBe(Math.round(height));
   });
+  test('the header comes back when a Modal makes the page fit the screen', async ({
+    page,
+  }) => {
+    await load(page);
+    const height = (await page.locator(header).boundingBox())!.height;
+    await scrollTo(page, 1000);
+
+    await headerBottom(page).toBe(0);
+
+    await page.getByRole('button', { name: 'Open dialog' }).tap();
+    await page.getByRole('button', { name: 'Remove the list' }).tap();
+    await page.keyboard.press('Escape');
+
+    await expect(page.getByRole('dialog', { name: 'Details' })).toBeHidden();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    await headerBottom(page).toBe(Math.round(height));
+
+    await page.getByRole('button', { name: 'Menu' }).first().tap();
+
+    await expect(page.getByRole('dialog', { name: 'Menu' })).toBeVisible();
+  });
 });
 
 test('the header stays on larger screens', async ({ page }) => {
@@ -128,6 +172,6 @@ test('the header stays on larger screens', async ({ page }) => {
     () => new Promise((resolve) => requestAnimationFrame(resolve)),
   );
 
-  await expect(page.locator('[data-header-hidden]')).toHaveCount(0);
+  await expect(page.locator(header)).not.toHaveAttribute('data-scrolled-away');
   await headerBottom(page).toBeGreaterThan(0);
 });

@@ -233,13 +233,11 @@ $overlay-dim: 50%;
 }
 
 // On phones the header slides up out of view while the page scrolls down
-// (`data-header-hidden`, from `hideHeaderOnScroll` in the layout). It stays
-// while it has keyboard focus, so Tab never goes to a hidden button, and
-// while a popup it opened is open, like the menu or a user menu. A focus
-// ring is not shown after a tap, so a tapped button does not keep it.
-.root[data-header-hidden]
-  > .headerSlot
-  > .header:not(:has(:focus-visible, [aria-expanded='true'])) {
+// (`data-scrolled-away`, set by the layout, see `hideHeaderOnScroll`). It
+// stays while it has keyboard focus, so Tab never goes to a hidden button,
+// and while a popup it opened is open, like the menu or a user menu. A
+// focus ring is not shown after a tap, so a tapped button does not keep it.
+.header[data-scrolled-away]:not(:has(:focus-visible, [aria-expanded='true'])) {
   transform: pick($mobile, translateY(-100%), none);
 }
 
