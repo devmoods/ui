@@ -343,6 +343,7 @@ export function ResponsiveSidebarAppLayout({
         still += 1;
       } else {
         const wasVisible = top.hasAttribute('data-visible');
+
         for (const bar of [top, bottom]) {
           bar.style.setProperty('--safari-bar-progress', `${progress}%`);
           bar.toggleAttribute('data-visible', visible);

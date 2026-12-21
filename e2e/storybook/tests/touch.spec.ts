@@ -188,6 +188,7 @@ async function setVisualViewport(
   await page.evaluate(
     ({ dimensions, type }) => {
       const viewport = window.visualViewport!;
+
       for (const [key, value] of Object.entries(dimensions)) {
         Object.defineProperty(viewport, key, { configurable: true, value });
       }

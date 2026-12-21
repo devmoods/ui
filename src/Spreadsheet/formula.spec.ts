@@ -67,6 +67,7 @@ describe('literal cells', () => {
 
   it('gives #REF! for cells outside the sheet, without mixing up cells', () => {
     const data: SpreadsheetData = [[], ['=10+2']];
+
     for (const order of [0, 1]) {
       const engine = createSpreadsheetEngine(data);
       if (order === 0) {
@@ -148,6 +149,7 @@ describe('formulas', () => {
 
   it('reads a long chain of formulas without a stack overflow', () => {
     const data: SpreadsheetData = [[1]];
+
     for (let row = 1; row < 50_000; row++) {
       (data as unknown[][]).push([`=A${row}+1`]);
     }
@@ -338,6 +340,7 @@ describe('formulas', () => {
 
   it('gives the same cycle errors for every first read of overlapping cycles', () => {
     const data: SpreadsheetData = [['=B1+C1', '=IF(FALSE, C1, 7)', '=A1']];
+
     for (const first of [0, 1, 2]) {
       const engine = createSpreadsheetEngine(data);
       engine.getValue(0, first);
@@ -617,6 +620,7 @@ describe('updateSpreadsheetEngine', () => {
 
   function sales(): SpreadsheetData {
     const rows: SpreadsheetData[number][] = [];
+
     for (let row = 0; row < 50_000; row++) {
       rows.push([1, row === 0 ? '=A1' : `=B${row}+A${row + 1}`, 'note']);
     }

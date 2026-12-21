@@ -531,6 +531,7 @@ describe('on touch screens', () => {
 describe('on a disabled button', () => {
   const setup = () =>
     userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+
   const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 
   test('shows on hover', async () => {

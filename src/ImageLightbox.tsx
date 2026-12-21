@@ -308,6 +308,7 @@ export function ImageLightbox({
     setZoom(zoomAround(zoomRef.current, factor, point, measure()), {
       animate: true,
     });
+
   const resetZoom = () => setZoom(FIT, { animate: true });
 
   // A new image, or a lightbox that opens again, starts at fit size. Not
@@ -400,6 +401,7 @@ export function ImageLightbox({
     viewportRef.current = viewport;
     const onWheel = (event: WheelEvent) =>
       viewportEvents.current.handleWheel(event);
+
     const onGestureStart = (event: Event) =>
       viewportEvents.current.handleGestureStart(event);
     viewport.addEventListener('wheel', onWheel, { passive: false });

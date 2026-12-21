@@ -2640,6 +2640,7 @@ describe('server rendering with dark mode', () => {
     document.body.appendChild(container);
     for (const serverScript of container.querySelectorAll('script')) {
       const script = document.createElement('script');
+
       for (const { name, value } of serverScript.attributes) {
         script.setAttribute(name, value);
       }
@@ -3216,6 +3217,7 @@ test('the theme type says a number token can be 0px', () => {
 function alertContrast(text: string, status: string, surface: string) {
   const rgb = (hex: string) =>
     [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+
   const luminance = (channels: number[]) =>
     channels.reduce((sum, channel, i) => {
       const v = channel / 255;
@@ -3281,6 +3283,7 @@ describe('derived text colors are readable', () => {
 
   test.each(surfaces)('on the surface %s', (surface) => {
     const found: string[] = [];
+
     for (const primary of primaries) {
       const theme = createTheme({ colors: { surface, primary } });
       found.push(...failures(theme).map((f) => `${primary}: ${f}`));

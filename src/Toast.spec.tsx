@@ -648,6 +648,7 @@ function UndoApp() {
 
 async function focusUndo(user: ReturnType<typeof setup>) {
   const undo = await screen.findByRole('button', { name: 'Undo' });
+
   for (let i = 0; i < 5 && document.activeElement !== undo; i++) {
     await user.tab();
   }

@@ -60,8 +60,10 @@ export function readRange(
   { start, end }: CellRange,
 ): SpreadsheetCell[][] {
   const result: SpreadsheetCell[][] = [];
+
   for (let row = start.row; row <= end.row; row++) {
     const cells: SpreadsheetCell[] = [];
+
     for (let col = start.col; col <= end.col; col++) {
       cells.push(data[row]?.[col]);
     }
@@ -73,6 +75,7 @@ export function readRange(
 /** The size of the data: the number of rows, and of cells in the widest row. */
 export function dataSize(data: SpreadsheetData) {
   let cols = 0;
+
   for (const cells of data) {
     if (cells && cells.length > cols) {
       cols = cells.length;

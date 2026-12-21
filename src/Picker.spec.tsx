@@ -1859,6 +1859,7 @@ describe('as a sheet', () => {
 
   test('keys the search does not use keep their own action after a tap', async () => {
     const { field, search } = await openAndTap();
+
     // A modifier alone keeps touch mode, so the next key still goes on.
     for (const key of ['Shift', 'CapsLock']) {
       expect(fireEvent.keyDown(field, { key })).toBe(true);

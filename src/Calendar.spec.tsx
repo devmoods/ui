@@ -202,6 +202,7 @@ test('<Calendar /> continues from a value set from outside', async () => {
 // Tab, like a keyboard user, until focus is on a day.
 async function tabToDays() {
   const grid = screen.getByRole('grid');
+
   for (let i = 0; i < 5 && !grid.contains(document.activeElement); i++) {
     await userEvent.tab();
   }

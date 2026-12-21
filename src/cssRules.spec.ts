@@ -81,6 +81,7 @@ test('finds the published styles', () => {
 // the user taps somewhere else.
 test('hover styles are only for devices that can hover', () => {
   const outside: string[] = [];
+
   for (const { file, root } of sheets) {
     root.walkRules((rule) => {
       if (rule.selector.includes(':hover') && !inHoverMedia(rule)) {
@@ -103,6 +104,7 @@ const statusColorIcons = [
 // Text uses --colors-danger-text and so on.
 test('text uses the -text tokens for status colors', () => {
   const found: string[] = [];
+
   for (const { file, root } of sheets) {
     root.walkDecls('color', (decl) => {
       // The status color is fine as the fallback of its -text token, for
@@ -128,6 +130,7 @@ test('text uses the -text tokens for status colors', () => {
 // the surface color. Backgrounds use --colors-surface.
 test('backgrounds do not use --colors-white', () => {
   const found: string[] = [];
+
   for (const { file, root } of sheets) {
     root.walkDecls(/^background(-color)?$/, (decl) => {
       if (/--colors-white\b(?!-)/.test(decl.value)) {
@@ -318,6 +321,7 @@ test('Input keeps the error border and background with focus', () => {
 // The group border takes 2px, so the group can be 2px taller than Input.
 test('RadioGroup toggleGroup is as tall as Input', () => {
   const declarations: Record<string, string> = {};
+
   for (const file of ['RadioGroup.module.scss', 'Input.module.scss']) {
     getSheet(file).root.walkDecls((decl) => {
       if (decl.parent?.parent?.type !== 'root') {
@@ -731,6 +735,7 @@ test('the toast region keeps clear of the safe area', () => {
 // Shadows use the --shadows-* tokens, which stay dark.
 test('shadows do not use --colors-black or --colors-white', () => {
   const found: string[] = [];
+
   for (const { file, root } of sheets) {
     root.walkDecls(/^(box|text)-shadow$/, (decl) => {
       if (/--colors-(black|white)\b(?!-)/.test(decl.value)) {
@@ -747,6 +752,7 @@ test('shadows do not use --colors-black or --colors-white', () => {
 // background, check `data-gray-scale` on body instead.
 test('dark mode styles do not use data-mode on body for the grays', () => {
   const found: string[] = [];
+
   for (const { file, root } of sheets) {
     root.walkRules((rule) => {
       for (const selector of rule.selectors) {
@@ -1009,6 +1015,7 @@ test('Popover leaves room for the focus ring of a button at its edge', () => {
 // the active slot of OtpInput, which shows the focus of its hidden input.
 test('focus rings drawn with a box-shadow also show in forced colors', () => {
   const found: string[] = [];
+
   for (const { file, root } of sheets) {
     root.walkRules((rule) => {
       const isFocus = rule.selectors.some((part) =>
@@ -1044,6 +1051,7 @@ test('focus rings drawn with a box-shadow also show in forced colors', () => {
 // Checkbox, RadioGroup and Switch.
 test('error outlines do not hide the focus outline', () => {
   const found: string[] = [];
+
   for (const { file, root } of sheets) {
     root.walkRules((rule) => {
       // Sass leaves out the quotes.
@@ -1092,6 +1100,7 @@ test('Picker keeps the outline of an open field in forced colors', () => {
 // replaces that background, so the option also needs an outline.
 test('the active option of a list also shows in forced colors', () => {
   const found: string[] = [];
+
   for (const { file, root } of sheets) {
     root.walkRules((rule) => {
       if (!rule.selector.includes('[data-active-item]')) {

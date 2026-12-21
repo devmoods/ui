@@ -26,6 +26,7 @@ export function columnName(col: number): string {
 /** The column index of letters like `AA`. Case does not matter. */
 export function columnIndex(name: string): number {
   let index = 0;
+
   for (const char of name.toUpperCase()) {
     index = index * 26 + (char.charCodeAt(0) - 64);
   }

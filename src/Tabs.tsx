@@ -44,6 +44,7 @@ const encodeTo = (to: string) =>
     /[^a-zA-Z0-9-]/g,
     (sign) => `_${sign.charCodeAt(0).toString(16)}_`,
   );
+
 const decodeTo = (encoded: string) =>
   encoded.replace(/_([0-9a-f]+)_/g, (_, hex: string) =>
     String.fromCharCode(parseInt(hex, 16)),

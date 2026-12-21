@@ -145,6 +145,7 @@ function useLayoutStyles(props: LayoutProps) {
     css(value, (x) =>
       typeof x === 'number' ? x : tokens.spacing[x].valueOf(),
     );
+
   const keyword = (value: ResponsiveValue<string> | undefined) =>
     css(value, (x) => x);
 

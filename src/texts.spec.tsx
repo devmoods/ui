@@ -90,6 +90,7 @@ describe('the Norwegian texts', () => {
     '%s has the same values as the English text, in bokmål and nynorsk',
     (key) => {
       const [expected] = placeholders(enTexts[key]);
+
       for (const texts of [nbTexts, nnTexts]) {
         expect(Object.keys(texts)).toHaveLength(Object.keys(enTexts).length);
 

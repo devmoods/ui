@@ -222,8 +222,10 @@ function tokenColor(theme: Theme, css: string) {
 // Muted text uses gray-50, and stories use gray-60 for text too.
 test('the text grays are readable on the surface in the canary themes, light and dark', () => {
   const failures: string[] = [];
+
   for (const [name, { tokens }] of canaryVariants()) {
     const { gray, surface } = tokens.colors;
+
     for (const step of ['50', '60'] as const) {
       const ratio = compositedContrast(gray[step], surface);
       if (ratio < 4.5) {
@@ -259,6 +261,7 @@ test('Avatar initials are readable in the canary themes, light and dark', () => 
 // Fields hide their border on focus, so the ring is the only sign of focus
 test('the default focus ring has 3:1 contrast in light and dark', () => {
   const light: Theme = themes.default;
+
   for (const { tokens } of [light, convertToDarkTheme(light)]) {
     const { surface, base } = tokens.colors;
 
@@ -274,6 +277,7 @@ test('the default focus ring has 3:1 contrast in light and dark', () => {
 // CircularProgress draws the spinner in the secondary color
 test('the default spinner color has 3:1 contrast in light and dark', () => {
   const light: Theme = themes.default;
+
   for (const { tokens } of [light, convertToDarkTheme(light)]) {
     const { secondary, surface } = tokens.colors;
 

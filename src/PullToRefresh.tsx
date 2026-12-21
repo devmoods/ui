@@ -267,6 +267,7 @@ export const PullToRefresh = withAs<PullToRefreshProps, 'div'>(
 // area, and neither is one that only scrolls sideways.
 function isAtTop(target: Element, root: Element) {
   let insideRoot = true;
+
   for (let element: Element | null = target; element;) {
     if (
       insideRoot &&

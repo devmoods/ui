@@ -427,6 +427,7 @@ function rowSearchValues<T extends object>(
   columns: SmartTableDefinition<T>[],
 ) {
   const values: string[] = [];
+
   for (const column of columns) {
     if (column.search === false) {
       continue;

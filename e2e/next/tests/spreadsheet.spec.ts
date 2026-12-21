@@ -6,9 +6,12 @@ import { expectCleanHydration } from './helpers';
 
 const cell = (page: Page, row: number, col: number) =>
   page.locator(`[role=grid] [data-row="${row}"] [data-col="${col}"]`);
+
 const address = (page: Page) =>
   page.getByRole('textbox', { name: 'Cell address' });
+
 const editor = (page: Page) => page.locator('[role=grid] textarea');
+
 // Outside the grid, above it.
 const formulaBar = (page: Page) =>
   page.getByRole('textbox', { name: 'Cell content' }).first();

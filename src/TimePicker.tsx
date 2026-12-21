@@ -460,6 +460,7 @@ function TimePickerContent({
   // Generate minute options based on step
   const minuteOptions = useMemo(() => {
     const options: number[] = [];
+
     for (let m = 0; m < 60; m += minuteStep) {
       options.push(m);
     }
@@ -570,8 +571,10 @@ function TimePickerContent({
 
   const selectHour = (hour: number) =>
     selectTime(hour, selectedMinute, selectedPeriod);
+
   const selectMinute = (minute: number) =>
     selectTime(selectedHour, minute, selectedPeriod);
+
   const selectPeriod = (period: DayPeriod) =>
     selectTime(selectedHour, selectedMinute, period);
 

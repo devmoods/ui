@@ -60,12 +60,15 @@ class MockQuery {
   constructor(public media: string) {
     MockQuery.all.push(this);
   }
+
   addEventListener(_type: string, listener: () => void) {
     this.listeners.add(listener);
   }
+
   removeEventListener(_type: string, listener: () => void) {
     this.listeners.delete(listener);
   }
+
   change() {
     act(() => this.listeners.forEach((listener) => listener()));
   }

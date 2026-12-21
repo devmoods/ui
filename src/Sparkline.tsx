@@ -151,6 +151,7 @@ export function Sparkline({
       : data.length === 1
         ? 50
         : (index / (data.length - 1)) * 100;
+
   // A value outside `min` and `max` is drawn at the edge, inside the
   // chart. The text keeps the true value.
   // With no range, like all values the same, a value above it is at the

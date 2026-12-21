@@ -37,6 +37,7 @@ const MAX_FAMILIES_PER_LINK = 10;
 
 function getLoadedSpecs(): Set<string> {
   const loaded = new Set<string>();
+
   for (const link of document.head.querySelectorAll<HTMLLinkElement>(
     'link[data-storybook-fonts]',
   )) {

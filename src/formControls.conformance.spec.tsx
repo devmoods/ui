@@ -98,6 +98,7 @@ const fromChange = (arg: unknown, valueProp: string): unknown => {
 
 const checked = (field: HTMLElement) =>
   String((field as HTMLInputElement).checked);
+
 // The checked radio of a group, or nothing.
 const checkedRadio = (group: HTMLElement) =>
   within(group)

@@ -852,6 +852,7 @@ describe('<ImageLightbox /> thumbnails', () => {
         constructor(callback: () => void) {
           callbacks.push(callback);
         }
+
         observe() {}
         disconnect() {}
       },
@@ -1361,6 +1362,7 @@ describe('<ImageLightbox zoom />', () => {
         constructor(callback: () => void) {
           callbacks.push(callback);
         }
+
         observe() {}
         disconnect() {}
       },
@@ -1879,6 +1881,7 @@ describe('<ImageLightbox zoom />', () => {
         constructor(callback: () => void) {
           callbacks.push(callback);
         }
+
         observe() {}
         disconnect() {}
       },

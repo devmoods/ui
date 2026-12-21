@@ -443,6 +443,7 @@ beforeAll(() => {
 // element, or the closest parent that sets it.
 const variable = (popup: HTMLElement, name: string) => {
   let content = popup;
+
   while (content.firstElementChild instanceof HTMLElement) {
     content = content.firstElementChild;
   }

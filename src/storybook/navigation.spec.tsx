@@ -109,6 +109,7 @@ function clickAndLoad(user: UserEvent, element: Element) {
 
 function isVisibleInContainer(element: Element | null, container: Element) {
   let current = element;
+
   while (current && current !== container) {
     if (
       current instanceof HTMLElement &&

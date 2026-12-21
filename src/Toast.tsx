@@ -194,6 +194,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
   const getOffsetY = (index: number) => {
     let offset = 0;
+
     for (let i = 0; i < index; i++) {
       const toastId = state[i]._id;
       offset += (heights[toastId] || 0) + 8; // 8px gap between toasts

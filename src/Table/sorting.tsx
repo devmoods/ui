@@ -242,6 +242,7 @@ function rankTexts<T>(
 
   if (!textRanks) {
     const distinct = new Set<string>();
+
     for (let p = 0; p < present.length; p++) {
       const at = present[p] * slots;
       if (ranks[at] === TEXT) {
@@ -367,6 +368,7 @@ function createPreparedSorter<T>(
 
     for (let k = 0; k < slots; k++) {
       const read = readers[k];
+
       for (let p = 0; p < present.length; p++) {
         const value = read(items[present[p]]);
         values[present[p] * slots + k] = value;
@@ -395,6 +397,7 @@ function createPreparedSorter<T>(
     }
     for (let p = 0; p < present.length; p++) {
       const at = present[p] * slots;
+
       for (let k = 0; k < slots; k++) {
         prepareValue(prepared, at + k, values[at + k]);
       }

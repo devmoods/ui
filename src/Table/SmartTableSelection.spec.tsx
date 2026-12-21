@@ -57,6 +57,7 @@ function Selectable({
 
 const row = (name: string) =>
   screen.getByRole('checkbox', { name: `Select ${name}` });
+
 const pageBox = () =>
   screen.getByRole('checkbox', { name: 'Select all rows on this page' });
 

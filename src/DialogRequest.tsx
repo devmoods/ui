@@ -48,6 +48,7 @@ type RequestContext<Options, Result> = Context<Ask<Options, Result> | null>;
 // The element with focus, also inside a shadow root. Not the body.
 function focusedElement() {
   let element = globalThis.document?.activeElement;
+
   while (element?.shadowRoot?.activeElement) {
     element = element.shadowRoot.activeElement;
   }

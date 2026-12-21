@@ -143,6 +143,7 @@ test('hashKey compares class instances by what can be read of them', () => {
     constructor(value: string) {
       this.#value = value;
     }
+
     get value() {
       return this.#value;
     }

@@ -94,8 +94,10 @@ function App({
 
 const input = () => screen.getByRole('combobox');
 const option = (name: string) => screen.getByRole('option', { name });
+
 const options = () =>
   screen.queryAllByRole('option').map((element) => element.textContent);
+
 const isOpen = () => screen.queryByRole('dialog', { name: 'Commands' });
 
 async function openPalette(user: ReturnType<typeof userEvent.setup>) {

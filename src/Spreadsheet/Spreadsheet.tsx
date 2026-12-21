@@ -203,6 +203,7 @@ function addRowStats(
   right: number,
 ) {
   const lastCol = Math.min(right, (data[row]?.length ?? 0) - 1);
+
   for (let col = left; col <= lastCol; col++) {
     const value = engine.getValue(row, col);
     if (value != null && value !== '') {
@@ -322,6 +323,7 @@ const SpreadsheetRow = memo(function SpreadsheetRow({
   formats,
 }: RowProps) {
   const cells: ReactNode[] = [];
+
   for (let col = firstCol; col <= lastCol; col++) {
     const value = engine.getValue(row, col);
     const selected = col >= selectedFrom && col <= selectedTo;
@@ -557,6 +559,7 @@ function SpreadsheetContent({
 
     for (let row = firstRow; row <= endRow; row++) {
       let flags = '';
+
       for (let col = firstCol; col <= endCol; col++) {
         flags += lockedCell(row, col) ? '1' : '0';
       }
@@ -894,6 +897,7 @@ function SpreadsheetContent({
 
     for (let row = range.start.row; row <= lastRow; row++) {
       const lastCol = Math.min(range.end.col, (data[row]?.length ?? 0) - 1);
+
       for (let col = range.start.col; col <= lastCol; col++) {
         if (hasContent(data, row, col)) {
           updates.push({ row, col, value: '' });
@@ -1076,6 +1080,7 @@ function SpreadsheetContent({
   const jump = (from: CellPosition, rows: number, cols: number) => {
     const inside = (row: number, col: number) =>
       row >= 0 && row < rowCount && col >= 0 && col < colCount;
+
     const filled = (row: number, col: number) => hasContent(data, row, col);
     let { row, col } = from;
     if (!inside(row + rows, col + cols)) {

@@ -303,6 +303,7 @@ test('scrolls the default option into view when refocusing search or shrinking t
       constructor(callback: ResizeObserverCallback) {
         onResize = callback;
       }
+
       observe() {}
       disconnect() {}
     },

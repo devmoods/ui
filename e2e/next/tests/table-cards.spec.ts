@@ -305,6 +305,7 @@ test.describe('on a phone', () => {
     await page.evaluate(() => {
       for (const sheet of document.styleSheets) {
         const rules = sheet.cssRules;
+
         for (let i = rules.length - 1; i >= 0; i--) {
           const text = (rules[i] as CSSStyleRule).selectorText ?? '';
           if (text.includes('thead') && text.includes(':has(')) {

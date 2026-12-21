@@ -19,6 +19,7 @@ const OPTIONS = [
 ];
 
 const radio = (name: string | RegExp) => screen.getByRole('radio', { name });
+
 const checkedValue = () =>
   screen
     .queryAllByRole('radio')
@@ -230,6 +231,7 @@ test('preventDefault() in onChange keeps the value, and the next change goes thr
   );
   const sent = () =>
     new FormData(screen.getByTestId<HTMLFormElement>('form')).get('show');
+
   const shown = () =>
     screen
       .getAllByRole('radio')

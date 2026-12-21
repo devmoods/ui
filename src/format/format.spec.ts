@@ -131,6 +131,7 @@ describe('dates and times in a locale', () => {
 
   test('a morning hour has the same digits alone and with the date', () => {
     const morning = new Date(2026, 9, 20, 9, 5, 7);
+
     // Chakma writes each of its own digits with two UTF-16 code units.
     for (const locale of ['ccp', 'ar-EG', 'nb', 'en-US']) {
       const time = formatTime(morning, { locale });

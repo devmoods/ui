@@ -366,9 +366,11 @@ describe('<Modal />', () => {
       'ResizeObserver',
       class {
         constructor(private callback: () => void) {}
+
         observe(el: Element) {
           observers.set(el, this.callback);
         }
+
         disconnect() {
           for (const [el, callback] of observers) {
             if (callback === this.callback) {
@@ -864,6 +866,7 @@ describe('placement', () => {
       observe(el: Element) {
         observed.push(el);
       }
+
       disconnect() {}
     } as unknown as typeof ResizeObserver;
     onTestFinished(() => {

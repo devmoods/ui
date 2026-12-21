@@ -85,9 +85,11 @@ export class CssCustomProperty<T = string> {
     this.path = path;
     this.value = value;
   }
+
   raw() {
     return this.value;
   }
+
   valueOf() {
     return `var(--${this.path.map(toKebabCase).join('-')})`;
   }
@@ -145,6 +147,7 @@ export function assignRef<RefValueType = any>(
 // Runs every cleanup, also when one throws, and then throws the first error.
 function runAll(cleanups: (() => void)[]) {
   const errors: unknown[] = [];
+
   for (const cleanup of cleanups) {
     try {
       cleanup();
@@ -252,6 +255,7 @@ export function groupBy<T, K extends string | number | symbol>(
   groupKey: (item: T) => K,
 ): Record<K, T[]> {
   const result = {} as Record<K, T[]>;
+
   for (const item of collection) {
     const key = groupKey(item);
     if (!Object.prototype.hasOwnProperty.call(result, key)) {

@@ -1429,6 +1429,7 @@ test('<TableContainer /> adds tabIndex={0} only when horizontally scrollable, un
     constructor(cb: ResizeObserverCallback) {
       resizeCallback = cb;
     }
+
     observe() {}
     unobserve() {}
     disconnect() {}

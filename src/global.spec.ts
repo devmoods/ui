@@ -68,6 +68,7 @@ test('declares the layer order before any rule', () => {
 
 test('puts the reset and element defaults in layers', () => {
   const layered = new Map<string, string>();
+
   for (const rule of rules()) {
     const layer = layerOf(rule);
     if (layer) {

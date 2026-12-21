@@ -209,6 +209,7 @@ function isWithin(node: Node, ancestor: Element) {
  */
 function openModals(path: EventTarget[]) {
   const found = new Set(path.filter(isOpenModal) as Element[]);
+
   for (const element of document.querySelectorAll(MODAL)) {
     if (isOpenModal(element)) {
       found.add(element);
