@@ -58,3 +58,9 @@ export const locales = [
 export const LayoutStore = createStore<
   'ResponsiveMobileAppLayout' | 'ResponsiveSidebarAppLayout'
 >('layout', 'ResponsiveSidebarAppLayout');
+
+// Whether the header of the sidebar layout hides on scroll on phones. Its
+// story has the switch. No provider, so stories can read it in tests.
+export function useHideHeaderOnScroll() {
+  return useStorageState('hideHeaderOnScroll', true);
+}

@@ -1,0 +1,23 @@
+// Room at the end, so the last rows are not under the switch.
+.list {
+  padding-bottom: 96px;
+}
+
+.row {
+  padding: var(--spacing-s) 0;
+  border-bottom: var(--borders-width) var(--borders-style) var(--colors-border);
+}
+
+// Fixed at the bottom of the screen, so the switch can be used while the
+// header is scrolled away. Under the header and the menu.
+.bar {
+  position: fixed;
+  right: calc(var(--spacing-m) + env(safe-area-inset-right));
+  bottom: calc(var(--spacing-m) + env(safe-area-inset-bottom));
+  z-index: var(--z-index-5);
+  padding: var(--spacing-xs) var(--spacing-m);
+  background: var(--colors-surface);
+  border: var(--borders-width) var(--borders-style) var(--colors-border);
+  border-radius: var(--border-radius-m);
+  box-shadow: var(--shadows-elevation1);
+}
