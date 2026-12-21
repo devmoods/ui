@@ -44,6 +44,8 @@ worktree's own port. Components are at `/components/<Name>`, for example
 - `vite.config.ts`: Vite and Vitest config.
 - `llms.txt`: the usage guide for app builders, shipped in the package.
 - `scripts/check-docs.mjs`: type-checks the examples in `llms.txt`.
+- `scripts/docs-examples.mjs`: finds the examples and the components they
+  export, for `check-docs.mjs` and `e2e/next/scripts/gen-docs.mjs`.
 - `rollup.config.*` and `postbuild.sh`: library build and package check.
   `dist/` has one file per source file, so apps only get what they import.
   `postbuild.sh` checks the `'use client'` lines
@@ -536,10 +538,12 @@ so they are part of the product:
 - `e2e/next/app/layout.tsx` uses `locale="nb-NO"` with `texts={enTexts}`:
   dates and sorting are Norwegian, but the component texts are English.
   Look up English names in its tests ("1 to 2 of 2").
-- The phone tap-target check counts per story page. A new story with
-  fields (32px Input) or `PaginationControls` adds problems: raise that
-  story's count in `e2e/storybook/known-problems.json`, or add an entry
-  for a new story page, and say why in the commit.
+- The phone tap-target check counts problems per story page, so a new
+  story can fail it. Run that story's phone test
+  (`pnpm test:e2e:storybook -g "tap targets in <Story>"`), look at the targets
+  it reports and fix them. Raise a count in
+  `e2e/storybook/known-problems.json` only for a problem you measured and
+  can not fix now, and say why in the commit.
 - Keep pnpm stores out of the worktree, and never symlink this
   worktree's `node_modules` into another folder. pnpm rewrites the links,
   and Vitest follows a store's symlinks into the e2e projects (even under

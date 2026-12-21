@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import postcss, {
   type AtRule,
   type Container,
+  type Declaration,
   type Node,
   type Root,
   type Rule,
@@ -1215,41 +1216,270 @@ test('the bars for iOS Safari under the open sidebar menu are found, and paint n
 // llms.txt promises Safari 16.2, Chrome 111 and Firefox 113. A browser
 // drops a declaration it does not know, and inside `var()` it does so with
 // no error, so newer CSS needs a fallback.
-test('CSS newer than the browsers in llms.txt has a fallback', () => {
+// One positive test for alt text, like `(content: '' / '')`. With `or` or
+// `not`, a browser that can not read alt text also gets the value.
+const altTextQuery = /^\(\s*content:\s*(["'])\1\s*\/\s*(["'])\2\s*\)$/;
+const logicalQuery = /^\(\s*(float|clear):\s*inline-(start|end)\s*\)$/;
+const withoutStrings = (value: string) =>
+  value.replace(/(["'])(?:\\.|(?!\1).)*\1/g, '').replace(/url\([^)]*\)/g, '');
+const hasAltText = (value: string) => withoutStrings(value).includes('/');
+// The value without its alt text: `attr(x) / ''` gives `attr(x)`.
+const withoutAltText = (value: string) =>
+  value.replace(/\s*\/\s*(["'])(?:\\.|(?!\1).)*\1/g, '');
+const normalize = (text: string) => text.replace(/\s+/g, ' ').trim();
+// The @media and other at-rules around a node, but not @supports.
+const conditions = (node: Node) => {
+  const list: string[] = [];
+  for (let parent = node.parent; parent; parent = parent.parent) {
+    if (parent.type === 'atrule' && (parent as AtRule).name !== 'supports') {
+      list.push(
+        normalize(`${(parent as AtRule).name} ${(parent as AtRule).params}`),
+      );
+    }
+  }
+  return list;
+};
+const isSubset = (a: string[], b: string[]) => a.every((x) => b.includes(x));
+const physical: Record<string, RegExp> = {
+  float: /^(left|right)$/,
+  clear: /^(left|right|both)$/,
+};
+
+// The declaration of the same property, for the same selector, outside
+// `@supports`, that browsers without the feature of `decl` use: the last one
+// before `decl` under the same @media. Nothing when another one can win
+// over it on some screens: a later one under the same, a narrower or a
+// wider @media (after `decl` it wins in every browser), or an `!important`
+// one. A rule under an unrelated @media, like `(max-width: 600px)` for a
+// rule under `(min-width: 900px)`, is taken as not overlapping. The fallback
+// must also have the same `!important` as `decl`, or one of them always wins.
+const outerFallback = (root: Root, decl: Declaration) => {
+  const rule = decl.parent as Rule;
+  const own = conditions(rule);
+  const overlapping: Array<{ node: Declaration; isSame: boolean }> = [];
+  let before = 0;
+  root.walkRules((other) => {
+    if (other === rule) {
+      before = overlapping.length;
+      return;
+    }
+    const theirs = conditions(other);
+    const isNarrower = isSubset(own, theirs);
+    const isWider = isSubset(theirs, own);
+    if (
+      normalize(other.selector) !== normalize(rule.selector) ||
+      inAtRule(other, 'supports', /./) ||
+      (!isNarrower && !isWider)
+    ) {
+      return;
+    }
+    for (const node of other.nodes) {
+      if (node.type === 'decl' && node.prop === decl.prop) {
+        overlapping.push({ node, isSame: isNarrower && isWider });
+      }
+    }
+  });
+  let index = before - 1;
+  while (index >= 0 && !overlapping[index].isSame) {
+    index -= 1;
+  }
+  const fallback = overlapping[index]?.node;
+  if (
+    !fallback ||
+    fallback.important !== decl.important ||
+    overlapping.some(
+      ({ node }, i) => i > index || (node.important && node !== fallback),
+    )
+  ) {
+    return undefined;
+  }
+  return fallback;
+};
+
+const missingFallbacks = (file: string, root: Root) => {
   const found: string[] = [];
 
-  for (const { file, root } of sheets) {
-    // Alt text after `/` needs Safari 17.4 and Firefox 128, and the whole
-    // value is lost without it: put it in `@supports (content: '' / '')`.
-    root.walkDecls('content', (decl) => {
-      const code = decl.value
-        .replace(/(["'])(?:\\.|(?!\1).)*\1/g, '')
-        .replace(/url\([^)]*\)/g, '');
-      if (code.includes('/') && !inAtRule(decl, 'supports', /content:.*\//)) {
-        found.push(`${where(file, decl.parent)} { ${decl} }`);
-      }
-    });
+  // Alt text after `/` needs Safari 17.4 and Firefox 128, and the whole
+  // value is lost without it. Put it in `@supports (content: '' / '')`,
+  // and give the same selector the same `content` without the alt text
+  // outside it.
+  root.walkDecls('content', (decl) => {
+    if (!hasAltText(decl.value)) {
+      return;
+    }
+    const rule = decl.parent as Rule;
+    const fallback = outerFallback(root, decl);
+    if (
+      !inAtRule(decl, 'supports', altTextQuery) ||
+      normalize(fallback?.value ?? '') !== normalize(withoutAltText(decl.value))
+    ) {
+      found.push(`${where(file, rule)} { ${decl} }`);
+    }
+  });
 
-    // `inline-start` and `inline-end` need Chrome 118: set `left` or
-    // `right` first in the same rule.
-    root.walkDecls(/^(float|clear)$/, (decl) => {
-      if (!/inline-(start|end)/.test(decl.value)) {
-        return;
-      }
-      // Sass keeps `/* */` comments, which can sit between the two.
+  // `inline-start` and `inline-end` need Chrome 118. A literal value can
+  // follow `left` or `right` in the same rule. A value from `var()`, like
+  // `pick()` gives, replaces the earlier one before the browser knows the
+  // value, so it goes in `@supports (float: inline-start)`, with the
+  // physical value outside it. The logical value can also be set in a
+  // custom property somewhere else, so every `var()` needs this.
+  root.walkDecls(/^(float|clear)$/, (decl) => {
+    if (!/inline-(start|end)|var\(/.test(decl.value)) {
+      return;
+    }
+    const isPhysical = (other: Declaration) =>
+      other.prop === decl.prop && physical[decl.prop].test(other.value);
+    let ok: boolean;
+    if (/var\(/.test(decl.value)) {
+      const fallback = outerFallback(root, decl);
+      ok =
+        inAtRule(decl, 'supports', logicalQuery) &&
+        fallback !== undefined &&
+        isPhysical(fallback);
+    } else {
       let before = decl.prev();
-      while (before?.type === 'comment') {
+      while (before && !(before.type === 'decl' && before.prop === decl.prop)) {
         before = before.prev();
       }
-      const hasFallback =
-        before?.type === 'decl' &&
-        before.prop === decl.prop &&
-        !/inline-(start|end)/.test(before.value);
-      if (!hasFallback) {
-        found.push(`${where(file, decl.parent)} { ${decl} }`);
-      }
-    });
-  }
+      ok = before?.type === 'decl' && isPhysical(before);
+    }
+    if (!ok) {
+      found.push(`${where(file, decl.parent)} { ${decl} }`);
+    }
+  });
 
-  expect(found).toEqual([]);
+  return found;
+};
+
+test('CSS newer than the browsers in llms.txt has a fallback', () => {
+  expect(
+    sheets.flatMap(({ file, root }) => missingFallbacks(file, root)),
+  ).toEqual([]);
+});
+
+test('the browser fallback check finds what is missing', () => {
+  const check = (css: string) => missingFallbacks('x', postcss.parse(css));
+  const label = `.a::before { content: attr(data-label); }`;
+  const altText = `@supports (content: '' / '') {
+    .a::before { content: attr(data-label) / ''; }
+  }`;
+
+  expect(check(`${label} ${altText}`)).toEqual([]);
+  expect(check(`.a::before { content: '/' url(a/b.png); }`)).toEqual([]);
+  // The compiled form of `pick()`.
+  expect(
+    check(`.a::before { content: var(--t, attr(x)) var(--f, none); }
+      @supports (content: '' / '') {
+        .a::before { content: var(--t, attr(x)/"") var(--f, none); }
+      }`),
+  ).toEqual([]);
+  // No `@supports`, a negated one, or no plain `content` outside it.
+  expect(check(`${label} .a::before { content: attr(x) / ''; }`)).toHaveLength(
+    1,
+  );
+  expect(
+    check(`${label} ${altText.replace('(content', 'not (content')}`),
+  ).toHaveLength(1);
+  expect(check(altText)).toHaveLength(1);
+  // A plain `content` that shows no label, or only on some screens.
+  expect(check(`.a::before { content: none; } ${altText}`)).toHaveLength(1);
+  expect(
+    check(`@media (min-width: 900px) { ${label} } ${altText}`),
+  ).toHaveLength(1);
+  // A reset after the label, in the same rule or a later one, wins.
+  expect(
+    check(
+      `.a::before { content: attr(data-label); content: none; } ${altText}`,
+    ),
+  ).toHaveLength(1);
+  expect(
+    check(`${label} .a::before { content: none; } ${altText}`),
+  ).toHaveLength(1);
+  // A reset on some screens, after the label, wins there.
+  expect(
+    check(
+      `${label} @media (max-width: 600px) { .a::before { content: none; } } ${altText}`,
+    ),
+  ).toHaveLength(1);
+  expect(
+    check(
+      `${label} ${altText} @media (max-width: 600px) { .a::before { content: none; } }`,
+    ),
+  ).toHaveLength(1);
+  // A label only on wide screens, and a reset on narrow ones, do not meet.
+  const wide = (css: string) => `@media (min-width: 900px) { ${css} }`;
+  expect(
+    check(
+      `${wide(label)} @media (max-width: 600px) { .a::before { content: none; } } ${wide(altText)}`,
+    ),
+  ).toEqual([]);
+  // `!important` wins over both labels, or keeps the alt text out.
+  expect(
+    check(`.a::before { content: none !important; } ${label} ${altText}`),
+  ).toHaveLength(1);
+  expect(
+    check(`.a::before { content: attr(data-label) !important; } ${altText}`),
+  ).toHaveLength(1);
+  expect(
+    check(`.a::before { content: attr(data-label) !important; }
+      ${altText.replace("/ '';", "/ '' !important;")}`),
+  ).toEqual([]);
+  // A label after the `@supports` rule wins in every browser.
+  expect(check(`${altText} ${label}`)).toHaveLength(1);
+  // With `or`, a browser without alt text also uses the value.
+  expect(
+    check(`${label} ${altText.replace("'')", "'') or (display: grid)")}`),
+  ).toHaveLength(1);
+  // Sass writes double quotes.
+  expect(
+    check(
+      `${label} ${altText.replace("(content: '' / '')", '(content: "" / "")')}`,
+    ),
+  ).toEqual([]);
+
+  // A fallback, also with other declarations or comments between.
+  expect(check(`.a { float: left; float: inline-start; }`)).toEqual([]);
+  expect(
+    check(`.a { float: left; margin: 0; /* old */ float: inline-start; }`),
+  ).toEqual([]);
+  expect(check(`.a { clear: both; clear: inline-end; }`)).toEqual([]);
+  // A missing fallback, or a reset that is not one.
+  expect(check(`.a { float: inline-start; }`)).toHaveLength(1);
+  expect(check(`.a { clear: inline-start; }`)).toHaveLength(1);
+  expect(
+    check(`.a { float: left; float: none; float: inline-start; }`),
+  ).toHaveLength(1);
+
+  // A logical value from `var()` replaces `left` before it is known.
+  const picked = `float: var(--t, inline-start) var(--f, none);`;
+  expect(check(`.a { float: left; ${picked} }`)).toHaveLength(1);
+  expect(
+    check(`.a { float: left; }
+      @supports (float: inline-start) { .a { ${picked} } }`),
+  ).toEqual([]);
+  expect(
+    check(`@supports (float: inline-start) { .a { ${picked} } }`),
+  ).toHaveLength(1);
+  // A reset of the fallback, or a fallback after the `@supports` rule.
+  expect(
+    check(`.a { float: left; float: none; }
+      @supports (float: inline-start) { .a { ${picked} } }`),
+  ).toHaveLength(1);
+  expect(
+    check(`.a { float: left; } .a { float: none; }
+      @supports (float: inline-start) { .a { ${picked} } }`),
+  ).toHaveLength(1);
+  expect(
+    check(`@supports (float: inline-start) { .a { ${picked} } }
+      .a { float: left; }`),
+  ).toHaveLength(1);
+  // The logical value set in a custom property.
+  for (const prop of ['float', 'clear']) {
+    const plain = `.a { --side: inline-start; ${prop}: left; ${prop}: var(--side); }`;
+    expect(check(plain)).toHaveLength(1);
+    expect(
+      check(`.a { --side: inline-start; ${prop}: left; }
+        @supports (${prop}: inline-start) { .a { ${prop}: var(--side); } }`),
+    ).toEqual([]);
+  }
 });

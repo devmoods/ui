@@ -18,6 +18,14 @@ import path from 'node:path';
 
 import * as esbuild from 'esbuild';
 
+import {
+  exampleBlocks,
+  exportedComponents,
+  hasDefaultExport,
+  isRootLayout,
+} from './docs-examples.mjs';
+import { propsKeys } from './docs-props-keys.mjs';
+
 // Exports that apps do not need. Types are not checked.
 const notInGuide = new Set([
   // Used by the components. Apps have their own.
@@ -123,24 +131,19 @@ async function checkExportsInGuide(guide) {
 // from e2e/next/docs-props.tsx. Find a clash or missing props here, not only
 // after the long `pnpm test:e2e:next` build.
 function checkExamplesForNext(guide) {
-  const exported = [...guide.matchAll(/```tsx\n([\s\S]*?)```/g)]
-    .filter(([, code]) => !/<html[\s>]/.test(code))
-    .flatMap(([, code]) =>
-      [...code.matchAll(/^export function ([A-Z]\w*)\((.)/gm)].map(
-        ([, name, next]) => ({
-          name,
-          // A block with a default export is a page itself, with no props.
-          hasProps: next !== ')' && !/^export default /m.test(code),
-        }),
-      ),
+  const exported = exampleBlocks(guide)
+    .filter((code) => !isRootLayout(code))
+    .flatMap((code) =>
+      exportedComponents(code).map(({ name, hasProps }) => ({
+        name,
+        // A block with a default export is a page itself, with no props.
+        hasProps: hasProps && !hasDefaultExport(code),
+      })),
     );
   const names = exported.map((e) => e.name);
   const twice = [...new Set(names.filter((n, i) => names.indexOf(n) !== i))];
   const propsFile = path.join('e2e', 'next', 'docs-props.tsx');
-  const propsSource = fs.readFileSync(propsFile, 'utf8');
-  const withProps = new Set(
-    [...propsSource.matchAll(/^ {2}(\w+):/gm)].map(([, name]) => name),
-  );
+  const withProps = propsKeys(fs.readFileSync(propsFile, 'utf8'), propsFile);
   const noProps = exported
     .filter((e) => e.hasProps && !withProps.has(e.name))
     .map((e) => e.name);
@@ -182,11 +185,7 @@ export default function Link(props: ComponentProps<'a'> & { href: string }) {
 let count = 0;
 
 for (const file of files) {
-  const blocks = fs
-    .readFileSync(file, 'utf8')
-    .matchAll(/```tsx\n([\s\S]*?)```/g);
-
-  for (const [, code] of blocks) {
+  for (const code of exampleBlocks(fs.readFileSync(file, 'utf8'))) {
     // The CSS is not built here. scripts/check-package-types.mjs checks
     // the README with its CSS imports, against the packed package.
     const source = code
