@@ -621,8 +621,10 @@ short page, like an error with a retry, works too. Pass `onRefresh` to
 load the data again instead, and return a promise to keep the spinner until
 it is done. `pullToRefresh={false}` turns it off. In a browser tab it is
 always off. A `PullToRefresh` in the page takes the pull first, also while
-it is disabled. While the pull is on, the browser waits for the page
-before it scrolls. If scrolling starts late on a heavy page, turn it off.
+it is disabled. While the page is at the top, the browser waits for the
+page before a scroll starts, so a pull can stop it. Further down the
+page, scrolling is not slowed. If a scroll from the top starts late on a
+busy page, turn it off.
 
 On phones a `ResponsiveSidebarAppHeader` slides away while the page
 scrolls down, so the page gets the whole screen, and comes back when it
@@ -2826,6 +2828,10 @@ export function Inbox() {
   the spinner.
 - `disabled` turns pulling off. Leave it out to enable the gesture in
   browser tabs too.
+- To stop the browser from scrolling during a pull, the browser must wait
+  for the page before a scroll starts. It only does that while the scroll
+  area around the `PullToRefresh` is at the top, so scrolling further down
+  is not slowed.
 - `ResponsiveSidebarAppLayout` and `ResponsiveMobileAppLayout` already
   reload the page on a pull in standalone mode. A `PullToRefresh` in it takes the pull first, also while
   it is disabled, so turning it off does not reload the page instead.

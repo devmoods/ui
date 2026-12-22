@@ -50,6 +50,7 @@ const pages = [
   '/drawer',
   '/picker',
   '/pull-to-refresh',
+  '/pull-to-refresh/long',
   '/pull-to-refresh/mobile',
 ];
 

@@ -287,6 +287,114 @@ test('does not pull when the scroll area around it is scrolled down', () => {
   expect(onRefresh).not.toHaveBeenCalled();
 });
 
+describe('blocking scrolls', () => {
+  // A touchmove listener that is not passive makes the browser wait for
+  // the page before each scroll. It is only there while a pull can start.
+  function watchTouchMove(element: Element) {
+    const add = vi.spyOn(element, 'addEventListener');
+    const remove = vi.spyOn(element, 'removeEventListener');
+    const count = (spy: typeof add) =>
+      spy.mock.calls.filter(([type]) => type === 'touchmove').length;
+    return () => count(add) - count(remove);
+  }
+
+  function scroll(target: Node, update: () => void) {
+    update();
+    fireEvent.scroll(target);
+    act(() => {
+      vi.advanceTimersByTime(20);
+    });
+  }
+
+  test('stops while the page is scrolled down, and pulls again at the top', () => {
+    const onRefresh = vi.fn();
+    render(<List onRefresh={onRefresh} />);
+    const listeners = watchTouchMove(screen.getByTestId('root'));
+
+    scroll(document, () => (window.scrollY = 300));
+
+    expect(listeners()).toBe(-1);
+
+    scroll(document, () => (window.scrollY = 0));
+
+    expect(listeners()).toBe(0);
+    expect(pull(screen.getByText('Item'), [20, 100])).toEqual([false, false]);
+    expect(onRefresh).toHaveBeenCalledTimes(1);
+  });
+
+  test('stops while the scroll area around it is scrolled down', () => {
+    render(
+      <div data-testid="outer" style={{ overflowY: 'auto' }}>
+        <List />
+      </div>,
+    );
+    const outer = screen.getByTestId('outer');
+    setScrollSize(outer, 1000, 500);
+    const listeners = watchTouchMove(screen.getByTestId('root'));
+
+    // The page around the scroll area does not matter.
+    scroll(document, () => (window.scrollY = 300));
+
+    expect(listeners()).toBe(0);
+
+    scroll(outer, () => (outer.scrollTop = 50));
+
+    expect(listeners()).toBe(-1);
+  });
+
+  test('a list scrolled down inside it does not stop it', () => {
+    render(<List />);
+    const scroller = screen.getByTestId('scroller');
+    setScrollSize(scroller, 1000, 500);
+    const listeners = watchTouchMove(screen.getByTestId('root'));
+
+    // A pull can still start in another part of the component.
+    scroll(scroller, () => (scroller.scrollTop = 50));
+
+    expect(listeners()).toBe(0);
+  });
+
+  test('does not start while the page is scrolled down', () => {
+    window.scrollY = 300;
+    const add = vi.spyOn(HTMLElement.prototype, 'addEventListener');
+    render(<List />);
+
+    // React listens on its container too. Only count the component's own.
+    const root = screen.getByTestId('root');
+    const types = add.mock.calls
+      .filter((_, i) => add.mock.contexts[i] === root)
+      .map(([type]) => type);
+
+    expect(types).toContain('touchstart');
+    expect(types).not.toContain('touchmove');
+
+    add.mockRestore();
+  });
+
+  test('keeps going during a pull', () => {
+    const onRefresh = vi.fn();
+    render(<List onRefresh={onRefresh} />);
+    const item = screen.getByText('Item');
+
+    fireEvent.touchStart(item, touch(100, 100));
+    fireEvent.touchMove(item, touch(100, 130));
+    scroll(document, () => (window.scrollY = 10));
+    fireEvent.touchMove(item, touch(100, 200));
+    fireEvent.touchEnd(item, { touches: [] });
+
+    expect(onRefresh).toHaveBeenCalledTimes(1);
+  });
+
+  test('stops reading scrolls when it is turned off', () => {
+    const { rerender } = render(<List />);
+
+    rerender(<List disabled />);
+    fireEvent.scroll(document);
+
+    expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
 test('disabled does not pull', () => {
   const onRefresh = vi.fn();
   render(<List onRefresh={onRefresh} disabled />);

@@ -17,7 +17,7 @@ test.beforeEach(async ({ page, browserName }) => {
   });
 });
 
-async function pullDown(page: Page, x: number, y: number) {
+async function pullDown(page: Page, x: number, y: number, step = 12) {
   const cdp = await page.context().newCDPSession(page);
   const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', dy = 0) =>
     cdp.send('Input.dispatchTouchEvent', {
@@ -27,7 +27,7 @@ async function pullDown(page: Page, x: number, y: number) {
 
   await touch('touchStart');
   for (let i = 1; i <= 10; i++) {
-    await touch('touchMove', i * 12);
+    await touch('touchMove', i * step);
     await page.waitForTimeout(16);
   }
   // The finger stops before it lifts, so a scroll does not fling on.
@@ -116,5 +116,48 @@ test.describe('phone layout', () => {
 
     await expect(page.getByText('Refreshed 1 times')).toBeVisible();
     expect(await pageSizes(page)).toEqual(before);
+  });
+});
+
+test.describe('long page', () => {
+  // The touchmove listeners on `main` that are not passive. While one is
+  // there, the browser waits for the page before a scroll starts.
+  async function blockingListeners(page: Page) {
+    const cdp = await page.context().newCDPSession(page);
+    const { result } = await cdp.send('Runtime.evaluate', {
+      expression: 'document.querySelector("main")',
+    });
+    const { listeners } = await cdp.send('DOMDebugger.getEventListeners', {
+      objectId: result.objectId!,
+    });
+    return listeners.filter(
+      (listener) => listener.type === 'touchmove' && !listener.passive,
+    ).length;
+  }
+
+  test('only blocks scrolls at the top, and pulls again after a scroll back up', async ({
+    page,
+  }) => {
+    await expectCleanHydration(page, '/pull-to-refresh/long');
+
+    expect(await blockingListeners(page)).toBe(1);
+
+    // A drag up scrolls the page down.
+    await pullDown(page, 195, 700, -40);
+    await expect
+      .poll(() => page.evaluate(() => window.scrollY))
+      .toBeGreaterThan(0);
+
+    await expect.poll(() => blockingListeners(page)).toBe(0);
+
+    // A drag down scrolls back to the top. It is a scroll, not a pull.
+    await pullDown(page, 195, 200, 60);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    await expect.poll(() => blockingListeners(page)).toBe(1);
+    await expect(page.getByText('Refreshed 0 times')).toBeVisible();
+
+    await pullDown(page, 195, 300);
+
+    await expect(page.getByText('Refreshed 1 times')).toBeVisible();
   });
 });
