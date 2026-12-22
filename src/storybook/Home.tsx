@@ -1,7 +1,7 @@
 import styles from './storybook.module.scss';
 
 import { useState } from 'react';
-import { LuCodeXml, LuCopy } from 'react-icons/lu';
+import { LuCodeXml, LuCopy, LuGithub } from 'react-icons/lu';
 import { Link } from 'react-router';
 
 import { Shop } from './Shop';
@@ -83,15 +83,26 @@ export function Home() {
           </p>
         }
         actions={
-          <Button
-            onClick={() => {
-              setCodeVisit((visit) => visit + 1);
-              code.open();
-            }}
-            startIcon={<LuCodeXml />}
-          >
-            Get the code
-          </Button>
+          <>
+            <Button
+              onClick={() => {
+                setCodeVisit((visit) => visit + 1);
+                code.open();
+              }}
+              startIcon={<LuCodeXml />}
+            >
+              Get the code
+            </Button>
+            <Button
+              as="a"
+              href="https://github.com/devmoods/ui"
+              variant="outlined"
+              intent="neutral"
+              startIcon={<LuGithub />}
+            >
+              GitHub
+            </Button>
+          </>
         }
         media={<Shop />}
       />
