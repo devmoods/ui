@@ -68,6 +68,7 @@ export function Playground() {
             <Control label="Intent">
               <Toggles
                 name="intent"
+                wrap
                 value={intent}
                 onChange={setIntent}
                 options={ALERT_INTENTS.map(

@@ -19,6 +19,7 @@ import { ListGroup, ListGroupItem } from './ListGroup';
 import { Modal, useModal, useModalState } from './Modal';
 import { Money } from './Money';
 import { Radio, RadioGroup, useRadioGroupState } from './RadioGroup';
+import { SegmentedControl } from './SegmentedControl';
 import { Select } from './Select';
 import { type StoryProps } from './storybook/App';
 import { Intro } from './storybook/Playground';
@@ -643,17 +644,15 @@ export function Drawer() {
 
   return (
     <Stack spacing="l" style={{ maxWidth: 480 }}>
-      <RadioGroup
-        variant="toggleGroup"
+      <SegmentedControl
         aria-label="Side"
         value={side}
-        onChange={(e: ChangeEvent<HTMLInputElement>) =>
-          setSide(e.target.value as 'left' | 'right')
-        }
-      >
-        <Radio value="left">Left</Radio>
-        <Radio value="right">Right</Radio>
-      </RadioGroup>
+        onChange={setSide}
+        options={[
+          { value: 'left', label: 'Left' },
+          { value: 'right', label: 'Right' },
+        ]}
+      />
       <ListGroup aria-label="Team">
         {TEAM.map((member) => (
           <ListGroupItem

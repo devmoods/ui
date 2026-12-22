@@ -42,6 +42,20 @@
   color: var(--colors-gray-50);
 }
 
+// Share the narrow column by label width, e.g. "Contained" and "Text".
+.segments {
+  --segmented-control-flex: auto;
+  --segmented-control-padding-inline: var(--spacing-xs);
+  // Keep the selection as distinct as the checked chip in a wrapping group.
+  --segmented-control-checked-background: var(--colors-primary);
+  --segmented-control-checked-text: var(--colors-on-primary);
+}
+
+.chips {
+  font-size: calc(14px * var(--typography-scale, 1));
+  font-weight: 500;
+}
+
 // A dotted canvas behind the example.
 .stage {
   padding: var(--spacing-l) var(--spacing-m);

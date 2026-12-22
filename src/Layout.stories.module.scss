@@ -29,16 +29,6 @@
   gap: var(--spacing-m);
 }
 
-.controlLabel {
-  display: block;
-  margin-bottom: var(--spacing-xs);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--colors-gray-50);
-}
-
 // A dotted canvas behind the examples.
 .stage {
   position: relative;

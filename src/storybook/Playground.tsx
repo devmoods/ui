@@ -1,11 +1,12 @@
 import styles from './Playground.module.scss';
 
-import { type ReactNode } from 'react';
+import { createContext, type ReactNode, use, useMemo } from 'react';
 
 import { CodeBlock } from './StorySource';
 
-import { Stack } from '../Layout';
 import { Radio, RadioGroup } from '../RadioGroup';
+import { SegmentedControl } from '../SegmentedControl';
+import { useElementSize } from '../useElementSize';
 
 // Building blocks for playground stories: controls on the left, the example
 // and its code on the right.
@@ -36,6 +37,10 @@ export function Playground({
   );
 }
 
+const ControlContext = createContext<{ label: string; narrow: boolean } | null>(
+  null,
+);
+
 export function Control({
   label,
   children,
@@ -43,32 +48,58 @@ export function Control({
   label: string;
   children: ReactNode;
 }) {
+  // The resizable story panel can be narrower than the controls column.
+  const { ref, width } = useElementSize<HTMLDivElement>();
+  const narrow = width > 0 && width < 260;
+  const context = useMemo(() => ({ label, narrow }), [label, narrow]);
+
   return (
-    <div>
+    <div ref={ref}>
       <span className={styles.controlLabel}>{label}</span>
-      {children}
+      <ControlContext value={context}>{children}</ControlContext>
     </div>
   );
 }
 
 export function Toggles<T extends string>({
   name,
-  value,
+  value: selected,
   onChange,
   options,
+  wrap = false,
 }: {
   name: string;
   value: T;
   onChange: (value: T) => void;
   options: readonly (readonly [T, string])[];
+  /** Use chips when the choices need more than one line. */
+  wrap?: boolean;
 }) {
+  const control = use(ControlContext);
+  const groupLabel = control?.label ?? name;
+
+  if (!wrap && !control?.narrow) {
+    return (
+      <SegmentedControl
+        className={styles.segments}
+        size="s"
+        fullWidth
+        name={name}
+        aria-label={groupLabel}
+        value={selected}
+        onChange={onChange}
+        options={options.map(([value, label]) => ({ value, label }))}
+      />
+    );
+  }
+
   return (
     <RadioGroup
-      as={Stack}
-      horizontal
-      variant="toggleGroup"
+      variant="chips"
+      className={styles.chips}
       name={name}
-      value={value}
+      aria-label={groupLabel}
+      value={selected}
       onChange={(e) => onChange(e.currentTarget.value as T)}
     >
       {options.map(([optionValue, label]) => (

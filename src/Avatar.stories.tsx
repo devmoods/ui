@@ -65,6 +65,7 @@ export function Playground() {
             <Control label="Name">
               <Toggles
                 name="name"
+                wrap
                 value={name}
                 onChange={setName}
                 options={[
