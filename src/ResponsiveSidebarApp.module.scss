@@ -351,6 +351,17 @@ $overlay-dim: 50%;
   padding-bottom: 120px;
 }
 
+// While pull to refresh is on, the page reaches the bottom of the screen,
+// so a pull on the empty space under a short page, like an error with a
+// retry, refreshes too. It ends at the bottom edge, so it adds no scroll.
+// `flow-root` keeps the top margin of the first child inside, so it does
+// not push the page down past that edge.
+.pullable {
+  display: flow-root;
+  box-sizing: border-box;
+  min-height: calc(100dvh - var(--header-height) - 32px);
+}
+
 .content {
   position: relative;
   max-width: var(--max-width);

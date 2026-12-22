@@ -140,7 +140,7 @@ export const PullToRefresh = withAs<PullToRefreshProps, 'div'>(
           }
           // A touch move keeps its original target. Only inspect layout
           // for a downward drag, never for a tap or a sideways scroll.
-          if (!isAtTop(e.target as Element, root)) {
+          if (!isAtTop(e.composedPath(), root)) {
             gesture = null;
             return;
           }
@@ -181,18 +181,48 @@ export const PullToRefresh = withAs<PullToRefreshProps, 'div'>(
         end();
       };
 
+      // Not passive, so it can stop the browser from scrolling. The browser
+      // then waits for the page before each scroll starts, and a busy page
+      // makes scrolling start late. So it only listens while a pull can
+      // start: while the scroll area around it is at the top. A scroll
+      // event (`capture`, as it does not bubble) checks again, once per
+      // frame. Kept during a pull, so it can end.
+      let listening = false;
+      let frame = 0;
+      const update = () => {
+        frame = 0;
+        const listen = gesture?.pulling || aroundAtTop(root);
+        if (listen === listening) {
+          return;
+        }
+        listening = listen;
+        if (listen) {
+          root.addEventListener('touchmove', onTouchMove, { passive: false });
+        } else {
+          root.removeEventListener('touchmove', onTouchMove);
+        }
+      };
+      const onScroll = () => {
+        frame ||= requestAnimationFrame(update);
+      };
+
       root.addEventListener('touchstart', onTouchStart, { passive: true });
-      // Not passive, so it can stop the browser from scrolling.
-      root.addEventListener('touchmove', onTouchMove, { passive: false });
       root.addEventListener('touchend', onTouchEnd);
       root.addEventListener('touchcancel', end);
+      document.addEventListener('scroll', onScroll, {
+        capture: true,
+        passive: true,
+      });
+      update();
       return () => {
         release.current = null;
         setProgress(null);
+        cancelAnimationFrame(frame);
         root.removeEventListener('touchstart', onTouchStart);
         root.removeEventListener('touchmove', onTouchMove);
         root.removeEventListener('touchend', onTouchEnd);
         root.removeEventListener('touchcancel', end);
+        document.removeEventListener('scroll', onScroll, { capture: true });
       };
     }, [disabled, Component]);
 
@@ -227,6 +257,8 @@ export const PullToRefresh = withAs<PullToRefreshProps, 'div'>(
       <Component
         aria-busy={spinning || undefined}
         {...props}
+        // Marks the root for a PullToRefresh around it, see `isAtTop`.
+        data-dmk-pull-to-refresh=""
         onTouchEnd={(event) => {
           const pull = release.current;
           release.current = null;
@@ -265,16 +297,64 @@ export const PullToRefresh = withAs<PullToRefreshProps, 'div'>(
 // areas further out, like the page around a scrolling list, do not matter.
 // A box with `overflow: auto` that is as tall as its content is not a scroll
 // area, and neither is one that only scrolls sideways.
-function isAtTop(target: Element, root: Element) {
-  let insideRoot = true;
+//
+// Some parts inside the component keep the pull to themselves:
+// - Sliders, canvases and controls with `touch-action: none`.
+// - A dialog or popover, like a native `<dialog>` in a page of a layout, or
+//   a `Popover` that stays in place in a form. A pull there must not
+//   refresh what is behind it.
+// - A scroll area with `overscroll-behavior-y: contain` or `none`, like the
+//   grid of a Spreadsheet. It keeps its scrolling to itself, also at the
+//   top.
+// - A text area or an editable area. A drag there scrolls the text back
+//   to its first line, and a reload would lose what the user wrote. The
+//   closest `contenteditable` decides, so a part of an editor that is not
+//   editable can still be pulled.
+// - Another PullToRefresh, also while it is disabled. Turning off pulling
+//   on a list must not hand the pull to the one around it, like the
+//   reload of ResponsiveSidebarAppLayout.
+// `path` is the event's `composedPath()`, so a dialog in a shadow root, or
+// the slot a child is shown in, is seen too.
+const POPUPS = 'dialog, [popover], [role="dialog"], [role="alertdialog"]';
 
-  for (let element: Element | null = target; element;) {
-    if (
-      insideRoot &&
-      (element.matches('input[type="range"], [role="slider"], canvas') ||
-        getComputedStyle(element).touchAction === 'none')
-    ) {
+// The part of `isAtTop` outside the component: true when the component and
+// the elements around it, out to the first scroll area, are not scrolled
+// down. Then a pull can start somewhere in the component.
+function aroundAtTop(root: Element) {
+  let element: Element | null = root;
+  while (element) {
+    if (element.scrollTop > 0) {
       return false;
+    }
+    if (isScrollArea(element)) {
+      return true;
+    }
+    element =
+      element.parentElement ??
+      ((element.getRootNode() as ShadowRoot).host || null);
+  }
+  return window.scrollY <= 0;
+}
+const EDITABLE = 'textarea, [contenteditable]';
+
+function isAtTop(path: EventTarget[], root: Element) {
+  let insideRoot = true;
+  let editableDecided = false;
+
+  for (const target of path) {
+    // Skip the shadow roots, the document and the window.
+    if ((target as Node).nodeType !== Node.ELEMENT_NODE) {
+      continue;
+    }
+    const element = target as Element;
+    if (insideRoot && keepsPull(element, root)) {
+      return false;
+    }
+    if (insideRoot && !editableDecided && element.matches(EDITABLE)) {
+      if (element.getAttribute('contenteditable') !== 'false') {
+        return false;
+      }
+      editableDecided = true;
     }
     if (element.scrollTop > 0) {
       return false;
@@ -282,14 +362,35 @@ function isAtTop(target: Element, root: Element) {
     if (element === root) {
       insideRoot = false;
     }
-    if (
-      !insideRoot &&
-      element.scrollHeight > element.clientHeight &&
-      /auto|scroll/.test(getComputedStyle(element).overflowY)
-    ) {
+    if (!insideRoot && isScrollArea(element)) {
       return true;
     }
-    element = element.parentElement;
   }
   return window.scrollY <= 0;
+}
+
+function isScrollArea(element: Element) {
+  return (
+    element.scrollHeight > element.clientHeight &&
+    /auto|scroll/.test(getComputedStyle(element).overflowY)
+  );
+}
+
+// True for a part inside the component that keeps the pull to itself, see
+// `isAtTop`.
+function keepsPull(element: Element, root: Element) {
+  const style = getComputedStyle(element);
+  if (
+    element.matches('input[type="range"], [role="slider"], canvas') ||
+    style.touchAction === 'none'
+  ) {
+    return true;
+  }
+  // The component itself can be a dialog or its own scroll area.
+  return (
+    element !== root &&
+    (element.matches(`${POPUPS}, [data-dmk-pull-to-refresh]`) ||
+      (/auto|scroll/.test(style.overflowY) &&
+        /contain|none/.test(style.overscrollBehaviorY)))
+  );
 }
