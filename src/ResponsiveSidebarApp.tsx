@@ -21,9 +21,11 @@ import { IoIosArrowDown } from 'react-icons/io';
 import { useClientOnly } from './ClientOnly';
 import { HamburgerButton } from './HamburgerButton';
 import { Stack } from './Layout';
+import { PullToRefresh } from './PullToRefresh';
 import { responsiveCss, responsiveToggle } from './responsiveCss';
 import { getToastRegions, toastRegionListeners } from './toastRegion';
 import { type UseBoolean, useBoolean } from './useBoolean';
+import { useIsStandalone } from './useIsStandalone';
 import { type ResponsiveValue, useResponsiveValue } from './useResponsiveValue';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { useSwipeToClose } from './useSwipeToClose';
@@ -236,7 +238,23 @@ export interface ResponsiveSidebarAppLayoutProps {
    */
   hideHeaderOnScroll?: boolean;
   style?: CSSProperties;
+  /**
+   * Lets the user pull down at the top of the page to refresh it, when the
+   * app runs from the home screen (see `useIsStandalone`). There the
+   * browser has no reload button and no pull to refresh of its own. In a
+   * browser tab it is always off. Defaults to `true`. While the page is
+   * at the top, the browser waits for the page before a scroll starts, so
+   * on a busy page that scroll can start late. Turn it off then.
+   */
+  pullToRefresh?: boolean;
+  /**
+   * Called when the user pulls to refresh. Return a promise to keep the
+   * spinner until it settles. Reloads the page when left out.
+   */
+  onRefresh?: () => unknown;
 }
+
+const reloadPage = () => window.location.reload();
 
 // How far the page must scroll up before the hidden header comes back. A
 // small move, like a finger that rests on the screen, leaves it hidden.
@@ -251,8 +269,11 @@ export function ResponsiveSidebarAppLayout({
   headerHeight,
   hideHeaderOnScroll = true,
   style,
+  pullToRefresh = true,
+  onRefresh = reloadPage,
 }: ResponsiveSidebarAppLayoutProps) {
   const isMobile = useResponsiveValue(MOBILE);
+  const pullable = useIsStandalone() && pullToRefresh;
   const t = useText();
   // Before hydration the screen size is not known. The menu state is left
   // out, and the CSS shows the sidebar on large screens only.
@@ -684,9 +705,17 @@ export function ResponsiveSidebarAppLayout({
             </>
           )}
 
-          <main className={styles.contentContainer}>
+          {/* Always rendered, also while off, so the page is not mounted
+            again when standalone mode is known after hydration. A
+            PullToRefresh in the page takes the pull first. */}
+          <PullToRefresh
+            as="main"
+            className={cx(styles.contentContainer, pullable && styles.pullable)}
+            onRefresh={onRefresh}
+            disabled={!pullable}
+          >
             <div className={styles.content}>{children}</div>
-          </main>
+          </PullToRefresh>
         </div>
       </MenuItemContext>
     </GlobalMenuContext>
