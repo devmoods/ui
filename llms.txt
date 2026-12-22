@@ -632,7 +632,9 @@ place. Set `hideHeaderOnScroll={false}` to keep it in place on phones too,
 like when the page has its own sticky bar under the header.
 
 `ResponsiveMobileAppLayout` with `ResponsiveMobileAppHeader` is a simpler
-layout with only a header, made for phone-style apps.
+layout with only a header, made for phone-style apps. It has the same pull
+to refresh from the home screen, with the same `onRefresh` and
+`pullToRefresh` props.
 
 `HamburgerButton` is the menu button for a header you build yourself. The
 layouts above have one built in. `open` turns the lines into a cross and
@@ -2824,8 +2826,8 @@ export function Inbox() {
   the spinner.
 - `disabled` turns pulling off. Leave it out to enable the gesture in
   browser tabs too.
-- `ResponsiveSidebarAppLayout` already reloads the page on a pull in
-  standalone mode. A `PullToRefresh` in it takes the pull first, also while
+- `ResponsiveSidebarAppLayout` and `ResponsiveMobileAppLayout` already
+  reload the page on a pull in standalone mode. A `PullToRefresh` in it takes the pull first, also while
   it is disabled, so turning it off does not reload the page instead.
 - Pulling only works with touch. Also give mouse and keyboard users a
   refresh button.

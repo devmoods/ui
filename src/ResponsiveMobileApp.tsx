@@ -9,7 +9,11 @@ import {
 } from 'react';
 
 import { Stack } from './Layout';
+import { PullToRefresh } from './PullToRefresh';
+import { useIsStandalone } from './useIsStandalone';
 import { cx, toCssLength, withAs } from './utils';
+
+const reloadPage = () => window.location.reload();
 
 export function ResponsiveMobileAppLayout({
   children,
@@ -17,13 +21,31 @@ export function ResponsiveMobileAppLayout({
   maxWidth,
   style,
   className,
+  pullToRefresh = true,
+  onRefresh = reloadPage,
 }: {
   children: ReactNode;
   header: ReactNode;
   maxWidth?: CSSProperties['maxWidth'];
   style?: CSSProperties;
   className?: HTMLProps<HTMLDivElement>['className'];
+  /**
+   * Lets the user pull down at the top of the page to refresh it, when the
+   * app runs from the home screen (see `useIsStandalone`). There the
+   * browser has no reload button and no pull to refresh of its own. In a
+   * browser tab it is always off. Defaults to `true`. While on, the
+   * browser waits for the page before it scrolls, so on a heavy page
+   * scrolling can start late. Turn it off then.
+   */
+  pullToRefresh?: boolean;
+  /**
+   * Called when the user pulls to refresh. Return a promise to keep the
+   * spinner until it settles. Reloads the page when left out.
+   */
+  onRefresh?: () => unknown;
 }) {
+  const pullable = useIsStandalone() && pullToRefresh;
+
   return (
     <div
       className={cx(styles.root, className)}
@@ -34,9 +56,17 @@ export function ResponsiveMobileAppLayout({
     >
       {header}
       <div className={styles.contentContainer} data-content-container>
-        <ResponsiveMobileAppContentView as="main">
+        {/* Always rendered, also while off, so the page is not mounted
+          again when standalone mode is known after hydration. A
+          PullToRefresh in the page takes the pull first. */}
+        <PullToRefresh
+          as="main"
+          className={styles.contentView}
+          onRefresh={onRefresh}
+          disabled={!pullable}
+        >
           {children}
-        </ResponsiveMobileAppContentView>
+        </PullToRefresh>
       </div>
     </div>
   );

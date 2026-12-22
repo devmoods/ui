@@ -1,7 +1,12 @@
+import { type EventEmitter } from 'node:events';
+
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { Activity } from 'react';
+import { hydrateRoot, type Root } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 
+import { PullToRefresh } from './PullToRefresh';
 import {
   ResponsiveMobileAppContentView,
   ResponsiveMobileAppHeader,
@@ -298,4 +303,156 @@ test('<ResponsiveMobileAppContentView /> renders as another element', () => {
   expect(screen.getByRole('region', { name: 'Body' })).toHaveTextContent(
     'Text',
   );
+});
+
+describe('pull to refresh', () => {
+  function setStandalone(standalone: boolean) {
+    Object.defineProperty(navigator, 'standalone', {
+      value: standalone,
+      configurable: true,
+    });
+    onTestFinished(() => {
+      delete (navigator as { standalone?: boolean }).standalone;
+    });
+  }
+
+  function PullApp(
+    props: Partial<Parameters<typeof ResponsiveMobileAppLayout>[0]>,
+  ) {
+    return (
+      <ResponsiveMobileAppLayout header={<header>Header</header>} {...props}>
+        {props.children ?? <a href="#item">Item</a>}
+      </ResponsiveMobileAppLayout>
+    );
+  }
+
+  // Returns false when the move was stopped with preventDefault.
+  function pull(element: Element) {
+    fireEvent.touchStart(element, {
+      touches: [{ clientX: 100, clientY: 100 }],
+    });
+    const moved = fireEvent.touchMove(element, {
+      touches: [{ clientX: 100, clientY: 200 }],
+    });
+    fireEvent.touchEnd(element, { touches: [] });
+    return moved;
+  }
+
+  // `location.reload` can not be replaced in jsdom. jsdom reports the
+  // reload it can not do on its own console instead. Takes those reports
+  // until the test ends, so they are not printed, and gives them back.
+  function captureJsdomReports() {
+    const { virtualConsole } = (
+      globalThis as unknown as { jsdom: { virtualConsole: EventEmitter } }
+    ).jsdom;
+    const printers = virtualConsole.listeners('jsdomError');
+    const reports: string[] = [];
+
+    virtualConsole.removeAllListeners('jsdomError');
+    virtualConsole.on('jsdomError', (error) => reports.push(error.message));
+    onTestFinished(() => {
+      virtualConsole.removeAllListeners('jsdomError');
+      printers.forEach((printer) =>
+        virtualConsole.on('jsdomError', printer as (error: Error) => void),
+      );
+    });
+    return reports;
+  }
+
+  test('refreshes when the app runs from the home screen', () => {
+    setStandalone(true);
+    const onRefresh = vi.fn(() => new Promise(() => {}));
+    render(<PullApp onRefresh={onRefresh} />);
+
+    const moved = pull(screen.getByText('Item'));
+
+    expect(moved).toBe(false);
+    expect(onRefresh).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('main')).toHaveAttribute('aria-busy', 'true');
+  });
+
+  test('reloads the page when onRefresh is left out', () => {
+    setStandalone(true);
+    const reports = captureJsdomReports();
+    render(<PullApp />);
+
+    pull(screen.getByText('Item'));
+
+    expect(reports).toEqual([
+      'Not implemented: navigation to another Document',
+    ]);
+  });
+
+  test('leaves the pull to the browser in a tab', () => {
+    setStandalone(false);
+    const onRefresh = vi.fn();
+    render(<PullApp onRefresh={onRefresh} />);
+
+    const moved = pull(screen.getByText('Item'));
+
+    expect(moved).toBe(true);
+    expect(onRefresh).not.toHaveBeenCalled();
+  });
+
+  test('pullToRefresh={false} turns it off', () => {
+    setStandalone(true);
+    const onRefresh = vi.fn();
+    render(<PullApp onRefresh={onRefresh} pullToRefresh={false} />);
+
+    const moved = pull(screen.getByText('Item'));
+
+    expect(moved).toBe(true);
+    expect(onRefresh).not.toHaveBeenCalled();
+  });
+
+  test('a PullToRefresh in the page takes the pull first', () => {
+    setStandalone(true);
+    const onRefresh = vi.fn();
+    const onListRefresh = vi.fn();
+    render(
+      <PullApp onRefresh={onRefresh}>
+        <PullToRefresh onRefresh={onListRefresh}>
+          <a href="#item">Item</a>
+        </PullToRefresh>
+      </PullApp>,
+    );
+
+    pull(screen.getByText('Item'));
+
+    expect(onListRefresh).toHaveBeenCalledTimes(1);
+    expect(onRefresh).not.toHaveBeenCalled();
+  });
+
+  test('keeps the page mounted when standalone mode is known after hydration', async () => {
+    setStandalone(true);
+    const onRefresh = vi.fn(() => new Promise(() => {}));
+    const app = (
+      <PullApp onRefresh={onRefresh}>
+        <input aria-label="Name" />
+      </PullApp>
+    );
+
+    // Testing Library does not know this root. Unmount it, also when an
+    // expect fails.
+    const container = document.createElement('div');
+    let root: Root | undefined;
+    container.innerHTML = renderToString(app);
+    document.body.appendChild(container);
+    onTestFinished(() => {
+      act(() => root?.unmount());
+      container.remove();
+    });
+
+    const field = screen.getByRole('textbox', { name: 'Name' });
+    const onRecoverableError = vi.fn();
+    await act(async () => {
+      root = hydrateRoot(container, app, { onRecoverableError });
+    });
+
+    pull(screen.getByRole('main'));
+
+    expect(onRecoverableError).not.toHaveBeenCalled();
+    expect(screen.getByRole('textbox', { name: 'Name' })).toBe(field);
+    expect(onRefresh).toHaveBeenCalledTimes(1);
+  });
 });

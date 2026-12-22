@@ -107,7 +107,8 @@ export function Playground() {
       </Intro>
       <Intro>
         Added to the home screen, an app has no reload button.{' '}
-        <code>ResponsiveSidebarAppLayout</code> then lets the user pull down at
+        <code>ResponsiveSidebarAppLayout</code> and{' '}
+        <code>ResponsiveMobileAppLayout</code> then let the user pull down at
         the top of the page to reload it, also from the empty space under a
         short page. Pass <code>onRefresh</code> to the layout to load data again
         instead, or <code>pullToRefresh={'{false}'}</code> to turn it off. A{' '}
