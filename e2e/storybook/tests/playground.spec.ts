@@ -69,6 +69,7 @@ test('Avatar keeps keyboard focus and arrow navigation when resizing', async ({
   const large = size.getByRole('radio', { name: '80' });
 
   await expect.poll(() => rowCount(size)).toBe(1);
+
   await medium.focus();
   await page.keyboard.press('ArrowRight');
 
@@ -83,13 +84,16 @@ test('Avatar keeps keyboard focus and arrow navigation when resizing', async ({
   await expect(large).toBeFocused();
 
   await page.keyboard.press('ArrowLeft');
+
   await expect(medium).toBeChecked();
+
   await page.setViewportSize({ width: 390, height: 844 });
 
   await expect.poll(() => rowCount(size)).toBe(1);
   await expect(medium).toBeFocused();
 
   await page.keyboard.press('ArrowRight');
+
   await expect(large).toBeChecked();
 });
 
