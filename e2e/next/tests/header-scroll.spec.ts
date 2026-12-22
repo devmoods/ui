@@ -112,8 +112,9 @@ async function nextFrames(page: Page) {
   );
 }
 
-// A page locked like Ariakit does on iOS, then scrolled back smoothly, as a
-// browser may do. The header must not change on the way back.
+// A page locked like Ariakit does on iOS. Scrolled back smoothly, as a
+// browser may do, the header must not change on the way back. Not scrolled
+// back at all, the page is at the top, so the header must show.
 test.describe('on a phone, after a page lock', () => {
   test.use({
     viewport: { width: 390, height: 844 },
@@ -171,6 +172,40 @@ test.describe('on a phone, after a page lock', () => {
       ),
     ).toEqual([]);
     await headerBottom(page).toBe(Math.round(height));
+  });
+
+  test('the header comes back when nothing scrolls the page back', async ({
+    page,
+  }) => {
+    await load(page);
+    const height = (await page.locator(header).boundingBox())!.height;
+    await scrollTo(page, 1000);
+
+    await headerBottom(page).toBe(0);
+
+    await page.evaluate(() => {
+      Object.assign(document.body.style, {
+        position: 'fixed',
+        top: '-1000px',
+        left: '0',
+        right: '0',
+      });
+    });
+
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+
+    await nextFrames(page);
+    await page.evaluate(() => {
+      Object.assign(document.body.style, {
+        position: '',
+        top: '',
+        left: '',
+        right: '',
+      });
+    });
+
+    await headerBottom(page).toBe(Math.round(height));
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
   });
 });
 

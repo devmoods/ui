@@ -2400,6 +2400,62 @@ describe('hideHeaderOnScroll', () => {
     expect(header).not.toHaveAttribute(SCROLLED_AWAY);
   });
 
+  test('shows the header when the page stays at the top after the lock', async () => {
+    mockScreenWidth(400);
+    mockPage();
+    const frames = mockFrames();
+    const { header } = renderApp();
+
+    scrollTo(frames, 1000);
+    lock(frames);
+
+    // Nothing scrolls the page back, so there is no scroll event.
+    await unlock(frames, 0);
+    for (let i = 0; i < 18; i++) {
+      frames.run();
+    }
+
+    // It may still scroll back smoothly.
+    expect(header).toHaveAttribute(SCROLLED_AWAY);
+
+    frames.run();
+
+    expect(header).not.toHaveAttribute(SCROLLED_AWAY);
+    expect(frames.length).toBe(0);
+  });
+
+  test('takes the page from where a smooth scroll back stops', async () => {
+    mockScreenWidth(400);
+    mockPage();
+    const frames = mockFrames();
+    const { header } = renderApp();
+
+    scrollTo(frames, 1000);
+    scrollTo(frames, 970);
+    lock(frames);
+    await unlock(frames, 0);
+    for (let i = 0; i < 15; i++) {
+      frames.run();
+    }
+    scrollTo(frames, 300);
+    for (let i = 0; i < 15; i++) {
+      frames.run();
+    }
+
+    // A move starts the count again.
+    expect(header).not.toHaveAttribute(SCROLLED_AWAY);
+    expect(frames.length).toBe(1);
+
+    // A touch stops it at 400.
+    scrollTo(frames, 400);
+    while (frames.length) {
+      frames.run();
+    }
+    scrollTo(frames, 430);
+
+    expect(header).toHaveAttribute(SCROLLED_AWAY);
+  });
+
   test('keeps the header hidden when the page scrolls back as far as it can after the lock', async () => {
     mockScreenWidth(400);
     mockPage();

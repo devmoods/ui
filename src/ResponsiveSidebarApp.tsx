@@ -259,6 +259,10 @@ const reloadPage = () => window.location.reload();
 // How far the page must scroll up before the hidden header comes back. A
 // small move, like a finger that rests on the screen, leaves it hidden.
 const SHOW_HEADER_AFTER = 24;
+// How many frames the page may stand still after the iOS page lock before
+// the layout stops waiting for a scroll back. A smooth scroll moves each
+// frame. Frames, not time, so a busy page does not stop the wait early.
+const SETTLE_FRAMES_AFTER_LOCK = 20;
 
 export function ResponsiveSidebarAppLayout({
   header,
@@ -480,6 +484,8 @@ export function ResponsiveSidebarAppLayout({
     let turn = last;
     // Where the page is while it is locked, and on its way back after.
     let locked: number | null = null;
+    // Frames in a row the page has not moved while it waits.
+    let still = 0;
     let frame = 0;
 
     const update = () => {
@@ -495,21 +501,27 @@ export function ResponsiveSidebarAppLayout({
       // is back, or moves away from where it was.
       if (getComputedStyle(document.body).position === 'fixed') {
         locked = top;
+        still = 0;
         return;
       }
       if (locked !== null) {
         // The page may be shorter now, like when the Modal removed a list.
         // When the lock ends, a smooth scroll back has not moved yet: wait
-        // for it as long as the page has not moved away.
+        // for it as long as the page has not moved away. A page that
+        // stands still, like at the top when nothing scrolls it back, or a
+        // smooth scroll stopped by a touch, is taken from where it is.
         const target = Math.min(last, maxTop());
         const waiting = Math.abs(target - top) <= Math.abs(target - locked);
-        if (waiting && top !== target) {
+        still = top === locked ? still + 1 : 0;
+        if (waiting && top !== target && still < SETTLE_FRAMES_AFTER_LOCK) {
           locked = top;
+          frame = requestAnimationFrame(update);
           return;
         }
 
         locked = null;
-        if (top === target) {
+        still = 0;
+        if (waiting) {
           last = top;
           turn = top;
           if (nearTop()) {
