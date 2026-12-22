@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Locator, test } from '@playwright/test';
 
 import { storybookTheme } from './helpers';
 
@@ -52,31 +52,89 @@ test('all eight Layout spacing choices fit and work independently of padding', a
   );
 });
 
-test('a single row wraps in a narrow panel and keeps the choice when widened', async ({
+function rowCount(group: Locator) {
+  return group.locator('label').evaluateAll((labels) => {
+    const tops = labels.map((label) => label.getBoundingClientRect().top);
+    return new Set(tops).size;
+  });
+}
+
+test('Avatar keeps keyboard focus and arrow navigation when resizing', async ({
   page,
 }) => {
   await storybookTheme('default', 'light')(page);
   await page.goto('/components/Avatar');
   const size = page.getByRole('radiogroup', { name: 'Size' });
-  const rows = () =>
-    size
-      .locator('label')
-      .evaluateAll(
-        (labels) =>
-          new Set(labels.map((label) => label.getBoundingClientRect().top))
-            .size,
-      );
+  const medium = size.getByRole('radio', { name: '56' });
+  const large = size.getByRole('radio', { name: '80' });
 
-  await expect.poll(rows).toBe(1);
+  await expect.poll(() => rowCount(size)).toBe(1);
+  await medium.focus();
+  await page.keyboard.press('ArrowRight');
+
+  await expect(large).toBeChecked();
+
   // Less than the space needed by five 44px segments.
   await page.setViewportSize({ width: 280, height: 844 });
 
-  await expect.poll(rows).toBeGreaterThan(1);
+  await expect.poll(() => rowCount(size)).toBeGreaterThan(1);
   expect(await size.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+  await expect(large).toBeChecked();
+  await expect(large).toBeFocused();
 
-  await size.getByText('80', { exact: true }).click();
+  await page.keyboard.press('ArrowLeft');
+  await expect(medium).toBeChecked();
   await page.setViewportSize({ width: 390, height: 844 });
 
-  await expect.poll(rows).toBe(1);
+  await expect.poll(() => rowCount(size)).toBe(1);
+  await expect(medium).toBeFocused();
+
+  await page.keyboard.press('ArrowRight');
+  await expect(large).toBeChecked();
+});
+
+test('a fractional column width keeps segments and resizing leaves focus elsewhere', async ({
+  page,
+}) => {
+  await storybookTheme('default', 'light')(page);
+  await page.goto('/components/Avatar');
+  const size = page.getByRole('radiogroup', { name: 'Size' });
+  const photo = page.getByRole('switch', { name: 'Photo' });
+
+  await size.getByText('80', { exact: true }).click();
+  await photo.focus();
+  await page.setViewportSize({ width: 280, height: 844 });
+
+  await expect.poll(() => rowCount(size)).toBeGreaterThan(1);
+  await expect(photo).toBeFocused();
+
+  // At some zoom levels the 260px column can measure slightly less.
+  await size.evaluate((group) => {
+    group.parentElement!.style.maxWidth = '259.98px';
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+
+  await expect.poll(() => rowCount(size)).toBe(1);
+  await expect(photo).toBeFocused();
   await expect(size.getByRole('radio', { name: '80' })).toBeChecked();
+});
+
+test('Avatar wraps the Name options without clipping any text', async ({
+  page,
+}) => {
+  await storybookTheme('default', 'light')(page);
+  await page.goto('/components/Avatar');
+  const names = page.getByRole('radiogroup', { name: 'Name' });
+  const labels = names.locator('label > span');
+
+  await expect(labels).toHaveCount(5);
+  await page.evaluate(() => document.fonts.ready);
+  const clipped = await labels.evaluateAll((spans) =>
+    spans
+      .filter((span) => span.scrollWidth > span.clientWidth)
+      .map((span) => span.textContent),
+  );
+
+  expect(clipped).toEqual([]);
+  expect(await rowCount(names)).toBeGreaterThan(1);
 });

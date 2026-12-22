@@ -1,6 +1,13 @@
 import styles from './Playground.module.scss';
 
-import { createContext, type ReactNode, use, useMemo } from 'react';
+import {
+  createContext,
+  type ReactNode,
+  use,
+  useCallback,
+  useMemo,
+  useRef,
+} from 'react';
 
 import { CodeBlock } from './StorySource';
 
@@ -48,9 +55,9 @@ export function Control({
   label: string;
   children: ReactNode;
 }) {
-  // The resizable story panel can be narrower than the controls column.
+  // At some zoom levels the 260px desktop column measures a fraction less.
   const { ref, width } = useElementSize<HTMLDivElement>();
-  const narrow = width > 0 && width < 260;
+  const narrow = width > 0 && Math.round(width) < 260;
   const context = useMemo(() => ({ label, narrow }), [label, narrow]);
 
   return (
@@ -78,10 +85,37 @@ export function Toggles<T extends string>({
   const control = use(ControlContext);
   const groupLabel = control?.label ?? name;
 
+  // Switching between segments and chips replaces the radios. Remember
+  // which one had focus just before React removes the old group.
+  const focusedValue = useRef<string | undefined>(undefined);
+  const groupRef = useCallback((group: HTMLDivElement | null) => {
+    if (!group) {
+      return;
+    }
+
+    const value = focusedValue.current;
+    if (value !== undefined) {
+      focusedValue.current = undefined;
+      const radios = group.querySelectorAll<HTMLInputElement>(
+        'input[type="radio"]',
+      );
+      Array.from(radios)
+        .find((radio) => radio.value === value)
+        ?.focus();
+    }
+
+    return () => {
+      focusedValue.current = group.querySelector<HTMLInputElement>(
+        'input[type="radio"]:focus',
+      )?.value;
+    };
+  }, []);
+
   if (!wrap && !control?.narrow) {
     return (
       <SegmentedControl
         className={styles.segments}
+        ref={groupRef}
         size="s"
         fullWidth
         name={name}
@@ -95,6 +129,7 @@ export function Toggles<T extends string>({
 
   return (
     <RadioGroup
+      ref={groupRef}
       variant="chips"
       className={styles.chips}
       name={name}

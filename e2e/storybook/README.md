@@ -18,8 +18,9 @@ runs the tests. Arguments go to `playwright test`, like
   shrink with native `field-sizing` and the fallback, that a growing field
   has no resize handle, and that a plain one can be resized on desktop.
 - `tests/playground.spec.ts` checks that named choices update the example
-  and its code, that all eight Layout spacings fit, and that a segmented
-  control keeps its selection when it switches to wrapping chips and back.
+  and its code and that Layout spacing and Avatar names fit. It checks
+  focus and arrow keys when segments switch to chips and back, including
+  a desktop column that measures a fraction less than 260px.
 - `tests/dev.spec.ts` checks Home, the grouped sidebar and Forms with
   the same story blocked on the Vite development server.
 - `tests/sidebar.spec.ts` checks that the sidebar and current page darken
