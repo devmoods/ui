@@ -1,3 +1,5 @@
+import playgroundStyles from './storybook/Playground.module.scss';
+
 import { useId, useState } from 'react';
 import {
   HiOutlineAdjustmentsHorizontal,
@@ -321,6 +323,7 @@ export function SettingsInPanel() {
             title="Settings"
             content={
               <SegmentedControl
+                className={playgroundStyles.segments}
                 aria-label="Speed unit"
                 value={unit}
                 onChange={setUnit}

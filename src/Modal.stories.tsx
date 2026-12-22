@@ -1,4 +1,5 @@
 import styles from './Modal.stories.module.scss';
+import playgroundStyles from './storybook/Playground.module.scss';
 
 import { type ChangeEvent, useId, useRef, useState } from 'react';
 import { HiOutlineEllipsisHorizontal, HiOutlineTrash } from 'react-icons/hi2';
@@ -645,6 +646,7 @@ export function Drawer() {
   return (
     <Stack spacing="l" style={{ maxWidth: 480 }}>
       <SegmentedControl
+        className={playgroundStyles.segments}
         aria-label="Side"
         value={side}
         onChange={setSide}

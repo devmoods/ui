@@ -61,7 +61,8 @@ runs the tests. Arguments go to `playwright test`, like
   light and GitHub dark), that pressed text stays at least 4.5:1 in Blueprint
   light, and that keyboard focus on a checked option uses `CanvasText` in
   Windows forced colors mode (Wall Street). It also checks selection and
-  text contrast in playground segments and chips in Bubblegum and Anthropic.
+  text contrast in playground segments and chips in Bubblegum and Anthropic
+  and in the drawer side and speed unit choices after focus leaves.
 - `tests/actionSheet.spec.ts` checks that the grouped action sheet on a
   laptop is a popover centered next to its button, also after a late font
   moves the button or content moves it, and centered when the button is

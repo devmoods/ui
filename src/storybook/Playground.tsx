@@ -114,8 +114,8 @@ export function Toggles<T extends string>({
   if (!wrap && !control?.narrow) {
     return (
       <SegmentedControl
-        className={styles.segments}
         ref={groupRef}
+        className={styles.compactSegments}
         size="s"
         fullWidth
         name={name}

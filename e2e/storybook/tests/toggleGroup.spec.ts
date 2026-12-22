@@ -68,6 +68,49 @@ function optionColors(label: Locator) {
   });
 }
 
+async function chooseAndCheckContrast(group: Locator, choice: string) {
+  const radio = group.getByRole('radio', { name: choice, exact: true });
+  const label = group.locator('label').filter({ hasText: choice });
+
+  await label.click();
+  await radio.blur();
+
+  await expect(radio).toBeChecked();
+  await expect(radio).not.toBeFocused();
+  await expect(label).toBeVisible();
+
+  const selected = await optionColors(label);
+
+  expect(contrast(selected.background, selected.behind)).toBeGreaterThanOrEqual(
+    3,
+  );
+  expect(contrast(selected.text, selected.background)).toBeGreaterThanOrEqual(
+    4.5,
+  );
+}
+
+for (const [story, name, choice] of [
+  ['Modal', 'Side', 'Left'],
+  ['Popover', 'Speed unit', 'km/h'],
+]) {
+  test(`${name} shows the new selection after focus leaves`, async ({
+    page,
+  }) => {
+    await storybookTheme('default', 'light')(page);
+    await page.goto(`/components/${story}`);
+    if (story === 'Popover') {
+      await page
+        .locator('main')
+        .getByRole('button', { name: 'Settings', exact: true })
+        .click();
+    }
+
+    const group = page.getByRole('radiogroup', { name, exact: true });
+
+    await chooseAndCheckContrast(group, choice);
+  });
+}
+
 // A bright primary can be too close to the track (Bubblegum) or to the
 // selected label (Anthropic). Avatar has both segments and wrapping chips.
 for (const theme of ['bubblegum', 'anthropic']) {
@@ -77,17 +120,14 @@ for (const theme of ['bubblegum', 'anthropic']) {
     await storybookTheme(theme, 'light')(page);
     await page.goto('/components/Avatar');
 
-    for (const name of ['Size', 'Name']) {
-      const group = page.getByRole('radiogroup', { name, exact: true });
-      const selected = await optionColors(group.locator('label:has(:checked)'));
-
-      expect(
-        contrast(selected.background, selected.behind),
-      ).toBeGreaterThanOrEqual(3);
-      expect(
-        contrast(selected.text, selected.background),
-      ).toBeGreaterThanOrEqual(4.5);
-    }
+    await chooseAndCheckContrast(
+      page.getByRole('radiogroup', { name: 'Size' }),
+      '80',
+    );
+    await chooseAndCheckContrast(
+      page.getByRole('radiogroup', { name: 'Name' }),
+      'No name',
+    );
   });
 }
 
