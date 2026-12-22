@@ -42,6 +42,27 @@
   color: var(--colors-gray-50);
 }
 
+// Reverse the text and surface colors for both kinds of selection. A
+// bright primary can blend into the track or make the label hard to read.
+.segments,
+.compactSegments {
+  --segmented-control-checked-background: var(--colors-primary-text);
+  --segmented-control-checked-text: var(--colors-surface);
+}
+
+// Share the narrow column by label width, e.g. "Contained" and "Text".
+.compactSegments {
+  --segmented-control-flex: auto;
+  --segmented-control-padding-inline: var(--spacing-xs);
+}
+
+.chips {
+  --colors-primary: var(--colors-primary-text);
+  --colors-on-primary: var(--colors-surface);
+  font-size: calc(14px * var(--typography-scale, 1));
+  font-weight: 500;
+}
+
 // A dotted canvas behind the example.
 .stage {
   padding: var(--spacing-l) var(--spacing-m);

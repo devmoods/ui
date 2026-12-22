@@ -69,6 +69,7 @@ export function Playground() {
             <Control label="Read only">
               <Toggles
                 name="readOnly"
+                wrap
                 value={readOnly}
                 onChange={setReadOnly}
                 options={[

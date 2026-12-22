@@ -84,6 +84,7 @@ export function Playground() {
             <Control label="Days to pick from">
               <Toggles
                 name="limits"
+                wrap
                 value={limits}
                 onChange={setLimits}
                 options={[

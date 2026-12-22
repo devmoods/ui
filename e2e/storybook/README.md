@@ -17,6 +17,10 @@ runs the tests. Arguments go to `playwright test`, like
 - `tests/input.spec.ts` checks how multiline fields grow, scroll and
   shrink with native `field-sizing` and the fallback, that a growing field
   has no resize handle, and that a plain one can be resized on desktop.
+- `tests/playground.spec.ts` checks that named choices update the example
+  and its code and that Layout spacing and Avatar names fit. It checks
+  focus and arrow keys when segments switch to chips and back, including
+  a desktop column that measures a fraction less than 260px.
 - `tests/dev.spec.ts` checks Home, the grouped sidebar and Forms with
   the same story blocked on the Vite development server.
 - `tests/sidebar.spec.ts` checks that the sidebar and current page darken
@@ -56,7 +60,9 @@ runs the tests. Arguments go to `playwright test`, like
   a selection stroke of at least 3:1 with hover and focus elsewhere (Default
   light and GitHub dark), that pressed text stays at least 4.5:1 in Blueprint
   light, and that keyboard focus on a checked option uses `CanvasText` in
-  Windows forced colors mode (Wall Street).
+  Windows forced colors mode (Wall Street). It also checks selection and
+  text contrast in playground segments and chips in Bubblegum and Anthropic
+  and in the drawer side and speed unit choices after focus leaves.
 - `tests/actionSheet.spec.ts` checks that the grouped action sheet on a
   laptop is a popover centered next to its button, also after a late font
   moves the button or content moves it, and centered when the button is

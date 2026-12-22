@@ -1,11 +1,19 @@
 import styles from './Playground.module.scss';
 
-import { type ReactNode } from 'react';
+import {
+  createContext,
+  type ReactNode,
+  use,
+  useCallback,
+  useMemo,
+  useRef,
+} from 'react';
 
 import { CodeBlock } from './StorySource';
 
-import { Stack } from '../Layout';
 import { Radio, RadioGroup } from '../RadioGroup';
+import { SegmentedControl } from '../SegmentedControl';
+import { useElementSize } from '../useElementSize';
 
 // Building blocks for playground stories: controls on the left, the example
 // and its code on the right.
@@ -36,6 +44,10 @@ export function Playground({
   );
 }
 
+const ControlContext = createContext<{ label: string; narrow: boolean } | null>(
+  null,
+);
+
 export function Control({
   label,
   children,
@@ -43,32 +55,86 @@ export function Control({
   label: string;
   children: ReactNode;
 }) {
+  // At some zoom levels the 260px desktop column measures a fraction less.
+  const { ref, width } = useElementSize<HTMLDivElement>();
+  const narrow = width > 0 && Math.round(width) < 260;
+  const context = useMemo(() => ({ label, narrow }), [label, narrow]);
+
   return (
-    <div>
+    <div ref={ref}>
       <span className={styles.controlLabel}>{label}</span>
-      {children}
+      <ControlContext value={context}>{children}</ControlContext>
     </div>
   );
 }
 
 export function Toggles<T extends string>({
   name,
-  value,
+  value: selected,
   onChange,
   options,
+  wrap = false,
 }: {
   name: string;
   value: T;
   onChange: (value: T) => void;
   options: readonly (readonly [T, string])[];
+  /** Use chips when the choices need more than one line. */
+  wrap?: boolean;
 }) {
+  const control = use(ControlContext);
+  const groupLabel = control?.label ?? name;
+
+  // Switching between segments and chips replaces the radios. Remember
+  // which one had focus just before React removes the old group.
+  const focusedValue = useRef<string | undefined>(undefined);
+  const groupRef = useCallback((group: HTMLDivElement | null) => {
+    if (!group) {
+      return;
+    }
+
+    const value = focusedValue.current;
+    if (value !== undefined) {
+      focusedValue.current = undefined;
+      const radios = group.querySelectorAll<HTMLInputElement>(
+        'input[type="radio"]',
+      );
+      Array.from(radios)
+        .find((radio) => radio.value === value)
+        ?.focus();
+    }
+
+    return () => {
+      focusedValue.current = group.querySelector<HTMLInputElement>(
+        'input[type="radio"]:focus',
+      )?.value;
+    };
+  }, []);
+
+  if (!wrap && !control?.narrow) {
+    return (
+      <SegmentedControl
+        ref={groupRef}
+        className={styles.compactSegments}
+        size="s"
+        fullWidth
+        name={name}
+        aria-label={groupLabel}
+        value={selected}
+        onChange={onChange}
+        options={options.map(([value, label]) => ({ value, label }))}
+      />
+    );
+  }
+
   return (
     <RadioGroup
-      as={Stack}
-      horizontal
-      variant="toggleGroup"
+      ref={groupRef}
+      variant="chips"
+      className={styles.chips}
       name={name}
-      value={value}
+      aria-label={groupLabel}
+      value={selected}
       onChange={(e) => onChange(e.currentTarget.value as T)}
     >
       {options.map(([optionValue, label]) => (

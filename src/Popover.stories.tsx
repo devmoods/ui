@@ -1,3 +1,5 @@
+import playgroundStyles from './storybook/Playground.module.scss';
+
 import { useId, useState } from 'react';
 import {
   HiOutlineAdjustmentsHorizontal,
@@ -15,8 +17,8 @@ import { Stack } from './Layout';
 import { ListGroup, ListGroupItem } from './ListGroup';
 import { Panel } from './Panel';
 import { Popover, type PopoverPlacement } from './Popover';
-import { Radio, RadioGroup } from './RadioGroup';
 import { SearchInput } from './SearchInput';
+import { SegmentedControl } from './SegmentedControl';
 import { Select } from './Select';
 import {
   Control,
@@ -320,18 +322,16 @@ export function SettingsInPanel() {
             placement="bottom-end"
             title="Settings"
             content={
-              <RadioGroup
-                as={Stack}
-                horizontal
-                variant="toggleGroup"
-                name="unit"
+              <SegmentedControl
+                className={playgroundStyles.segments}
                 aria-label="Speed unit"
                 value={unit}
-                onChange={(e) => setUnit(e.target.value)}
-              >
-                <Radio value="min/km">min/km</Radio>
-                <Radio value="km/h">km/h</Radio>
-              </RadioGroup>
+                onChange={setUnit}
+                options={[
+                  { value: 'min/km', label: 'min/km' },
+                  { value: 'km/h', label: 'km/h' },
+                ]}
+              />
             }
           >
             <Button variant="text" aria-label="Settings">

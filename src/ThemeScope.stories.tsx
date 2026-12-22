@@ -62,6 +62,7 @@ export function Playground() {
             <Control label="Theme">
               <Toggles
                 name="theme"
+                wrap
                 value={themeKey}
                 onChange={setThemeKey}
                 options={PLAYGROUND_THEMES}

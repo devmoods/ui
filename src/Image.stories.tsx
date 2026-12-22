@@ -101,6 +101,7 @@ export function Playground() {
             <Control label="Fit">
               <Toggles
                 name="fit"
+                wrap
                 value={fit}
                 onChange={setFit}
                 options={FITS}

@@ -15,7 +15,7 @@ function contrast(a: number[], b: number[]) {
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 }
 
-// Reads the rendered sRGB colors of a toggleGroup label (background, text,
+// Reads the rendered sRGB colors of an option label (background, text,
 // inset stroke if any, and the surface behind it) after its CSS transitions
 // have finished.
 function optionColors(label: Locator) {
@@ -49,17 +49,85 @@ function optionColors(label: Locator) {
       parent = parent.parentElement;
     }
     const style = getComputedStyle(node);
+    // SegmentedControl paints the track on the group's ::before.
+    const track = getComputedStyle(
+      node.parentElement!,
+      '::before',
+    ).backgroundColor;
     const hasShadow = style.boxShadow !== 'none';
     const strokeColor = hasShadow
       ? style.boxShadow.replace(/\s+-?\d+(?:\.\d+)?px\b.*$/, '').trim()
       : null;
     return {
-      behind: paint('white', behind),
-      background: paint('white', behind, style.backgroundColor),
-      text: paint('white', behind, style.backgroundColor, style.color),
+      behind: paint('white', behind, track),
+      background: paint('white', behind, track, style.backgroundColor),
+      text: paint('white', behind, track, style.backgroundColor, style.color),
       stroke: strokeColor ? paint('white', behind, strokeColor) : null,
       boxShadow: style.boxShadow,
     };
+  });
+}
+
+async function chooseAndCheckContrast(group: Locator, choice: string) {
+  const radio = group.getByRole('radio', { name: choice, exact: true });
+  const label = group.locator('label').filter({ hasText: choice });
+
+  await label.click();
+  await radio.blur();
+
+  await expect(radio).toBeChecked();
+  await expect(radio).not.toBeFocused();
+  await expect(label).toBeVisible();
+
+  const selected = await optionColors(label);
+
+  expect(contrast(selected.background, selected.behind)).toBeGreaterThanOrEqual(
+    3,
+  );
+  expect(contrast(selected.text, selected.background)).toBeGreaterThanOrEqual(
+    4.5,
+  );
+}
+
+for (const [story, name, choice] of [
+  ['Modal', 'Side', 'Left'],
+  ['Popover', 'Speed unit', 'km/h'],
+]) {
+  test(`${name} shows the new selection after focus leaves`, async ({
+    page,
+  }) => {
+    await storybookTheme('default', 'light')(page);
+    await page.goto(`/components/${story}`);
+    if (story === 'Popover') {
+      await page
+        .locator('main')
+        .getByRole('button', { name: 'Settings', exact: true })
+        .click();
+    }
+
+    const group = page.getByRole('radiogroup', { name, exact: true });
+
+    await chooseAndCheckContrast(group, choice);
+  });
+}
+
+// A bright primary can be too close to the track (Bubblegum) or to the
+// selected label (Anthropic). Avatar has both segments and wrapping chips.
+for (const theme of ['bubblegum', 'anthropic']) {
+  test(`playground selections are distinct and readable in ${theme}`, async ({
+    page,
+  }) => {
+    await storybookTheme(theme, 'light')(page);
+    await page.goto('/components/Avatar');
+
+    await chooseAndCheckContrast(
+      page.getByRole('radiogroup', { name: 'Size' }),
+      '80',
+    );
+    await chooseAndCheckContrast(
+      page.getByRole('radiogroup', { name: 'Name' }),
+      'No name',
+    );
   });
 }
 

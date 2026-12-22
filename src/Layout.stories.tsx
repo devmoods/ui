@@ -14,7 +14,7 @@ import { Button } from './Button';
 import { Counter } from './Counter';
 import { Input } from './Input';
 import { type FlexAlign, type FlexJustify, Spacer, Stack } from './Layout';
-import { Radio, RadioGroup } from './RadioGroup';
+import { Control, Toggles } from './storybook/Playground';
 import { CodeBlock } from './storybook/StorySource';
 import { Switch } from './Switch';
 import { type Spacing, useTheme } from './theme';
@@ -93,44 +93,6 @@ function Intro({ children }: { children: ReactNode }) {
   return <p className={styles.intro}>{children}</p>;
 }
 
-function Control({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div>
-      <span className={styles.controlLabel}>{label}</span>
-      {children}
-    </div>
-  );
-}
-
-function Toggles<T extends string>({
-  name,
-  value,
-  onChange,
-  options,
-}: {
-  name: string;
-  value: T;
-  onChange: (value: T) => void;
-  options: readonly (readonly [T, string])[];
-}) {
-  return (
-    <RadioGroup
-      as={Stack}
-      horizontal
-      variant="toggleGroup"
-      name={name}
-      value={value}
-      onChange={(e) => onChange(e.currentTarget.value as T)}
-    >
-      {options.map(([optionValue, label]) => (
-        <Radio key={optionValue} value={optionValue}>
-          {label}
-        </Radio>
-      ))}
-    </RadioGroup>
-  );
-}
-
 export function Playground() {
   const [horizontal, setHorizontal] = useState(true);
   const [spacing, setSpacing] = useState<Spacing>('m');
@@ -180,6 +142,7 @@ export function Playground() {
           <Control label="Spacing">
             <Toggles
               name="spacing"
+              wrap
               value={spacing}
               onChange={setSpacing}
               options={SPACING_OPTIONS}
@@ -188,6 +151,7 @@ export function Playground() {
           <Control label="Align items">
             <Toggles
               name="align"
+              wrap
               value={alignItems}
               onChange={setAlignItems}
               options={ALIGNS}
@@ -196,6 +160,7 @@ export function Playground() {
           <Control label="Justify content">
             <Toggles
               name="justify"
+              wrap
               value={justifyContent}
               onChange={setJustifyContent}
               options={JUSTIFIES}
@@ -204,6 +169,7 @@ export function Playground() {
           <Control label="Padding">
             <Toggles
               name="padding"
+              wrap
               value={padding}
               onChange={setPadding}
               options={SPACING_OPTIONS}
@@ -569,6 +535,7 @@ export function SpacerExample() {
       <Control label="Spacer size">
         <Toggles
           name="spacer"
+          wrap
           value={height}
           onChange={setHeight}
           options={SPACING_OPTIONS}

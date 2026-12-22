@@ -58,6 +58,7 @@ export function Playground() {
             <Control label="When">
               <Toggles
                 name="when"
+                wrap
                 value={when}
                 onChange={setWhen}
                 options={[
@@ -85,6 +86,7 @@ export function Playground() {
             <Control label="Locale">
               <Toggles
                 name="locale"
+                wrap
                 value={locale}
                 onChange={setLocale}
                 options={[
