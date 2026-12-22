@@ -221,6 +221,12 @@ export interface ResponsiveSidebarAppLayoutProps {
   maxWidth?: CSSProperties['maxWidth'];
   /** The header height. Takes one value per screen size, like `['260px', '120px', '120px']`. */
   headerHeight?: ResponsiveValue<NonNullable<CSSProperties['height']>>;
+  /**
+   * On phones a `ResponsiveSidebarAppHeader` slides away while the page
+   * scrolls down, and comes back when it scrolls up. Set to `false` to keep
+   * it in place. Defaults to `true`.
+   */
+  hideHeaderOnScroll?: boolean;
   style?: CSSProperties;
   /**
    * Lets the user pull down at the top of the page to refresh it, when the
@@ -240,6 +246,10 @@ export interface ResponsiveSidebarAppLayoutProps {
 
 const reloadPage = () => window.location.reload();
 
+// How far the page must scroll up before the hidden header comes back. A
+// small move, like a finger that rests on the screen, leaves it hidden.
+const SHOW_HEADER_AFTER = 24;
+
 export function ResponsiveSidebarAppLayout({
   header,
   sidebar,
@@ -247,6 +257,7 @@ export function ResponsiveSidebarAppLayout({
   className,
   maxWidth,
   headerHeight,
+  hideHeaderOnScroll = true,
   style,
   pullToRefresh = true,
   onRefresh = reloadPage,
@@ -296,6 +307,7 @@ export function ResponsiveSidebarAppLayout({
   const sidebarRef = useRef<HTMLElement>(null);
   const { portals, registerPortal } = useViewPortals();
   const overlayRef = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
   const headerSlotRef = useRef<HTMLDivElement>(null);
   const safariBarTopRef = useRef<HTMLDivElement>(null);
   const safariBarBottomRef = useRef<HTMLDivElement>(null);
@@ -416,6 +428,88 @@ export function ResponsiveSidebarAppLayout({
     };
   }, [isMobile]);
 
+  // On phones the header slides away while the page scrolls down, and comes
+  // back when it scrolls up, like the bars in Safari. An attribute and not
+  // state, so scrolling does not render. The CSS keeps the header while it
+  // has keyboard focus, or while a popup it opened is open, like the menu.
+  useEffect(() => {
+    const root = rootRef.current!;
+    if (!isMobile || !hideHeaderOnScroll) {
+      return;
+    }
+
+    const page = document.scrollingElement ?? document.documentElement;
+    // iOS lets the page bounce past its ends. A bounce at the end would
+    // look like a scroll up.
+    const scrollTop = () =>
+      Math.max(
+        0,
+        Math.min(window.scrollY, page.scrollHeight - window.innerHeight),
+      );
+    let last = scrollTop();
+    let down = false;
+    // Where the page last turned, up or down.
+    let turn = last;
+    // Where the page is while it is locked, and on its way back after.
+    let locked: number | null = null;
+    let frame = 0;
+
+    const update = () => {
+      frame = 0;
+      const top = scrollTop();
+
+      // On iOS a Modal locks the page with a fixed body. The page jumps to
+      // the top, and back when it closes, in one step or smoothly. Not a
+      // scroll by the user, so the header stays as it was until the page
+      // is back, or moves away from where it was.
+      if (getComputedStyle(document.body).position === 'fixed') {
+        locked = top;
+        return;
+      }
+      if (locked !== null) {
+        const closer = Math.abs(last - top) < Math.abs(last - locked);
+        locked = closer && top !== last ? top : null;
+        if (closer) {
+          return;
+        }
+      }
+      if (top === last) {
+        return;
+      }
+
+      if (top > last !== down) {
+        down = top > last;
+        turn = last;
+      }
+      last = top;
+
+      // Near the top there is room for the header, and the page under it
+      // is empty. Read here, as the header can change height.
+      const headerElement = headerSlotRef.current!
+        .firstElementChild as HTMLElement | null;
+      const height = headerElement?.offsetHeight ?? 0;
+
+      if (top <= height) {
+        root.removeAttribute('data-header-hidden');
+      } else if (down) {
+        root.setAttribute('data-header-hidden', '');
+      } else if (turn - top >= SHOW_HEADER_AFTER) {
+        root.removeAttribute('data-header-hidden');
+      }
+    };
+    const onScroll = () => {
+      frame ||= requestAnimationFrame(update);
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      cancelAnimationFrame(frame);
+      root.removeAttribute('data-header-hidden');
+    };
+  }, [isMobile, hideHeaderOnScroll]);
+
   // Block the page before paint. Restore focus after React has finished
   // committing the close, or it can put focus back in the closed drawer.
   const openerRef = useRef<HTMLElement | null>(null);
@@ -485,6 +579,7 @@ export function ResponsiveSidebarAppLayout({
     <GlobalMenuContext value={menu}>
       <MenuItemContext value={menuItemContext}>
         <div
+          ref={rootRef}
           className={cx(styles.root, className)}
           style={{
             ...MOBILE_TOGGLE,

@@ -624,6 +624,13 @@ always off. A `PullToRefresh` in the page takes the pull first, also while
 it is disabled. While the pull is on, the browser waits for the page
 before it scrolls. If scrolling starts late on a heavy page, turn it off.
 
+On phones a `ResponsiveSidebarAppHeader` slides away while the page
+scrolls down, so the page gets the whole screen, and comes back when it
+scrolls up a little. It stays while it has keyboard focus, and while a
+popup it opened is open, like a user menu. On larger screens it stays in
+place. Set `hideHeaderOnScroll={false}` to keep it in place on phones too,
+like when the page has its own sticky bar under the header.
+
 `ResponsiveMobileAppLayout` with `ResponsiveMobileAppHeader` is a simpler
 layout with only a header, made for phone-style apps.
 

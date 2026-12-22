@@ -35,7 +35,8 @@ export default defineConfig({
     // useElementSize runs in all three. Safari does not focus scroll
     // areas with Tab, so the drawer tests run in WebKit too (the touch
     // ones skip there). Safari focuses a Picker option on a tap, so the
-    // Picker and mobile menu tests run in WebKit too. Firefox skips the
+    // Picker and mobile menu tests run in WebKit too. The header that slides
+    // away on scroll is for phones, so it runs in WebKit too. Firefox skips the
     // label of a checkbox on Shift+click, so row selection runs in all three. A
     // LinkOverlay in a table cell needs a positioned table row, so row
     // links run in all three. Table cards are made in CSS only, so they
@@ -72,6 +73,7 @@ export default defineConfig({
         'drawer.spec.ts',
         'picker.spec.ts',
         'mobile-menu.spec.ts',
+        'header-scroll.spec.ts',
         'table-selection.spec.ts',
         'table-row-links.spec.ts',
         'table-cards.spec.ts',
