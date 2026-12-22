@@ -54,6 +54,7 @@ import {
   LayoutStore,
   LocaleStore,
   locales,
+  useHideHeaderOnScroll,
 } from './store';
 import {
   type StoryLoader,
@@ -917,6 +918,7 @@ export function WithLayout({
   layout?: 'ResponsiveMobileAppLayout' | 'ResponsiveSidebarAppLayout';
 }) {
   const shareUrl = useShareUrl();
+  const [hideHeaderOnScroll] = useHideHeaderOnScroll();
 
   const divider =
     layout === 'ResponsiveMobileAppLayout' ? (
@@ -982,6 +984,7 @@ export function WithLayout({
   if (layout === 'ResponsiveSidebarAppLayout') {
     return (
       <ResponsiveSidebarAppLayout
+        hideHeaderOnScroll={hideHeaderOnScroll}
         header={
           <ResponsiveSidebarAppHeader
             logo={

@@ -2120,14 +2120,20 @@ describe('pull to refresh', () => {
 describe('hideHeaderOnScroll', () => {
   // jsdom has no layout. A page of 3000px in a screen of 768px
   // (`innerHeight`), with an 80px header.
-  function mockPage() {
-    const page = document.scrollingElement ?? document.documentElement;
-    Object.defineProperty(page, 'scrollHeight', {
-      value: 3000,
+  const page = () => document.scrollingElement ?? document.documentElement;
+
+  function setPageHeight(height: number) {
+    Object.defineProperty(page(), 'scrollHeight', {
+      value: height,
       configurable: true,
     });
+  }
+
+  function mockPage() {
+    setPageHeight(3000);
     onTestFinished(() => {
-      delete (page as { scrollHeight?: number }).scrollHeight;
+      delete (page() as { scrollHeight?: number }).scrollHeight;
+      document.body.style.position = '';
       Object.defineProperty(window, 'scrollY', {
         value: 0,
         configurable: true,
@@ -2135,68 +2141,84 @@ describe('hideHeaderOnScroll', () => {
     });
   }
 
-  function renderApp(props: { hideHeaderOnScroll?: boolean } = {}) {
-    const result = render(
-      <ResponsiveSidebarAppLayout
-        header={<ResponsiveSidebarAppHeader logo="Logo" />}
-        sidebar={<nav />}
-        className="app"
-        {...props}
-      >
-        Content
-      </ResponsiveSidebarAppLayout>,
-    );
-    const root = result.container.querySelector<HTMLElement>('.app')!;
-    Object.defineProperty(
-      root.firstElementChild!.firstElementChild,
-      'offsetHeight',
-      {
-        value: 80,
-      },
-    );
-    return { ...result, root };
+  function testHeader() {
+    const header = document.querySelector<HTMLElement>('.test-header')!;
+    Object.defineProperty(header, 'offsetHeight', {
+      value: 80,
+      configurable: true,
+    });
+    return header;
   }
 
-  function scrollTo(frames: ReturnType<typeof mockFrames>, top: number) {
+  function renderApp(
+    props: { hideHeaderOnScroll?: boolean } = {},
+    header: ReactNode = (
+      <ResponsiveSidebarAppHeader logo="Logo" className="test-header" />
+    ),
+  ) {
+    const layout = (hideHeaderOnScroll = props.hideHeaderOnScroll) => (
+      <ResponsiveSidebarAppLayout
+        header={header}
+        sidebar={<nav />}
+        hideHeaderOnScroll={hideHeaderOnScroll}
+      >
+        Content
+      </ResponsiveSidebarAppLayout>
+    );
+    const result = render(layout());
+    return {
+      ...result,
+      header: testHeader(),
+      setHideHeaderOnScroll: (value: boolean) => result.rerender(layout(value)),
+    };
+  }
+
+  function setScrollY(top: number) {
     Object.defineProperty(window, 'scrollY', {
       value: top,
       configurable: true,
     });
+  }
+
+  function scrollTo(frames: ReturnType<typeof mockFrames>, top: number) {
+    setScrollY(top);
     fireEvent.scroll(window);
     frames.run();
   }
+
+  const SCROLLED_AWAY = 'data-scrolled-away';
 
   test('hides the header on phones while the page scrolls down, and shows it after a scroll up', () => {
     mockScreenWidth(400);
     mockPage();
     const frames = mockFrames();
-    const { root } = renderApp();
+    const { header } = renderApp();
 
     scrollTo(frames, 60);
 
     // The header still has room at the top.
-    expect(root).not.toHaveAttribute('data-header-hidden');
+    expect(header).not.toHaveAttribute(SCROLLED_AWAY);
 
     scrollTo(frames, 500);
 
-    expect(root).toHaveAttribute('data-header-hidden');
+    expect(header).toHaveAttribute(SCROLLED_AWAY);
 
     scrollTo(frames, 490);
 
     // A small move up leaves it hidden.
-    expect(root).toHaveAttribute('data-header-hidden');
+    expect(header).toHaveAttribute(SCROLLED_AWAY);
 
     scrollTo(frames, 470);
 
-    expect(root).not.toHaveAttribute('data-header-hidden');
+    expect(header).not.toHaveAttribute(SCROLLED_AWAY);
 
     scrollTo(frames, 480);
 
-    expect(root).toHaveAttribute('data-header-hidden');
+    expect(header).toHaveAttribute(SCROLLED_AWAY);
 
     scrollTo(frames, 40);
 
-    expect(root).not.toHaveAttribute('data-header-hidden');
+    expect(header).not.toHaveAttribute(SCROLLED_AWAY);
   });
 
   test('reads the scroll once per frame', () => {
@@ -2205,10 +2227,7 @@ describe('hideHeaderOnScroll', () => {
     const frames = mockFrames();
     renderApp();
 
-    Object.defineProperty(window, 'scrollY', {
-      value: 500,
-      configurable: true,
-    });
+    setScrollY(500);
     fireEvent.scroll(window);
     fireEvent.scroll(window);
 
@@ -2219,127 +2238,345 @@ describe('hideHeaderOnScroll', () => {
     mockScreenWidth(400);
     mockPage();
     const frames = mockFrames();
-    const { root } = renderApp();
+    const { header } = renderApp();
     const end = 3000 - window.innerHeight;
 
     scrollTo(frames, end + 60);
     scrollTo(frames, end);
 
-    expect(root).toHaveAttribute('data-header-hidden');
+    expect(header).toHaveAttribute(SCROLLED_AWAY);
 
     // A bounce at the top shows it, like the top of the page.
     scrollTo(frames, -40);
 
-    expect(root).not.toHaveAttribute('data-header-hidden');
+    expect(header).not.toHaveAttribute(SCROLLED_AWAY);
   });
 
-  test('leaves the header as it was when a Modal locks the page on iOS', () => {
+  test('hides a header in a wrapper, and measures it, not a hidden element before it', () => {
     mockScreenWidth(400);
     mockPage();
     const frames = mockFrames();
-    const { root } = renderApp();
-    onTestFinished(() => {
-      document.body.style.position = '';
-    });
+    const { header } = renderApp(
+      {},
+      <>
+        <div hidden />
+        <header>
+          <ResponsiveSidebarAppHeader logo="Logo" className="test-header" />
+        </header>
+      </>,
+    );
 
-    scrollTo(frames, 500);
-    scrollTo(frames, 470);
+    scrollTo(frames, 40);
 
-    expect(root).not.toHaveAttribute('data-header-hidden');
-
-    // Ariakit fixes the body, and the page is at the top.
-    document.body.style.position = 'fixed';
-    scrollTo(frames, 0);
-
-    // It puts the body back, and scrolls to where the page was.
-    document.body.style.position = '';
-    scrollTo(frames, 470);
-
-    expect(root).not.toHaveAttribute('data-header-hidden');
+    // Within the 80px of the header, not the 0px of the hidden element.
+    expect(header).not.toHaveAttribute(SCROLLED_AWAY);
 
     scrollTo(frames, 500);
 
-    expect(root).toHaveAttribute('data-header-hidden');
+    expect(header).toHaveAttribute(SCROLLED_AWAY);
   });
 
-  test('leaves the header as it was when the page scrolls back smoothly after the lock', () => {
+  test('leaves a header in the content alone', () => {
     mockScreenWidth(400);
     mockPage();
     const frames = mockFrames();
-    const { root } = renderApp();
-    onTestFinished(() => {
-      document.body.style.position = '';
-    });
+    render(
+      <ResponsiveSidebarAppLayout
+        header={
+          <ResponsiveSidebarAppHeader logo="Logo" className="test-header" />
+        }
+        sidebar={<nav />}
+      >
+        <ResponsiveSidebarAppHeader logo="Page" className="content-header" />
+      </ResponsiveSidebarAppLayout>,
+    );
+    testHeader();
 
     scrollTo(frames, 500);
-    scrollTo(frames, 470);
+
+    expect(document.querySelector('.test-header')).toHaveAttribute(
+      SCROLLED_AWAY,
+    );
+    expect(document.querySelector('.content-header')).not.toHaveAttribute(
+      SCROLLED_AWAY,
+    );
+  });
+
+  // On iOS, Ariakit locks the page under a Modal with a fixed body. The page
+  // is at the top until the Modal closes.
+  function lock(frames: ReturnType<typeof mockFrames>) {
     document.body.style.position = 'fixed';
     scrollTo(frames, 0);
-    document.body.style.position = '';
-    scrollTo(frames, 120);
+  }
+
+  // Ariakit puts the body back and scrolls in the same task. The page is at
+  // `top` when the layout sees that the lock ended, and runs its frame.
+  async function unlock(frames: ReturnType<typeof mockFrames>, top: number) {
+    setScrollY(top);
+    await act(async () => {
+      document.body.style.position = '';
+    });
+    frames.run();
+  }
+
+  // An instant scroll back is there when the lock ends. A smooth one is
+  // still at the top, and moves in later frames.
+  describe.each([
+    { shown: true, start: [500, 470] },
+    { shown: false, start: [500] },
+  ])('when the header is shown: $shown', ({ shown, start }) => {
+    const before = start.at(-1)!;
+
+    test.each([
+      { restore: 'in one step', unlockAt: before, steps: [] },
+      { restore: 'smoothly', unlockAt: 0, steps: [120, 300, before] },
+    ])(
+      'leaves it as it was when a Modal locks the page and it scrolls back $restore',
+      async ({ unlockAt, steps }) => {
+        mockScreenWidth(400);
+        mockPage();
+        const frames = mockFrames();
+        const { header } = renderApp();
+
+        start.forEach((top) => scrollTo(frames, top));
+
+        expect(header.hasAttribute(SCROLLED_AWAY)).toBe(!shown);
+
+        lock(frames);
+
+        expect(header.hasAttribute(SCROLLED_AWAY)).toBe(!shown);
+
+        await unlock(frames, unlockAt);
+
+        expect(header.hasAttribute(SCROLLED_AWAY)).toBe(!shown);
+
+        for (const top of steps) {
+          scrollTo(frames, top);
+
+          expect(header.hasAttribute(SCROLLED_AWAY)).toBe(!shown);
+        }
+
+        // Back where it was, so a scroll down hides it again.
+        scrollTo(frames, before + 30);
+
+        expect(header).toHaveAttribute(SCROLLED_AWAY);
+      },
+    );
+  });
+
+  test('takes a move away from where the page was, after the lock, as a scroll', async () => {
+    mockScreenWidth(400);
+    mockPage();
+    const frames = mockFrames();
+    const { header } = renderApp();
+
+    scrollTo(frames, 500);
+    lock(frames);
+    await unlock(frames, 0);
     scrollTo(frames, 300);
-    scrollTo(frames, 470);
 
-    expect(root).not.toHaveAttribute('data-header-hidden');
-
-    // Back where it was, so a scroll down hides it again.
-    scrollTo(frames, 500);
-
-    expect(root).toHaveAttribute('data-header-hidden');
-  });
-
-  test('takes a move away from where the page was, after the lock, as a scroll', () => {
-    mockScreenWidth(400);
-    mockPage();
-    const frames = mockFrames();
-    const { root } = renderApp();
-    onTestFinished(() => {
-      document.body.style.position = '';
-    });
-
-    scrollTo(frames, 500);
-    document.body.style.position = 'fixed';
-    scrollTo(frames, 0);
-    document.body.style.position = '';
-    scrollTo(frames, 300);
-
-    expect(root).toHaveAttribute('data-header-hidden');
+    expect(header).toHaveAttribute(SCROLLED_AWAY);
 
     // The user scrolls up on the way back.
     scrollTo(frames, 250);
 
-    expect(root).not.toHaveAttribute('data-header-hidden');
+    expect(header).not.toHaveAttribute(SCROLLED_AWAY);
+  });
+
+  test('shows the header when the Modal made the page too short to scroll back', async () => {
+    mockScreenWidth(400);
+    mockPage();
+    const frames = mockFrames();
+    const { header } = renderApp();
+
+    scrollTo(frames, 1000);
+    lock(frames);
+
+    // The Modal removes a long list. The page fits the screen, so it can
+    // not scroll back, and there is no scroll event.
+    setPageHeight(window.innerHeight);
+    await unlock(frames, 0);
+
+    expect(header).not.toHaveAttribute(SCROLLED_AWAY);
+  });
+
+  test('shows the header when the page stays at the top after the lock', async () => {
+    mockScreenWidth(400);
+    mockPage();
+    const frames = mockFrames();
+    const { header } = renderApp();
+
+    scrollTo(frames, 1000);
+    lock(frames);
+
+    // Nothing scrolls the page back, so there is no scroll event.
+    await unlock(frames, 0);
+    for (let i = 0; i < 18; i++) {
+      frames.run();
+    }
+
+    // It may still scroll back smoothly.
+    expect(header).toHaveAttribute(SCROLLED_AWAY);
+
+    frames.run();
+
+    expect(header).not.toHaveAttribute(SCROLLED_AWAY);
+    expect(frames.length).toBe(0);
+  });
+
+  test('takes the page from where a smooth scroll back stops', async () => {
+    mockScreenWidth(400);
+    mockPage();
+    const frames = mockFrames();
+    const { header } = renderApp();
+
+    scrollTo(frames, 1000);
+    scrollTo(frames, 970);
+    lock(frames);
+    await unlock(frames, 0);
+    for (let i = 0; i < 15; i++) {
+      frames.run();
+    }
+    scrollTo(frames, 300);
+    for (let i = 0; i < 15; i++) {
+      frames.run();
+    }
+
+    // A move starts the count again.
+    expect(header).not.toHaveAttribute(SCROLLED_AWAY);
+    expect(frames.length).toBe(1);
+
+    // A touch stops it at 400.
+    scrollTo(frames, 400);
+    while (frames.length) {
+      frames.run();
+    }
+    scrollTo(frames, 430);
+
+    expect(header).toHaveAttribute(SCROLLED_AWAY);
+  });
+
+  test('keeps the header hidden when the page scrolls back as far as it can after the lock', async () => {
+    mockScreenWidth(400);
+    mockPage();
+    const frames = mockFrames();
+    const { header } = renderApp();
+
+    scrollTo(frames, 1000);
+    lock(frames);
+
+    setPageHeight(window.innerHeight + 500);
+    await unlock(frames, 500);
+
+    expect(header).toHaveAttribute(SCROLLED_AWAY);
+
+    scrollTo(frames, 530);
+
+    expect(header).toHaveAttribute(SCROLLED_AWAY);
+  });
+
+  test('stops while a Suspense fallback hides the layout, and starts again after', async () => {
+    mockScreenWidth(400);
+    mockPage();
+    const frames = mockFrames();
+
+    let resolve = () => {};
+    const promise = new Promise<void>((r) => {
+      resolve = r;
+    });
+
+    function Child({ wait }: { wait: boolean }) {
+      if (wait) {
+        use(promise);
+      }
+      return null;
+    }
+
+    const app = (wait: boolean) => (
+      <Suspense fallback="Loading">
+        <ResponsiveSidebarAppLayout
+          header={
+            <ResponsiveSidebarAppHeader logo="Logo" className="test-header" />
+          }
+          sidebar={<nav />}
+        >
+          <Child wait={wait} />
+        </ResponsiveSidebarAppLayout>
+      </Suspense>
+    );
+
+    const { rerender } = render(app(false));
+    const header = testHeader();
+
+    scrollTo(frames, 500);
+
+    // A frame waits when the layout is hidden.
+    setScrollY(400);
+    fireEvent.scroll(window);
+
+    expect(frames.length).toBe(1);
+
+    await act(async () => rerender(app(true)));
+
+    expect(screen.getByText('Loading')).toBeInTheDocument();
+    expect(frames.length).toBe(0);
+    expect(header).not.toHaveAttribute(SCROLLED_AWAY);
+
+    // The fallback is shorter, and the page goes to the top.
+    setScrollY(0);
+    fireEvent.scroll(window);
+
+    expect(frames.length).toBe(0);
+
+    await act(async () => {
+      resolve();
+      await promise;
+    });
+
+    expect(screen.queryByText('Loading')).not.toBeInTheDocument();
+
+    scrollTo(frames, 600);
+
+    expect(header).toHaveAttribute(SCROLLED_AWAY);
   });
 
   test('keeps the header on larger screens, and shows it when the screen grows', () => {
     mockScreenWidth(400);
     mockPage();
     const frames = mockFrames();
-    const { root } = renderApp();
+    const { header } = renderApp();
 
     scrollTo(frames, 500);
 
-    expect(root).toHaveAttribute('data-header-hidden');
+    expect(header).toHaveAttribute(SCROLLED_AWAY);
 
     resizeScreen(1300);
 
-    expect(root).not.toHaveAttribute('data-header-hidden');
+    expect(header).not.toHaveAttribute(SCROLLED_AWAY);
 
     scrollTo(frames, 1000);
 
-    expect(root).not.toHaveAttribute('data-header-hidden');
+    expect(header).not.toHaveAttribute(SCROLLED_AWAY);
     expect(frames.length).toBe(0);
   });
 
-  test('keeps the header with hideHeaderOnScroll={false}', () => {
+  test('keeps the header with hideHeaderOnScroll={false}, and shows it when the prop turns off', () => {
     mockScreenWidth(400);
     mockPage();
     const frames = mockFrames();
-    const { root } = renderApp({ hideHeaderOnScroll: false });
+    const { header, setHideHeaderOnScroll } = renderApp();
 
     scrollTo(frames, 500);
 
-    expect(root).not.toHaveAttribute('data-header-hidden');
+    expect(header).toHaveAttribute(SCROLLED_AWAY);
+
+    setHideHeaderOnScroll(false);
+
+    expect(header).not.toHaveAttribute(SCROLLED_AWAY);
+
+    scrollTo(frames, 1000);
+
+    expect(header).not.toHaveAttribute(SCROLLED_AWAY);
   });
 
   test('stops listening on unmount', () => {
@@ -2347,10 +2584,7 @@ describe('hideHeaderOnScroll', () => {
     mockPage();
     const frames = mockFrames();
     const { unmount } = renderApp();
-    Object.defineProperty(window, 'scrollY', {
-      value: 500,
-      configurable: true,
-    });
+    setScrollY(500);
     fireEvent.scroll(window);
 
     unmount();

@@ -18,6 +18,7 @@ const pages = [
   '/header-actions/link',
   '/header-actions/icon',
   '/header-scroll',
+  '/header-scroll/wrapped',
   '/lightbox',
   '/lightbox-delete',
   '/lightbox-zoom',

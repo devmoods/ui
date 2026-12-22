@@ -81,7 +81,10 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   away on scroll down on a phone and comes back on scroll up, and that it
   stays with keyboard focus, with an open popup and on large screens, in
   Chromium and WebKit. A Modal that locks the page on iOS leaves it as it
-  was.
+  was, and brings it back when it made the page fit the screen. After a
+  page lock, a smooth scroll back leaves it as it was, and a page that is
+  not scrolled back shows it at the top. A header in a `<header>`, after a
+  hidden element, moves too.
 - `tests/mobile-menu.spec.ts` checks focus and theme styles in the mobile
   drawer in Chromium and WebKit. It covers mounted dialogs, confirmations,
   action sheets, late toast providers and changes to inert controls. It
