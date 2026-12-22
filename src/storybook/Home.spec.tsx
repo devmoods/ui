@@ -39,6 +39,15 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+test('the front page links to the GitHub repo', () => {
+  renderHome();
+
+  expect(screen.getByRole('link', { name: 'GitHub' })).toHaveAttribute(
+    'href',
+    'https://github.com/devmoods/ui',
+  );
+});
+
 test('the shop filters by name, handles no matches and clears with Escape', async () => {
   const user = renderHome();
   const search = screen.getByLabelText('Search products');
