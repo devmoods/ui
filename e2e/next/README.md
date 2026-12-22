@@ -77,6 +77,11 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
 - `tests/content-layout.spec.ts` checks footer buttons, nested lists and
   tables, dense alerts, long hero text and bars in forced colors.
 - `tests/header-actions.spec.ts` keeps header actions on one row on a phone.
+- `tests/header-scroll.spec.ts` checks that the sidebar layout header slides
+  away on scroll down on a phone and comes back on scroll up, and that it
+  stays with keyboard focus, with an open popup and on large screens, in
+  Chromium and WebKit. A Modal that locks the page on iOS leaves it as it
+  was.
 - `tests/mobile-menu.spec.ts` checks focus and theme styles in the mobile
   drawer in Chromium and WebKit. It covers mounted dialogs, confirmations,
   action sheets, late toast providers and changes to inert controls. It

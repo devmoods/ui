@@ -17,6 +17,7 @@ const pages = [
   '/header-actions/reversed',
   '/header-actions/link',
   '/header-actions/icon',
+  '/header-scroll',
   '/lightbox',
   '/lightbox-delete',
   '/lightbox-zoom',
