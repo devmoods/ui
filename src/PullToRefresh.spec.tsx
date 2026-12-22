@@ -726,7 +726,11 @@ test.each([
   <div key="editor" contentEditable suppressContentEditableWarning>
     <span>Draft</span>
   </div>,
-  <div key="plaintext" contentEditable="plaintext-only">
+  <div
+    key="plaintext"
+    contentEditable="plaintext-only"
+    suppressContentEditableWarning
+  >
     <span>Draft</span>
   </div>,
 ])('leaves a drag in %s to the editor', (editor) => {
