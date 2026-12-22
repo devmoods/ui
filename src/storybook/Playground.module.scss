@@ -46,6 +46,13 @@
 // bright primary can blend into the track or make the label hard to read.
 .segments,
 .compactSegments {
+  // The pressed tint sits over this track. Keep the two tints light
+  // enough for unchecked text to stay readable in Blueprint.
+  --segmented-control-background: color-mix(
+    in srgb,
+    var(--colors-primary-text) 4%,
+    var(--colors-surface)
+  );
   --segmented-control-checked-background: var(--colors-primary-text);
   --segmented-control-checked-text: var(--colors-surface);
 }

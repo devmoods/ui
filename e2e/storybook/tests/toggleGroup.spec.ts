@@ -193,42 +193,44 @@ for (const [name, theme, scheme] of [
   });
 }
 
-// Holding the pointer down on a checked toggleGroup option must keep text
-// contrast >= 4.5:1 after its transition finishes, also in themes where
-// primaryText starts close to the threshold (Blueprint).
-test('pressing a checked toggleGroup option keeps >= 4.5:1 text contrast in Blueprint light', async ({
-  page,
-  isMobile,
-}) => {
-  test.skip(isMobile, 'Pointer-down hold check uses a mouse.');
+// In Blueprint the pressed tint over the track can bring unchecked
+// segment text below 4.5:1 before the click selects it.
+for (const [story, name, choice, checked] of [
+  ['RadioGroup', 'Units', 'km', true],
+  ['Button', 'Intent', 'Danger', false],
+  ['Modal', 'Side', 'Left', false],
+] as const) {
+  test(`pressing ${choice} in ${story} keeps >= 4.5:1 text contrast in Blueprint light`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, 'Pointer-down hold check uses a mouse.');
 
-  await storybookTheme('blueprint', 'light')(page);
-  // Let the 100ms press transition run so we verify the settled pressed state.
-  await page.emulateMedia({
-    colorScheme: 'light',
-    reducedMotion: 'no-preference',
+    await storybookTheme('blueprint', 'light')(page);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.goto(`/components/${story}`);
+    const group = page.getByRole('radiogroup', { name, exact: true });
+    const radio = group.getByRole('radio', { name: choice, exact: true });
+    const label = radio.locator('xpath=ancestor::label[1]');
+
+    await label.hover();
+    await page.mouse.down();
+    try {
+      await expect(radio).toBeChecked({ checked });
+      expect(await label.evaluate((node) => node.matches(':active'))).toBe(
+        true,
+      );
+
+      const pressed = await optionColors(label);
+
+      expect(contrast(pressed.text, pressed.background)).toBeGreaterThanOrEqual(
+        4.5,
+      );
+    } finally {
+      await page.mouse.up();
+    }
   });
-  await page.goto('/components/RadioGroup');
-
-  const group = page.getByRole('radiogroup', { name: 'Units' });
-  const checkedLabel = group
-    .getByRole('radio', { name: 'km' })
-    .locator('xpath=ancestor::label[1]');
-  await checkedLabel.scrollIntoViewIfNeeded();
-  const box = (await checkedLabel.boundingBox())!;
-
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await page.mouse.down();
-  try {
-    const pressed = await optionColors(checkedLabel);
-
-    expect(contrast(pressed.text, pressed.background)).toBeGreaterThanOrEqual(
-      4.5,
-    );
-  } finally {
-    await page.mouse.up();
-  }
-});
+}
 
 // In Windows forced colors mode, keyboard focus on a checked toggleGroup
 // option must use the system CanvasText color rather than the theme's own
