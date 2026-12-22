@@ -58,8 +58,9 @@ runs the tests. Arguments go to `playwright test`, like
   sideways. On the Forms page, the fields in a row have the same height.
 - `tests/toggleGroup.spec.ts` checks that the icon-only `LayoutPicker` keeps
   a selection stroke of at least 3:1 with hover and focus elsewhere (Default
-  light and GitHub dark), that pressed text stays at least 4.5:1 in Blueprint
-  light, and that keyboard focus on a checked option uses `CanvasText` in
+  light and GitHub dark), that pressing a checked toggle or an unchecked
+  segment keeps text contrast at least 4.5:1 in Blueprint light, and that
+  keyboard focus on a checked option uses `CanvasText` in
   Windows forced colors mode (Wall Street). It also checks selection and
   text contrast in playground segments and chips in Bubblegum and Anthropic
   and in the drawer side and speed unit choices after focus leaves.
