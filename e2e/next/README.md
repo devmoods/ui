@@ -105,7 +105,9 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   checks the styles that keep a finger from scrolling or bouncing the
   drawer sideways, and in Chromium that a swipe on an item that is too wide
   closes it. It also checks disabled commands in Chromium and resizing the
-  command list as the highlighted option disappears.
+  command list as the highlighted option disappears. A section heading is
+  not pressed at once when a finger lands, nor during a swipe, and Space
+  presses it after.
 - `tests/sidebar-safari-bars.spec.ts` checks the colors behind Safari's bars
   during a menu slide and swipe.
 - `tests/popup-safari-bars.spec.ts` checks in WebKit the colors Safari finds
