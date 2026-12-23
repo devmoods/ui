@@ -2183,6 +2183,7 @@ test('a scroll that starts on a sidebar link does not leave it pressed', async (
     );
     return result;
   });
+
   for (let step = 1; step <= 5; step++) {
     await touch('touchMove', { x: from.x, y: from.y - 12 * step });
   }
@@ -2244,6 +2245,7 @@ test('a finger that lands on a sidebar link does not press it at once', async ({
     );
     return result;
   });
+
   await keepActive(page, 'aside a[href="/components/Forms"]');
 
   await expect

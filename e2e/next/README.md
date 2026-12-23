@@ -103,8 +103,8 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   drawer in Chromium and WebKit. It covers mounted dialogs, confirmations,
   action sheets, late toast providers and changes to inert controls. It
   also checks disabled commands in Chromium, resizing the command list as
-  the highlighted option disappears, and that a section heading does not
-  stay pressed during a swipe.
+  the highlighted option disappears. A section heading is not pressed at
+  once when a finger lands, nor during a swipe, and Space presses it after.
 - `tests/sidebar-safari-bars.spec.ts` checks the colors behind Safari's bars
   during a menu slide and swipe.
 - `tests/popup-safari-bars.spec.ts` checks in WebKit the colors Safari finds

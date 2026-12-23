@@ -2598,7 +2598,7 @@ describe('hideHeaderOnScroll', () => {
 });
 
 // Browser tests in e2e/storybook/tests/touch.spec.ts check how it looks.
-test('<ResponsiveSidebarAppLayout /> marks the sidebar as dragged from a scroll or a swipe to the next touch', () => {
+test('<ResponsiveSidebarAppLayout /> marks the sidebar as dragged from a scroll or a swipe to the next touch or key press', () => {
   mockScreenWidth(1000);
   render(
     <ResponsiveSidebarAppLayout
@@ -2641,4 +2641,8 @@ test('<ResponsiveSidebarAppLayout /> marks the sidebar as dragged from a scroll 
   fireEvent.pointerMove(link, { pointerId: 3, isPrimary: true });
 
   expect(sidebar).toHaveAttribute('data-dragged');
+
+  fireEvent.keyDown(link, { key: ' ' });
+
+  expect(sidebar).not.toHaveAttribute('data-dragged');
 });

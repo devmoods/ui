@@ -51,7 +51,7 @@ const HeaderContext = createContext<
 const SCROLLED_AWAY = 'data-scrolled-away';
 
 // Set on the sidebar when the touch on it is a scroll or a swipe, until the
-// next touch. iOS Safari keeps `:active` on the item where the finger
+// next touch or key press. iOS Safari keeps `:active` on the item where the finger
 // landed, so without it that item looks pressed all the way. See the CSS.
 const DRAGGED = 'data-dragged';
 
@@ -666,6 +666,10 @@ export function ResponsiveSidebarAppLayout({
               if (e.isPrimary) {
                 e.currentTarget.removeAttribute(DRAGGED);
               }
+            }}
+            // Space on a heading shows as pressed after a drag too.
+            onKeyDownCapture={(e) => {
+              e.currentTarget.removeAttribute(DRAGGED);
             }}
             // The browser took the touch to scroll.
             onPointerCancelCapture={(e) => {

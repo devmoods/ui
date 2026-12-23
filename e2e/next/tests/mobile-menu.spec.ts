@@ -329,6 +329,25 @@ test('a swipe that starts on a section heading does not leave it pressed', async
       type,
       touchPoints: [{ x: left, y }],
     });
+
+  // Sets the time of the transition itself, so a slow machine does not
+  // matter.
+  const landed = await heading.evaluateHandle((element) => {
+    const result = { opacity: '' };
+    element.addEventListener(
+      'transitionrun',
+      () => {
+        const [animation] = element.getAnimations();
+        animation.pause();
+        animation.currentTime = 100;
+        result.opacity = getComputedStyle(element).opacity;
+        animation.play();
+      },
+      { once: true },
+    );
+    return result;
+  });
+
   await touch('touchStart', x);
 
   // iOS Safari keeps `:active` on for the whole swipe. Hold it on here too.
@@ -344,10 +363,53 @@ test('a swipe that starts on a section heading does not leave it pressed', async
     forcedPseudoClasses: ['active'],
   });
 
+  // Not pressed at once, only when the finger rests on it.
+  await expect.poll(async () => (await landed.jsonValue()).opacity).toBe('1');
   await expect(heading).toHaveCSS('opacity', '0.6');
 
   // One move, and then the finger holds still.
   await touch('touchMove', x - 25);
 
   await expect(heading).toHaveCSS('opacity', '1');
+});
+
+test('Space on a section heading shows as pressed after a swipe', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'Uses the DevTools protocol');
+
+  await page.getByRole('button', { name: 'Menu' }).first().press('Enter');
+  const heading = page.getByRole('button', { name: 'Shop' });
+  await heading.click({ trial: true });
+  const box = (await heading.boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  const session = await page.context().newCDPSession(page);
+
+  // To the right, so the swipe does not close the menu.
+  for (const [type, touchPoints] of [
+    ['touchStart', [{ x, y }]],
+    ['touchMove', [{ x: x + 25, y }]],
+    ['touchEnd', []],
+  ] as const) {
+    await session.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: [...touchPoints],
+    });
+  }
+
+  await heading.focus();
+
+  await expect(heading).toHaveCSS('opacity', '1');
+
+  await page.keyboard.down('Space');
+
+  await expect(heading).toHaveCSS('opacity', '0.6');
+  await expect(heading).toHaveAttribute('aria-expanded', 'true');
+
+  await page.keyboard.up('Space');
+
+  await expect(heading).toHaveCSS('opacity', '1');
+  await expect(heading).toHaveAttribute('aria-expanded', 'false');
 });
