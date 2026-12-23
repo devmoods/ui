@@ -417,8 +417,9 @@ $overlay-dim: 50%;
     background: var(--sidebar-menu-active-background);
   }
 
+  // Not while dragged, or the background would also wait before it goes.
   @media (hover: none) {
-    &:active:not([data-closing]) {
+    &:active:not(#{$dragged}):not([data-closing]) {
       transition: background-color 0s $press-delay;
     }
   }

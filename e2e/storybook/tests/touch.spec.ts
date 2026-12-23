@@ -2146,46 +2146,79 @@ async function openPhoneMenu(page: Page) {
 
 const NO_BACKGROUND = 'rgba(0, 0, 0, 0)';
 
-for (const [gesture, x, y] of [
-  ['scroll', 0, -12],
-  ['swipe', -12, 0],
-] as const) {
-  test(`a ${gesture} that starts on a sidebar link does not leave it pressed`, async ({
-    page,
-  }) => {
-    const { link, from } = await openPhoneMenu(page);
-    const cdp = await page.context().newCDPSession(page);
-    const touch = (type: 'touchStart' | 'touchMove', point: Point) =>
-      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: [point] });
+// Rests a finger on a link in the menu until the link looks pressed.
+async function pressSidebarLink(page: Page) {
+  const { link, from } = await openPhoneMenu(page);
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (
+    type: 'touchStart' | 'touchMove' | 'touchEnd',
+    ...touchPoints: Point[]
+  ) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
 
-    await touch('touchStart', from);
-    await keepActive(page, 'aside a[href="/components/Forms"]');
+  await touch('touchStart', from);
+  await keepActive(page, 'aside a[href="/components/Forms"]');
 
-    // A finger that rests on the link presses it.
-    await expect(link).not.toHaveCSS('background-color', NO_BACKGROUND);
+  await expect(link).not.toHaveCSS('background-color', NO_BACKGROUND);
 
-    for (let step = 1; step <= 5; step++) {
-      await touch('touchMove', {
-        x: from.x + x * step,
-        y: from.y + y * step,
-      });
-    }
-
-    // The finger is still down.
-    await expect(link).toHaveCSS('background-color', NO_BACKGROUND);
-
-    await cdp.send('Input.dispatchTouchEvent', {
-      type: 'touchEnd',
-      touchPoints: [],
-    });
-    await page.waitForTimeout(500);
-
-    // The next touch presses it again.
-    await touch('touchStart', await centerOf(link));
-
-    await expect(link).not.toHaveCSS('background-color', NO_BACKGROUND);
-  });
+  return { link, from, touch };
 }
+
+test('a scroll that starts on a sidebar link does not leave it pressed', async ({
+  page,
+}) => {
+  // Reduced motion gives every change a 0.01ms transition, so the color
+  // read at once would be the old one.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const { link, from, touch } = await pressSidebarLink(page);
+
+  // Read when the scroll starts, so a background that goes later fails.
+  const scroll = await link.evaluateHandle((element) => {
+    const result = { background: '' };
+    window.addEventListener(
+      'pointercancel',
+      () => {
+        result.background = getComputedStyle(element).backgroundColor;
+      },
+      { once: true },
+    );
+    return result;
+  });
+  for (let step = 1; step <= 5; step++) {
+    await touch('touchMove', { x: from.x, y: from.y - 12 * step });
+  }
+
+  await expect
+    .poll(async () => (await scroll.jsonValue()).background)
+    .toBe(NO_BACKGROUND);
+
+  // The finger is still down.
+  await expect(link).toHaveCSS('background-color', NO_BACKGROUND);
+
+  // Held still before it lifts, so the list does not glide on.
+  await page.waitForTimeout(150);
+  await touch('touchEnd');
+  await page.waitForTimeout(500);
+
+  // The next touch presses it again.
+  await touch('touchStart', await centerOf(link));
+
+  await expect(link).not.toHaveCSS('background-color', NO_BACKGROUND);
+});
+
+test('a swipe that starts on a sidebar link and then holds still does not leave it pressed', async ({
+  page,
+}) => {
+  const { link, from, touch } = await pressSidebarLink(page);
+
+  // Only one move, as the browser tells about pointer capture with the next.
+  await touch('touchMove', { x: from.x - 25, y: from.y });
+
+  await expect(page.locator('aside')).toHaveCSS(
+    'transform',
+    'matrix(1, 0, 0, 1, -25, 0)',
+  );
+  await expect(link).toHaveCSS('background-color', NO_BACKGROUND);
+});
 
 test('a finger that lands on a sidebar link does not press it at once', async ({
   page,

@@ -2615,9 +2615,12 @@ test('<ResponsiveSidebarAppLayout /> marks the sidebar as dragged from a scroll 
   const link = screen.getByRole('link', { name: 'Invoices' });
   const sidebar = link.closest('aside')!;
 
-  // The link captures the touch that lands on it. Not a swipe.
+  // jsdom has no pointer capture. The sidebar gets it when a swipe starts.
+  let captured = false;
+  sidebar.hasPointerCapture = () => captured;
+
   fireEvent.pointerDown(link, { pointerId: 1, isPrimary: true });
-  fireEvent.gotPointerCapture(link, { pointerId: 1 });
+  fireEvent.pointerMove(link, { pointerId: 1, isPrimary: true });
 
   expect(sidebar).not.toHaveAttribute('data-dragged');
 
@@ -2634,7 +2637,8 @@ test('<ResponsiveSidebarAppLayout /> marks the sidebar as dragged from a scroll 
 
   expect(sidebar).not.toHaveAttribute('data-dragged');
 
-  fireEvent.gotPointerCapture(sidebar, { pointerId: 3 });
+  captured = true;
+  fireEvent.pointerMove(link, { pointerId: 3, isPrimary: true });
 
   expect(sidebar).toHaveAttribute('data-dragged');
 });

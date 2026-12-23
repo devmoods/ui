@@ -671,11 +671,14 @@ export function ResponsiveSidebarAppLayout({
             onPointerCancelCapture={(e) => {
               e.currentTarget.setAttribute(DRAGGED, '');
             }}
-            // `useSwipeToClose` captures the pointer when a swipe starts.
-            // The item a touch lands on also captures it, but at once.
-            onGotPointerCapture={(e) => {
-              if (e.target === e.currentTarget) {
-                e.currentTarget.setAttribute(DRAGGED, '');
+            // `useSwipeToClose` captures the pointer in the move that starts
+            // a swipe. The `gotpointercapture` event comes first with the
+            // next move, too late for a finger that then holds still.
+            onPointerMove={(e) => {
+              swipeHandlers.onPointerMove(e);
+
+              if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+                e.currentTarget.toggleAttribute(DRAGGED, true);
               }
             }}
           >

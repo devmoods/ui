@@ -346,9 +346,8 @@ test('a swipe that starts on a section heading does not leave it pressed', async
 
   await expect(heading).toHaveCSS('opacity', '0.6');
 
-  await touch('touchMove', x - 15);
-  await touch('touchMove', x - 30);
+  // One move, and then the finger holds still.
+  await touch('touchMove', x - 25);
 
-  // The finger is still down.
   await expect(heading).toHaveCSS('opacity', '1');
 });
