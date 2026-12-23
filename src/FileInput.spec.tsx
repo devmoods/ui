@@ -10,6 +10,7 @@ import { createRef, useState } from 'react';
 import { type Mock } from 'vitest';
 
 import { FileInput, type FileInputProps } from './FileInput';
+import { ExpenseReceipt } from './FileInput.stories';
 import { LocaleProvider } from './LocaleProvider';
 import { enTexts } from './texts';
 
@@ -784,3 +785,53 @@ test.each<[string, NonNullable<FileInputProps['onReject']>]>([
     expect(screen.getByRole('alert')).toHaveTextContent('big.png is larger');
   },
 );
+
+test('<FileInput /> counts a limit of NaN as none, but takes one file without multiple', () => {
+  const { onChange, input } = setup({ maxFiles: NaN });
+
+  drop(dropArea(), [pdf, png]);
+
+  expectLastFiles(onChange, [pdf]);
+
+  expect(input.files).toHaveLength(1);
+  expect(screen.getByRole('alert')).toHaveTextContent('only room for 1.');
+});
+
+test('<FileInput multiple /> takes all files with a limit of NaN', () => {
+  const { onChange } = setup({ multiple: true, maxFiles: NaN });
+
+  drop(dropArea(), [pdf, png]);
+
+  expectLastFiles(onChange, [pdf, png]);
+
+  expect(screen.queryByRole('alert')).toBeNull();
+});
+
+test('the receipt story says why a file was left out, and empties the input on remove', async () => {
+  vi.stubGlobal('DataTransfer', FakeDataTransfer);
+  const user = userEvent.setup();
+  render(<ExpenseReceipt />);
+  const input = screen.getByLabelText(/Add receipt/) as HTMLInputElement;
+  browserFiles(input);
+
+  drop(screen.getByText('Add receipt').closest('label')!, [
+    fileOfSize('big.png', 21 * MB),
+    pdf,
+  ]);
+
+  expect(screen.getByText('report.pdf')).toBeInTheDocument();
+  expect(screen.getByRole('alert')).toHaveTextContent(
+    'big.png is larger than 20 MB',
+  );
+  expect(input.files).toHaveLength(1);
+
+  await user.click(screen.getByRole('button', { name: 'Remove report.pdf' }));
+
+  expect(screen.queryByText('report.pdf')).toBeNull();
+  expect(input.files).toHaveLength(0);
+
+  await user.click(input);
+  cancel(input);
+
+  expect(input.files).toHaveLength(0);
+});

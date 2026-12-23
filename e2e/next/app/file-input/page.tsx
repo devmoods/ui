@@ -40,6 +40,10 @@ export default function Page() {
         <button type="button">Next to it</button>
       </div>
 
+      <p data-testid="paragraph">
+        Attach <FileInput accept="image/*">In a paragraph</FileInput>
+      </p>
+
       <div style={{ display: 'flex', flexDirection: 'column', height: 300 }}>
         <FileInput accept="image/*" style={{ flex: 1 }}>
           Tall area

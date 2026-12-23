@@ -1,4 +1,5 @@
 import styles from './FileInput.module.scss';
+import formStyles from './Form.module.scss';
 
 import {
   use,
@@ -58,14 +59,23 @@ export interface FileInputProps extends Omit<
 interface Limits {
   accept?: string;
   maxSize?: number;
-  maxFiles?: number;
+  maxFiles: number;
 }
 
-/** The refused files, with the limits at the time, as the app may change them. */
-interface Refusal extends Limits {
+interface RefusedFiles {
+  count: number;
+  files: string;
+}
+
+/**
+ * What the message says for each reason. With the limits at the time, as the
+ * app may change them.
+ */
+interface Refusal extends Record<FileRejection['reason'], RefusedFiles> {
   /** New for each choice, so the same message is read out again. */
   id: number;
-  rejections: FileRejection[];
+  maxSize?: number;
+  maxFiles: number;
 }
 
 // How many file names a message shows.
@@ -100,7 +110,7 @@ function isAccepted(file: File, accept: string | undefined) {
 
 function checkFiles(
   files: FileList,
-  { accept, maxSize = Infinity, maxFiles = Infinity }: Limits,
+  { accept, maxSize = Infinity, maxFiles }: Limits,
 ) {
   const kept: File[] = [];
   const rejections: FileRejection[] = [];
@@ -159,42 +169,48 @@ const toFileList = (files: File[]) =>
     item: (index: number) => files[index] ?? null,
   }) as unknown as FileList);
 
+/** How many files were refused for a reason, and the names of the first. */
+function summarize(
+  rejections: FileRejection[],
+  reason: FileRejection['reason'],
+): RefusedFiles {
+  const names = rejections
+    .filter((rejection) => rejection.reason === reason)
+    .map(({ file }) => file.name);
+  const shown = names.slice(0, maxNames).join(', ');
+
+  return {
+    count: names.length,
+    files: names.length > maxNames ? `${shown} …` : shown,
+  };
+}
+
 function RefusalMessage({ id, refusal }: { id: string; refusal: Refusal }) {
   const text = useText();
   const locale = use(LocaleContext);
-  const { rejections, maxSize = 0, maxFiles = 0 } = refusal;
+  const { type, size, count, maxSize = 0, maxFiles } = refusal;
 
-  const message = (
-    reason: FileRejection['reason'],
-    key: 'fileInput.wrongType' | 'fileInput.tooLarge' | 'fileInput.tooMany',
-  ) => {
-    const names = rejections
-      .filter((rejection) => rejection.reason === reason)
-      .map(({ file }) => file.name);
-    if (names.length === 0) {
-      return null;
-    }
+  const lines = [
+    type.count > 0 && text('fileInput.wrongType', { ...type }),
+    size.count > 0 &&
+      text('fileInput.tooLarge', { ...size, size: sizeText(maxSize, locale) }),
+    count.count > 0 && text('fileInput.tooMany', { ...count, max: maxFiles }),
+  ];
 
-    const shown = names.slice(0, maxNames).join(', ');
-
-    return (
-      <TextErrorMessage>
-        {text(key, {
-          count: names.length,
-          files: names.length > maxNames ? `${shown} …` : shown,
-          size: sizeText(maxSize, locale),
-          max: maxFiles,
-        })}
-      </TextErrorMessage>
-    );
-  };
-
+  // Only spans, so the field can be in a paragraph.
   return (
-    <div id={id} role="alert" className={styles.refusal}>
-      {message('type', 'fileInput.wrongType')}
-      {message('size', 'fileInput.tooLarge')}
-      {message('count', 'fileInput.tooMany')}
-    </div>
+    <span id={id} role="alert" className={styles.refusal}>
+      {lines.map(
+        (line, index) =>
+          line && (
+            // One place for each reason.
+            // oxlint-disable-next-line react/no-array-index-key
+            <span key={index} className={formStyles.errorText}>
+              {line}
+            </span>
+          ),
+      )}
+    </span>
   );
 }
 
@@ -302,22 +318,23 @@ export function FileInput({
   // Takes the files that fit, and tells about the others.
   const takeFiles = (files: FileList, dropped: boolean) => {
     const input = inputRef.current!;
-    const limits: Limits = {
+    // Whole files only, and the app can have more than its limit already.
+    // NaN, like from a limit that is not loaded yet, counts as no limit.
+    const limit =
+      maxFiles == null || Number.isNaN(maxFiles)
+        ? Infinity
+        : Math.max(0, Math.floor(maxFiles));
+    // The dialog knows how many files to give: many without `multiple` when
+    // it picks a folder (`webkitdirectory`).
+    const room = dropped && !props.multiple ? Math.min(1, limit) : limit;
+    const { kept, rejections } = checkFiles(files, {
       // The file dialog has its own check of `accept`. It can know that a
       // file fits when the name and type do not show it, like a .jpeg for
       // ".jpg", so do not refuse what it let through.
       accept: dropped ? props.accept : undefined,
       maxSize,
-      // The dialog also knows how many files to give: many without
-      // `multiple` when it picks a folder (`webkitdirectory`).
-      maxFiles:
-        dropped && !props.multiple ? Math.min(1, maxFiles ?? 1) : maxFiles,
-    };
-    if (limits.maxFiles != null) {
-      // Whole files only, and the app can have more than its limit already.
-      limits.maxFiles = Math.max(0, Math.floor(limits.maxFiles));
-    }
-    const { kept, rejections } = checkFiles(files, limits);
+      maxFiles: room,
+    });
     const refused = rejections.length > 0;
 
     // The input must hold only the files that fit, so a form submit sends
@@ -339,16 +356,23 @@ export function FileInput({
       restoreFiles(input);
     }
 
+    // Made before the app gets the list, as it may change it.
+    const message = refused && {
+      maxSize,
+      maxFiles: room,
+      type: summarize(rejections, 'type'),
+      size: summarize(rejections, 'size'),
+      count: summarize(rejections, 'count'),
+    };
     setRefusal((old) =>
-      refused ? { ...limits, id: (old?.id ?? 0) + 1, rejections } : null,
+      message ? { ...message, id: (old?.id ?? 0) + 1 } : null,
     );
 
     if (kept.length > 0) {
       onChange?.(refused ? toFileList(kept) : files);
     }
     if (refused) {
-      // Copies, as the message reads the list and the app may change its own.
-      onReject?.(rejections.map((rejection) => ({ ...rejection })));
+      onReject?.(rejections);
     }
   };
 
@@ -414,7 +438,9 @@ export function FileInput({
   );
 
   return (
-    <div className={cx(styles.root, !label && !hint && styles.bare)}>
+    // A span, so a field with only a drop area can be in a paragraph. The
+    // browser closes the paragraph before a div, which breaks hydration.
+    <span className={cx(styles.root, !label && !hint && styles.bare)}>
       {label && <Label htmlFor={inputId}>{label}</Label>}
       {hint && <HelperText id={`${inputId}_hint`}>{hint}</HelperText>}
 
@@ -446,6 +472,6 @@ export function FileInput({
           refusal={refusal}
         />
       )}
-    </div>
+    </span>
   );
 }

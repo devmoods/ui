@@ -1198,7 +1198,12 @@ export function PriceRange() {
   files. The file dialog has its own check, which the user can turn off, so
   check the type on the server too. `className` and `style` go on the drop
   area. In a flex row or a grid, put the field in an element of its own, so
-  its message sits under the drop area and not next to it.
+  its message sits under the drop area and not next to it. To open the
+  dialog from your own button, call `click()` on the `ref`, not
+  `showPicker()`: only a click keeps the files from before when none of the
+  new ones fit. When the user removes a file in your own list, a form still
+  sends it with the last choice. Set `ref.current.value = ''` to empty the
+  input.
 
 ```tsx
 import { FileInput, Stack } from '@devmoods/ui';
