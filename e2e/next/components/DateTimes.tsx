@@ -16,6 +16,33 @@ const dense = createTheme({
   button: { height: { s: '32px', m: '44px', l: '52px' } },
 });
 
+// The clocks in Oslo go back at 01:00 UTC, so it is 02:10 for the second
+// time that night.
+const secondTenPastTwo = new Date('2026-10-25T01:10:00Z');
+
+// Shows the exact moment, as two moments can have the same text.
+function Night() {
+  const [value, setValue] = useState<Date | null>(null);
+
+  return (
+    <>
+      <DateTimePicker
+        label="Night"
+        value={value}
+        onChange={setValue}
+        min={new Date('2026-01-01T00:00:00Z')}
+      />
+      <DateTimePicker
+        label="Late night"
+        value={value}
+        onChange={setValue}
+        min={secondTenPastTwo}
+      />
+      <output aria-label="Moment">{value?.toISOString() ?? 'null'}</output>
+    </>
+  );
+}
+
 // Checked in tests/date-time.spec.ts.
 export function DateTimes() {
   const [value, setValue] = useState<Date | null>(null);
@@ -47,6 +74,7 @@ export function DateTimes() {
         value={new Date(2026, 9, 20, 14, 30)}
         use12Hour
       />
+      <Night />
       <ThemeScope theme={dense}>
         <Stack horizontal spacing="s" id="dense-row">
           <DatePicker aria-label="Day" value={null} />

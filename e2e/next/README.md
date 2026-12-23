@@ -78,6 +78,9 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   date and the time are side by side on a phone, and under each other on a
   320px one. A form sends the date and time that were tapped, and is not
   sent with only a date. The clear button also drops typed text.
+  Typed text is saved when the form is sent with focus in the field. When
+  the clocks change, a time that does not exist is refused, and one that
+  comes twice is the one that `min` allows.
 - `tests/field-layout.spec.ts` checks touch targets, slider feedback,
   multi-touch release, slow and fast pulls, native scroll handling, taps
   and fill drags in narrow spreadsheet columns, disabled checkmarks, RTL

@@ -1,14 +1,18 @@
 import styles from './DateTimePicker.module.scss';
 import formStyles from './Form.module.scss';
 
-import { addDays, isSameDay } from 'date-fns';
+import { addDays, isSameDay, startOfDay } from 'date-fns';
 import {
   type ComponentPropsWithRef,
   type FocusEvent,
+  type MouseEvent,
+  useEffect,
+  useEffectEvent,
   useId,
   useRef,
   useState,
 } from 'react';
+import { flushSync } from 'react-dom';
 import { IoIosClose } from 'react-icons/io';
 
 import { Button } from './Button';
@@ -70,11 +74,11 @@ export interface DateTimePickerProps
    * `datetime-local` field, like `2026-10-20T14:30`, in every locale.
    */
   name?: string;
-  /** Called when focus moves into the date or time from outside. */
+  /** Called when focus moves into the date or time from another place. */
   onFocus?: (event: FocusEvent<HTMLInputElement>) => void;
   /**
-   * Called when focus leaves the date or time, also into the calendar or
-   * the list of times, but not when it moves from one field to the other.
+   * Called when focus leaves the date or time, also to a button, the
+   * calendar or the list of times, but not when it moves between the two.
    */
   onBlur?: (event: FocusEvent<HTMLInputElement>) => void;
 }
@@ -97,11 +101,21 @@ const timeOf = (date: Date) =>
 const toFormValue = (date: Date) =>
   `${pad(date.getFullYear(), 4)}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${timeOf(date)}`;
 
-function joinParts(date: Date, time: string) {
+const MINUTE = 60_000;
+
+/**
+ * The moments with this date and time. Most often one. None when the clocks
+ * skip the time in spring, and two when they repeat it in autumn. Clocks
+ * move an hour, or half an hour on Lord Howe Island.
+ */
+function momentsOf(date: Date, time: string) {
   const [hours, minutes] = time.split(':').map(Number);
-  const joined = new Date(date);
-  joined.setHours(hours, minutes, 0, 0);
-  return joined;
+  const first = new Date(date);
+  first.setHours(hours, minutes, 0, 0);
+
+  return [0, 30, 60]
+    .map((later) => new Date(first.getTime() + later * MINUTE))
+    .filter((moment) => timeOf(moment) === time && isSameDay(moment, date));
 }
 
 /** The last time of a day that TimePicker can pick with this step. */
@@ -153,7 +167,7 @@ function DateTimePickerContent({
   const max = validDate(maxProp);
 
   // A date without a time, or a time without a date. The app has `null`
-  // then. A `value` from the app replaces it.
+  // then, so only a `Date` from the app replaces it, and not a new `null`.
   const [draft, setDraft] = useState<Parts | null>(null);
   if (value && draft) {
     setDraft(null);
@@ -168,11 +182,24 @@ function DateTimePickerContent({
   // A form reset shows the value of the app again.
   useFormReset(dateRef, () => setDraft(null));
 
+  // Set while a field has typed text that is not saved.
+  const isTypingRef = useRef(false);
+  // Set while the clear button drops typed text.
+  const isClearingRef = useRef(false);
+
   // In whole minutes, as the time in the field has no seconds.
   const isAllowed = (moment: Date) =>
-    !(min && moment < joinParts(min, timeOf(min))) && !(max && moment > max);
+    !(min && moment.getTime() < Math.floor(min.getTime() / MINUTE) * MINUTE) &&
+    !(max && moment > max) &&
+    // It can have been turned off after the date was picked.
+    !isDateDisabled?.(startOfDay(moment));
 
   const change = (changed: Partial<Parts>) => {
+    if (isClearingRef.current) {
+      return;
+    }
+    isTypingRef.current = false;
+
     const { date, time } = { ...parts, ...changed };
     if (date && time) {
       // The same moment is kept as it is, with its seconds.
@@ -180,8 +207,8 @@ function DateTimePickerContent({
         return;
       }
 
-      const moment = joinParts(date, time);
-      if (isAllowed(moment)) {
+      const moment = momentsOf(date, time).find(isAllowed);
+      if (moment) {
         setDraft(null);
         onChange?.(moment);
         return;
@@ -196,22 +223,57 @@ function DateTimePickerContent({
     }
   };
 
-  const clear = () => {
-    // Safari can leave focus in a field when a button is tapped. The blur
-    // saves or drops typed text, so it does not stay after the clear.
-    const focused =
-      rootRef.current!.querySelector<HTMLInputElement>('input:focus');
-    if (isEmpty && !focused) {
-      return;
+  const clear = (event: MouseEvent<HTMLButtonElement>) => {
+    // The field drops typed text when it loses focus, and the app does not
+    // get it first. Safari does not focus a button that is clicked.
+    isClearingRef.current = true;
+    try {
+      event.currentTarget.focus();
+    } finally {
+      isClearingRef.current = false;
     }
-    focused?.blur();
+
     setDraft(null);
-    onChange?.(null);
+    if (value) {
+      onChange?.(null);
+    }
   };
 
-  // With `autoFocus`, the date gets focus before the ref is set.
-  const isInside = (element: EventTarget | null) =>
-    !!rootRef.current?.contains(element as Node | null);
+  // A form can be sent with focus still in a field, like with a keyboard
+  // shortcut. Typed text is saved first, so the form does not send the
+  // moment from before it. The browser has checked the form by then, so it
+  // is checked again: now a part can be missing.
+  const saveBeforeSubmit = useEffectEvent((event: Event) => {
+    const formElement = dateRef.current?.form;
+    if (!isTypingRef.current || !formElement || event.target !== formElement) {
+      return;
+    }
+    flushSync(() => {
+      rootRef.current?.querySelector<HTMLInputElement>('input:focus')?.blur();
+    });
+
+    const { submitter } = event as SubmitEvent;
+    const isChecked =
+      !formElement.noValidate &&
+      !(submitter as HTMLButtonElement | null)?.formNoValidate;
+    if (isChecked && !formElement.reportValidity()) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+  });
+
+  useEffect(() => {
+    // Before the handlers of the app, also in a shadow root.
+    const page = rootRef.current!.getRootNode();
+    page.addEventListener('submit', saveBeforeSubmit, true);
+    return () => page.removeEventListener('submit', saveBeforeSubmit, true);
+  }, []);
+
+  // Not the buttons, as only the date and the time tell when they lose
+  // focus. With `autoFocus`, the date gets focus before the ref is set.
+  const isDateOrTime = (element: EventTarget | null) =>
+    !!rootRef.current?.contains(element as Node | null) &&
+    (element as Element).matches('input');
 
   const fieldProps = {
     disabled,
@@ -225,13 +287,18 @@ function DateTimePickerContent({
       cx(describedBy, !!hint && `${id}-hint`, !!error && `${id}-error`) ||
       undefined,
     onKeyDown,
+    onInput: () => {
+      isTypingRef.current = true;
+    },
     onFocus: (event: FocusEvent<HTMLInputElement>) => {
-      if (!isInside(event.relatedTarget)) {
+      if (!isDateOrTime(event.relatedTarget)) {
         onFocus?.(event);
       }
     },
     onBlur: (event: FocusEvent<HTMLInputElement>) => {
-      if (!isInside(event.relatedTarget)) {
+      // The field has saved or dropped its text now.
+      isTypingRef.current = false;
+      if (!isDateOrTime(event.relatedTarget)) {
         onBlur?.(event);
       }
     },
@@ -308,6 +375,9 @@ function DateTimePickerContent({
             aria-label={t('dateTimePicker.clear')}
             aria-disabled={isEmpty || undefined}
             disabled={disabled || readOnly}
+            // Focus stays in the field until the click. A blur now would save
+            // the typed text that the click drops.
+            onMouseDown={(event) => event.preventDefault()}
             onClick={clear}
           />
         )}

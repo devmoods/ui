@@ -1413,13 +1413,18 @@ a `Date` in the time zone of the browser, or `null`. The two fields work like
   not send a form around the field, and asks for the missing part, like with
   a native `datetime-local` field. In a form with `noValidate`, show an
   `error` when `value` is `null` and you need it.
+- Setting `value` to `null` does not empty a field with only a date or only a
+  time, as it is `null` already. Reset the form, or give the field a new
+  `key`. A `Date` replaces what is in the field.
 - `min` and `max` are a `Date`, and their time counts, in whole minutes.
   `min={new Date()}` is not before now. For a last day, give the end of it:
   with `max={new Date(2026, 9, 20)}`, only 00:00 can be picked on 20
   October. When a new date and the time are outside `min` or `max`
   together, the time is emptied. When the user changes the time of a date
   outside them, like an old one, the date is emptied. The value is `null`
-  until the empty part is picked again.
+  until the empty part is picked again. The same happens with a day that
+  `isDateDisabled` has turned off, and with a time that does not exist, as
+  the clocks skip an hour in spring.
 - `isDateDisabled` turns off days. `step` is in seconds, like in
   `TimePicker`: `900` gives quarter hours.
 - `clearable` shows a button that empties both fields.

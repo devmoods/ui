@@ -260,6 +260,25 @@ describe('min and max', () => {
     },
   );
 
+  test('empty a day that was turned off when the time is changed', async () => {
+    const onChange = vi.fn();
+    const isDateDisabled = vi.fn((date: Date) => date.getDate() === 20);
+    render(
+      <Field
+        isDateDisabled={isDateDisabled}
+        start={new Date(2026, 9, 20, 10, 0)}
+        onChange={onChange}
+      />,
+    );
+
+    await type(timeField(), '11:15');
+
+    expect(onChange.mock.calls).toEqual([[null]]);
+    expect(isDateDisabled).toHaveBeenLastCalledWith(new Date(2026, 9, 20));
+    expect(dateField()).toHaveValue('');
+    expect(timeField()).toHaveValue('11:15');
+  });
+
   test.each([
     // The last time with a step of 15 minutes is 23:45.
     { step: 900, min: new Date(2026, 9, 20, 23, 50), allowed: false },
@@ -316,19 +335,50 @@ describe('clearable', () => {
     expect(dateField()).toHaveValue('');
   });
 
-  test('drops typed text when the tap leaves focus in the field', async () => {
+  test.each(['a click', 'a click that does not move focus, like in Safari'])(
+    'drops typed text without giving it to the app, with %s',
+    async (how) => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      render(<Field clearable onChange={onChange} />);
+      await type(timeField(), '14:30');
+      await user.type(dateField(), '2026-10-20');
+
+      if (how === 'a click') {
+        await user.click(clearButton());
+      } else {
+        act(() => clearButton().click());
+      }
+
+      expect(onChange).not.toHaveBeenCalled();
+      expect(dateField()).toHaveValue('');
+      expect(timeField()).toHaveValue('');
+      expect(clearButton()).toHaveFocus();
+    },
+  );
+
+  test('gives null once when a new time was typed', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
-    render(<Field clearable onChange={onChange} />);
-    await type(timeField(), '14:30');
-    await user.type(dateField(), '2026-10-20');
+    render(
+      <Field
+        clearable
+        start={new Date(2026, 9, 20, 14, 30)}
+        onChange={onChange}
+      />,
+    );
+    await user.clear(timeField());
+    await user.type(timeField(), '17:00');
 
-    // Like in Safari, where a tap on a button does not move focus.
-    act(() => clearButton().click());
+    await user.click(clearButton());
 
-    expect(onChange).toHaveBeenLastCalledWith(null);
-    expect(dateField()).toHaveValue('');
-    expect(timeField()).toHaveValue('');
+    expect(onChange.mock.calls).toEqual([[null]]);
+
+    // The field takes a new value after it.
+    await type(dateField(), '2026-10-21');
+    await type(timeField(), '09:00');
+
+    expect(onChange).toHaveBeenLastCalledWith(new Date(2026, 9, 21, 9, 0));
   });
 });
 
@@ -380,6 +430,110 @@ describe('in a form', () => {
     expect(form.checkValidity()).toBe(true);
   });
 
+  // Focus is still in the field, like when a keyboard shortcut sends the
+  // form.
+  describe('sent while the user types', () => {
+    function Form({
+      start,
+      noValidate,
+      onSend,
+    }: {
+      start?: Date;
+      noValidate?: boolean;
+      onSend: (at: unknown) => void;
+    }) {
+      return (
+        <form
+          data-testid="form"
+          noValidate={noValidate}
+          onSubmit={(event) => {
+            event.preventDefault();
+            onSend(new FormData(event.currentTarget).get('at'));
+          }}
+        >
+          <Field name="at" start={start} />
+          <button type="submit">Save</button>
+          <button type="submit" formNoValidate>
+            Save draft
+          </button>
+        </form>
+      );
+    }
+
+    const send = (submitter?: string) =>
+      act(() =>
+        screen
+          .getByTestId<HTMLFormElement>('form')
+          .requestSubmit(submitter ? screen.getByText(submitter) : undefined),
+      );
+
+    test('sends a new time', async () => {
+      const user = userEvent.setup();
+      const onSend = vi.fn();
+      render(<Form start={new Date(2026, 9, 20, 14, 30)} onSend={onSend} />);
+      await user.clear(timeField());
+      await user.type(timeField(), '17:00');
+
+      send();
+
+      expect(onSend.mock.calls).toEqual([['2026-10-20T17:00']]);
+    });
+
+    test('sends the last part of a new moment', async () => {
+      const user = userEvent.setup();
+      const onSend = vi.fn();
+      render(<Form onSend={onSend} />);
+      await type(dateField(), '2026-10-20');
+      await user.type(timeField(), '15:00');
+
+      send();
+
+      expect(onSend.mock.calls).toEqual([['2026-10-20T15:00']]);
+    });
+
+    test('is not sent with only a date', async () => {
+      const user = userEvent.setup();
+      const onSend = vi.fn();
+      render(<Form onSend={onSend} />);
+      await user.type(dateField(), '2026-10-20');
+
+      send('Save');
+
+      expect(onSend).not.toHaveBeenCalled();
+      expect(timeField().validity.valueMissing).toBe(true);
+    });
+
+    test.each([
+      { noValidate: true, submitter: 'Save' },
+      { noValidate: false, submitter: 'Save draft' },
+    ])(
+      'is sent without a check when the app asks for that: $submitter',
+      async ({ noValidate, submitter }) => {
+        const user = userEvent.setup();
+        const onSend = vi.fn();
+        render(<Form noValidate={noValidate} onSend={onSend} />);
+        await user.type(dateField(), '2026-10-20');
+
+        send(submitter);
+
+        expect(onSend.mock.calls).toEqual([['']]);
+      },
+    );
+
+    test('keeps focus when there is nothing to save', async () => {
+      const user = userEvent.setup();
+      const onSend = vi.fn();
+      render(<Form start={new Date(2026, 9, 20, 14, 30)} onSend={onSend} />);
+      await user.clear(timeField());
+      await user.type(timeField(), '17:00{Enter}');
+
+      send();
+
+      expect(onSend.mock.calls).toEqual([['2026-10-20T17:00']]);
+      expect(timeField()).toHaveFocus();
+    });
+  });
+
   test('required asks for both parts', () => {
     render(<DateTimePicker required value={null} />);
 
@@ -401,26 +555,29 @@ describe('in a form', () => {
   });
 });
 
-test('onFocus and onBlur are for the whole field', async () => {
+test('onFocus and onBlur are for the two fields together', async () => {
   const user = userEvent.setup();
   const onFocus = vi.fn();
   const onBlur = vi.fn();
-  render(
-    <Field onFocus={onFocus} onBlur={onBlur}>
-      <button type="button">Next</button>
-    </Field>,
-  );
+  render(<Field clearable onFocus={onFocus} onBlur={onBlur} />);
 
-  await user.click(dateField());
+  await user.tab();
   await user.tab();
 
   expect(timeField()).toHaveFocus();
   expect(onFocus).toHaveBeenCalledTimes(1);
   expect(onBlur).not.toHaveBeenCalled();
 
-  await user.click(screen.getByText('Next'));
+  // The button does not tell when it loses focus, so this is the way out.
+  await user.tab();
 
+  expect(clearButton()).toHaveFocus();
   expect(onBlur).toHaveBeenCalledTimes(1);
+
+  await user.tab({ shift: true });
+
+  expect(timeField()).toHaveFocus();
+  expect(onFocus).toHaveBeenCalledTimes(2);
 });
 
 test('follows its own locale, also in the names', () => {

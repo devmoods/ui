@@ -26,6 +26,73 @@ test('the field is not higher than a DatePicker next to it in a dense theme', as
   expect(field.height).toBeCloseTo(day.height, 0);
 });
 
+test.describe('when the clocks change in Oslo', () => {
+  test.use({ timezoneId: 'Europe/Oslo' });
+
+  const fill = async (page: Page, name: string, date: string, time: string) => {
+    const field = page.getByRole('group', { name, exact: true });
+    await dateField(field).fill(date);
+    await dateField(field).press('Enter');
+    await timeField(field).fill(time);
+    await timeField(field).press('Enter');
+    return field;
+  };
+
+  test('a time that comes twice is the first one, or the one after min', async ({
+    page,
+  }) => {
+    await expectCleanHydration(page, '/date-time');
+    const moment = page.getByLabel('Moment');
+
+    await fill(page, 'Night', '25.10.2026', '02:30');
+
+    await expect(moment).toHaveText('2026-10-25T00:30:00.000Z');
+
+    // Empty the shared value first, as the same date and time is no change.
+    await fill(page, 'Night', '', '');
+
+    await expect(moment).toHaveText('null');
+
+    await fill(page, 'Late night', '25.10.2026', '02:30');
+
+    await expect(moment).toHaveText('2026-10-25T01:30:00.000Z');
+  });
+
+  test('a time that does not exist is not moved to another time', async ({
+    page,
+  }) => {
+    await expectCleanHydration(page, '/date-time');
+
+    const field = await fill(page, 'Night', '28.03.2027', '02:30');
+
+    await expect(timeField(field)).toHaveValue('02:30');
+    await expect(dateField(field)).toHaveValue('');
+    await expect(page.getByLabel('Moment')).toHaveText('null');
+  });
+});
+
+test('a form sent from the keyboard has the time that was just typed', async ({
+  page,
+}) => {
+  await expectCleanHydration(page, '/date-time');
+  const field = group(page);
+  const send = () =>
+    dateField(field).evaluate((input: HTMLInputElement) =>
+      input.form!.requestSubmit(),
+    );
+  await dateField(field).fill('21.10.2026');
+
+  await send();
+
+  await expect(timeField(field)).toBeFocused();
+  await expect(page.getByLabel('Sent')).toHaveText('');
+
+  await timeField(field).fill('15:00');
+  await send();
+
+  await expect(page.getByLabel('Sent')).toHaveText('2026-10-21T15:00');
+});
+
 test.describe('on a phone', () => {
   test.use({
     hasTouch: true,
