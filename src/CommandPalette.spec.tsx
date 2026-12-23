@@ -711,6 +711,57 @@ test('a custom filter gets the text as typed, and no index is made', async () =>
   expect(searchText).not.toHaveBeenCalled();
 });
 
+test('typing renders only the items that change', async () => {
+  const user = userEvent.setup();
+  const rendered = vi.fn<(label: string) => void>();
+
+  // Only the item on screen reads the icon, each time it renders.
+  const counted = (label: string): CommandPaletteItem => ({
+    id: label,
+    label,
+    get icon() {
+      rendered(label);
+      return undefined;
+    },
+  });
+  render(<App items={[counted('Bat'), counted('Cat'), counted('Dog')]} />);
+  await openPalette(user);
+
+  expect(rendered).toHaveBeenCalledWith('Cat');
+
+  rendered.mockClear();
+  await user.keyboard('at');
+
+  expect(options()).toEqual(['Bat', 'Cat']);
+  expect(rendered).not.toHaveBeenCalled();
+
+  await user.keyboard('{Backspace}{Backspace}');
+
+  expect(options()).toEqual(['Bat', 'Cat', 'Dog']);
+  expect(rendered).toHaveBeenCalledWith('Dog');
+  expect(rendered).not.toHaveBeenCalledWith('Cat');
+});
+
+test('the newest handlers run, also when the items stay the same', async () => {
+  const user = userEvent.setup();
+  const calls: string[] = [];
+
+  const palette = (name: string) => (
+    <CommandPalette
+      isOpen
+      items={items}
+      onDismiss={() => calls.push(`dismiss ${name}`)}
+      onSelect={(chosen) => calls.push(`${chosen.id} ${name}`)}
+    />
+  );
+  const { rerender } = render(palette('old'));
+  await waitFor(() => expect(input()).toHaveFocus());
+  rerender(palette('new'));
+  await user.click(option('Home'));
+
+  expect(calls).toEqual(['dismiss new', 'Home new']);
+});
+
 test('keeps className, style, ref and other props', async () => {
   const ref = createRef<HTMLDivElement>();
   render(
