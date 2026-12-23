@@ -9,9 +9,9 @@
 //
 // While a popup dims the page, two bars that paint nothing give Safari the
 // dimmed colors. They follow the backdrop as it fades and is swiped. Safari
-// looks again only when a fixed element is added or removed, so a bar is put
-// back in its place for each new color. Safari fades to each new color in
-// 0.1s, so the steps do not show.
+// looks again only when a fixed element is added or removed, so the bars are
+// put back in their place for each new color. Safari fades to each new color
+// in 0.1s, so the steps do not show.
 //
 // The menu of ResponsiveSidebarAppLayout has bars of its own.
 
@@ -58,6 +58,10 @@ function splitAlpha(color: string) {
 }
 
 const isVisible = (color: string) => splitAlpha(color).alpha > 0;
+
+// A gradient or an image, without a color under it.
+const isPicture = ({ backgroundColor, backgroundImage }: CSSStyleDeclaration) =>
+  !isVisible(backgroundColor) && backgroundImage.includes('(');
 
 /** `color`, with `opacity` times its own alpha, painted over `under`. */
 function paintOver(color: string, opacity: number, under: string) {
@@ -142,12 +146,12 @@ function findSource(edge: Edge, backdrop: HTMLElement) {
 
   let colored: Element | null = null;
   for (; element; element = element.parentElement) {
-    const { position, backgroundColor } = getComputedStyle(element);
-    if (!colored && isVisible(backgroundColor)) {
+    const style = getComputedStyle(element);
+    if (!colored && (isVisible(style.backgroundColor) || isPicture(style))) {
       colored = element;
     }
     if (
-      (position === 'fixed' || position === 'sticky') &&
+      ['fixed', 'sticky'].includes(style.position) &&
       element.getBoundingClientRect().width >= window.innerWidth * MIN_WIDTH
     ) {
       return colored;
@@ -173,13 +177,17 @@ function start() {
   frame ||= requestAnimationFrame(update);
 }
 
+function removeBars() {
+  bars?.top.remove();
+  bars?.bottom.remove();
+  shown = '';
+}
+
 function stop() {
   observer?.disconnect();
   observer = null;
-  bars?.top.remove();
-  bars?.bottom.remove();
   sources = { top: null, bottom: null };
-  shown = '';
+  removeBars();
 }
 
 const isShown = (element: HTMLElement) => {
@@ -209,9 +217,7 @@ function update() {
   const parent = visible.at(-1)?.parentElement;
   const state = `${top} ${bottom}`;
   if (!parent || !top || !bottom) {
-    bars?.top.remove();
-    bars?.bottom.remove();
-    shown = '';
+    removeBars();
   } else if (state !== shown || bars?.top.parentElement !== parent) {
     bars ??= { top: createBar('top'), bottom: createBar('bottom') };
     bars.top.style.backgroundColor = top;
@@ -231,15 +237,23 @@ function update() {
   }
 }
 
-// What Safari would show at this edge if it saw the popups, or null when no
-// popup changes it, like one with a see-through backdrop.
+// What Safari would show at this edge if it saw the popups. Null when no
+// popup changes it, like one with a see-through backdrop, and when the color
+// is not known.
 function getColor(edge: Edge, backdrops: HTMLElement[]) {
   const source = sources[edge];
   const page = getPageColor();
-  let color = source?.isConnected
-    ? toSafariColor(getComputedStyle(source).backgroundColor, page)
-    : page;
+  let color = page;
   let changed = false;
+
+  if (source?.isConnected) {
+    const style = getComputedStyle(source);
+    // Safari takes the color from the pixels, and a page can not read them.
+    if (isPicture(style)) {
+      return null;
+    }
+    color = toSafariColor(style.backgroundColor, page);
+  }
 
   for (const backdrop of backdrops) {
     const { backgroundColor, opacity } = getComputedStyle(backdrop);

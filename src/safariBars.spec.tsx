@@ -267,6 +267,27 @@ test.each([
   await expectColors(color, color);
 });
 
+test('Safari is left alone with a gradient in the header, as its color is not known', async () => {
+  const header = addHeader({
+    backgroundColor: 'transparent',
+    backgroundImage: 'linear-gradient(red, blue)',
+  });
+  const backdrop = addBackdrop();
+  open(backdrop);
+  await frames(5);
+
+  expect(getBars()).toHaveLength(0);
+
+  // With a color under the gradient, Safari takes that.
+  header.style.backgroundColor = NAVY;
+  backdrop.style.opacity = '0.5';
+
+  await expectColors(
+    over('rgb(0, 0, 0)', 20, NAVY),
+    over('rgb(0, 0, 0)', 20, PAGE),
+  );
+});
+
 test('the page color comes from html, then body, then the theme', async () => {
   document.documentElement.style.backgroundColor = 'transparent';
   document.body.style.backgroundColor = NAVY;
