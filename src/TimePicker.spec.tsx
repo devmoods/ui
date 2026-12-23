@@ -776,6 +776,7 @@ describe('<TimePicker /> opening and closing', () => {
     );
     const input = screen.getByLabelText('Time');
     const outside = screen.getByText('Outside');
+
     await user.clear(input);
     await user.type(input, '14:30');
 
@@ -791,24 +792,36 @@ describe('<TimePicker /> opening and closing', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
-  test('the clock button saves text typed before focus moved into the picker', async () => {
-    const user = userEvent.setup();
-    const onChange = vi.fn();
-    render(<Controlled onChange={onChange} />);
-    const input = screen.getByLabelText('Time');
-    await user.clear(input);
-    await user.type(input, '14:30');
-    await user.keyboard('{ArrowDown}');
-    await flush();
+  test.each([
+    ['the clock button', clockButton],
+    ['a click outside', () => screen.getByText('Outside')],
+  ])(
+    '%s saves text typed before focus moved into the picker',
+    async (_, target) => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      render(
+        <>
+          <Controlled onChange={onChange} />
+          <p>Outside</p>
+        </>,
+      );
+      const input = screen.getByLabelText('Time');
 
-    expect(onChange).not.toHaveBeenCalled();
+      await user.clear(input);
+      await user.type(input, '14:30');
+      await user.keyboard('{ArrowDown}');
+      await flush();
 
-    await user.click(clockButton());
+      expect(onChange).not.toHaveBeenCalled();
 
-    expect(screen.queryByRole('dialog')).toBeNull();
-    expect(onChange.mock.calls).toEqual([['14:30']]);
-    expect(input).toHaveValue('14:30');
-  });
+      await user.click(target());
+
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(onChange.mock.calls).toEqual([['14:30']]);
+      expect(input).toHaveValue('14:30');
+    },
+  );
 
   test('typed text left by a pick with a finger is not saved later', async () => {
     const user = userEvent.setup();
@@ -820,8 +833,10 @@ describe('<TimePicker /> opening and closing', () => {
       </>,
     );
     const input = screen.getByLabelText('Time');
+
     await user.clear(input);
     await user.type(input, '14:30');
+
     // A finger on OK leaves focus alone, so the field gets no focus event.
     await user.pointer({
       keys: '[TouchA]',
@@ -839,21 +854,58 @@ describe('<TimePicker /> opening and closing', () => {
     expect(input).toHaveValue('09:30');
   });
 
-  test('Tab saves typed text after a finger scrolled the times', async () => {
-    const user = userEvent.setup();
-    const onChange = vi.fn();
-    render(<Controlled onChange={onChange} />);
-    const input = screen.getByLabelText('Time');
-    await user.click(input);
-    // The finger scrolls, so it gives no click, and focus stays in the field.
-    fireEvent.pointerDown(option('hours', '10'), { pointerType: 'touch' });
-    fireEvent.pointerCancel(option('hours', '10'), { pointerType: 'touch' });
+  // Focus stays in the field, so no blur ends the press.
+  describe.each([
+    ['a finger scrolled the times', true],
+    ['a press that did not move focus', false],
+  ])('after %s', (_, canceled) => {
+    const renderPressed = async () => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      render(
+        <>
+          <Controlled onChange={onChange} />
+          <input aria-label="Note" />
+        </>,
+      );
+      const input = screen.getByLabelText('Time');
 
-    await user.clear(input);
-    await user.type(input, '14:30');
-    await user.tab();
+      await user.click(input);
+      fireEvent.pointerDown(option('hours', '10'), { pointerType: 'touch' });
 
-    expect(onChange.mock.calls).toEqual([['14:30']]);
+      if (canceled) {
+        fireEvent.pointerCancel(option('hours', '10'), {
+          pointerType: 'touch',
+        });
+      }
+
+      return { user, onChange, input };
+    };
+
+    test('Tab saves typed text', async () => {
+      const { user, onChange, input } = await renderPressed();
+
+      await user.clear(input);
+      await user.type(input, '14:30');
+      await user.tab();
+
+      expect(onChange.mock.calls).toEqual([['14:30']]);
+    });
+
+    test('text typed after Escape is saved when focus leaves the field', async () => {
+      const { user, onChange, input } = await renderPressed();
+
+      await user.keyboard('{Escape}');
+      await user.clear(input);
+      // Not `type`, as its click opens the picker again.
+      await user.keyboard('14:30');
+
+      expect(screen.queryByRole('dialog')).toBeNull();
+
+      await user.click(screen.getByLabelText('Note'));
+
+      expect(onChange.mock.calls).toEqual([['14:30']]);
+    });
   });
 
   test('does not scroll the page when it moves focus to the times', async () => {
@@ -861,6 +913,7 @@ describe('<TimePicker /> opening and closing', () => {
     const focus = vi.spyOn(HTMLElement.prototype, 'focus');
     onTestFinished(() => focus.mockRestore());
     const scrollIntoView = vi.mocked(Element.prototype.scrollIntoView);
+
     render(<Controlled />);
     scrollIntoView.mockClear();
 
@@ -2411,6 +2464,7 @@ describe('<TimePicker /> in a fieldset that is disabled while it is open', () =>
   test('throws away typed text that waits for the picker to close', async () => {
     const { onChange, fieldset } = await renderOpen();
     const input = screen.getByLabelText('Time');
+
     await userEvent.clear(input);
     await userEvent.type(input, '14:30');
     await userEvent.keyboard('{ArrowDown}');

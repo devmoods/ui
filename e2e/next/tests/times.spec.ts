@@ -1,7 +1,7 @@
 // TimePicker in locales that write 12 hours in different ways (#165). The
 // field text comes from `Intl` on the server, and must be the same in the
 // browser.
-import { expect, test } from '@playwright/test';
+import { expect, type Locator, type Page, test } from '@playwright/test';
 
 import { expectCleanHydration } from './helpers';
 
@@ -13,6 +13,47 @@ const timeLocales = {
   'es-MX': '2:30 p.m.',
   'ar-EG': '2:30 م',
 };
+
+// The margin of the page, left of the fields.
+const margin = 6;
+
+/** Room to scroll, also under the last field. */
+const addRoomBelow = (page: Page) =>
+  page.evaluate(() => {
+    document.body.style.paddingBottom = '1500px';
+  });
+
+const scrollY = (page: Page) => page.evaluate(() => window.scrollY);
+
+/** Drags a finger up or down, and lifts it when it stands still. */
+async function dragFinger(page: Page, x: number, from: number, to: number) {
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', y = 0) =>
+    cdp.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: type === 'touchEnd' ? [] : [{ x, y }],
+    });
+
+  await touch('touchStart', from);
+  for (let step = 1; step <= 10; step++) {
+    await touch('touchMove', from + ((to - from) * step) / 10);
+  }
+
+  // Else the page goes on scrolling.
+  await page.waitForTimeout(150);
+  await touch('touchEnd');
+}
+
+const clockButton = (field: Locator) =>
+  field.locator('xpath=following::button[@aria-label="Choose time"][1]');
+
+/** The space between the field and the popup below it. */
+async function gapBelow(field: Locator, popup: Locator) {
+  const input = (await field.boundingBox())!;
+  const box = (await popup.boundingBox())!;
+
+  return Math.round(box.y - (input.y + input.height));
+}
 
 test('the server renders the time as the locale writes it', async ({
   page,
@@ -53,41 +94,22 @@ test.describe('phone pickers', () => {
       page,
     }) => {
       await expectCleanHydration(page, '/times');
-      // Room to scroll. The finger is in the margin, not on a field.
-      await page.evaluate(() => {
-        document.body.style.paddingBottom = '1500px';
-      });
-      const margin = 6;
+      await addRoomBelow(page);
       const field = page.getByRole('combobox', { name, exact: true });
-      await field.tap();
       const dialog = page.getByRole('dialog');
 
+      await field.tap();
+
       await expect(dialog).toBeVisible();
 
-      const gap = async () => {
-        const popup = (await dialog.boundingBox())!;
-        const input = (await field.boundingBox())!;
-        return Math.round(popup.y - (input.y + input.height));
-      };
-      const gapBefore = await gap();
-      const cdp = await page.context().newCDPSession(page);
-      const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', y = 0) =>
-        cdp.send('Input.dispatchTouchEvent', {
-          type,
-          touchPoints: type === 'touchEnd' ? [] : [{ x: margin, y }],
-        });
-      await touch('touchStart', 800);
-      for (let y = 790; y >= 700; y -= 10) {
-        await touch('touchMove', y);
-      }
-      // Held still, so the page does not go on scrolling.
-      await page.waitForTimeout(150);
-      await touch('touchEnd');
+      const gapBefore = await gapBelow(field, dialog);
 
-      expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(40);
+      await dragFinger(page, margin, 800, 700);
+
+      expect(await scrollY(page)).toBeGreaterThan(40);
       await expect(dialog).toBeVisible();
       await expect(field).toBeFocused();
-      await expect.poll(gap).toBe(gapBefore);
+      await expect.poll(() => gapBelow(field, dialog)).toBe(gapBefore);
 
       await page.touchscreen.tap(margin, 800);
 
@@ -99,19 +121,15 @@ test.describe('phone pickers', () => {
     page,
   }) => {
     await expectCleanHydration(page, '/times');
-    await page.evaluate(() => {
-      document.body.style.paddingBottom = '1500px';
-    });
+    await addRoomBelow(page);
     const field = page.getByRole('combobox', { name: 'ar-EG' });
+    const dialog = page.getByRole('dialog');
     await field.evaluate((element) =>
       element.scrollIntoView({ block: 'end', behavior: 'instant' }),
     );
-    const scrollBefore = await page.evaluate(() => window.scrollY);
-    const button = field.locator(
-      'xpath=following::button[@aria-label="Choose time"][1]',
-    );
-    await button.tap();
-    const dialog = page.getByRole('dialog');
+    const scrollBefore = await scrollY(page);
+
+    await clockButton(field).tap();
 
     await expect(
       dialog.getByRole('option', { name: '2', exact: true }),
@@ -124,7 +142,116 @@ test.describe('phone pickers', () => {
       (await field.boundingBox())!.y,
     );
     // Focus in the picker does not move the page.
-    expect(await page.evaluate(() => window.scrollY)).toBe(scrollBefore);
+    expect(await scrollY(page)).toBe(scrollBefore);
+  });
+
+  test('the focused time stays in view when a scroll makes the picker shorter', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 390 });
+    await expectCleanHydration(page, '/times');
+    await addRoomBelow(page);
+    const field = page.getByRole('combobox', { name: 'Saved' });
+    const dialog = page.getByRole('dialog');
+    const hour = dialog
+      .getByRole('option', { name: '23', exact: true })
+      .first();
+    await field.evaluate((element) =>
+      element.scrollIntoView({ block: 'end', behavior: 'instant' }),
+    );
+
+    await clockButton(field).tap();
+
+    await expect(hour).toBeFocused();
+
+    const heightBefore = (await dialog.boundingBox())!.height;
+    const scrollBefore = await scrollY(page);
+
+    await dragFinger(page, margin, 330, 185);
+
+    await expect
+      .poll(async () => (await dialog.boundingBox())!.height)
+      .toBeLessThan(heightBefore);
+    await expect(hour).toBeFocused();
+    await expect
+      .poll(async () => {
+        const popup = (await dialog.boundingBox())!;
+        const option = (await hour.boundingBox())!;
+
+        return (
+          option.y >= popup.y - 1 &&
+          option.y + option.height <= popup.y + popup.height + 1
+        );
+      })
+      .toBe(true);
+    // Only the picker scrolled to it, not the page.
+    expect(await scrollY(page)).toBeGreaterThan(scrollBefore + 80);
+  });
+
+  test('a time typed after a finger scrolled the hours is saved once', async ({
+    page,
+  }) => {
+    await expectCleanHydration(page, '/times');
+    await addRoomBelow(page);
+    const field = page.getByRole('combobox', { name: 'Saved' });
+    const dialog = page.getByRole('dialog');
+    const hours = dialog.getByRole('listbox').first();
+    await field.evaluate((element) =>
+      element.scrollIntoView({ block: 'center', behavior: 'instant' }),
+    );
+
+    await field.tap();
+
+    await expect
+      .poll(() => hours.evaluate((list) => list.scrollTop))
+      .toBeGreaterThan(100);
+
+    const list = (await hours.boundingBox())!;
+    const scrollBefore = await hours.evaluate((element) => element.scrollTop);
+
+    await dragFinger(page, list.x + list.width / 2, list.y + 50, list.y + 150);
+
+    expect(await hours.evaluate((element) => element.scrollTop)).toBeLessThan(
+      scrollBefore,
+    );
+    await expect(field).toBeFocused();
+
+    await page.keyboard.press('Escape');
+    await field.fill('17:45');
+
+    await expect(dialog).toBeHidden();
+
+    await page.getByRole('combobox', { name: 'ar-EG' }).tap();
+
+    await expect(page.getByLabel('Saved times')).toHaveText('17:45');
+    await expect(field).toHaveValue('17:45');
+  });
+
+  test('the time picker opens by a new element in the field', async ({
+    page,
+  }) => {
+    await expectCleanHydration(page, '/times');
+    await addRoomBelow(page);
+    const field = page.getByRole('combobox', { name: 'Saved' });
+    const dialog = page.getByRole('dialog');
+
+    await page.getByRole('button', { name: 'Change the element' }).tap();
+
+    expect(await field.evaluate((element) => element.localName)).toBe(
+      'textarea',
+    );
+
+    await field.evaluate((element) =>
+      element.scrollIntoView({ block: 'start', behavior: 'instant' }),
+    );
+    await field.tap();
+
+    await expect(dialog).toBeVisible();
+    await expect.poll(() => gapBelow(field, dialog)).toBe(4);
+    expect((await dialog.boundingBox())!.x).toBeCloseTo(
+      (await field.boundingBox())!.x,
+      0,
+    );
   });
 
   test('time actions stay reachable beside the field in a short visual viewport', async ({

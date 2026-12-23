@@ -283,7 +283,12 @@ function TimePickerContent({
   const pressInPopoverRef = useRef(false);
   // Typed text that the blur did not save, as focus went into the picker.
   const saveOnCloseRef = useRef(false);
-  const mergedRef = useForkedRef(ref, inputRef);
+  // Also in state, so the picker follows a new element in the field, like
+  // when `multiline` turns it into a textarea.
+  const [inputElement, setInputElement] = useState<HTMLInputElement | null>(
+    null,
+  );
+  const mergedRef = useForkedRef(ref, inputRef, setInputElement);
   // A <fieldset> around the field can be disabled while the picker is
   // open. The picker is in a portal, outside the fieldset, so a choice
   // made then is ignored, and the picker is closed.
@@ -333,8 +338,8 @@ function TimePickerContent({
     placement: 'bottom-start',
   });
   useSafeLayoutEffect(() => {
-    popover.setAnchorElement(inputRef.current);
-  }, [popover]);
+    popover.setAnchorElement(inputElement);
+  }, [popover, inputElement]);
   // In a portal, the picker is not inside a ThemeScope in the DOM.
   const portalRoot = usePortalRoot(popover);
   const themeScope = use(ThemeScopeContext);
@@ -441,6 +446,10 @@ function TimePickerContent({
   // Set when the last press in the picker was a touch or a pen. Focus in the
   // input would then open the on-screen keyboard.
   const touchInPickerRef = useRef(false);
+  // Set when the last press in the picker was a pointer, also a mouse. The
+  // picker then does not scroll to the focused time by itself, as the times
+  // would move away from under the pointer.
+  const pointerInPickerRef = useRef(false);
 
   // Close the picker after a choice, and give focus back to the input, so
   // keyboard and screen reader users keep their place in the form.
@@ -493,6 +502,7 @@ function TimePickerContent({
     setSelectedSecond(start.seconds);
     setSelectedPeriod(start.hours >= 12 ? 'PM' : 'AM');
     touchInPickerRef.current = false;
+    pointerInPickerRef.current = false;
     setOpen(true);
   };
 
@@ -800,6 +810,16 @@ function TimePickerContent({
     }
   };
 
+  // A press that no blur came after, like a finger that scrolled the times,
+  // ends when the picker closes. Else the next blur would not save the text
+  // typed after that. React runs this before the browser moves focus, so it
+  // is also in time for Tab.
+  useSafeLayoutEffect(() => {
+    if (!open) {
+      pressInPopoverRef.current = false;
+    }
+  }, [open]);
+
   // Scroll selected options into view when popover opens
   const hourListRef = useRef<HTMLDivElement | null>(null);
   const minuteListRef = useRef<HTMLDivElement | null>(null);
@@ -1097,9 +1117,6 @@ function TimePickerContent({
     // the end of the page, so the browser would go there when the field is
     // the last one. React removes it before the browser moves focus.
     if (event.key === 'Tab' && !event.shiftKey) {
-      // A finger that scrolled the times left this set. The blur must save
-      // typed text, as no close comes after it.
-      pressInPopoverRef.current = false;
       setOpen(false);
     }
   };
@@ -1159,6 +1176,14 @@ function TimePickerContent({
           autoFocusOnHide={false}
           gutter={4}
           overflowPadding={4}
+          // The picker can get shorter while it follows the field, and hide
+          // the time that has focus. Show it again.
+          updatePosition={async ({ updatePosition }) => {
+            await updatePosition();
+            if (!pointerInPickerRef.current) {
+              revealFocusInPopup(popoverRef.current);
+            }
+          }}
           hideOnEscape={(event: globalThis.KeyboardEvent) => {
             if (!popupEscape.hideOnEscape(event)) {
               return false;
@@ -1181,10 +1206,16 @@ function TimePickerContent({
             pressInPopoverRef.current =
               document.activeElement === inputRef.current;
             touchInPickerRef.current = event.pointerType !== 'mouse';
+            pointerInPickerRef.current = true;
+          }}
+          // The browser took the finger to scroll, so no blur comes.
+          onPointerCancel={() => {
+            pressInPopoverRef.current = false;
           }}
           // Capture, so it is set before a column or button handles the key.
           onKeyDownCapture={() => {
             touchInPickerRef.current = false;
+            pointerInPickerRef.current = false;
           }}
         >
           {/* The theme goes on the box with the background and the round
