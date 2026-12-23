@@ -29,6 +29,7 @@ import { LocaleTexts } from './LocaleTexts';
 import { OverlayPortal } from './OverlayPortal';
 import { revealFocusInPopup } from './revealInPopup';
 import { ThemeScopeContext } from './themeScopeContext';
+import { useTypedText } from './typedTextContext';
 import { isDisabledField, useOnDisabled } from './useDisabledField';
 import { isResetting, useFormReset } from './useFormReset';
 import { useLocaleProp } from './useLocaleProp';
@@ -311,6 +312,17 @@ function DatePickerContent({
     }
   };
 
+  const isClearPress = useTypedText(hasUserInput, {
+    save: () => {
+      saveOnCloseRef.current = false;
+      finishTyping();
+    },
+    drop: () => {
+      closeCalendar(false);
+      discardTyping();
+    },
+  });
+
   const handleInputKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     // The user's handler runs first, and it or a parent can stop what the
     // keys do here.
@@ -494,7 +506,8 @@ function DatePickerContent({
           // The input and its button are outside the popover, but clicks and
           // focus there must not close it.
           hideOnInteractOutside={(event) =>
-            !containerRef.current?.contains(event.target as Node)
+            !containerRef.current?.contains(event.target as Node) &&
+            !isClearPress(event)
           }
           className={cx(styles.popover, themeScope?.className)}
           style={themeScope?.style}

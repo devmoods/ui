@@ -51,14 +51,15 @@ export function Providers({ children }: { children: ReactNode }) {
   `ToastProvider`, `useConfirm` needs `ConfirmProvider` and `useActionSheet`
   needs `ActionSheetProvider`.
 - `LocaleProvider` sets the language and region, like `nb-NO` or `en-US`.
-  `DatePicker`, `DateRangePicker`, `Calendar`, `TimePicker`, `Money` and
-  `NumberInput` follow it: date format (`20.10.2026` or `10/20/2026`), month and weekday
+  `DatePicker`, `DateRangePicker`, `Calendar`, `TimePicker`,
+  `DateTimePicker`, `Money` and `NumberInput` follow it: date format (`20.10.2026` or `10/20/2026`), month and weekday
   names, first day of the week, 12 or 24 hours (`2:30 PM`, `오후 2:30` or
   `14:30`), and number format. In an app with many languages, pass the
   user's current language, and the components update when it changes.
   `en_US` works too. A `locale` prop on any of these
-  components wins (`TimePicker` also takes `use12Hour`). On `DatePicker`,
-  `DateRangePicker`, `Calendar`, `DateRangeCalendar`, `TimePicker` and
+  components wins (`TimePicker` and `DateTimePicker` also take `use12Hour`). On
+  `DatePicker`, `DateRangePicker`, `Calendar`, `DateRangeCalendar`,
+  `TimePicker`, `DateTimePicker` and
   `Spreadsheet` it sets
   the language of their words too, unless `texts` on a `LocaleProvider`
   sets them. Without a valid
@@ -1393,6 +1394,83 @@ export function ReportFilter() {
           ? `From ${range.start.toDateString()} to ${range.end.toDateString()}`
           : 'All time'}
       </Text>
+    </Stack>
+  );
+}
+```
+
+For a moment, like when a meeting starts or when something happened, use
+`DateTimePicker`, not a `DatePicker` and a `TimePicker` of your own. It
+shows the two fields with one `label`, `hint` and `error`, and has one value:
+a `Date` in the time zone of the browser, or `null`. The two fields work like
+`DatePicker` and `TimePicker`. The rules for the value:
+
+- It is controlled: pass `value`, there is no `defaultValue`.
+- `onChange` gets a `Date` when both the date and the time are filled in. It
+  gets `null` when the user empties one of them. The other one stays in the
+  field, so the user can go on.
+- With only a date or only a time, `value` stays `null`. The browser then does
+  not send a form around the field, and asks for the missing part, like with
+  a native `datetime-local` field. In a form with `noValidate`, show an
+  `error` when `value` is `null` and you need it.
+- Setting `value` to `null` does not empty a field with only a date or only a
+  time, as it is `null` already. Reset the form, or give the field a new
+  `key`. A `Date` replaces what is in the field.
+- `min` and `max` are a `Date`, and their time counts, in whole minutes.
+  `min={new Date()}` is not before now. For a last day, give the end of it:
+  with `max={new Date(2026, 9, 20)}`, only 00:00 can be picked on 20
+  October. When a new date and the time are outside `min` or `max`
+  together, the time is emptied. When the user changes the time of a date
+  outside them, like an old one, the date is emptied. The value is `null`
+  until the empty part is picked again. The same happens with a day that
+  `isDateDisabled` has turned off, and with a time that does not exist, as
+  the clocks skip an hour in spring.
+- `isDateDisabled` turns off days. `step` is in seconds, like in
+  `TimePicker`: `900` gives quarter hours. A day with no step from `min` to
+  `max` can not be picked.
+- `clearable` shows a button that empties both fields.
+- With `name`, a form gets the value like a native `datetime-local` field
+  sends it, `2026-10-20T14:30`, in every locale, or an empty text for `null`.
+  It has no time zone, so a server in another zone can not know the moment.
+  When it must, send `value.toISOString()` in a hidden input of your own.
+- `className`, `style`, `ref`, `id` and other HTML props go on the element
+  around both fields, which has `role="group"`. Without a `label`, give it
+  an `aria-label`. `onKeyDown` is called for keys in either field, and
+  `onFocus` and `onBlur` when focus comes from or goes to another place than
+  the two fields.
+- In a test, find the fields in the group: `within(screen.getByRole('group',
+  { name: 'Publish' })).getByLabelText('Date')`, and `'Time'`.
+
+```tsx
+import { Button, DateTimePicker, Stack } from '@devmoods/ui';
+import { type SubmitEvent, useState } from 'react';
+
+export function PublishForm() {
+  const [publishAt, setPublishAt] = useState<Date | null>(null);
+  const [submitted, setSubmitted] = useState(false);
+
+  const submit = (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setSubmitted(true);
+    if (publishAt) {
+      // Send publishAt.toISOString() to your API.
+    }
+  };
+
+  return (
+    <Stack as="form" noValidate onSubmit={submit}>
+      <DateTimePicker
+        label="Publish"
+        value={publishAt}
+        onChange={setPublishAt}
+        min={new Date()}
+        step={900}
+        clearable
+        error={
+          submitted && !publishAt ? 'Pick a date and a time.' : undefined
+        }
+      />
+      <Button type="submit">Plan post</Button>
     </Stack>
   );
 }

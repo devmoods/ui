@@ -109,9 +109,10 @@ const cases = [
     development: true,
     has: ['needs a name'],
   },
-  // With the limits and messages of FileInput the full library gzips to
-  // ~185.5 KB on Node 26. Node 24 in CI gives about 0.8 KB more.
-  { code: "export * from '@devmoods/ui';", maxGzip: 187 },
+  // With DateTimePicker and the limits and messages of FileInput the full
+  // library gzips to ~187.3 KB on Node 26. Node 24 in CI gives about 0.8 KB
+  // more.
+  { code: "export * from '@devmoods/ui';", maxGzip: 189 },
 ];
 
 // Dependencies are bundled, like in an app, so the check also sees a

@@ -22,6 +22,7 @@ import { Combobox } from './Combobox';
 import { Counter } from './Counter';
 import { DatePicker } from './DatePicker';
 import { DateRangePicker } from './DateRangePicker';
+import { DateTimePicker } from './DateTimePicker';
 import { FileInput } from './FileInput';
 import { Input } from './Input';
 import { NumberInput } from './NumberInput';
@@ -46,7 +47,7 @@ type Props = Record<string, any>;
 interface FormControl {
   name: string;
   render: (props: Props) => ReactElement;
-  /** The element with `aria-invalid`. Default: the field. */
+  /** The element with `aria-invalid`, the hint and the error. Default: the field. */
   invalidTarget?: () => HTMLElement;
   /** The prop that gives it `aria-invalid`. Default: `aria-invalid`. */
   ariaInvalidProp?: string;
@@ -146,6 +147,10 @@ const arrowDownAfterEscape = async (
   arm();
   await user.keyboard('{ArrowDown}');
 };
+
+// The two fields in a DateTimePicker.
+const dateField = () => screen.getByRole('combobox', { name: 'Date' });
+const timeField = () => screen.getByRole('combobox', { name: 'Time' });
 
 const fruits = [
   { value: 'apple', label: 'Apple' },
@@ -730,6 +735,41 @@ const controls: FormControl[] = [
     error: 'text',
     notApplicable: {},
   },
+  {
+    name: 'DateTimePicker',
+    render: (props) => <DateTimePicker clearable {...props} />,
+    invalidTarget: dateField,
+    shown: () => `${inputValue(dateField())} ${inputValue(timeField())}`,
+    controlled: { value: new Date(2026, 9, 17, 10, 0), onChange: () => {} },
+    change: async (user) => {
+      await user.clear(timeField());
+      await user.keyboard('11:00{Enter}');
+    },
+    tries: async (user) => {
+      for (const name of [
+        'Choose date',
+        'Choose time',
+        'Clear date and time',
+      ]) {
+        await user.click(screen.getByRole('button', { name }));
+      }
+      await typeText('{Control>}a{/Control}2026-01-01{Enter}')(
+        user,
+        dateField(),
+      );
+      await typeText('{Control>}a{/Control}11:00{Enter}')(user, timeField());
+      await blur(user, timeField());
+
+      expect(screen.queryByRole('dialog')).toBeNull();
+    },
+    prevented: {
+      prop: 'onKeyDown',
+      action: (user, _field, arm) =>
+        arrowDownAfterEscape(user, timeField(), arm),
+    },
+    error: 'text',
+    notApplicable: {},
+  },
 ];
 
 // jsdom has no layout. Ariakit only moves focus to elements that take up
@@ -767,6 +807,7 @@ test('every form field is checked', () => {
     'DatePicker',
     'DateRangePicker',
     'TimePicker',
+    'DateTimePicker',
   ]);
 });
 
@@ -1080,9 +1121,9 @@ describe.each(controls)('$name', (control) => {
       });
 
       expect(screen.getByLabelText('Name')).toBe(field());
-      expect(field()).toHaveAccessibleDescription(/The hint/);
-      expect(field()).toHaveAccessibleDescription(/The error/);
-      expect(field()).toHaveAttribute('aria-invalid', 'true');
+      expect(invalidTarget()).toHaveAccessibleDescription(/The hint/);
+      expect(invalidTarget()).toHaveAccessibleDescription(/The error/);
+      expect(invalidTarget()).toHaveAttribute('aria-invalid', 'true');
     });
 
     // The same hint above the box keeps fields in a row at the same height.

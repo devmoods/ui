@@ -24,6 +24,7 @@ import { CommandPalette } from './CommandPalette';
 import { ConfirmProvider, useConfirm } from './Confirm';
 import { DatePicker } from './DatePicker';
 import { DateRangePicker } from './DateRangePicker';
+import { DateTimePicker } from './DateTimePicker';
 import { Dialog } from './Dialog';
 import { DropdownMenu } from './DropdownMenu';
 import { ImageLightbox } from './ImageLightbox';
@@ -371,6 +372,22 @@ const overlays: Overlay[] = [
     },
     isOpen: () => visible('dialog'),
   },
+  ...['Date', 'Time'].map((part): Overlay => ({
+    name: `DateTimePicker ${part}`,
+    render: () => (
+      <DateTimePicker
+        label="Meeting"
+        value={new Date(2026, 9, 17, 10, 0)}
+        onChange={() => {}}
+      />
+    ),
+    trigger: () => screen.getByRole('combobox', { name: part }),
+    open: async (user) => {
+      await user.click(screen.getByRole('combobox', { name: part }));
+      return findPopup('dialog');
+    },
+    isOpen: () => visible('dialog'),
+  })),
   ...[false, true].map((sheet): Overlay => ({
     name: sheet ? 'Picker sheet' : 'Picker',
     render: () => (
@@ -477,6 +494,8 @@ test('every popup is checked', () => {
     'DatePicker',
     'DateRangePicker',
     'TimePicker',
+    'DateTimePicker Date',
+    'DateTimePicker Time',
     'Picker',
     'Picker sheet',
     'Combobox',

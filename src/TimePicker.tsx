@@ -29,6 +29,7 @@ import { LocaleTexts } from './LocaleTexts';
 import { OverlayPortal } from './OverlayPortal';
 import { revealFocusInPopup } from './revealInPopup';
 import { ThemeScopeContext } from './themeScopeContext';
+import { useTypedText } from './typedTextContext';
 import { isDisabledField, useOnDisabled } from './useDisabledField';
 import { isResetting, useFormReset } from './useFormReset';
 import { useLocaleProp } from './useLocaleProp';
@@ -813,6 +814,16 @@ function TimePickerContent({
     }
   };
 
+  const isClearPress = useTypedText(hasUserInput, {
+    save: () => {
+      saveOnCloseRef.current = false;
+      if (hasUserInput) {
+        commitFromText();
+      }
+    },
+    drop: cancelPicker,
+  });
+
   // Tab out of the picker goes back to the field, so the next Tab goes to
   // the next one.
   const leavePicker = () => {
@@ -1221,7 +1232,8 @@ function TimePickerContent({
           // The input and its button are outside the popover, but clicks and
           // focus there must not close it.
           hideOnInteractOutside={(event) =>
-            !containerRef.current?.contains(event.target as Node)
+            !containerRef.current?.contains(event.target as Node) &&
+            !isClearPress(event)
           }
           onPointerDown={(event) => {
             // Only a press while the field has focus is followed by its blur.

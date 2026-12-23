@@ -12,6 +12,7 @@ import { Counter } from './Counter';
 import { DarkModeSwitch } from './DarkModeSwitch';
 import { DatePicker } from './DatePicker';
 import { DateRangePicker } from './DateRangePicker';
+import { DateTimePicker } from './DateTimePicker';
 import { Dialog } from './Dialog';
 import { DropdownMenu } from './DropdownMenu';
 import { ErrorBoundary } from './ErrorBoundary';
@@ -404,6 +405,27 @@ describe('the Norwegian texts', () => {
     // The library's texts for the locale fill in.
     expect(button('Velg datoer')).toBeInTheDocument();
     expect(button('Tøm datoene')).toBeInTheDocument();
+  });
+
+  test('DateTimePicker, also with a dictionary from before it', () => {
+    // An app's own dictionary from 2.29 has no DateTimePicker texts, and
+    // must still compile without a cast.
+    const {
+      'dateTimePicker.date': _date,
+      'dateTimePicker.time': _time,
+      'dateTimePicker.clear': _clear,
+      ...before
+    } = nbTexts;
+    const dictionary: ComponentTexts = before;
+    renderWithTexts(
+      <DateTimePicker label="Møte" value={null} onChange={noop} clearable />,
+      dictionary,
+    );
+
+    // The library's texts for the locale fill in.
+    expect(screen.getByLabelText('Dato')).toBeInTheDocument();
+    expect(screen.getByLabelText('Klokkeslett')).toBeInTheDocument();
+    expect(button('Tøm dato og klokkeslett')).toBeInTheDocument();
   });
 
   test('CommandPalette, also with a dictionary from before it', async () => {

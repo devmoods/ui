@@ -43,8 +43,10 @@ export default defineConfig({
     // links run in all three. Table cards are made in CSS only, so they
     // run in all three. Safari shows a focus ring when script focuses a
     // view after a tap, so the navigation stack focus test runs in WebKit
-    // too. Browsers differ in when they empty the files of an input, so the
-    // FileInput test runs in all three. The other tests run in Chromium only.
+    // too. Safari can leave focus in a field when a button is tapped, so
+    // the DateTimePicker tests run in WebKit too. Browsers differ in when
+    // they empty the files of an input, so the FileInput test runs in all
+    // three. The other tests run in Chromium only.
     {
       name: 'firefox',
       testMatch: [
@@ -83,6 +85,7 @@ export default defineConfig({
         'table-cards.spec.ts',
         'file-input.spec.ts',
         'navigation-stack-focus.spec.ts',
+        'date-time.spec.ts',
       ],
       use: { ...devices['Desktop Safari'] },
     },
