@@ -145,48 +145,57 @@ test.describe('phone pickers', () => {
     expect(await scrollY(page)).toBe(scrollBefore);
   });
 
-  test('the focused time stays in view when a scroll makes the picker shorter', async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 390, height: 390 });
-    await expectCleanHydration(page, '/times');
-    await addRoomBelow(page);
-    const field = page.getByRole('combobox', { name: 'Saved' });
-    const dialog = page.getByRole('dialog');
-    const hour = dialog
-      .getByRole('option', { name: '23', exact: true })
-      .first();
-    await field.evaluate((element) =>
-      element.scrollIntoView({ block: 'end', behavior: 'instant' }),
-    );
+  for (const how of ['the button', 'a key after a tap in the picker']) {
+    test(`the focused time stays in view when a scroll makes the picker shorter (focus moved with ${how})`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 390, height: 390 });
+      await expectCleanHydration(page, '/times');
+      await addRoomBelow(page);
+      const field = page.getByRole('combobox', { name: 'Saved' });
+      const dialog = page.getByRole('dialog');
+      const hour = dialog
+        .getByRole('option', { name: '23', exact: true })
+        .first();
+      await field.evaluate((element) =>
+        element.scrollIntoView({ block: 'end', behavior: 'instant' }),
+      );
 
-    await clockButton(field).tap();
+      if (how === 'the button') {
+        await clockButton(field).tap();
+      } else {
+        await field.tap();
+        await hour.tap();
+        await field.tap();
+        await page.keyboard.press('ArrowDown');
+      }
 
-    await expect(hour).toBeFocused();
+      await expect(hour).toBeFocused();
 
-    const heightBefore = (await dialog.boundingBox())!.height;
-    const scrollBefore = await scrollY(page);
+      const heightBefore = (await dialog.boundingBox())!.height;
+      const scrollBefore = await scrollY(page);
 
-    await dragFinger(page, margin, 330, 185);
+      await dragFinger(page, margin, 330, 185);
 
-    await expect
-      .poll(async () => (await dialog.boundingBox())!.height)
-      .toBeLessThan(heightBefore);
-    await expect(hour).toBeFocused();
-    await expect
-      .poll(async () => {
-        const popup = (await dialog.boundingBox())!;
-        const option = (await hour.boundingBox())!;
+      await expect
+        .poll(async () => (await dialog.boundingBox())!.height)
+        .toBeLessThan(heightBefore);
+      await expect(hour).toBeFocused();
+      await expect
+        .poll(async () => {
+          const popup = (await dialog.boundingBox())!;
+          const option = (await hour.boundingBox())!;
 
-        return (
-          option.y >= popup.y - 1 &&
-          option.y + option.height <= popup.y + popup.height + 1
-        );
-      })
-      .toBe(true);
-    // Only the picker scrolled to it, not the page.
-    expect(await scrollY(page)).toBeGreaterThan(scrollBefore + 80);
-  });
+          return (
+            option.y >= popup.y - 1 &&
+            option.y + option.height <= popup.y + popup.height + 1
+          );
+        })
+        .toBe(true);
+      // Only the picker scrolled to it, not the page.
+      expect(await scrollY(page)).toBeGreaterThan(scrollBefore + 80);
+    });
+  }
 
   test('a time typed after a finger scrolled the hours is saved once', async ({
     page,

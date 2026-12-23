@@ -8,6 +8,7 @@ import {
   use,
   useCallback,
   useEffect,
+  useEffectEvent,
   useId,
   useMemo,
   useRef,
@@ -475,7 +476,7 @@ function TimePickerContent({
   // A disabled or read-only field can not be changed, so the picker does
   // not open, and closes when the field turns disabled or read-only.
   const fieldLocked = !!(inputProps.disabled || inputProps.readOnly);
-  if ((fieldLocked || use(ViewActiveContext) === false) && open) {
+  if (fieldLocked && open) {
     setOpen(false);
   }
   if (fieldLocked && hasUserInput) {
@@ -487,6 +488,10 @@ function TimePickerContent({
       return;
     }
     setFocusColumnsOnOpen(moveFocus);
+    // Also when it is open: a press in the picker is over when the user is
+    // back in the field.
+    touchInPickerRef.current = false;
+    pointerInPickerRef.current = false;
     if (open) {
       return;
     }
@@ -501,8 +506,6 @@ function TimePickerContent({
     setSelectedMinute(start.minutes);
     setSelectedSecond(start.seconds);
     setSelectedPeriod(start.hours >= 12 ? 'PM' : 'AM');
-    touchInPickerRef.current = false;
-    pointerInPickerRef.current = false;
     setOpen(true);
   };
 
@@ -809,6 +812,26 @@ function TimePickerContent({
       setOpen(false);
     }
   };
+
+  // Tab out of the picker goes back to the field, so the next Tab goes to
+  // the next one.
+  const leavePicker = () => {
+    try {
+      closePicker(true);
+    } finally {
+      focusInput();
+    }
+  };
+
+  // A view on top, in a MobileNavigationStack, closes the picker. In an
+  // effect, as it can save typed text. OverlayPortal hides it until then.
+  const closeWhenCovered = useEffectEvent(() => closePicker(true));
+  const isCovered = use(ViewActiveContext) === false;
+  useEffect(() => {
+    if (isCovered && open) {
+      closeWhenCovered();
+    }
+  }, [isCovered, open]);
 
   // A press that no blur came after, like a finger that scrolled the times,
   // ends when the picker closes. Else the next blur would not save the text
@@ -1444,7 +1467,7 @@ function TimePickerContent({
                         // reaches the next field, not the end of the page.
                         if (event.key === 'Tab') {
                           event.preventDefault();
-                          closeAndFocusInput();
+                          leavePicker();
                         }
                       }
                     : undefined
@@ -1472,7 +1495,7 @@ function TimePickerContent({
                   // go back to the input. The next Tab goes to the next field.
                   if (event.key === 'Tab' && !event.shiftKey) {
                     event.preventDefault();
-                    closeAndFocusInput();
+                    leavePicker();
                   }
                 }}
               >

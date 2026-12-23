@@ -10,6 +10,7 @@ import { userEvent } from '@testing-library/user-event';
 import { Profiler, useState } from 'react';
 
 import { LocaleProvider } from './LocaleProvider';
+import { MobileNavigationStack } from './MobileNavigationStack';
 import { Modal } from './Modal';
 import { Panel } from './Panel';
 import { watchDialogEscape } from './testDialogEscape';
@@ -1264,6 +1265,96 @@ describe('<TimePicker /> opening and closing', () => {
     expect(screen.getByLabelText('Note')).toHaveFocus();
   });
 
+  test('Tab from OK saves a typed time, and not the time picked in the columns', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <>
+        <Controlled initialValue="23:58" onChange={onChange} />
+        <input aria-label="Note" />
+      </>,
+    );
+    const input = screen.getByLabelText('Time');
+
+    await user.clear(input);
+    await user.type(input, '17:45');
+    await user.keyboard('{ArrowDown}');
+    await flush();
+    await user.keyboard('{ArrowUp}');
+    await flush();
+
+    expect(option('hours', '22')).toHaveFocus();
+
+    act(() => screen.getByRole('button', { name: 'OK' }).focus());
+    await user.tab();
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(input).toHaveFocus();
+    expect(input).toHaveValue('17:45');
+    expect(onChange.mock.calls).toEqual([['17:45']]);
+
+    // The saved time is picked when the picker opens again.
+    await user.keyboard('{ArrowDown}');
+    await flush();
+
+    expect(option('hours', '17')).toHaveFocus();
+    expect(option('hours', '17')).toHaveAttribute('aria-selected', 'true');
+    expect(option('minutes', '45')).toHaveAttribute('aria-selected', 'true');
+
+    await user.keyboard('{Escape}');
+    await user.tab();
+
+    expect(screen.getByLabelText('Note')).toHaveFocus();
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  test('Tab from Clear saves a typed time when no time can be picked', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <Controlled min="10:05" max="10:10" step={1800} onChange={onChange} />,
+    );
+    const input = screen.getByLabelText('Time');
+
+    await user.clear(input);
+    await user.type(input, '10:07');
+    await user.keyboard('{ArrowDown}');
+    await flush();
+
+    expect(screen.getByRole('button', { name: 'Clear' })).toHaveFocus();
+
+    await user.tab();
+
+    expect(input).toHaveFocus();
+    expect(onChange.mock.calls).toEqual([['10:07']]);
+  });
+
+  test('a view on top closes the picker and saves a typed time', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const views = [
+      { key: 'home', content: <Controlled onChange={onChange} /> },
+      { key: 'next', content: <p>Next</p> },
+    ];
+    const { rerender } = render(
+      <MobileNavigationStack views={views.slice(0, 1)} onBack={() => {}} />,
+    );
+    const input = screen.getByLabelText('Time');
+
+    await user.clear(input);
+    await user.type(input, '14:30');
+    await user.keyboard('{ArrowDown}');
+    await flush();
+
+    expect(onChange).not.toHaveBeenCalled();
+
+    rerender(<MobileNavigationStack views={views} onBack={() => {}} />);
+    await flush();
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(onChange.mock.calls).toEqual([['14:30']]);
+  });
+
   test('Shift+Tab from OK stays in the picker', async () => {
     const user = userEvent.setup();
     render(<TimePicker label="Time" value="10:00" />);
@@ -1452,12 +1543,13 @@ test('<TimePicker /> does not render again when the page scrolls', async () => {
       <TimePicker label="Time" showSeconds />
     </Profiler>,
   );
+  const nextFrame = () =>
+    act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+
   await user.click(screen.getByLabelText('Time'));
 
   // Ariakit places the popover after a few frames and renders when it is
   // done. Wait until a frame passes without a render.
-  const nextFrame = () =>
-    act(() => new Promise((resolve) => requestAnimationFrame(resolve)));
   await waitFor(async () => {
     onRender.mockClear();
     await nextFrame();
@@ -2591,7 +2683,7 @@ test.each([
   },
 );
 
-test.each(['OK', 'Now', 'Clear', 'typed', 'empty', 'outside'])(
+test.each(['OK', 'Now', 'Clear', 'typed', 'empty', 'outside', 'Tab from OK'])(
   'discards the draft if onChange throws on %s',
   async (action) => {
     const user = userEvent.setup();
@@ -2602,6 +2694,7 @@ test.each(['OK', 'Now', 'Clear', 'typed', 'empty', 'outside'])(
       event.preventDefault();
     };
     window.addEventListener('error', listen);
+
     try {
       render(
         <>
@@ -2617,20 +2710,33 @@ test.each(['OK', 'Now', 'Clear', 'typed', 'empty', 'outside'])(
         </>,
       );
       const field = screen.getByRole('combobox');
+
       await user.clear(field);
       if (action !== 'empty') {
         await user.keyboard('12:00');
       }
+
+      // For these the text is saved when the picker closes, not on the blur.
+      if (action === 'outside' || action === 'Tab from OK') {
+        await user.keyboard('{ArrowDown}');
+        await flush();
+      }
+
+      expect(errors).toEqual([]);
+
+      // Each of these calls onChange, which throws.
       if (action === 'typed' || action === 'empty') {
         await user.keyboard('{Enter}');
       } else if (action === 'outside') {
-        // The text is saved when the picker closes, not on the blur.
-        await user.keyboard('{ArrowDown}');
-        await flush();
         await user.click(screen.getByText('Outside'));
+      } else if (action === 'Tab from OK') {
+        act(() => screen.getByRole('button', { name: 'OK' }).focus());
+        await user.tab();
       } else {
         await user.click(screen.getByRole('button', { name: action }));
+      }
 
+      if (action !== 'outside') {
         expect(field).toHaveFocus();
       }
 
