@@ -569,9 +569,9 @@ function KeepActive({
 }
 
 // An item that stays in the list does not render again when the search
-// changes, as long as `item` is the same object. An app that makes new
-// objects for each letter renders them all. With many commands that is most
-// of the work for each letter, so keep the other props the same too.
+// changes. With many commands that saves most of the work for each letter. It
+// needs the same props as before, so `item` must be the same object: an app
+// that makes new objects for each letter renders them all.
 const Item = memo(function Item({
   item,
   defaultActive,

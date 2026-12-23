@@ -711,21 +711,29 @@ test('a custom filter gets the text as typed, and no index is made', async () =>
   expect(searchText).not.toHaveBeenCalled();
 });
 
+// An item that tells `rendered` each time it renders. Only the item on screen
+// reads the icon.
+const countedItem = (
+  id: string,
+  label: string,
+  rendered: (label: string) => void,
+): CommandPaletteItem => ({
+  id,
+  label,
+  get icon() {
+    rendered(label);
+    return undefined;
+  },
+});
+
 test('typing renders only the items that change', async () => {
   const user = userEvent.setup();
   const rendered = vi.fn<(label: string) => void>();
+  const animals = ['Bat', 'Cat', 'Dog'].map((name) =>
+    countedItem(name, name, rendered),
+  );
 
-  // Only the item on screen reads the icon, each time it renders.
-  const counted = (label: string): CommandPaletteItem => ({
-    id: label,
-    label,
-    get icon() {
-      rendered(label);
-      return undefined;
-    },
-  });
-
-  render(<App items={[counted('Bat'), counted('Cat'), counted('Dog')]} />);
+  render(<App items={animals} />);
   await openPalette(user);
 
   expect(rendered).toHaveBeenCalledWith('Cat');
@@ -745,27 +753,19 @@ test('typing renders only the items that change', async () => {
 
 test('a new list renders only the items that are new objects', async () => {
   const rendered = vi.fn<(label: string) => void>();
-
-  // Only the item on screen reads the icon, each time it renders.
-  const counted = (id: string, label: string): CommandPaletteItem => ({
-    id,
-    label,
-    get icon() {
-      rendered(label);
-      return undefined;
-    },
-  });
+  const bat = countedItem('bat', 'Bat', rendered);
+  const cat = countedItem('cat', 'Cat', rendered);
+  const lion = countedItem('cat', 'Lion', rendered);
 
   const palette = (list: CommandPaletteItem[]) => (
     <CommandPalette isOpen items={list} onDismiss={() => {}} />
   );
-  const bat = counted('bat', 'Bat');
 
-  const { rerender } = render(palette([bat, counted('cat', 'Cat')]));
+  const { rerender } = render(palette([bat, cat]));
   await waitFor(() => expect(input()).toHaveFocus());
   rendered.mockClear();
 
-  rerender(palette([bat, counted('cat', 'Lion')]));
+  rerender(palette([bat, lion]));
 
   expect(options()).toEqual(['Bat', 'Lion']);
   expect(rendered).toHaveBeenCalledWith('Lion');
