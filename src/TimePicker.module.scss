@@ -4,10 +4,11 @@
   width: 100%;
 }
 
+// As wide and high as the room next to the field, from Ariakit. In a short
+// window, like on a phone with the keyboard open, it scrolls.
 .popover {
-  position: fixed;
-  top: 0;
-  left: 0;
+  max-width: var(--popover-available-width, 100vw);
+  max-height: var(--popover-available-height, 100vh);
   z-index: var(--z-index-8);
   overflow: auto;
   overscroll-behavior: contain;

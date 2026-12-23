@@ -55,7 +55,7 @@ export function usePortalRoot(
 
 /**
  * Like `usePortalRoot`, for a popup that is not from Ariakit, like the one
- * of TimePicker. `field` is the element the popup is placed by. Put the
+ * of Sparkline. `field` is the element the popup is placed by. Put the
  * popup in a portal in `root`, or on the body when it is `null`.
  */
 export function usePortalRootOf(

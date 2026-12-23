@@ -1223,6 +1223,7 @@ export function PriceRange() {
   portal, like `Popover`: a `Panel` with overflow hidden does not cut them
   off, inside a `Modal` or a native `<dialog>` they stay on top, Escape
   closes only the open picker, and they keep the colors of a `ThemeScope`.
+  They follow the field and stay open when the user scrolls the page.
   Escape in the field also throws away typed text. Only an Escape with
   nothing to close or throw away closes a `Modal` around it.
   With server rendering, "today" is marked after hydration, since the

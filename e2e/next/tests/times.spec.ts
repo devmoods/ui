@@ -46,6 +46,87 @@ test.describe('phone pickers', () => {
     }
   });
 
+  // A finger that scrolls starts with a press, which used to close the time
+  // picker but not the calendar.
+  for (const name of ['Date', 'en-US']) {
+    test(`a popup stays open by its field while a finger scrolls the page, and a tap outside closes it (${name})`, async ({
+      page,
+    }) => {
+      await expectCleanHydration(page, '/times');
+      // Room to scroll. The finger is in the margin, not on a field.
+      await page.evaluate(() => {
+        document.body.style.paddingBottom = '1500px';
+      });
+      const margin = 6;
+      const field = page.getByRole('combobox', { name, exact: true });
+      await field.tap();
+      const dialog = page.getByRole('dialog');
+
+      await expect(dialog).toBeVisible();
+
+      const gap = async () => {
+        const popup = (await dialog.boundingBox())!;
+        const input = (await field.boundingBox())!;
+        return Math.round(popup.y - (input.y + input.height));
+      };
+      const gapBefore = await gap();
+      const cdp = await page.context().newCDPSession(page);
+      const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', y = 0) =>
+        cdp.send('Input.dispatchTouchEvent', {
+          type,
+          touchPoints: type === 'touchEnd' ? [] : [{ x: margin, y }],
+        });
+      await touch('touchStart', 800);
+      for (let y = 790; y >= 700; y -= 10) {
+        await touch('touchMove', y);
+      }
+      // Held still, so the page does not go on scrolling.
+      await page.waitForTimeout(150);
+      await touch('touchEnd');
+
+      expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(40);
+      await expect(dialog).toBeVisible();
+      await expect(field).toBeFocused();
+      await expect.poll(gap).toBe(gapBefore);
+
+      await page.touchscreen.tap(margin, 800);
+
+      await expect(dialog).toBeHidden();
+    });
+  }
+
+  test('the time picker opens above the field when there is no room below', async ({
+    page,
+  }) => {
+    await expectCleanHydration(page, '/times');
+    await page.evaluate(() => {
+      document.body.style.paddingBottom = '1500px';
+    });
+    const field = page.getByRole('combobox', { name: 'ar-EG' });
+    await field.evaluate((element) =>
+      element.scrollIntoView({ block: 'end', behavior: 'instant' }),
+    );
+    const scrollBefore = await page.evaluate(() => window.scrollY);
+    const button = field.locator(
+      'xpath=following::button[@aria-label="Choose time"][1]',
+    );
+    await button.tap();
+    const dialog = page.getByRole('dialog');
+
+    await expect(
+      dialog.getByRole('option', { name: '2', exact: true }),
+    ).toBeFocused();
+
+    const popup = (await dialog.boundingBox())!;
+
+    expect(popup.y).toBeGreaterThanOrEqual(0);
+    expect(popup.y + popup.height).toBeLessThanOrEqual(
+      (await field.boundingBox())!.y,
+    );
+    // Focus in the picker does not move the page.
+    expect(await page.evaluate(() => window.scrollY)).toBe(scrollBefore);
+  });
+
   test('time actions stay reachable beside the field in a short visual viewport', async ({
     page,
   }) => {
