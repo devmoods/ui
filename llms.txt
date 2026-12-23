@@ -1202,8 +1202,11 @@ export function PriceRange() {
   dialog from your own button, call `click()` on the `ref`, not
   `showPicker()`: only a click keeps the files from before when none of the
   new ones fit. When the user removes a file in your own list, a form still
-  sends it with the last choice. Set `ref.current.value = ''` to empty the
-  input.
+  sends it with the last choice. In a field for one file, set
+  `ref.current.value = ''` to empty the input. With `multiple`, that removes
+  all the files of the last choice, and can empty the `FileList` from
+  `onChange` too. Keep the files in an array, like in the example, and send
+  that array yourself.
 
 ```tsx
 import { FileInput, Stack } from '@devmoods/ui';
