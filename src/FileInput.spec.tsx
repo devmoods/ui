@@ -766,10 +766,21 @@ test('<FileInput /> counts whole files when the limit is a fraction', () => {
   expect(screen.getByRole('alert')).toHaveTextContent('only room for 1.');
 });
 
-test('<FileInput /> keeps its message when the app changes the list from onReject', () => {
-  setup({ maxSize: 100, onReject: (rejections) => rejections.pop() });
+test.each<[string, NonNullable<FileInputProps['onReject']>]>([
+  ['the list', (rejections) => rejections.pop()],
+  [
+    'an item in the list',
+    (rejections) => {
+      rejections[0].reason = 'count';
+    },
+  ],
+])(
+  '<FileInput /> keeps its message when the app changes %s from onReject',
+  (_what, onReject) => {
+    setup({ maxSize: 100, onReject });
 
-  drop(dropArea(), [fileOfSize('big.png', 101)]);
+    drop(dropArea(), [fileOfSize('big.png', 101)]);
 
-  expect(screen.getByRole('alert')).toHaveTextContent('big.png is larger');
-});
+    expect(screen.getByRole('alert')).toHaveTextContent('big.png is larger');
+  },
+);

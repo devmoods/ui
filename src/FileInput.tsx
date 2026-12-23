@@ -347,8 +347,8 @@ export function FileInput({
       onChange?.(refused ? toFileList(kept) : files);
     }
     if (refused) {
-      // A copy, as the message reads the list and the app may change its own.
-      onReject?.([...rejections]);
+      // Copies, as the message reads the list and the app may change its own.
+      onReject?.(rejections.map((rejection) => ({ ...rejection })));
     }
   };
 
