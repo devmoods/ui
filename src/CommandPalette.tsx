@@ -6,6 +6,7 @@ import {
   type ComponentProps,
   type ReactNode,
   type RefObject,
+  memo,
   use,
   useEffect,
   useId,
@@ -424,14 +425,25 @@ function Commands({
   // no longer says that an input method is composing text. Enter that picks
   // a candidate must not also run the item.
   const composing = useRef(false);
+
+  // The same function on every render, so typing only renders the items that
+  // change (see Item). It calls the newest `onChoose`.
+  const latestOnChoose = useRef(onChoose);
+  useSafeLayoutEffect(() => {
+    latestOnChoose.current = onChoose;
+  });
+  const [chooseItem] = useState(
+    () => (item: CommandPaletteItem) => latestOnChoose.current(item),
+  );
+
   const renderItem = (item: CommandPaletteItem) => (
     <Item
       // Apart from the keys of groups, which are in the same list.
       key={`item-${item.id}`}
       item={item}
       defaultActive={item === defaultActiveItem}
-      onChoose={onChoose}
-      isComposing={() => composing.current}
+      onChoose={chooseItem}
+      composing={composing}
     />
   );
 
@@ -556,16 +568,20 @@ function KeepActive({
   return null;
 }
 
-function Item({
+// An item that stays in the list does not render again when the search
+// changes. With many commands that saves most of the work for each letter. It
+// needs the same props as before, so `item` must be the same object: an app
+// that makes new objects for each letter renders them all.
+const Item = memo(function Item({
   item,
   defaultActive,
   onChoose,
-  isComposing,
+  composing,
 }: {
   item: CommandPaletteItem;
   defaultActive: boolean;
   onChoose: (item: CommandPaletteItem) => void;
-  isComposing: () => boolean;
+  composing: RefObject<boolean>;
 }) {
   const store = Ariakit.useComboboxContext()!;
   const id = useId();
@@ -594,7 +610,7 @@ function Item({
         ).matches;
       }}
       onKeyDown={(event) => {
-        if (event.key === 'Enter' && isComposing()) {
+        if (event.key === 'Enter' && composing.current) {
           event.preventDefault();
         }
       }}
@@ -628,4 +644,4 @@ function Item({
       )}
     </Ariakit.ComboboxItem>
   );
-}
+});
