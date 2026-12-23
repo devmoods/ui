@@ -1206,7 +1206,8 @@ export function PriceRange() {
   `ref.current.value = ''` to empty the input. With `multiple`, that removes
   all the files of the last choice, and can empty the `FileList` from
   `onChange` too. Keep the files in an array, like in the example, and send
-  that array yourself.
+  that array yourself, without a `name` on the field. With a `name`, the form
+  sends the last choice too.
 
 ```tsx
 import { FileInput, Stack } from '@devmoods/ui';
