@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 
 import { expectCleanHydration } from './helpers';
 
@@ -310,18 +310,34 @@ test('the inert fallback follows page controls in both directions', async ({
   await expect(released).toBeFocused();
 });
 
+// The section heading and its center, when the menu has slid in. Not with a
+// trial click: it can press the heading for a moment.
+async function openMenuWithHeading(page: Page) {
+  await page.getByRole('button', { name: 'Menu' }).first().press('Enter');
+  const menu = page.getByRole('dialog', { name: 'Menu' });
+
+  await expect(menu).toBeVisible();
+
+  await menu.evaluate((element) =>
+    Promise.all(element.getAnimations().map(({ finished }) => finished)),
+  );
+  const heading = menu.getByRole('button', { name: 'Shop' });
+  const box = (await heading.boundingBox())!;
+
+  return {
+    heading,
+    x: box.x + box.width / 2,
+    y: box.y + box.height / 2,
+  };
+}
+
 test('a swipe that starts on a section heading does not leave it pressed', async ({
   page,
   browserName,
 }) => {
   test.skip(browserName !== 'chromium', 'Uses the DevTools protocol');
 
-  await page.getByRole('button', { name: 'Menu' }).first().press('Enter');
-  const heading = page.getByRole('button', { name: 'Shop' });
-  await heading.click({ trial: true });
-  const box = (await heading.boundingBox())!;
-  const x = box.x + box.width / 2;
-  const y = box.y + box.height / 2;
+  const { heading, x, y } = await openMenuWithHeading(page);
 
   const session = await page.context().newCDPSession(page);
   const touch = (type: 'touchStart' | 'touchMove', left: number) =>
@@ -330,15 +346,19 @@ test('a swipe that starts on a section heading does not leave it pressed', async
       touchPoints: [{ x: left, y }],
     });
 
-  // Sets the time of the transition itself, so a slow machine does not
-  // matter.
+  // The transition is long until the test has it, so it can not end first on
+  // a slow machine. Then it gets its own duration back, and the test sets
+  // the time.
   const landed = await heading.evaluateHandle((element) => {
     const result = { opacity: '' };
+    element.style.transitionDuration = '1000s';
     element.addEventListener(
       'transitionrun',
       () => {
         const [animation] = element.getAnimations();
         animation.pause();
+        element.style.transitionDuration = '';
+        animation.effect!.updateTiming({ duration: 200 });
         animation.currentTime = 100;
         result.opacity = getComputedStyle(element).opacity;
         animation.play();
@@ -379,12 +399,7 @@ test('Space on a section heading shows as pressed after a swipe', async ({
 }) => {
   test.skip(browserName !== 'chromium', 'Uses the DevTools protocol');
 
-  await page.getByRole('button', { name: 'Menu' }).first().press('Enter');
-  const heading = page.getByRole('button', { name: 'Shop' });
-  await heading.click({ trial: true });
-  const box = (await heading.boundingBox())!;
-  const x = box.x + box.width / 2;
-  const y = box.y + box.height / 2;
+  const { heading, x, y } = await openMenuWithHeading(page);
   const session = await page.context().newCDPSession(page);
 
   // To the right, so the swipe does not close the menu.

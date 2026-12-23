@@ -2224,17 +2224,23 @@ test('a swipe that starts on a sidebar link and then holds still does not leave 
 test('a finger that lands on a sidebar link does not press it at once', async ({
   page,
 }) => {
+  // Reduced motion sets its own duration, which the test could not change.
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   const { link } = await openPhoneMenu(page);
 
-  // Sets the time of the transition itself, so a slow machine does not
-  // matter.
+  // The transition is long until the test has it, so it can not end first on
+  // a slow machine. Then it gets its own duration back, and the test sets
+  // the time.
   const pressed = await link.evaluateHandle((element) => {
     const result = { backgrounds: [] as string[] };
+    element.style.transitionDuration = '1000s';
     element.addEventListener(
       'transitionrun',
       () => {
         const [animation] = element.getAnimations();
         animation.pause();
+        element.style.transitionDuration = '';
+        animation.effect!.updateTiming({ duration: 0 });
         for (const time of [0, 100]) {
           animation.currentTime = time;
           result.backgrounds.push(getComputedStyle(element).backgroundColor);
