@@ -1,7 +1,9 @@
 import styles from './FileInput.module.scss';
 
 import {
+  use,
   useEffect,
+  useId,
   useRef,
   type HTMLProps,
   type ReactNode,
@@ -10,15 +12,66 @@ import {
   type ChangeEventHandler,
 } from 'react';
 
+import { HelperText, Label, TextErrorMessage } from './Form';
+import { formatNumber } from './format/number';
+import { LocaleContext } from './localeContext';
+import { useFormReset } from './useFormReset';
+import { useText } from './useText';
 import { cx, useForkedRef } from './utils';
+
+export interface FileRejection {
+  file: File;
+  /**
+   * `type`: a dropped file that does not match `accept`. `size`: larger than
+   * `maxSize`. `count`: more files than `maxFiles`, or more than one dropped
+   * without `multiple`.
+   */
+  reason: 'type' | 'size' | 'count';
+}
 
 export interface FileInputProps extends Omit<
   HTMLProps<HTMLInputElement>,
-  'onChange'
+  'onChange' | 'label'
 > {
+  /** The content of the drop area. It names the field, after `label`. */
   children?: ReactNode;
+  label?: ReactNode;
+  hint?: ReactNode;
+  error?: ReactNode;
+  /** The largest size of one file, in bytes. 20 MB is `20 * 1024 * 1024`. */
+  maxSize?: number;
+  /**
+   * The most files in one choice, for a field with `multiple`. The field
+   * does not know the files the app already has, so give it the room that is
+   * left.
+   */
+  maxFiles?: number;
+  /** Gets the files that fit. Not called when none do. */
   onChange?(files: FileList): void;
+  /**
+   * Gets the files that were left out, after `onChange`. The field also
+   * tells the user about them.
+   */
+  onReject?(rejections: FileRejection[]): void;
 }
+
+interface Limits {
+  accept?: string;
+  maxSize?: number;
+  maxFiles?: number;
+}
+
+/** The refused files, with the limits at the time, as the app may change them. */
+interface Refusal extends Limits {
+  /** New for each choice, so the same message is read out again. */
+  id: number;
+  rejections: FileRejection[];
+}
+
+// How many file names a message shows.
+const maxNames = 3;
+
+const sizeUnits = ['byte', 'kilobyte', 'megabyte', 'gigabyte'];
 
 // Checks a file against the `accept` attribute, which lists file endings
 // like ".pdf" and types like "image/*" or "application/pdf".
@@ -45,9 +98,48 @@ function isAccepted(file: File, accept: string | undefined) {
     });
 }
 
+function checkFiles(
+  files: FileList,
+  { accept, maxSize = Infinity, maxFiles = Infinity }: Limits,
+) {
+  const kept: File[] = [];
+  const rejections: FileRejection[] = [];
+
+  for (const file of Array.from(files)) {
+    if (!isAccepted(file, accept)) {
+      rejections.push({ file, reason: 'type' });
+    } else if (file.size > maxSize) {
+      rejections.push({ file, reason: 'size' });
+    } else if (kept.length >= maxFiles) {
+      rejections.push({ file, reason: 'count' });
+    } else {
+      kept.push(file);
+    }
+  }
+
+  return { kept, rejections };
+}
+
+/** A size like "20 MB", as the locale writes it. */
+function sizeText(bytes: number, locale: string | undefined) {
+  let value = bytes;
+  let unit = 0;
+  while (value >= 1024 && unit < sizeUnits.length - 1) {
+    value /= 1024;
+    unit++;
+  }
+
+  return formatNumber(value, {
+    locale,
+    style: 'unit',
+    unit: sizeUnits[unit],
+    maximumFractionDigits: 1,
+  });
+}
+
 // A new FileList with the same files. Returns null in browsers that can not
 // create one. Old Safari has DataTransfer, but throws on `new`.
-function copyFiles(files: FileList) {
+function copyFiles(files: ArrayLike<File>) {
   try {
     const data = new DataTransfer();
 
@@ -60,8 +152,60 @@ function copyFiles(files: FileList) {
   }
 }
 
+// Always a list to read from, also where a FileList can not be created.
+const toFileList = (files: File[]) =>
+  copyFiles(files) ??
+  (Object.assign([...files], {
+    item: (index: number) => files[index] ?? null,
+  }) as unknown as FileList);
+
+function RefusalMessage({ id, refusal }: { id: string; refusal: Refusal }) {
+  const text = useText();
+  const locale = use(LocaleContext);
+  const { rejections, maxSize = 0, maxFiles = 0 } = refusal;
+
+  const message = (
+    reason: FileRejection['reason'],
+    key: 'fileInput.wrongType' | 'fileInput.tooLarge' | 'fileInput.tooMany',
+  ) => {
+    const names = rejections
+      .filter((rejection) => rejection.reason === reason)
+      .map(({ file }) => file.name);
+    if (names.length === 0) {
+      return null;
+    }
+
+    const shown = names.slice(0, maxNames).join(', ');
+
+    return (
+      <TextErrorMessage>
+        {text(key, {
+          count: names.length,
+          files: names.length > maxNames ? `${shown} …` : shown,
+          size: sizeText(maxSize, locale),
+          max: Math.max(0, maxFiles),
+        })}
+      </TextErrorMessage>
+    );
+  };
+
+  return (
+    <div id={id} role="alert" className={styles.refusal}>
+      {message('type', 'fileInput.wrongType')}
+      {message('size', 'fileInput.tooLarge')}
+      {message('count', 'fileInput.tooMany')}
+    </div>
+  );
+}
+
 export function FileInput({
   onChange,
+  onReject,
+  label,
+  hint,
+  error,
+  maxSize,
+  maxFiles,
   name,
   id,
   children,
@@ -77,6 +221,11 @@ export function FileInput({
   const previousFiles = useRef<FileList | null>(null);
   const dragCounter = useRef(0);
   const [dragging, setDragging] = useState(false);
+  const [refusal, setRefusal] = useState<Refusal | null>(null);
+  const reactId = useId();
+  const inputId = id || reactId;
+
+  useFormReset(inputRef, () => setRefusal(null));
 
   // Also disabled by a `<fieldset disabled>` around it, which the props do
   // not show.
@@ -132,21 +281,8 @@ export function FileInput({
       return;
     }
 
-    // Follow the same rules as the file dialog.
-    const allowed =
-      !isDisabled() &&
-      (props.multiple || files.length === 1) &&
-      Array.from(files).every((file) => isAccepted(file, props.accept));
-    if (allowed) {
-      // Put the dropped files in the input too, so a form submit sends them
-      // and a cancelled dialog puts them back. Use a copy, as the input may
-      // empty its list later.
-      const copy = copyFiles(files);
-      if (copy) {
-        inputRef.current!.files = copy;
-      }
-      previousFiles.current = null;
-      onChange?.(files);
+    if (!isDisabled()) {
+      takeFiles(files, true);
     }
   };
 
@@ -157,6 +293,51 @@ export function FileInput({
     previousFiles.current = null;
     if (previous && previous.length > 0 && !input.files?.length) {
       input.files = previous;
+    }
+  };
+
+  // Takes the files that fit, and tells about the others.
+  const takeFiles = (files: FileList, dropped: boolean) => {
+    const input = inputRef.current!;
+    const limits: Limits = {
+      // The file dialog has its own check of `accept`. It can know that a
+      // file fits when the name and type do not show it, like a .jpeg for
+      // ".jpg", so do not refuse what it let through.
+      accept: dropped ? props.accept : undefined,
+      maxSize,
+      // The dialog also knows how many files to give: many without
+      // `multiple` when it picks a folder (`webkitdirectory`).
+      maxFiles:
+        dropped && !props.multiple ? Math.min(1, maxFiles ?? 1) : maxFiles,
+    };
+    const { kept, rejections } = checkFiles(files, limits);
+    const refused = rejections.length > 0;
+
+    // The input must hold only the files that fit, so a form submit sends
+    // those. Dropped files are not in it yet. Give it a list of its own, as
+    // it may empty that later.
+    if (kept.length > 0) {
+      previousFiles.current = null;
+      const copy = dropped || refused ? copyFiles(kept) : null;
+      if (copy) {
+        input.files = copy;
+      } else if (refused && !dropped) {
+        input.value = '';
+      }
+    } else if (!dropped) {
+      input.value = '';
+      restoreFiles(input);
+    }
+
+    setRefusal((old) =>
+      refused ? { ...limits, id: (old?.id ?? 0) + 1, rejections } : null,
+    );
+
+    if (kept.length > 0) {
+      onChange?.(refused ? toFileList(kept) : files);
+    }
+    if (refused) {
+      onReject?.(rejections);
     }
   };
 
@@ -172,8 +353,7 @@ export function FileInput({
   const handleChange: ChangeEventHandler<HTMLInputElement> = (e) => {
     const files = e.currentTarget.files;
     if (files && files.length > 0) {
-      previousFiles.current = null;
-      onChange?.(files);
+      takeFiles(files, false);
     } else {
       // Some browsers send a change with no files when the dialog is
       // cancelled.
@@ -181,14 +361,24 @@ export function FileInput({
     }
   };
 
+  // Refused files do not make the field invalid: the files it holds are fine.
+  const invalid = error ? true : (props['aria-invalid'] ?? false);
+
   const input = (
     <input
-      id={id}
+      id={inputId}
       type="file"
       name={name}
       onChange={handleChange}
       className="dmk-visually-hidden"
       {...props}
+      aria-describedby={cx(
+        props['aria-describedby'],
+        !!hint && `${inputId}_hint`,
+        !!error && `${inputId}_error`,
+        !!refusal && `${inputId}_refusal`,
+      )}
+      aria-invalid={invalid}
       ref={forkedRef}
       onClick={(e) => {
         props.onClick?.(e);
@@ -213,19 +403,43 @@ export function FileInput({
   );
 
   return (
-    <label
-      htmlFor={id}
-      onDragEnter={handleDragEnter}
-      onDragLeave={handleDragLeave}
-      onDragOver={handleDragOver}
-      onDrop={handleDrop}
-      className={cx(styles.dropArea, className)}
-      style={style}
-      data-dragging={dragging}
-      data-disabled={!!props.disabled}
+    <div
+      className={cx(
+        styles.root,
+        !label && !hint && !error && !refusal && styles.bare,
+      )}
     >
-      {input}
-      {children}
-    </label>
+      {label && <Label htmlFor={inputId}>{label}</Label>}
+      {hint && <HelperText id={`${inputId}_hint`}>{hint}</HelperText>}
+
+      <label
+        htmlFor={inputId}
+        onDragEnter={handleDragEnter}
+        onDragLeave={handleDragLeave}
+        onDragOver={handleDragOver}
+        onDrop={handleDrop}
+        className={cx(styles.dropArea, className)}
+        style={style}
+        data-dragging={dragging}
+        data-disabled={!!props.disabled}
+        data-error={invalid === true || invalid === 'true'}
+      >
+        {input}
+        {children}
+      </label>
+
+      {error && (
+        <TextErrorMessage id={`${inputId}_error`} role="alert">
+          {error}
+        </TextErrorMessage>
+      )}
+      {refusal && (
+        <RefusalMessage
+          key={refusal.id}
+          id={`${inputId}_refusal`}
+          refusal={refusal}
+        />
+      )}
+    </div>
   );
 }

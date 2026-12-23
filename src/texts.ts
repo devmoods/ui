@@ -74,6 +74,17 @@ export interface ComponentTexts {
   'errorBoundary.title': string;
   'errorBoundary.message': string;
 
+  // Added after 2.29, so optional (see the zoom texts of ImageLightbox).
+  /**
+   * Shown in `FileInput` for files that were left out. Take `{files}`, the
+   * names of the first files, and `{count}`, how many there are.
+   */
+  'fileInput.wrongType'?: string | PluralText;
+  /** Also takes `{size}`, the largest size, like "20 MB". */
+  'fileInput.tooLarge'?: string | PluralText;
+  /** Also takes `{max}`, how many files there was room for. */
+  'fileInput.tooMany'?: string | PluralText;
+
   /** The name of the `ImageLightbox` dialog. */
   'imageLightbox.label': string;
   /** The alt text of an image without one. Takes `{number}` and `{total}`. */
@@ -267,6 +278,20 @@ export const enTexts: Required<ComponentTexts> = {
   'errorBoundary.title': 'Error',
   'errorBoundary.message': 'An error occurred',
 
+  'fileInput.wrongType': {
+    one: '{files} is the wrong type of file',
+    other: '{count} files are the wrong type: {files}',
+  },
+  'fileInput.tooLarge': {
+    one: '{files} is larger than {size}',
+    other: '{count} files are larger than {size}: {files}',
+  },
+  'fileInput.tooMany': {
+    one: '{files} was not added. There was only room for {max}.',
+    other:
+      '{count} files were not added, as there was only room for {max}: {files}',
+  },
+
   'imageLightbox.label': 'Image viewer',
   'imageLightbox.image': 'Image {number} of {total}',
   'imageLightbox.previous': 'Previous image',
@@ -390,6 +415,20 @@ export const nbTexts: Required<ComponentTexts> = {
   'errorBoundary.title': 'Feil',
   'errorBoundary.message': 'Det oppstod en feil',
 
+  'fileInput.wrongType': {
+    one: '{files} er feil type fil',
+    other: '{count} filer er av feil type: {files}',
+  },
+  'fileInput.tooLarge': {
+    one: '{files} er større enn {size}',
+    other: '{count} filer er større enn {size}: {files}',
+  },
+  'fileInput.tooMany': {
+    one: '{files} ble ikke lagt til. Det var bare plass til {max}.',
+    other:
+      '{count} filer ble ikke lagt til, siden det bare var plass til {max}: {files}',
+  },
+
   'imageLightbox.label': 'Bildevisning',
   'imageLightbox.image': 'Bilde {number} av {total}',
   'imageLightbox.previous': 'Forrige bilde',
@@ -512,6 +551,20 @@ export const nnTexts: Required<ComponentTexts> = {
 
   'errorBoundary.title': 'Feil',
   'errorBoundary.message': 'Det oppstod ein feil',
+
+  'fileInput.wrongType': {
+    one: '{files} er feil type fil',
+    other: '{count} filer er av feil type: {files}',
+  },
+  'fileInput.tooLarge': {
+    one: '{files} er større enn {size}',
+    other: '{count} filer er større enn {size}: {files}',
+  },
+  'fileInput.tooMany': {
+    one: '{files} vart ikkje lagd til. Det var berre plass til {max}.',
+    other:
+      '{count} filer vart ikkje lagde til, sidan det berre var plass til {max}: {files}',
+  },
 
   'imageLightbox.label': 'Biletvising',
   'imageLightbox.image': 'Bilete {number} av {total}',
