@@ -2537,7 +2537,7 @@ test.each([
   },
 );
 
-test.each(['OK', 'Now', 'Clear', 'typed', 'empty'])(
+test.each(['OK', 'Now', 'Clear', 'typed', 'empty', 'outside'])(
   'discards the draft if onChange throws on %s',
   async (action) => {
     const user = userEvent.setup();
@@ -2550,14 +2550,17 @@ test.each(['OK', 'Now', 'Clear', 'typed', 'empty'])(
     window.addEventListener('error', listen);
     try {
       render(
-        <TimePicker
-          label="Start"
-          value="11:30"
-          use12Hour={false}
-          onChange={() => {
-            throw failure;
-          }}
-        />,
+        <>
+          <TimePicker
+            label="Start"
+            value="11:30"
+            use12Hour={false}
+            onChange={() => {
+              throw failure;
+            }}
+          />
+          <p>Outside</p>
+        </>,
       );
       const field = screen.getByRole('combobox');
       await user.clear(field);
@@ -2566,6 +2569,11 @@ test.each(['OK', 'Now', 'Clear', 'typed', 'empty'])(
       }
       if (action === 'typed' || action === 'empty') {
         await user.keyboard('{Enter}');
+      } else if (action === 'outside') {
+        // The text is saved when the picker closes, not on the blur.
+        await user.keyboard('{ArrowDown}');
+        await flush();
+        await user.click(screen.getByText('Outside'));
       } else {
         await user.click(screen.getByRole('button', { name: action }));
 
