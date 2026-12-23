@@ -100,6 +100,19 @@ test('menu items and sections use the theme focus ring and cursor', async ({
   await expect(orders).toHaveCSS('outline-width', '4px');
 });
 
+// Playwright cannot make the sideways bounce of iOS Safari, so this checks
+// the styles that turn it off.
+test('the menu scrolls and bounces only up and down', async ({ page }) => {
+  await page.getByRole('button', { name: 'Menu' }).first().click();
+  const menu = page.getByRole('dialog', { name: 'Menu' });
+
+  await expect(menu).toBeVisible();
+  await expect(menu).toHaveCSS('overflow-x', 'hidden');
+  await expect(menu).toHaveCSS('overflow-y', 'auto');
+  await expect(menu).toHaveCSS('overscroll-behavior-x', 'none');
+  await expect(menu).toHaveCSS('overscroll-behavior-y', 'contain');
+});
+
 test('a palette resize tolerates the highlighted option disappearing', async ({
   page,
 }) => {
