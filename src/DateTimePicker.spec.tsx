@@ -279,6 +279,19 @@ describe('min and max', () => {
     expect(timeField()).toHaveValue('11:15');
   });
 
+  test('empty the day of a half-filled field that was turned off', async () => {
+    const onChange = vi.fn();
+    const { rerender } = render(<Field onChange={onChange} />);
+    await type(dateField(), '2026-10-20');
+
+    rerender(<Field onChange={onChange} isDateDisabled={() => true} />);
+    await type(timeField(), '11:15');
+
+    expect(onChange).not.toHaveBeenCalled();
+    expect(dateField()).toHaveValue('');
+    expect(timeField()).toHaveValue('11:15');
+  });
+
   test.each([
     // The last time with a step of 15 minutes is 23:45.
     { step: 900, min: new Date(2026, 9, 20, 23, 50), allowed: false },

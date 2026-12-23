@@ -91,6 +91,12 @@ test('a form sent from the keyboard has the time that was just typed', async ({
   await send();
 
   await expect(page.getByLabel('Sent')).toHaveText('2026-10-21T15:00');
+
+  // Also when a saved time is changed.
+  await timeField(field).fill('17:00');
+  await send();
+
+  await expect(page.getByLabel('Sent')).toHaveText('2026-10-21T17:00');
 });
 
 test.describe('on a phone', () => {
