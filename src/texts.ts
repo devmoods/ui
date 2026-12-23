@@ -66,6 +66,13 @@ export interface ComponentTexts {
   /** The button that clears the range of a `clearable` `DateRangePicker`. */
   'dateRangePicker.clear'?: string;
 
+  // Added after 2.29, so optional (see the zoom texts of ImageLightbox).
+  /** The names of the two fields in `DateTimePicker`. */
+  'dateTimePicker.date'?: string;
+  'dateTimePicker.time'?: string;
+  /** The button that empties a `clearable` `DateTimePicker`. */
+  'dateTimePicker.clear'?: string;
+
   'dialog.confirm': string;
   'dialog.cancel': string;
 
@@ -259,6 +266,10 @@ export const enTexts: Required<ComponentTexts> = {
   'dateRangePicker.choose': 'Choose dates',
   'dateRangePicker.clear': 'Clear dates',
 
+  'dateTimePicker.date': 'Date',
+  'dateTimePicker.time': 'Time',
+  'dateTimePicker.clear': 'Clear date and time',
+
   'dialog.confirm': 'Confirm',
   'dialog.cancel': 'Cancel',
 
@@ -382,6 +393,10 @@ export const nbTexts: Required<ComponentTexts> = {
   'dateRangePicker.choose': 'Velg datoer',
   'dateRangePicker.clear': 'Tøm datoene',
 
+  'dateTimePicker.date': 'Dato',
+  'dateTimePicker.time': 'Klokkeslett',
+  'dateTimePicker.clear': 'Tøm dato og klokkeslett',
+
   'dialog.confirm': 'Bekreft',
   'dialog.cancel': 'Avbryt',
 
@@ -504,6 +519,10 @@ export const nnTexts: Required<ComponentTexts> = {
 
   'dateRangePicker.choose': 'Vel datoar',
   'dateRangePicker.clear': 'Tøm datoane',
+
+  'dateTimePicker.date': 'Dato',
+  'dateTimePicker.time': 'Klokkeslett',
+  'dateTimePicker.clear': 'Tøm dato og klokkeslett',
 
   'dialog.confirm': 'Stadfest',
   'dialog.cancel': 'Avbryt',

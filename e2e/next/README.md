@@ -74,6 +74,10 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   picker opens by the field when its element is replaced. The phone tests in
   `tests/picker.spec.ts` also resize the window with the time field focused
   in Chromium and WebKit.
+- `tests/date-time.spec.ts`: `DateTimePicker` in Chromium and WebKit. The
+  date and the time are side by side on a phone, and under each other on a
+  320px one. A form sends the date and time that were tapped, and is not
+  sent with only a date. The clear button also drops typed text.
 - `tests/field-layout.spec.ts` checks touch targets, slider feedback,
   multi-touch release, slow and fast pulls, native scroll handling, taps
   and fill drags in narrow spreadsheet columns, disabled checkmarks, RTL

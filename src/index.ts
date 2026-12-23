@@ -80,6 +80,7 @@ export * from './Calendar';
 export type { DateLocale, WeekDay } from './dateLocale';
 export * from './DatePicker';
 export * from './DateRangePicker';
+export * from './DateTimePicker';
 export * from './TimePicker';
 export * from './theme';
 export * from './ThemePicker';

@@ -109,9 +109,9 @@ const cases = [
     development: true,
     has: ['needs a name'],
   },
-  // With the dimmed iOS Safari bars the full library gzips to ~184.5 KB
-  // on Node 26. Node 24 in CI gives about 0.7 KB more.
-  { code: "export * from '@devmoods/ui';", maxGzip: 186 },
+  // With DateTimePicker the full library gzips to ~185.6 KB on Node 26.
+  // Node 24 in CI gives about 0.7 KB more.
+  { code: "export * from '@devmoods/ui';", maxGzip: 187 },
 ];
 
 // Dependencies are bundled, like in an app, so the check also sees a
