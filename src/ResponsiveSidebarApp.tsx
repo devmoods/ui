@@ -50,6 +50,11 @@ const HeaderContext = createContext<
 // Set on the header while it is scrolled away. See the CSS.
 const SCROLLED_AWAY = 'data-scrolled-away';
 
+// Set on the sidebar when the touch on it is a scroll or a swipe, until the
+// next touch. iOS Safari keeps `:active` on the item where the finger
+// landed, so without it that item looks pressed all the way. See the CSS.
+const DRAGGED = 'data-dragged';
+
 // For the menu items: which item waits for its page, and how to close the
 // menu from an item.
 const MenuItemContext = createContext<{
@@ -656,6 +661,23 @@ export function ResponsiveSidebarAppLayout({
             inert={isClient && !menu.value}
             tabIndex={-1}
             {...swipeHandlers}
+            // An attribute, not state, so scrolling does not render.
+            onPointerDownCapture={(e) => {
+              if (e.isPrimary) {
+                e.currentTarget.removeAttribute(DRAGGED);
+              }
+            }}
+            // The browser took the touch to scroll.
+            onPointerCancelCapture={(e) => {
+              e.currentTarget.setAttribute(DRAGGED, '');
+            }}
+            // `useSwipeToClose` captures the pointer when a swipe starts.
+            // The item a touch lands on also captures it, but at once.
+            onGotPointerCapture={(e) => {
+              if (e.target === e.currentTarget) {
+                e.currentTarget.setAttribute(DRAGGED, '');
+              }
+            }}
           >
             {(isMobile || !isClient) && (
               <Stack

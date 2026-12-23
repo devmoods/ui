@@ -2102,3 +2102,119 @@ test('a tap on a moving theme list only stops it, and the next tap picks the the
   await expect(field).toHaveText('Melon Soda');
   expect(await storedTheme()).toBe('"melon-soda"');
 });
+
+// iOS Safari keeps `:active` on the link where the finger landed for the
+// whole scroll. Chrome drops it when the scroll starts, so the test holds
+// it on.
+async function keepActive(page: Page, selector: string) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('DOM.enable');
+  await cdp.send('CSS.enable');
+  const { root } = await cdp.send('DOM.getDocument');
+  const { nodeId } = await cdp.send('DOM.querySelector', {
+    nodeId: root.nodeId,
+    selector,
+  });
+  await cdp.send('CSS.forcePseudoState', {
+    nodeId,
+    forcedPseudoClasses: ['active'],
+  });
+}
+
+async function openPhoneMenu(page: Page) {
+  const finger = await fingers(page);
+  await page.goto('/components/Badge');
+
+  await expect(page.locator('main h1').first()).toHaveText('Badge');
+
+  await finger.tap(
+    await centerOf(page.getByRole('button', { name: 'Menu', exact: true })),
+  );
+  const sidebar = page.locator('aside');
+
+  await expect(sidebar).toBeVisible();
+
+  const link = sidebar.getByRole('link', { name: 'Forms', exact: true });
+  await sidebar.evaluate((element) =>
+    Promise.all(element.getAnimations().map(({ finished }) => finished)),
+  );
+  const from = await centerOf(link);
+
+  return { link, from };
+}
+
+const NO_BACKGROUND = 'rgba(0, 0, 0, 0)';
+
+for (const [gesture, x, y] of [
+  ['scroll', 0, -12],
+  ['swipe', -12, 0],
+] as const) {
+  test(`a ${gesture} that starts on a sidebar link does not leave it pressed`, async ({
+    page,
+  }) => {
+    const { link, from } = await openPhoneMenu(page);
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type: 'touchStart' | 'touchMove', point: Point) =>
+      cdp.send('Input.dispatchTouchEvent', { type, touchPoints: [point] });
+
+    await touch('touchStart', from);
+    await keepActive(page, 'aside a[href="/components/Forms"]');
+
+    // A finger that rests on the link presses it.
+    await expect(link).not.toHaveCSS('background-color', NO_BACKGROUND);
+
+    for (let step = 1; step <= 5; step++) {
+      await touch('touchMove', {
+        x: from.x + x * step,
+        y: from.y + y * step,
+      });
+    }
+
+    // The finger is still down.
+    await expect(link).toHaveCSS('background-color', NO_BACKGROUND);
+
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchEnd',
+      touchPoints: [],
+    });
+    await page.waitForTimeout(500);
+
+    // The next touch presses it again.
+    await touch('touchStart', await centerOf(link));
+
+    await expect(link).not.toHaveCSS('background-color', NO_BACKGROUND);
+  });
+}
+
+test('a finger that lands on a sidebar link does not press it at once', async ({
+  page,
+}) => {
+  const { link } = await openPhoneMenu(page);
+
+  // Sets the time of the transition itself, so a slow machine does not
+  // matter.
+  const pressed = await link.evaluateHandle((element) => {
+    const result = { backgrounds: [] as string[] };
+    element.addEventListener(
+      'transitionrun',
+      () => {
+        const [animation] = element.getAnimations();
+        animation.pause();
+        for (const time of [0, 100]) {
+          animation.currentTime = time;
+          result.backgrounds.push(getComputedStyle(element).backgroundColor);
+        }
+        animation.play();
+      },
+      { once: true },
+    );
+    return result;
+  });
+  await keepActive(page, 'aside a[href="/components/Forms"]');
+
+  await expect
+    .poll(async () => (await pressed.jsonValue()).backgrounds)
+    .toEqual([NO_BACKGROUND, NO_BACKGROUND]);
+
+  await expect(link).not.toHaveCSS('background-color', NO_BACKGROUND);
+});

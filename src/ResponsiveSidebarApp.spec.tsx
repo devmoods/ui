@@ -2596,3 +2596,45 @@ describe('hideHeaderOnScroll', () => {
     expect(frames.length).toBe(0);
   });
 });
+
+// Browser tests in e2e/storybook/tests/touch.spec.ts check how it looks.
+test('<ResponsiveSidebarAppLayout /> marks the sidebar as dragged from a scroll or a swipe to the next touch', () => {
+  mockScreenWidth(1000);
+  render(
+    <ResponsiveSidebarAppLayout
+      header="Header"
+      sidebar={
+        <ResponsiveSidebarAppSidebarMenuItem href="/invoices">
+          Invoices
+        </ResponsiveSidebarAppSidebarMenuItem>
+      }
+    >
+      Page
+    </ResponsiveSidebarAppLayout>,
+  );
+  const link = screen.getByRole('link', { name: 'Invoices' });
+  const sidebar = link.closest('aside')!;
+
+  // The link captures the touch that lands on it. Not a swipe.
+  fireEvent.pointerDown(link, { pointerId: 1, isPrimary: true });
+  fireEvent.gotPointerCapture(link, { pointerId: 1 });
+
+  expect(sidebar).not.toHaveAttribute('data-dragged');
+
+  fireEvent.pointerCancel(link, { pointerId: 1, isPrimary: true });
+
+  expect(sidebar).toHaveAttribute('data-dragged');
+
+  // A second finger does not end the scroll of the first.
+  fireEvent.pointerDown(link, { pointerId: 2, isPrimary: false });
+
+  expect(sidebar).toHaveAttribute('data-dragged');
+
+  fireEvent.pointerDown(link, { pointerId: 3, isPrimary: true });
+
+  expect(sidebar).not.toHaveAttribute('data-dragged');
+
+  fireEvent.gotPointerCapture(sidebar, { pointerId: 3 });
+
+  expect(sidebar).toHaveAttribute('data-dragged');
+});

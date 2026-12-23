@@ -81,7 +81,8 @@ runs the tests. Arguments go to `playwright test`, like
   Saving in Modal and swiping down in Picker keep the sheet's
   layout and slide it off screen even if the keyboard closes mid-slide.
   Scrolling the sidebar with a finger downloads no story, and a tap opens
-  one. A tap on the theme list while it moves only stops it, and the next
+  one. A link in it does not look pressed at once when a finger lands, nor
+  while the finger scrolls or swipes. A tap on the theme list while it moves only stops it, and the next
   tap picks the theme under the finger.
   A sheet closes when swiped down and
   opens again at once, a long press on a link shows its tooltip without

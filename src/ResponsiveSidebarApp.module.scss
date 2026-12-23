@@ -5,6 +5,14 @@
 
 $mobile: sidebar-mobile;
 
+// Anything in a sidebar that is being scrolled or swiped (see `DRAGGED` in
+// ResponsiveSidebarApp.tsx). `:where` adds no specificity.
+$dragged: ':where(.sidebar[data-dragged] *)';
+
+// A finger that lands to scroll must not make the item under it blink, so
+// on touch the pressed look waits, about as long as in iOS lists.
+$press-delay: 150ms;
+
 // Set while the menu is open on a phone (`lockPage` in the component).
 :global(body[data-dmk-scroll-lock]) {
   overflow: hidden;
@@ -404,9 +412,15 @@ $overlay-dim: 50%;
 
   // Feedback while pressed, also on touch where there is no hover. Stays
   // while the menu waits for the new page.
-  &:active,
+  &:active:not(#{$dragged}),
   &[data-closing] {
     background: var(--sidebar-menu-active-background);
+  }
+
+  @media (hover: none) {
+    &:active:not([data-closing]) {
+      transition: background-color 0s $press-delay;
+    }
   }
 
   &:focus-visible {
@@ -466,8 +480,12 @@ $overlay-dim: 50%;
     }
   }
 
-  &:active {
+  &:active:not(#{$dragged}) {
     opacity: 0.6;
+
+    @media (hover: none) {
+      transition-delay: $press-delay;
+    }
   }
 
   .arrow {
