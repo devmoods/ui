@@ -596,6 +596,10 @@ providers at the app root. Closing the prompt returns focus to the button.
 Toasts remain available even when a page mounts its `ToastProvider` while
 the menu is open. Escape closes the menu and restores focus to its opener.
 
+On phones the menu is 80% of the screen wide, and a finger only scrolls it up
+and down. Make your own content in `sidebar` fit that width. What is outside
+the edge is cut, and the user can not swipe to it.
+
 Put buttons like a dark mode switch or a user menu in `actions`. They sit
 at the right end of the header, and on phones they stay on one row with the
 menu button and the logo. Keep them few and small on phones, like icon

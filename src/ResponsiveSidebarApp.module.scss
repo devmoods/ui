@@ -62,6 +62,10 @@ $press-delay: 150ms;
     transform var(--sidebar-duration) var(--sidebar-easing),
     visibility var(--sidebar-duration);
   background: var(--sidebar-background);
+  // On phones a finger only scrolls the menu up and down, and a swipe on
+  // content that is too wide still closes it. Focus on a control outside
+  // the edge can still scroll it into view.
+  overflow-x: pick($mobile, hidden, auto);
   overflow-y: auto;
   scrollbar-width: thin;
   // Room for the scrollbar is kept, so the items do not move sideways when
@@ -76,7 +80,9 @@ $press-delay: 150ms;
   // swipe the menu closed.
   touch-action: pick($mobile, pan-y, auto);
   // Scrolling to the end of the menu should not scroll the page behind it.
-  overscroll-behavior: pick($mobile, contain, auto);
+  // `none` sideways: with `contain`, Safari on iOS can bounce the items
+  // sideways, also when there is nothing to scroll that way.
+  overscroll-behavior: pick($mobile, none contain, auto);
 
   // A fade at the top edge, so items do not end in a hard line when they
   // scroll under it. It sticks to the top and shows once the menu is

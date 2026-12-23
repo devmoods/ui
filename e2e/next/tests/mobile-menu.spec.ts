@@ -100,6 +100,62 @@ test('menu items and sections use the theme focus ring and cursor', async ({
   await expect(orders).toHaveCSS('outline-width', '4px');
 });
 
+// Playwright cannot make the sideways bounce of iOS Safari, so this checks
+// the styles that turn it off.
+test('the menu has no sideways scroll or bounce for a finger', async ({
+  page,
+}) => {
+  await page.getByRole('button', { name: 'Menu' }).first().click();
+  const menu = page.getByRole('dialog', { name: 'Menu' });
+
+  await expect(menu).toBeVisible();
+  await expect(menu).toHaveCSS('overflow-x', 'hidden');
+  await expect(menu).toHaveCSS('overflow-y', 'auto');
+  await expect(menu).toHaveCSS('overscroll-behavior-x', 'none');
+  await expect(menu).toHaveCSS('overscroll-behavior-y', 'contain');
+});
+
+test('a swipe on a menu item that is too wide closes the menu', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'Touch through Chrome');
+
+  await page.getByRole('button', { name: 'Menu' }).first().click();
+  const menu = page.getByRole('dialog', { name: 'Menu' });
+  const orders = menu.getByRole('link', { name: 'Orders' });
+  await orders.evaluate((link) => {
+    link.style.width = '800px';
+  });
+
+  await expect
+    .poll(() => menu.evaluate((el) => el.getBoundingClientRect().x))
+    .toBe(0);
+  expect(
+    await menu.evaluate((el) => el.scrollWidth - el.clientWidth),
+  ).toBeGreaterThan(0);
+
+  const box = (await orders.boundingBox())!;
+  const y = box.y + box.height / 2;
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent', {
+    type: 'touchStart',
+    touchPoints: [{ x: 250, y }],
+  });
+  for (let x = 230; x >= 50; x -= 20) {
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: [{ x, y }],
+    });
+  }
+  await cdp.send('Input.dispatchTouchEvent', {
+    type: 'touchEnd',
+    touchPoints: [],
+  });
+
+  await expect(page.locator('aside')).toBeHidden();
+});
+
 test('a palette resize tolerates the highlighted option disappearing', async ({
   page,
 }) => {
