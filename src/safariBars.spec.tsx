@@ -1,4 +1,10 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
@@ -319,23 +325,30 @@ test.each([
   { name: 'is not found when it is hidden', isVisible: false },
   { name: 'is not found when it is not fixed', position: 'static' },
   { name: 'is not found further down', top: 300 },
+  { name: 'is not found next to the screen', left: -1024 },
   { name: 'is not found when it is narrow', width: 400 },
   { name: 'is not found when it covers the whole page', height: 768 },
+  { name: 'is not found when something on the page covers it', covered: true },
 ])(
   'a header that takes no clicks $name',
   async ({
     found = false,
     isVisible = true,
     position = 'fixed',
+    left = 0,
     top = 0,
     width = 1024,
     height = 60,
+    covered = false,
   }) => {
     const header = addHeader({ position, pointerEvents: 'none' });
-    header.getBoundingClientRect = () => new DOMRect(0, top, width, height);
+    header.getBoundingClientRect = () => new DOMRect(left, top, width, height);
     header.checkVisibility = () => isVisible;
-    // The hit test goes through it.
-    hits.top = [];
+    // The hit test goes through it. When it is only covered, it is found
+    // under what covers it.
+    const cover = add({ backgroundColor: 'red' });
+    cover.getBoundingClientRect = () => new DOMRect(0, 0, 1024, 60);
+    hits.top = covered ? [cover, header] : [];
 
     open(addBackdrop());
 
@@ -345,6 +358,32 @@ test.each([
     );
   },
 );
+
+test('a gradient header that takes no clicks is left to Safari', async () => {
+  addHeader({
+    backgroundColor: 'transparent',
+    backgroundImage: 'linear-gradient(red, blue)',
+    pointerEvents: 'none',
+  });
+  hits.top = [];
+
+  open(addBackdrop());
+
+  await waitFor(() => expect(getEdges()).toEqual(['bottom']));
+});
+
+test('a long page is not read to its end', async () => {
+  const list = add({});
+  for (let i = 0; i < 1500; i++) {
+    add({}, list);
+  }
+  const getStyle = vi.spyOn(window, 'getComputedStyle');
+
+  open(addBackdrop());
+
+  // Once for both edges, and two reads for the page color.
+  expect(getStyle.mock.calls.length).toBeLessThan(1010);
+});
 
 test('the page color comes from html, then body, then the theme', async () => {
   document.documentElement.style.backgroundColor = 'transparent';
@@ -364,18 +403,13 @@ test('the page color comes from html, then body, then the theme', async () => {
 });
 
 test('the bars follow a header that changes under a popup that is still', async () => {
-  let resize = () => {};
-  vi.spyOn(window, 'ResizeObserver').mockImplementation(function (callback) {
-    resize = () => callback([], this);
-    return { observe() {}, unobserve() {}, disconnect() {} };
-  });
   const wrapper = add({});
   const header = addHeader();
   wrapper.append(header);
+  const page = over('rgb(0, 0, 0)', 40, PAGE);
 
   open(addBackdrop());
 
-  const page = over('rgb(0, 0, 0)', 40, PAGE);
   await expectColors(over('rgb(0, 0, 0)', 40, NAVY), page);
 
   await frames(15);
@@ -383,18 +417,54 @@ test('the bars follow a header that changes under a popup that is still', async 
 
   await expectColors(over('rgb(0, 0, 0)', 40, GREEN), page);
 
-  // A class further up can change the color too.
+  // Hidden, but still as tall. The page is inert now, so the hit test does
+  // not find what is there.
   await frames(15);
-  const getStyle = vi.spyOn(window, 'getComputedStyle');
-  wrapper.className = 'dark';
-  await frames(3);
+  hits.top = [];
+  header.checkVisibility = () => false;
+  wrapper.className = 'hide-header';
 
-  expect(getStyle).toHaveBeenCalled();
+  await expectColors(page, page);
 
-  // The browser calls the observer when the header has no size any more.
   await frames(15);
-  header.remove();
-  resize();
+  header.checkVisibility = () => true;
+  wrapper.className = '';
+
+  await expectColors(over('rgb(0, 0, 0)', 40, GREEN), page);
+
+  // Gone at the end of a slide.
+  await frames(15);
+  header.getBoundingClientRect = () => new DOMRect(0, -60, 1024, 60);
+  fireEvent.transitionEnd(header);
+
+  await expectColors(page, page);
+});
+
+test('the bars follow a header that is replaced under a popup that is still', async () => {
+  const wrapper = add({});
+  const header = addHeader();
+  wrapper.append(header);
+  const page = over('rgb(0, 0, 0)', 40, PAGE);
+
+  open(addBackdrop());
+
+  await expectColors(over('rgb(0, 0, 0)', 40, NAVY), page);
+
+  await frames(15);
+  const next = addHeader({ backgroundColor: GREEN });
+  hits.top = [];
+  header.replaceWith(next);
+
+  await expectColors(over('rgb(0, 0, 0)', 40, GREEN), page);
+
+  // The new one is followed too.
+  await frames(15);
+  next.style.backgroundColor = NAVY;
+
+  await expectColors(over('rgb(0, 0, 0)', 40, NAVY), page);
+
+  await frames(15);
+  next.remove();
 
   await expectColors(page, page);
 });
@@ -545,6 +615,46 @@ test('a see-through sheet is painted over the dimmed page', async () => {
     over('rgb(0, 0, 0)', 20, PAGE),
     over(GREEN, 25, over('rgb(0, 0, 0)', 20, PAGE)),
   );
+});
+
+test('a sheet in a shadow root gives its color, and is followed', async () => {
+  const root = add({}).attachShadow({ mode: 'open' });
+  const portal = document.createElement('div');
+  root.append(portal);
+  const backdrop = add({ backgroundColor: DIM }, portal);
+  const popup = add({ backgroundColor: GREEN }, portal);
+  popup.id = 'popup';
+  setSize(popup, { offsetTop: 300, offsetWidth: 1024, offsetHeight: 468 });
+  backdrop.dataset.backdrop = 'popup';
+  const page = normalize(over('rgb(0, 0, 0)', 40, PAGE));
+  const getShadowColors = () =>
+    [...portal.querySelectorAll<HTMLElement>('[data-safari-dim]')].map(
+      (bar) => bar.style.backgroundColor,
+    );
+
+  const close = open(backdrop)!;
+
+  await waitFor(() =>
+    expect(getShadowColors()).toEqual([
+      page,
+      normalize(over(GREEN, 100, over('rgb(0, 0, 0)', 40, PAGE))),
+    ]),
+  );
+
+  await frames(15);
+  popup.style.backgroundColor = NAVY;
+
+  await waitFor(() =>
+    expect(getShadowColors()).toEqual([
+      page,
+      normalize(over(NAVY, 100, over('rgb(0, 0, 0)', 40, PAGE))),
+    ]),
+  );
+
+  close();
+  backdrop.style.display = 'none';
+
+  await waitFor(() => expect(getShadowColors()).toEqual([]));
 });
 
 test('a sheet that gets narrower than the screen gives no color', async () => {

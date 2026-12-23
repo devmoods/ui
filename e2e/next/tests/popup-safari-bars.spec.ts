@@ -398,6 +398,78 @@ test.describe('in WebKit', () => {
     });
   }
 
+  test('a footer that takes no clicks next to the screen is not found', async ({
+    page,
+  }) => {
+    await page.evaluate(() => {
+      const footer = document.createElement('footer');
+      footer.style.cssText =
+        'position: fixed; inset: auto 0 0; height: 60px; background: red; pointer-events: none; transform: translateX(-100%)';
+      document.querySelector('main')!.append(footer);
+    });
+
+    await open(page, 'Center');
+
+    await expectEdges(page, dimmed(HEADER), dimmed(PAGE));
+  });
+
+  test('a gradient header that takes no clicks is left to Safari', async ({
+    page,
+  }) => {
+    await pageHeader(page).evaluate((header) => {
+      header.style.background = 'linear-gradient(red, blue)';
+      header.style.pointerEvents = 'none';
+    });
+
+    await open(page, 'Center');
+
+    await expect(bars(page)).toHaveCount(1);
+    await expect(bars(page)).toHaveAttribute('data-safari-dim', 'bottom');
+  });
+
+  // Most pages have no fixed footer, so the search for one must be cheap.
+  test('a popup reads few styles of a long page when it opens', async ({
+    page,
+  }) => {
+    await page.evaluate(() => {
+      const list = document.createElement('div');
+      list.innerHTML = '<div data-row><b>Row</b></div>'.repeat(20_000);
+      document.querySelector('main')!.append(list);
+
+      let reads = 0;
+      const { getComputedStyle } = window;
+      window.getComputedStyle = (element, pseudo) => {
+        if (element.closest('[data-row]')) {
+          reads += 1;
+        }
+        return getComputedStyle(element, pseudo);
+      };
+      Object.assign(window, {
+        takeReads: () => {
+          const count = reads;
+          reads = 0;
+          return count;
+        },
+      });
+    });
+    const takeReads = () =>
+      page.evaluate(() =>
+        (window as unknown as { takeReads: () => number }).takeReads(),
+      );
+
+    // The first time, and again.
+    for (let i = 0; i < 2; i++) {
+      await open(page, 'Center');
+      await expectEdges(page, dimmed(HEADER), dimmed(PAGE));
+
+      expect(await takeReads()).toBeLessThan(1000);
+
+      await page.keyboard.press('Escape');
+      await expectNoBars(page);
+      await takeReads();
+    }
+  });
+
   test('a gradient at one edge does not stop the other edge', async ({
     page,
   }) => {
@@ -445,10 +517,50 @@ test.describe('in WebKit', () => {
 
     await expectEdges(page, dimmed('rgb(128, 0, 0)'), dimmed(PAGE));
 
+    // Hidden, but still as tall.
+    await settle(page);
+    await pageHeader(page).evaluate((header) => {
+      header.style.visibility = 'hidden';
+    });
+
+    await expectEdges(page, dimmed(PAGE), dimmed(PAGE));
+
+    await settle(page);
+    await pageHeader(page).evaluate((header) => {
+      header.style.visibility = '';
+    });
+
+    await expectEdges(page, dimmed('rgb(128, 0, 0)'), dimmed(PAGE));
+
+    await settle(page);
+    await pageHeader(page).evaluate((header) => {
+      header.style.transition = 'transform 400ms';
+      header.style.transform = 'translateY(-100%)';
+    });
+
+    await expectEdges(page, dimmed(PAGE), dimmed(PAGE));
+  });
+
+  test('the bars follow a header that is replaced under an open sheet', async ({
+    page,
+  }) => {
+    await open(page, 'Sheet');
+    await expectEdges(page, dimmed(HEADER), POPUP);
+
+    await settle(page);
+    await pageHeader(page).evaluate((header) => {
+      const next = document.createElement('header');
+      next.style.cssText =
+        'position: fixed; inset: 0 0 auto; height: 60px; background: red';
+      header.replaceWith(next);
+    });
+
+    await expectEdges(page, dimmed('rgb(255, 0, 0)'), POPUP);
+
     await settle(page);
     await pageHeader(page).evaluate((header) => header.remove());
 
-    await expectEdges(page, dimmed(PAGE), dimmed(PAGE));
+    await expectEdges(page, dimmed(PAGE), POPUP);
   });
 
   // The toolbar and the notch have one color for the whole width.
@@ -531,5 +643,39 @@ test.describe('in WebKit', () => {
         elements.every((element) => element.closest('dialog')),
       ),
     ).toBe(true);
+  });
+
+  test('a sheet in the native <dialog> of a web component gives its color', async ({
+    page,
+  }) => {
+    const expectColors = async (top: string, bottom: string) => {
+      const expected = [await toRgb(page, top), await toRgb(page, bottom)];
+      await expect
+        .poll(async () => {
+          const colors = await bars(page).evaluateAll((elements) =>
+            elements.map((bar) => getComputedStyle(bar).backgroundColor),
+          );
+          return Promise.all(colors.map((color) => toRgb(page, color)));
+        })
+        .toEqual(expected);
+    };
+
+    await open(page, 'Web component');
+    await open(page, 'Shadow sheet');
+
+    // The hit test does not find the header behind a native modal dialog.
+    await expectColors(dimmed(HEADER), POPUP);
+
+    await page
+      .getByRole('dialog', { name: 'Shadow sheet' })
+      .evaluate((sheet) => {
+        sheet.style.backgroundColor = 'rgb(128, 0, 0)';
+      });
+
+    await expectColors(dimmed(HEADER), 'rgb(128, 0, 0)');
+
+    await page.keyboard.press('Escape');
+
+    await expect(bars(page)).toHaveCount(0);
   });
 });

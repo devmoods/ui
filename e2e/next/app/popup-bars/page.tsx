@@ -9,8 +9,55 @@ import {
   Stack,
 } from '@devmoods/ui';
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 
 const PHOTOS = [{ src: '/test.png', alt: 'Photo' }];
+
+// A sheet in the native modal <dialog> of a web component. The styles of the
+// page do not go into a shadow root, so it gets a copy.
+function ShadowSheet() {
+  const [shadow, setShadow] = useState<ShadowRoot>();
+  const [isOpen, setIsOpen] = useState(false);
+
+  function openDialog() {
+    const css = [...document.styleSheets]
+      .flatMap((sheet) => [...sheet.cssRules])
+      .map((rule) => rule.cssText);
+    const styles = new CSSStyleSheet();
+    styles.replaceSync(css.join('\n'));
+    shadow!.adoptedStyleSheets = [styles];
+    shadow!.querySelector('dialog')!.showModal();
+  }
+
+  return (
+    <>
+      <Button onClick={openDialog}>Web component</Button>
+      <div
+        ref={(host) => {
+          if (host && !host.shadowRoot) {
+            setShadow(host.attachShadow({ mode: 'open' }));
+          }
+        }}
+      />
+      {shadow &&
+        createPortal(
+          <dialog aria-label="Native">
+            <Button onClick={() => setIsOpen(true)}>Shadow sheet</Button>
+            <Modal
+              title="Shadow sheet"
+              sheet
+              isOpen={isOpen}
+              onDismiss={() => setIsOpen(false)}
+              style={{ backgroundColor: 'rgb(0, 128, 0)' }}
+            >
+              In a shadow root
+            </Modal>
+          </dialog>,
+          shadow,
+        )}
+    </>
+  );
+}
 
 // Every popup that dims the page, under a header with its own color.
 export default function Page() {
@@ -56,6 +103,7 @@ export default function Page() {
           value={city}
           onChange={setCity}
         />
+        <ShadowSheet />
       </Stack>
 
       <Modal

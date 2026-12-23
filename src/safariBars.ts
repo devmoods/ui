@@ -25,6 +25,8 @@ interface Cover {
   closed: boolean;
 }
 
+type Sources = Partial<Record<Edge, Element>>;
+
 /** What the bars show. Safari is left alone at an edge without a color. */
 interface Shown extends Record<Edge, string | null> {
   parent: Element | null;
@@ -41,6 +43,8 @@ const MIN_SIZE = 0.9;
 const MIN_POPUP_WIDTH: Record<Edge, number> = { top: 0.75, bottom: MIN_SIZE };
 // Frames without change before the bars stop following the backdrop.
 const STILL_FRAMES = 10;
+// The most elements to look at for a header that the hit test misses.
+const MAX_SCAN = 1000;
 const NOTHING: Shown = { top: null, bottom: null, parent: null };
 // The bars of the sidebar menu.
 const MENU_BAR = 'data-safari-bar';
@@ -97,11 +101,12 @@ export function toSafariColor(background: string, page: string) {
 
 // The popups that dim the page, in the order they opened.
 const covers = new Map<HTMLElement, Cover>();
-// The elements Safari took the colors from before the first popup opened.
-let sources: Record<Edge, Element | null> = { top: null, bottom: null };
+// The elements Safari would take the colors from without the popups.
+let sources: Sources = {};
 let bars: Record<Edge, HTMLElement> | null = null;
-let observer: MutationObserver | null = null;
-let resizeObserver: ResizeObserver | null = null;
+let popupObserver: MutationObserver | null = null;
+let pageObserver: MutationObserver | null = null;
+let pageChanged = false;
 let shown = NOTHING;
 let frame = 0;
 let still = 0;
@@ -119,17 +124,16 @@ export function dimSafariBars(backdrop: HTMLElement) {
     return;
   }
 
-  if (covers.size === 0) {
-    sources = {
-      top: findSource('top', backdrop),
-      bottom: findSource('bottom', backdrop),
-    };
-    observe();
-  }
-
+  const isFirst = covers.size === 0;
   const cover: Cover = { closed: false };
   covers.set(backdrop, cover);
-  observer?.observe(backdrop, { attributes: true });
+  if (isFirst) {
+    sources = findSources(EDGES);
+    observePage();
+  }
+
+  popupObserver ??= new MutationObserver(start);
+  popupObserver.observe(backdrop, { attributes: true });
   start();
 
   return () => {
@@ -138,79 +142,128 @@ export function dimSafariBars(backdrop: HTMLElement) {
   };
 }
 
-// The element with the color Safari shows at this edge, if any.
-function findSource(edge: Edge, backdrop: HTMLElement) {
-  // The bars of an open sidebar menu. Their color is also right after the
-  // menu has closed: they fade to the color of the header.
-  const menuBar = document.querySelector(
-    `[${MENU_BAR}="${edge}"][data-visible]`,
-  );
-  if (menuBar) {
-    return menuBar;
-  }
-
-  const x = window.innerWidth / 2;
-  const y = edge === 'top' ? SAMPLE_INSET : window.innerHeight - SAMPLE_INSET;
-  // Look past the popup. One that mounts open is on the page already.
-  const portal = backdrop.parentElement;
-  const hit = document
-    .elementsFromPoint(x, y)
-    .find((element) => !portal?.contains(element) && isPainted(element));
-  if (hit && isFixed(hit)) {
-    return hit;
-  }
-
-  return findNoninteractive(y, portal);
+function getSamplePoint(edge: Edge) {
+  return {
+    x: window.innerWidth / 2,
+    y: edge === 'top' ? SAMPLE_INSET : window.innerHeight - SAMPLE_INSET,
+  };
 }
 
-// Has a background of its own that is wide enough for Safari, so not a logo.
+// Has a background of its own, so not only the one of what it is in.
 function isPainted(element: Element) {
   const style = getComputedStyle(element);
+  return isVisible(style.backgroundColor) || isPicture(style);
+}
+
+// Shows where Safari looks, and is wide enough for it, so not a logo.
+function isAtEdge(element: Element, edge: Edge) {
+  const { x, y } = getSamplePoint(edge);
+  const rect = element.getBoundingClientRect();
   return (
-    (isVisible(style.backgroundColor) || isPicture(style)) &&
-    element.getBoundingClientRect().width >= window.innerWidth * MIN_SIZE
+    rect.width >= window.innerWidth * MIN_SIZE &&
+    rect.left <= x &&
+    rect.right >= x &&
+    rect.top <= y &&
+    rect.bottom >= y &&
+    // Safari has had this since 17.4, long before it colored the bars.
+    (element.checkVisibility?.({
+      opacityProperty: true,
+      visibilityProperty: true,
+    }) ??
+      true)
   );
 }
 
+// Not `body`: Ariakit makes it fixed on iOS to lock the page.
 function isFixed(element: Element) {
   let ancestor: Element | null = element;
-  while (
-    ancestor &&
-    !['fixed', 'sticky'].includes(getComputedStyle(ancestor).position)
-  ) {
+  while (ancestor && ancestor !== document.body) {
+    if (['fixed', 'sticky'].includes(getComputedStyle(ancestor).position)) {
+      return true;
+    }
     ancestor = ancestor.parentElement;
   }
-  return ancestor !== null;
+  return false;
 }
 
-// The hit test of the page misses a header with `pointer-events: none`, but
-// the one of Safari does not. This looks at every element, so only when the
-// hit test found nothing, once for each time a popup opens.
-function findNoninteractive(y: number, portal: Element | null) {
-  let found: Element | null = null;
+// The elements with the colors Safari shows at these edges, if any.
+function findSources(edges: Edge[]) {
+  const found: Sources = {};
+  const missing = new Map<Edge, Element[]>();
+  // Look past the popups. One that mounts open is on the page already.
+  const portals = [...covers.keys()].map((backdrop) => backdrop.parentElement);
 
-  for (const element of document.body.querySelectorAll('*')) {
-    const style = getComputedStyle(element);
-    if (style.pointerEvents !== 'none' || !isVisible(style.backgroundColor)) {
+  for (const edge of edges) {
+    // The bars of an open sidebar menu. Their color is also right after the
+    // menu has closed: they fade to the color of the header.
+    const menuBar = document.querySelector(
+      `[${MENU_BAR}="${edge}"][data-visible]`,
+    );
+    if (menuBar) {
+      found[edge] = menuBar;
       continue;
     }
 
-    const { top, bottom, height } = element.getBoundingClientRect();
-    if (
-      top <= y &&
-      bottom >= y &&
-      // Not a layer over or under the whole page.
-      height < window.innerHeight * MIN_SIZE &&
-      isPainted(element) &&
-      isFixed(element) &&
-      !portal?.contains(element) &&
-      element.checkVisibility?.({
-        opacityProperty: true,
-        visibilityProperty: true,
-      })
+    const { x, y } = getSamplePoint(edge);
+    const hits = document.elementsFromPoint(x, y);
+    const hit = hits.find(
+      (element) =>
+        isPainted(element) &&
+        isAtEdge(element, edge) &&
+        !portals.some((portal) => portal?.contains(element)),
+    );
+    if (hit && isFixed(hit)) {
+      found[edge] = hit;
+    } else {
+      missing.set(edge, hits);
+    }
+  }
+
+  return missing.size > 0
+    ? { ...found, ...findMissed(missing, portals) }
+    : found;
+}
+
+// The hit test of the page misses a header with `pointer-events: none`, one
+// that is inert and one behind a native modal <dialog>. The one of Safari
+// does not. `edges` has what the hit test did find.
+//
+// Most pages have no fixed footer, so this runs almost each time a popup
+// opens. It looks at the outer elements first and stops after some, so a page
+// with a long table does not take longer: a header is not that deep.
+function findMissed(edges: Map<Edge, Element[]>, portals: (Element | null)[]) {
+  const found: Sources = {};
+  const queue: Element[] = [document.body];
+
+  // The queue grows while the loop runs.
+  for (const element of queue) {
+    if (portals.includes(element)) {
+      continue;
+    }
+
+    for (
+      let child = element.firstElementChild;
+      child && queue.length < MAX_SCAN;
+      child = child.nextElementSibling
     ) {
-      // The last one is on top.
-      found = element;
+      queue.push(child);
+    }
+
+    if (!isPainted(element)) {
+      continue;
+    }
+    for (const [edge, hits] of edges) {
+      if (
+        isAtEdge(element, edge) &&
+        !hits.includes(element) &&
+        // Not a layer over or under the whole page.
+        element.getBoundingClientRect().height <
+          window.innerHeight * MIN_SIZE &&
+        isFixed(element)
+      ) {
+        // The last one is on top.
+        found[edge] = element;
+      }
     }
   }
 
@@ -218,27 +271,57 @@ function findNoninteractive(y: number, portal: Element | null) {
 }
 
 // What can change the colors while the backdrop is still.
-function observe() {
-  observer = new MutationObserver(start);
-  resizeObserver = new ResizeObserver(start);
-
+function observePage() {
+  pageObserver = new MutationObserver(onPageChange);
   for (const edge of EDGES) {
-    const source = sources[edge];
-    if (source) {
-      // Its size is 0 when it is removed or hidden.
-      resizeObserver.observe(source);
-    }
-
-    // The header can get a new color from any element it is in, and a theme
-    // switch changes `html`.
-    let element: Element | null = source ?? document.body;
-    for (; element; element = element.parentElement) {
-      observer.observe(element, { attributes: true });
-    }
+    observeSource(sources[edge]);
   }
 
   // A sheet and a drawer can get narrower than the screen.
-  window.addEventListener('resize', start);
+  window.addEventListener('resize', onPageChange);
+  // A header can fade or slide away.
+  document.addEventListener('transitionend', onPageChange);
+}
+
+// A header can get a new color from any element it is in, and be removed or
+// replaced with one of them. A theme switch changes `html`.
+function observeSource(source: Element | undefined) {
+  let element: Element | null = source ?? document.body;
+  for (; element; element = element.parentElement) {
+    pageObserver?.observe(element, { attributes: true, childList: true });
+  }
+}
+
+function onPageChange() {
+  pageChanged = true;
+  start();
+}
+
+// Safari would show the page at an edge where the header is gone. The bar of
+// a menu that has closed is hidden, but has the color of the header.
+const hasSource = (edge: Edge) => {
+  const source = sources[edge];
+  return (
+    source?.isConnected &&
+    (source.hasAttribute(MENU_BAR) || isAtEdge(source, edge))
+  );
+};
+
+// Looks for a new header when the one that was there is gone. Without one,
+// the old one stays, as it can come back.
+function updateSources() {
+  const gone = EDGES.filter((edge) => sources[edge] && !hasSource(edge));
+  if (gone.length === 0) {
+    return;
+  }
+
+  const found = findSources(gone);
+  for (const edge of gone) {
+    if (found[edge]) {
+      sources[edge] = found[edge];
+      observeSource(found[edge]);
+    }
+  }
 }
 
 function start() {
@@ -247,13 +330,14 @@ function start() {
 }
 
 function stop() {
-  observer?.disconnect();
-  observer = null;
-  resizeObserver?.disconnect();
-  resizeObserver = null;
-  window.removeEventListener('resize', start);
+  popupObserver?.disconnect();
+  popupObserver = null;
+  pageObserver?.disconnect();
+  pageObserver = null;
+  window.removeEventListener('resize', onPageChange);
+  document.removeEventListener('transitionend', onPageChange);
 
-  sources = { top: null, bottom: null };
+  sources = {};
   show(NOTHING);
 }
 
@@ -300,6 +384,11 @@ function update() {
     return;
   }
 
+  if (pageChanged) {
+    pageChanged = false;
+    updateSources();
+  }
+
   // Stays until the backdrop is hidden, not just faded out. Until then it
   // covers the header where Safari looks.
   const visible = [...covers.keys()].filter(isShown);
@@ -328,7 +417,7 @@ function getColor(edge: Edge, backdrops: HTMLElement[]) {
   let color = page;
   let changed = false;
 
-  if (source && hasColor(source)) {
+  if (source && hasSource(edge)) {
     const style = getComputedStyle(source);
     // Safari takes the color from the pixels, and a page can not read them.
     if (isPicture(style)) {
@@ -350,13 +439,6 @@ function getColor(edge: Edge, backdrops: HTMLElement[]) {
   return changed ? color : null;
 }
 
-// The header can be removed or hidden under the popup. Then Safari shows the
-// page. The bar of a menu that has closed is hidden, but has the color of the
-// header.
-const hasColor = (source: Element) =>
-  source.isConnected &&
-  (source.hasAttribute(MENU_BAR) || source.getBoundingClientRect().height > 0);
-
 function getPageColor() {
   const color = [document.documentElement, document.body]
     .map((element) => getComputedStyle(element).backgroundColor)
@@ -367,13 +449,15 @@ function getPageColor() {
 // The color of a popup that covers this edge, like a drawer at the top and
 // a sheet at the bottom. Transparent when it does not.
 function getPopupColor(edge: Edge, backdrop: HTMLElement) {
-  // Ariakit puts the id of the popup on its backdrop.
-  const popup = document.getElementById(backdrop.dataset.backdrop ?? '');
+  // Ariakit puts the id of the popup on its backdrop. Both can be in the
+  // shadow root of a web component.
+  const root = backdrop.getRootNode() as Document | ShadowRoot;
+  const popup = root.getElementById(backdrop.dataset.backdrop ?? '');
   if (!popup) {
     return 'transparent';
   }
   // A sheet moves when the on-screen keyboard opens and closes.
-  observer?.observe(popup, { attributeFilter: ['class', 'style'] });
+  popupObserver?.observe(popup, { attributeFilter: ['class', 'style'] });
 
   // Where it is without `transform`, so not where it slides or is swiped.
   // The Picker has it in a wrapper that is placed on the screen.
