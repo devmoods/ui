@@ -1657,8 +1657,9 @@ export function TaskList() {
   load, pass `items={[]}`, or Enter can run a result for older text.
   `useQuery` keeps its last data while it loads, so do not pass `data`
   then. With hundreds of items and your own `search`, keep the item objects
-  between renders (outside the component, or with `useMemo`), as only new
-  objects render again. To change an item, make a new object for it.
+  between renders (outside the component, or with `useMemo`). Then the
+  items that stay in the list do not render again while the user types.
+  To change an item, make a new object for it.
   `filter` can also be your own function `(item, search) => boolean`.
   `placeholder` and `emptyText` change the texts. Like `Modal`, it is in a
   portal, keeps the colors of a `ThemeScope` and the language around it,
