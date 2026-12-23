@@ -1,6 +1,6 @@
 import styles from './FileInput.stories.module.scss';
 
-import { useEffect, useState, type SubmitEvent } from 'react';
+import { useEffect, useRef, useState, type SubmitEvent } from 'react';
 import {
   HiOutlineCloudArrowUp,
   HiOutlineDocumentText,
@@ -185,7 +185,14 @@ export function ProfilePhoto() {
  */
 export function ExpenseReceipt() {
   const [receipt, setReceipt] = useState<File>();
+  const input = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string>();
+
+  const remove = () => {
+    setReceipt(undefined);
+    // The input still has the file, and a form would send it.
+    input.current!.value = '';
+  };
 
   const onSubmit = (e: SubmitEvent) => {
     e.preventDefault();
@@ -224,7 +231,7 @@ export function ExpenseReceipt() {
                     variant="text"
                     className={styles.iconButton}
                     aria-label={`Remove ${receipt.name}`}
-                    onClick={() => setReceipt(undefined)}
+                    onClick={remove}
                   >
                     <HiOutlineXMark aria-hidden />
                   </Button>
@@ -233,6 +240,7 @@ export function ExpenseReceipt() {
             </ListGroup>
           )}
           <FileInput
+            ref={input}
             label="Receipt"
             error={error}
             accept=".pdf,image/*"

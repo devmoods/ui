@@ -1,4 +1,5 @@
 .root {
+  display: block;
   width: 100%;
 }
 
@@ -92,5 +93,10 @@
 
 // A file name can be long, with no place to break it.
 .refusal {
+  display: block;
   overflow-wrap: anywhere;
+
+  > span {
+    display: block;
+  }
 }

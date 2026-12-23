@@ -75,17 +75,49 @@ test('files that are all refused do not replace the ones before', async ({
   };
 
   await pick(file('a.png', 1));
+
   await expect(page.getByTestId('chosen')).toHaveText('a.png');
+
   await pick(file('big.png', 1025));
+
   await expect(page.getByText('big.png is larger than 1 kB')).toBeVisible();
 
   await send(page);
 
   await expect(page.getByTestId('sent')).toHaveText('a.png');
+});
+
+test('a form reset removes the files and the message', async ({ page }) => {
+  await input(page).setInputFiles([file('a.png', 1), file('big.png', 1025)]);
+
+  await expect(page.getByText('big.png is larger than 1 kB')).toBeVisible();
 
   await page.getByRole('button', { name: 'Reset' }).click();
 
   await expect(page.getByText('big.png is larger than 1 kB')).toBeHidden();
+  expect(
+    await input(page).evaluate((e: HTMLInputElement) => e.files!.length),
+  ).toBe(0);
+});
+
+// beforeEach checks that it hydrates without errors.
+test('a field in a paragraph stays there, also with a message', async ({
+  page,
+}) => {
+  const paragraph = page.getByTestId('paragraph');
+
+  await expect(paragraph.locator('input')).toHaveCount(1);
+
+  await dropFiles(page, 'In a paragraph');
+
+  await expect(paragraph.getByRole('alert')).toHaveText(
+    'notes.txt is the wrong type of file',
+  );
+  expect(
+    await paragraph
+      .locator('input')
+      .evaluate((e: HTMLInputElement) => e.files![0].name),
+  ).toBe('a.png');
 });
 
 // `className` and `style` go on the drop area, so it must take part in the
