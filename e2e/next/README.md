@@ -99,7 +99,9 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
 - `tests/popup-safari-bars.spec.ts` checks in WebKit the colors Safari finds
   for the notch and the toolbar while a popup dims the page: a sheet, a
   modal, a drawer, a `Picker`, a popup on a popup, one opened from the menu
-  and one in a native `<dialog>`. Other browsers get no bars.
+  and one in a native `<dialog>`. Also when the header or the width of the
+  screen changes under an open popup, and with headers that Safari finds in
+  other ways (no clicks, 8px tall, a gradient). Other browsers get no bars.
 - `tests/toggle-group.spec.ts` checks wrapping on phones and the contrast of
   a pressed option in automatic dark mode.
 - `tests/tables.spec.ts`: the `Orders` example in `llms.txt` with data and

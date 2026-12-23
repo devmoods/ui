@@ -4,9 +4,9 @@ import { waitForHydration } from './helpers';
 
 // iOS Safari colors the area behind the notch, and its toolbar, from a fixed
 // element at that edge of the screen: it hit-tests the middle of the edge
-// 4px in, ignoring pointer-events and inert. It does not take a see-through backdrop,
-// so while a popup dims the page, two bars that paint nothing give it the
-// dimmed colors (src/safariBars.ts). Only WebKit gets the bars.
+// 4px in, ignoring pointer-events and inert. It does not take a see-through
+// backdrop, so while a popup dims the page, two bars that paint nothing give
+// it the dimmed colors (src/safariBars.ts). Only WebKit gets the bars.
 test.use({ viewport: { width: 390, height: 844 } });
 
 const HEADER = 'rgb(0, 0, 128)';
@@ -75,6 +75,103 @@ async function expectEdges(page: Page, top: string, bottom: string) {
   const expected = [await toRgb(page, top), await toRgb(page, bottom)];
 
   await expect.poll(() => edges(page)).toEqual(expected);
+}
+
+// Popups have a header too.
+const pageHeader = (page: Page) => page.locator('main > header');
+
+const openDialog = (page: Page) => page.locator('[role="dialog"]:visible');
+
+// The popup has slid in, and the bars have stopped looking for changes. They
+// do that after 10 frames, so this wait is longer than needed.
+async function settle(page: Page) {
+  await openDialog(page).evaluate(async (dialog) => {
+    const backdrop = document.querySelector(`[data-backdrop="${dialog.id}"]`)!;
+    await Promise.all(
+      [dialog, backdrop]
+        .flatMap((element) => element.getAnimations())
+        .map((animation) => animation.finished),
+    );
+  });
+  await page.waitForTimeout(500);
+}
+
+// Closes the open sheet, and holds its backdrop at these parts of the fade.
+// Gives the colors of the bars at each, how often they were put back, and how
+// the backdrop is hidden when the bars go.
+async function closeInSteps(page: Page, parts: number[]) {
+  return openDialog(page).evaluate(async (sheet, fractions) => {
+    const DURATION = 2000;
+    const top = document.querySelector('[data-safari-dim="top"]')!;
+    const bottom = document.querySelector('[data-safari-dim="bottom"]')!;
+    const backdrop = document.querySelector<HTMLElement>(
+      `[data-backdrop="${sheet.id}"]`,
+    )!;
+
+    // The colors can match before the sheet is all the way in.
+    await Promise.all(
+      [sheet, backdrop]
+        .flatMap((element) => element.getAnimations())
+        .map((animation) => animation.finished),
+    );
+
+    // Ariakit hides the sheet after the time of the transition, also while
+    // it is held. This is long enough for a slow machine.
+    for (const element of [sheet as HTMLElement, backdrop]) {
+      element.style.transitionDuration = `${DURATION}ms`;
+    }
+
+    // Safari looks again each time the bars are put back.
+    let moves = 0;
+    let onMove = () => {};
+    let onRemove: (display: string) => void = () => {};
+    new MutationObserver((records) => {
+      moves += records.filter((record) =>
+        [...record.addedNodes].includes(top),
+      ).length;
+      if (top.isConnected) {
+        onMove();
+      } else {
+        onRemove(getComputedStyle(backdrop).display);
+      }
+    }).observe(top.parentElement!, { childList: true });
+
+    // Hold the fade out from its start.
+    const fade = new Promise<Animation>((resolve) => {
+      backdrop.addEventListener('transitionrun', () => {
+        const animation = backdrop.getAnimations()[0];
+        animation.pause();
+        resolve(animation);
+      });
+    });
+    document.activeElement!.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+    );
+    const animation = await fade;
+
+    const steps = [];
+    for (const fraction of fractions) {
+      const moved = new Promise<void>((resolve) => {
+        onMove = resolve;
+      });
+      animation.currentTime = fraction * DURATION;
+      await moved;
+
+      steps.push({
+        opacity: Number(getComputedStyle(backdrop).opacity),
+        top: getComputedStyle(top).backgroundColor,
+        bottom: getComputedStyle(bottom).backgroundColor,
+        moves,
+      });
+    }
+
+    const removed = new Promise<string>((resolve) => {
+      onRemove = resolve;
+    });
+    animation.play();
+
+    return { steps, display: await removed };
+  }, parts);
 }
 
 // Safari finds the header again, and the page at the bottom.
@@ -218,81 +315,182 @@ test.describe('in WebKit', () => {
     await open(page, 'Sheet');
     await expectEdges(page, dimmed(HEADER), POPUP);
 
-    const { steps, end } = await page.evaluate(async () => {
-      const top = document.querySelector('[data-safari-dim="top"]')!;
-      const sheet = document.querySelector('[role="dialog"]:not([hidden])')!;
-      const backdrop = document.querySelector<HTMLElement>(
-        `[data-backdrop="${sheet.id}"]`,
-      )!;
-      let moves = 0;
-      new MutationObserver((records) => {
-        moves += records.filter((record) =>
-          [...record.addedNodes].includes(top),
-        ).length;
-      }).observe(top.parentElement!, { childList: true });
-      const frame = () =>
-        new Promise((resolve) => {
-          requestAnimationFrame(resolve);
-        });
+    const { steps, display } = await closeInSteps(page, [0.04, 0.12, 0.24, 1]);
 
-      document.activeElement!.dispatchEvent(
-        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
-      );
-      while (backdrop.getAnimations().length === 0) {
-        await frame();
-      }
-
-      // The slide is held at known times, so a slow machine sees the same.
-      const animations = [backdrop, sheet].flatMap((element) =>
-        element.getAnimations(),
-      );
-      for (const animation of animations) {
-        animation.pause();
-      }
-      const held = [];
-      for (const time of [20, 60, 120, 499]) {
-        for (const animation of animations) {
-          animation.currentTime = time;
-        }
-        await frame();
-        await frame();
-        // The blue of the header, 0 to 1.
-        const color = getComputedStyle(top).backgroundColor;
-        held.push({ blue: Number(color.match(/[\d.]+/g)![2]), moves });
-      }
-
-      // Safari looks again when the bars go. The backdrop must be gone too,
-      // or Safari does not find the header.
-      for (const animation of animations) {
-        animation.play();
-      }
-      while (top.isConnected) {
-        await frame();
-      }
-      return { steps: held, end: getComputedStyle(backdrop).display };
-    });
-
-    for (const [index, step] of steps.entries()) {
-      if (index > 0) {
-        expect(step.blue).toBeGreaterThan(steps[index - 1].blue);
-        // Put back for each new color, so Safari looks again.
-        expect(step.moves).toBeGreaterThan(steps[index - 1].moves);
-      }
+    const blues = [];
+    for (const step of steps) {
+      blues.push((await toRgb(page, step.top))[2]);
     }
     // From the dimmed header to the header.
-    expect(steps[0].blue).toBeLessThan(0.45);
-    expect(steps.at(-1)!.blue).toBeCloseTo(128 / 255, 2);
-    expect(end).toBe('none');
+    expect(blues).toEqual([...blues].sort((a, b) => a - b));
+    expect(new Set(blues).size).toBe(4);
+    expect(blues[0]).toBeLessThan(115);
+    expect(blues[3]).toBe(128);
+
+    // Put back for each new color, so Safari looks again.
+    expect(steps.map((step) => step.moves)).toEqual([1, 2, 3, 4]);
+
+    // Safari looks again when the bars go. The backdrop must be gone too, or
+    // Safari does not find the header.
+    expect(display).toBe('none');
+    await expectNoBars(page);
   });
+
+  test('a see-through sheet shows the dimmed page behind the toolbar', async ({
+    page,
+  }) => {
+    await open(page, 'Sheet');
+    await openDialog(page).evaluate((sheet) => {
+      sheet.style.backgroundColor = 'rgb(0 128 0 / 0.5)';
+    });
+
+    await expectEdges(
+      page,
+      dimmed(HEADER),
+      `color-mix(in srgb, ${POPUP} 50%, ${dimmed(PAGE)})`,
+    );
+
+    const { steps } = await closeInSteps(page, [0.1]);
+
+    // The sheet and the dimming fade to the page together.
+    const { opacity, bottom } = steps[0];
+    expect(opacity).toBeGreaterThan(0.1);
+    expect(opacity).toBeLessThan(0.9);
+    const dim = 255 * (1 - 0.4 * opacity);
+    const [red, green] = await toRgb(page, bottom);
+    expect(Math.abs(red - dim * (1 - 0.5 * opacity))).toBeLessThan(2);
+    expect(
+      Math.abs(green - (dim * (1 - 0.5 * opacity) + 128 * 0.5 * opacity)),
+    ).toBeLessThan(2);
+  });
+
+  for (const { name, change } of [
+    {
+      name: 'a header that takes no clicks',
+      change: (header: HTMLElement) => {
+        header.style.pointerEvents = 'none';
+      },
+    },
+    {
+      // Safari takes the color from the pixels.
+      name: 'a header of 8px',
+      change: (header: HTMLElement) => {
+        header.style.height = '8px';
+        header.style.overflow = 'hidden';
+      },
+    },
+    {
+      name: 'a header with a logo in another color',
+      change: (header: HTMLElement) => {
+        const logo = document.createElement('div');
+        logo.style.cssText =
+          'width: 120px; height: 40px; margin: auto; background: red';
+        header.prepend(logo);
+      },
+    },
+  ]) {
+    test(`${name} is dimmed behind the notch`, async ({ page }) => {
+      await pageHeader(page).evaluate(change);
+
+      await open(page, 'Center');
+
+      await expectEdges(page, dimmed(HEADER), dimmed(PAGE));
+    });
+  }
+
+  test('a gradient at one edge does not stop the other edge', async ({
+    page,
+  }) => {
+    await page.evaluate(() => {
+      const footer = document.createElement('footer');
+      footer.style.cssText =
+        'position: fixed; inset: auto 0 0; height: 60px; background: linear-gradient(red, blue)';
+      document.querySelector('main')!.append(footer);
+    });
+    await open(page, 'Center');
+
+    // Safari is left alone at the bottom.
+    await expect(bars(page)).toHaveCount(1);
+    await expect
+      .poll(async () => (await edges(page))[0])
+      .toEqual(await toRgb(page, dimmed(HEADER)));
+
+    await page.keyboard.press('Escape');
+    await expect(bars(page)).toHaveCount(0);
+
+    // Now at the top, with a sheet at the bottom.
+    await page.evaluate(() => {
+      document.querySelector('footer')!.remove();
+      document.querySelector('header')!.style.background =
+        'linear-gradient(red, blue)';
+    });
+    await open(page, 'Sheet');
+
+    await expect(bars(page)).toHaveCount(1);
+    await expect
+      .poll(async () => (await edges(page))[1])
+      .toEqual(await toRgb(page, POPUP));
+  });
+
+  test('the bars follow a header that changes under an open popup', async ({
+    page,
+  }) => {
+    await open(page, 'Center');
+    await expectEdges(page, dimmed(HEADER), dimmed(PAGE));
+
+    await settle(page);
+    await pageHeader(page).evaluate((header) => {
+      header.style.background = 'rgb(128, 0, 0)';
+    });
+
+    await expectEdges(page, dimmed('rgb(128, 0, 0)'), dimmed(PAGE));
+
+    await settle(page);
+    await pageHeader(page).evaluate((header) => header.remove());
+
+    await expectEdges(page, dimmed(PAGE), dimmed(PAGE));
+  });
+
+  // The toolbar and the notch have one color for the whole width.
+  for (const { name, wide, narrow } of [
+    {
+      name: 'Sheet',
+      wide: [dimmed(HEADER), POPUP],
+      narrow: [dimmed(HEADER), dimmed(PAGE)],
+    },
+    {
+      name: 'Drawer',
+      wide: [POPUP, dimmed(PAGE)],
+      narrow: [dimmed(HEADER), dimmed(PAGE)],
+    },
+  ]) {
+    test(`${name}: the bars follow a change of the screen width`, async ({
+      page,
+    }) => {
+      await open(page, name);
+      await expectEdges(page, wide[0], wide[1]);
+
+      await settle(page);
+      await page.setViewportSize({ width: 768, height: 844 });
+
+      await expectEdges(page, narrow[0], narrow[1]);
+
+      await settle(page);
+      await page.setViewportSize({ width: 390, height: 844 });
+
+      await expectEdges(page, wide[0], wide[1]);
+    });
+  }
 
   test('a modal opened from the sidebar menu dims the menu color', async ({
     page,
   }) => {
     await page.goto('/mobile-menu');
     await waitForHydration(page);
-    await page.getByRole('button', { name: 'Menu' }).first().click();
-    const menu = page.locator('[data-safari-bar="top"]');
 
+    await page.getByRole('button', { name: 'Menu' }).first().click();
+
+    const menu = page.locator('[data-safari-bar="top"]');
     await expect
       .poll(() =>
         menu.evaluate((bar) =>
@@ -304,6 +502,7 @@ test.describe('in WebKit', () => {
     const menuColor = await menu.evaluate(
       (bar) => getComputedStyle(bar).backgroundColor,
     );
+
     await open(page, 'Settings');
 
     await expect
@@ -322,6 +521,7 @@ test.describe('in WebKit', () => {
   }) => {
     await page.goto('/top-layer');
     await waitForHydration(page);
+
     await page.getByRole('button', { name: 'Open dialog' }).click();
     await open(page, 'Delete in dialog');
 

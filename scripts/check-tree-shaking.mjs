@@ -109,7 +109,7 @@ const cases = [
     development: true,
     has: ['needs a name'],
   },
-  // With the dimmed iOS Safari bars the full library gzips to ~184.1 KB
+  // With the dimmed iOS Safari bars the full library gzips to ~184.3 KB
   // on Node 26. Node 24 in CI gives about 0.7 KB more.
   { code: "export * from '@devmoods/ui';", maxGzip: 186 },
 ];

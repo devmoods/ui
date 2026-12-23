@@ -1564,7 +1564,9 @@ export function TaskList() {
   fades and is swiped. A sheet fills the toolbar area with its own color,
   and a drawer that covers most of the screen fills the notch area. The
   `CommandPalette`, the `ImageLightbox` and the sheet of a `Picker` dim them
-  too. There is nothing to set up.
+  too. There is nothing to set up. But give a fixed header or footer a
+  `background-color`: with only a gradient or an image, the area next to it
+  is not dimmed, as a page can not read the color Safari shows there.
   Opened inside a native `<dialog>` or `[popover]`, it goes into it, so it
   stays on top, and Escape closes only the modal. The `title` is also its name
   for screen readers. Without a `title`, give it `aria-label`. Other
