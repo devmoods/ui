@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, useState } from 'react';
 import { type Mock } from 'vitest';
@@ -702,4 +708,68 @@ test('<FileInput label /> is named by the label and the drop area', () => {
   expect(
     screen.getByLabelText('Photos', { selector: 'input' }),
   ).toHaveAccessibleName('Photos Drop here');
+});
+
+test('<FileInput /> does not keep an old file in the input after a drop it can not copy', () => {
+  const { onChange, input, pick } = setup({ multiple: true, maxSize: 100 });
+  vi.stubGlobal('DataTransfer', undefined);
+
+  pick([pdf]);
+  drop(dropArea(), [png, fileOfSize('big.png', 101)]);
+
+  expectLastFiles(onChange, [png]);
+
+  expect(input.files).toHaveLength(0);
+});
+
+test.each([
+  { cancelled: false, left: 0 },
+  { cancelled: true, left: 1 },
+])(
+  '<FileInput /> has $left files after a reset (cancelled: $cancelled) and a refused pick',
+  async ({ cancelled, left }) => {
+    vi.stubGlobal('DataTransfer', FakeDataTransfer);
+    const user = userEvent.setup();
+    render(
+      <form
+        data-testid="form"
+        onReset={(e) => {
+          if (cancelled) {
+            e.preventDefault();
+          }
+        }}
+      >
+        <FileInput maxSize={100}>Drop here</FileInput>
+      </form>,
+    );
+    const input = screen.getByLabelText('Drop here') as HTMLInputElement;
+    const { pick } = browserFiles(input);
+
+    pick([pdf]);
+    // The dialog closes without any event.
+    await user.click(input);
+    act(() => screen.getByTestId<HTMLFormElement>('form').reset());
+    await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+    pick([fileOfSize('big.png', 101)]);
+
+    expect(input.files).toHaveLength(left);
+  },
+);
+
+test('<FileInput /> counts whole files when the limit is a fraction', () => {
+  const { onChange } = setup({ multiple: true, maxFiles: 1.5 });
+
+  drop(dropArea(), [pdf, png]);
+
+  expectLastFiles(onChange, [pdf]);
+
+  expect(screen.getByRole('alert')).toHaveTextContent('only room for 1.');
+});
+
+test('<FileInput /> keeps its message when the app changes the list from onReject', () => {
+  setup({ maxSize: 100, onReject: (rejections) => rejections.pop() });
+
+  drop(dropArea(), [fileOfSize('big.png', 101)]);
+
+  expect(screen.getByRole('alert')).toHaveTextContent('big.png is larger');
 });

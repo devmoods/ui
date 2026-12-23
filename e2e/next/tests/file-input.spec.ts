@@ -34,16 +34,19 @@ test('a form sends only the picked files that fit', async ({ page }) => {
   await expect(page.getByTestId('sent')).toHaveText('a.png, b.png');
 });
 
-test('a form sends only the dropped files that fit', async ({ page }) => {
-  const data = await page.evaluateHandle(() => {
+// Drops a text file and an image.
+const dropFiles = async (page: Page, area: string) => {
+  const dataTransfer = await page.evaluateHandle(() => {
     const transfer = new DataTransfer();
     transfer.items.add(new File(['x'], 'notes.txt', { type: 'text/plain' }));
     transfer.items.add(new File(['x'], 'a.png', { type: 'image/png' }));
     return transfer;
   });
-  await page
-    .getByText('Add photos')
-    .dispatchEvent('drop', { dataTransfer: data });
+  await page.getByText(area).dispatchEvent('drop', { dataTransfer });
+};
+
+test('a form sends only the dropped files that fit', async ({ page }) => {
+  await dropFiles(page, 'Add photos');
 
   await expect(page.getByTestId('chosen')).toHaveText('a.png');
   await expect(
@@ -100,4 +103,26 @@ test('a field with only a drop area fills a row with flex', async ({
 
   expect(area + button).toBeCloseTo(320, 0);
   expect(area).toBeGreaterThan(160);
+});
+
+test('a message does not take the drop area out of the layout', async ({
+  page,
+}) => {
+  const height = () =>
+    page
+      .getByText('Tall area')
+      .evaluate((e) => e.getBoundingClientRect().height);
+
+  expect(await height()).toBeCloseTo(300, 0);
+
+  await dropFiles(page, 'Tall area');
+  const message = page.getByText('notes.txt is the wrong type of file');
+  await expect(message).toBeVisible();
+
+  // It only gives room to the message.
+  const messageHeight = await message.evaluate(
+    (e) => e.getBoundingClientRect().height,
+  );
+
+  expect(await height()).toBeGreaterThan(300 - messageHeight - 20);
 });

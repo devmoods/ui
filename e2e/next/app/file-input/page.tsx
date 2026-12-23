@@ -39,6 +39,12 @@ export default function Page() {
         <FileInput style={{ flex: 1 }}>Other</FileInput>
         <button type="button">Next to it</button>
       </div>
+
+      <div style={{ display: 'flex', flexDirection: 'column', height: 300 }}>
+        <FileInput accept="image/*" style={{ flex: 1 }}>
+          Tall area
+        </FileInput>
+      </div>
     </Stack>
   );
 }

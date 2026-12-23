@@ -180,7 +180,8 @@ export function ProfilePhoto() {
 
 /**
  * A receipt in an expense form. After a file is chosen, it shows as a row
- * with a remove button. The button's name says which file it removes.
+ * with a remove button. The button's name says which file it removes. The
+ * field stays, so it can say why a file was left out.
  */
 export function ExpenseReceipt() {
   const [receipt, setReceipt] = useState<File>();
@@ -212,7 +213,7 @@ export function ExpenseReceipt() {
               <option value="office">Office</option>
             </Select>
           </Stack>
-          {receipt ? (
+          {receipt && (
             <ListGroup>
               <ListGroupItem
                 start={<HiOutlineDocumentText size={24} aria-hidden />}
@@ -230,27 +231,25 @@ export function ExpenseReceipt() {
                 }
               />
             </ListGroup>
-          ) : (
-            <FileInput
-              label="Receipt"
-              error={error}
-              accept=".pdf,image/*"
-              maxSize={20 * 1024 * 1024}
-              onChange={(files) => {
-                setReceipt(files[0]);
-                setError(undefined);
-              }}
-            >
-              <span className={styles.drop}>
-                <HiOutlineDocumentText
-                  className={styles.dropIcon}
-                  aria-hidden
-                />
-                <span className={styles.dropTitle}>Add receipt</span>
-                <span className={styles.small}>PDF or photo, up to 20 MB</span>
-              </span>
-            </FileInput>
           )}
+          <FileInput
+            label="Receipt"
+            error={error}
+            accept=".pdf,image/*"
+            maxSize={20 * 1024 * 1024}
+            onChange={(files) => {
+              setReceipt(files[0]);
+              setError(undefined);
+            }}
+          >
+            <span className={styles.drop}>
+              <HiOutlineDocumentText className={styles.dropIcon} aria-hidden />
+              <span className={styles.dropTitle}>
+                {receipt ? 'Choose another receipt' : 'Add receipt'}
+              </span>
+              <span className={styles.small}>PDF or photo, up to 20 MB</span>
+            </span>
+          </FileInput>
           <Button type="submit" size="m">
             Send for approval
           </Button>

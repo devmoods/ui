@@ -2,8 +2,10 @@
   width: 100%;
 }
 
-// Only the drop area shows. `className` and `style` go on it, so let it take
-// part in the layout around the field, like `flex: 1` in a row.
+// Without a label or hint. `className` and `style` go on the drop area, so let
+// it take part in the layout around the field, like `flex: 1` in a column. An
+// error or a message does not turn this off, or the drop area would change
+// size when one shows.
 .bare {
   display: contents;
 }

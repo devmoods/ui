@@ -183,7 +183,7 @@ function RefusalMessage({ id, refusal }: { id: string; refusal: Refusal }) {
           count: names.length,
           files: names.length > maxNames ? `${shown} …` : shown,
           size: sizeText(maxSize, locale),
-          max: Math.max(0, maxFiles),
+          max: maxFiles,
         })}
       </TextErrorMessage>
     );
@@ -225,7 +225,10 @@ export function FileInput({
   const reactId = useId();
   const inputId = id || reactId;
 
-  useFormReset(inputRef, () => setRefusal(null));
+  useFormReset(inputRef, () => {
+    previousFiles.current = null;
+    setRefusal(null);
+  });
 
   // Also disabled by a `<fieldset disabled>` around it, which the props do
   // not show.
@@ -310,6 +313,10 @@ export function FileInput({
       maxFiles:
         dropped && !props.multiple ? Math.min(1, maxFiles ?? 1) : maxFiles,
     };
+    if (limits.maxFiles != null) {
+      // Whole files only, and the app can have more than its limit already.
+      limits.maxFiles = Math.max(0, Math.floor(limits.maxFiles));
+    }
     const { kept, rejections } = checkFiles(files, limits);
     const refused = rejections.length > 0;
 
@@ -318,11 +325,14 @@ export function FileInput({
     // it may empty that later.
     if (kept.length > 0) {
       previousFiles.current = null;
-      const copy = dropped || refused ? copyFiles(kept) : null;
-      if (copy) {
-        input.files = copy;
-      } else if (refused && !dropped) {
-        input.value = '';
+      if (dropped || refused) {
+        const copy = copyFiles(kept);
+        if (copy) {
+          input.files = copy;
+        } else {
+          // Better no files than a refused one, or the ones from before.
+          input.value = '';
+        }
       }
     } else if (!dropped) {
       input.value = '';
@@ -337,7 +347,8 @@ export function FileInput({
       onChange?.(refused ? toFileList(kept) : files);
     }
     if (refused) {
-      onReject?.(rejections);
+      // A copy, as the message reads the list and the app may change its own.
+      onReject?.([...rejections]);
     }
   };
 
@@ -403,12 +414,7 @@ export function FileInput({
   );
 
   return (
-    <div
-      className={cx(
-        styles.root,
-        !label && !hint && !error && !refusal && styles.bare,
-      )}
-    >
+    <div className={cx(styles.root, !label && !hint && styles.bare)}>
       {label && <Label htmlFor={inputId}>{label}</Label>}
       {hint && <HelperText id={`${inputId}_hint`}>{hint}</HelperText>}
 
