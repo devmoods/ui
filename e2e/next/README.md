@@ -67,9 +67,13 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   corrected after hydration, also in another time zone than the server.
 - `tests/times.spec.ts`: `TimePicker` in locales that write 12 hours in
   different ways. The server text is the same as in the browser (#165).
-  It also checks picker widths, room for sheet controls and a time
-  popup in a short visual viewport. The phone tests in `tests/picker.spec.ts`
-  also resize the window with the time field focused in Chromium and WebKit.
+  It also checks picker widths, room for sheet controls, a time popup in a
+  short visual viewport, and that the popups of `DatePicker` and
+  `TimePicker` stay open while a finger scrolls the page. The focused time
+  stays in view then, a time typed after such a scroll is saved, and the
+  picker opens by the field when its element is replaced. The phone tests in
+  `tests/picker.spec.ts` also resize the window with the time field focused
+  in Chromium and WebKit.
 - `tests/field-layout.spec.ts` checks touch targets, slider feedback,
   multi-touch release, slow and fast pulls, native scroll handling, taps
   and fill drags in narrow spreadsheet columns, disabled checkmarks, RTL

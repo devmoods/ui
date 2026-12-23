@@ -1190,7 +1190,10 @@ export function PriceRange() {
   counts as missing, and a valid one still sets the month. `TimePicker` opens
   when the field gets focus, and Tab from the field goes on to the next
   field. A time chosen in the columns is saved with Enter or OK. Escape, Tab
-  from OK or a click outside closes the picker without a change. After OK,
+  from OK, the clock button or a click outside closes the picker without it.
+  A time typed in the field is saved with Enter, when focus leaves the
+  field, or when the picker closes if focus had moved into it. Escape throws
+  it away, and a time saved from the columns replaces it. After OK,
   Now, Clear, Enter or Escape, focus goes back to the field (not after a
   tap or a pen, so no on-screen keyboard opens). `DatePicker` does the
   same when a day is picked. Enter in the field does
@@ -1223,6 +1226,7 @@ export function PriceRange() {
   portal, like `Popover`: a `Panel` with overflow hidden does not cut them
   off, inside a `Modal` or a native `<dialog>` they stay on top, Escape
   closes only the open picker, and they keep the colors of a `ThemeScope`.
+  They follow the field and stay open when the user scrolls the page.
   Escape in the field also throws away typed text. Only an Escape with
   nothing to close or throw away closes a `Modal` around it.
   With server rendering, "today" is marked after hydration, since the

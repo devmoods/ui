@@ -1,17 +1,19 @@
 import styles from './TimePicker.module.scss';
 
+// eslint-disable-next-line no-restricted-imports
+import * as Ariakit from '@ariakit/react';
 import {
   type ComponentProps,
   type KeyboardEvent,
   use,
   useCallback,
   useEffect,
+  useEffectEvent,
   useId,
   useMemo,
   useRef,
   useState,
 } from 'react';
-import { createPortal } from 'react-dom';
 import { IoMdTime } from 'react-icons/io';
 
 import { Button } from './Button';
@@ -22,18 +24,19 @@ import {
   parseTypedTime,
   uses12Hours,
 } from './dateLocale';
-import { canUseDOM } from './dom';
 import { Input } from './Input';
 import { LocaleTexts } from './LocaleTexts';
+import { OverlayPortal } from './OverlayPortal';
+import { revealFocusInPopup } from './revealInPopup';
 import { ThemeScopeContext } from './themeScopeContext';
 import { isDisabledField, useOnDisabled } from './useDisabledField';
 import { isResetting, useFormReset } from './useFormReset';
 import { useLocaleProp } from './useLocaleProp';
-import { usePopoverPosition } from './usePopoverPosition';
-import { usePortalRootOf } from './usePortalRoot';
+import { usePopupEscape, usePortalRoot } from './usePortalRoot';
+import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { useText } from './useText';
 import { cx, useForkedRef } from './utils';
-import { ViewActiveContext, ViewPortalContext } from './viewActiveContext';
+import { ViewActiveContext } from './viewActiveContext';
 
 /**
  * Parse a time string in HH:mm or HH:mm:ss format into hours, minutes, seconds.
@@ -219,6 +222,22 @@ function to24Hour(hour: number, period: DayPeriod): number {
   return (hour % 12) + (period === 'PM' ? 12 : 0);
 }
 
+function focusAndReveal(option: HTMLElement) {
+  option.focus();
+  option.scrollIntoView({ block: 'nearest' });
+}
+
+/**
+ * Focus in the picker when it opens. It is next to the field the user is
+ * at, so the page does not scroll. Only the column does, and the picker,
+ * when it is higher than the window has room for.
+ */
+function focusInPopup(element: HTMLElement, popup: HTMLElement | null) {
+  element.focus({ preventScroll: true });
+  revealFocusInPopup(element.parentElement);
+  revealFocusInPopup(popup);
+}
+
 function TimePickerContent({
   value,
   onChange,
@@ -259,12 +278,14 @@ function TimePickerContent({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const popoverRef = useRef<HTMLDivElement | null>(null);
-  const popupRef = useForkedRef(popoverRef, use(ViewPortalContext));
   const skipOpenOnFocusRef = useRef(false);
-  // Set on pointer/mouse down inside the popover so input blur does not
+  // Set on a press inside the popover so input blur does not
   // commit typed text before the click in the popover runs.
   const pressInPopoverRef = useRef(false);
-  // Also in state, so the portal can be chosen from where the field is.
+  // Typed text that the blur did not save, as focus went into the picker.
+  const saveOnCloseRef = useRef(false);
+  // Also in state, so the picker follows a new element in the field, like
+  // when `multiline` turns it into a textarea.
   const [inputElement, setInputElement] = useState<HTMLInputElement | null>(
     null,
   );
@@ -285,11 +306,43 @@ function TimePickerContent({
     },
     [onChange],
   );
-  useOnDisabled(inputRef, open, () => setOpen(false));
-  // The picker is in a portal on the body, or inside the Modal or native
-  // <dialog> the field is in, so it is not behind it (see usePortalRoot).
-  // In a portal, it is not inside a ThemeScope in the DOM.
-  const portalRoot = usePortalRootOf(inputElement);
+  useOnDisabled(inputRef, open, () => closePicker(false));
+
+  // The input handles Escape itself. For Escape in the picker, Ariakit asks
+  // `hideOnEscape` first, and closes after it. So the Escape is only noted
+  // there, and the close happens in `setOpen`.
+  const popupEscape = usePopupEscape();
+  const escapeRef = useRef(false);
+
+  // The same popover as DatePicker. Ariakit places the picker below the
+  // input, or above when there is more room, and closes it on Escape and on
+  // clicks and focus outside. Not on a press: a finger that scrolls the
+  // page starts with one.
+  const popover = Ariakit.usePopoverStore({
+    open,
+    setOpen: (next) => {
+      // The field opens the picker itself: there is no disclosure for
+      // Ariakit to open it.
+      /* v8 ignore next 3 -- Ariakit only closes the picker */
+      if (next) {
+        return;
+      }
+      popupEscape.onOpenChange(false);
+      if (escapeRef.current) {
+        escapeRef.current = false;
+        cancelPicker();
+        focusInput();
+      } else {
+        closePicker(true);
+      }
+    },
+    placement: 'bottom-start',
+  });
+  useSafeLayoutEffect(() => {
+    popover.setAnchorElement(inputElement);
+  }, [popover, inputElement]);
+  // In a portal, the picker is not inside a ThemeScope in the DOM.
+  const portalRoot = usePortalRoot(popover);
   const themeScope = use(ThemeScopeContext);
 
   // Parse the constraints
@@ -394,6 +447,10 @@ function TimePickerContent({
   // Set when the last press in the picker was a touch or a pen. Focus in the
   // input would then open the on-screen keyboard.
   const touchInPickerRef = useRef(false);
+  // Set when the last press in the picker was a pointer, also a mouse. The
+  // picker then does not scroll to the focused time by itself, as the times
+  // would move away from under the pointer.
+  const pointerInPickerRef = useRef(false);
 
   // Close the picker after a choice, and give focus back to the input, so
   // keyboard and screen reader users keep their place in the form.
@@ -419,7 +476,7 @@ function TimePickerContent({
   // A disabled or read-only field can not be changed, so the picker does
   // not open, and closes when the field turns disabled or read-only.
   const fieldLocked = !!(inputProps.disabled || inputProps.readOnly);
-  if ((fieldLocked || use(ViewActiveContext) === false) && open) {
+  if (fieldLocked && open) {
     setOpen(false);
   }
   if (fieldLocked && hasUserInput) {
@@ -431,6 +488,10 @@ function TimePickerContent({
       return;
     }
     setFocusColumnsOnOpen(moveFocus);
+    // Also when it is open: a press in the picker is over when the user is
+    // back in the field.
+    touchInPickerRef.current = false;
+    pointerInPickerRef.current = false;
     if (open) {
       return;
     }
@@ -445,7 +506,6 @@ function TimePickerContent({
     setSelectedMinute(start.minutes);
     setSelectedSecond(start.seconds);
     setSelectedPeriod(start.hours >= 12 ? 'PM' : 'AM');
-    touchInPickerRef.current = false;
     setOpen(true);
   };
 
@@ -723,81 +783,65 @@ function TimePickerContent({
     change,
   ]);
 
-  // Close on outside click
-  useEffect(() => {
-    if (!open || !canUseDOM) {
-      return;
-    }
+  const discardTyping = () => {
+    setHasUserInput(false);
+    setTextValue(formattedValue);
+  };
 
-    const handlePointerDown = (event: MouseEvent | PointerEvent) => {
-      const element = event.target as HTMLElement | null;
-      /* v8 ignore next -- both are always set while the picker is open */
-      if (!containerRef.current || !element) {
-        return;
-      }
+  // Escape closes the picker and throws away typed text.
+  const cancelPicker = () => {
+    saveOnCloseRef.current = false;
+    discardTyping();
+    setOpen(false);
+  };
 
-      const isInsideInput = containerRef.current.contains(element);
-      /* v8 ignore next -- the popover is always rendered while open */
-      const isInsidePopover = popoverRef.current?.contains(element) ?? false;
-
-      if (!isInsideInput && !isInsidePopover) {
-        if (hasUserInput && document.activeElement !== inputRef.current) {
-          commitFromText();
-        }
-        setOpen(false);
+  // A close that is not a choice or Escape. Text typed before focus moved
+  // into the picker is saved, or thrown away when the field is disabled, so
+  // the field never shows a time the app did not get.
+  const closePicker = (save: boolean) => {
+    const isPending = saveOnCloseRef.current && hasUserInput;
+    saveOnCloseRef.current = false;
+    try {
+      if (isPending && save) {
+        commitFromText();
+      } else if (isPending) {
+        discardTyping();
       }
-    };
-
-    const handleKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.isComposing) {
-        return;
-      }
-      // Escape inside the input or popover is handled by their React
-      // onKeyDown handlers (after any user onKeyDown). An Escape from
-      // somewhere else closes the picker without claiming the key.
-      const target = event.target as Node | null;
-      if (
-        containerRef.current?.contains(target) ||
-        popoverRef.current?.contains(target)
-      ) {
-        return;
-      }
+    } finally {
+      // Also when the app's onChange throws.
       setOpen(false);
-      setHasUserInput(false);
-      setTextValue(formattedValue);
-    };
+    }
+  };
 
-    // Close when focus moves somewhere else, for example with Tab.
-    const handleFocusIn = (event: FocusEvent) => {
-      const target = event.target as Node | null;
-      if (
-        !containerRef.current?.contains(target) &&
-        !popoverRef.current?.contains(target)
-      ) {
-        if (hasUserInput && event.relatedTarget !== inputRef.current) {
-          commitFromText();
-        }
-        setOpen(false);
-      }
-    };
+  // Tab out of the picker goes back to the field, so the next Tab goes to
+  // the next one.
+  const leavePicker = () => {
+    try {
+      closePicker(true);
+    } finally {
+      focusInput();
+    }
+  };
 
-    window.addEventListener('pointerdown', handlePointerDown);
-    window.addEventListener('mousedown', handlePointerDown);
-    // Capture, so a field that stops the focus event still closes it.
-    document.addEventListener('focusin', handleFocusIn, true);
-    // Bubble on document so target and React listeners run first, while still
-    // running when an enclosing Modal calls stopPropagation on document.
-    document.addEventListener('keydown', handleKeyDown);
+  // A view on top, in a MobileNavigationStack, closes the picker. In an
+  // effect, as it can save typed text. OverlayPortal hides it until then.
+  const closeWhenCovered = useEffectEvent(() => closePicker(true));
+  const isCovered = use(ViewActiveContext) === false;
+  useEffect(() => {
+    if (isCovered && open) {
+      closeWhenCovered();
+    }
+  }, [isCovered, open]);
 
-    return () => {
-      window.removeEventListener('pointerdown', handlePointerDown);
-      window.removeEventListener('mousedown', handlePointerDown);
-      document.removeEventListener('focusin', handleFocusIn, true);
-      document.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [open, focusInput, hasUserInput, commitFromText, formattedValue]);
-
-  usePopoverPosition(open, inputRef, popoverRef);
+  // A press that no blur came after, like a finger that scrolled the times,
+  // ends when the picker closes. Else the next blur would not save the text
+  // typed after that. React runs this before the browser moves focus, so it
+  // is also in time for Tab.
+  useSafeLayoutEffect(() => {
+    if (!open) {
+      pressInPopoverRef.current = false;
+    }
+  }, [open]);
 
   // Scroll selected options into view when popover opens
   const hourListRef = useRef<HTMLDivElement | null>(null);
@@ -822,9 +866,13 @@ function TimePickerContent({
 
   // Focus the selected item in the current column. Pass `newValue` right
   // after changing the selection, as the state in this closure is still the
-  // old one.
+  // old one. `focus` replaces how the item gets focus.
   const focusCurrentColumn = useCallback(
-    (column: FocusedColumn, newValue?: number | string) => {
+    (
+      column: FocusedColumn,
+      newValue?: number | string,
+      focus: (option: HTMLElement) => void = focusAndReveal,
+    ) => {
       let listRef: HTMLDivElement | null = null;
       let selectedValue: number | string;
 
@@ -858,16 +906,14 @@ function TimePickerContent({
         `[data-value="${selectedValue}"]`,
       ) as HTMLButtonElement | null;
       if (selectedButton && !selectedButton.disabled) {
-        selectedButton.focus();
-        selectedButton.scrollIntoView({ block: 'nearest' });
+        focus(selectedButton);
       } else {
         // Focus first non-disabled button if selected is disabled
         const firstEnabled = listRef.querySelector(
           'button:not([disabled])',
         ) as HTMLButtonElement | null;
         if (firstEnabled) {
-          firstEnabled.focus();
-          firstEnabled.scrollIntoView({ block: 'nearest' });
+          focus(firstEnabled);
         }
       }
     },
@@ -902,7 +948,11 @@ function TimePickerContent({
           `[data-value="${selectedValue}"]`,
         ) as HTMLElement | null;
         if (selectedButton) {
-          selectedButton.scrollIntoView({ block: 'center' });
+          // Only the list. `scrollIntoView` also scrolls the page.
+          const list = listRef.getBoundingClientRect();
+          const option = selectedButton.getBoundingClientRect();
+          listRef.scrollTop +=
+            option.top + option.height / 2 - (list.top + list.height / 2);
         }
       };
 
@@ -937,9 +987,11 @@ function TimePickerContent({
     const timeout = setTimeout(() => {
       setFocusColumnsOnOpen(false);
       if (hasAllowedTime) {
-        focusCurrentColumn('hours');
-      } else {
-        clearButtonRef.current?.focus();
+        focusCurrentColumn('hours', undefined, (option) =>
+          focusInPopup(option, popoverRef.current),
+        );
+      } else if (clearButtonRef.current) {
+        focusInPopup(clearButtonRef.current, popoverRef.current);
       }
     }, 0);
     return () => clearTimeout(timeout);
@@ -1082,9 +1134,7 @@ function TimePickerContent({
         // typed text.
         event.preventDefault();
       }
-      setOpen(false);
-      setHasUserInput(false);
-      setTextValue(formattedValue);
+      cancelPicker();
     }
     // Tab goes on to the next field, not into the picker. The picker is at
     // the end of the page, so the browser would go there when the field is
@@ -1095,7 +1145,7 @@ function TimePickerContent({
   };
 
   const renderPopover = () => {
-    if (!open || !canUseDOM) {
+    if (!open) {
       return null;
     }
 
@@ -1127,300 +1177,334 @@ function TimePickerContent({
       isPeriodDisabled,
     );
 
-    return createPortal(
-      <div
-        ref={popupRef}
-        id={`${labelId}-popup`}
-        className={styles.popover}
-        role="dialog"
-        aria-modal="false"
-        aria-label={t('timePicker.label')}
-        lang={portalRoot.lang}
-        onPointerDown={(event) => {
-          // Only a press while the field has focus is followed by its blur.
-          // Otherwise the flag stays set and skips a later commit.
-          pressInPopoverRef.current =
-            document.activeElement === inputRef.current;
-          touchInPickerRef.current = event.pointerType !== 'mouse';
-        }}
-        onMouseDown={() => {
-          pressInPopoverRef.current =
-            document.activeElement === inputRef.current;
-        }}
-        onKeyDown={(event) => {
-          if (
-            event.key === 'Escape' &&
-            !event.defaultPrevented &&
-            !event.nativeEvent.isComposing
-          ) {
-            event.preventDefault();
-            setOpen(false);
-            setHasUserInput(false);
-            setTextValue(formattedValue);
-            focusInput();
+    return (
+      // Portaled, so a parent with overflow hidden does not cut it off.
+      // Inside a Modal or a <dialog> it goes into it (see usePortalRoot).
+      <OverlayPortal value={portalRoot.root}>
+        <Ariakit.Popover
+          ref={popoverRef}
+          id={`${labelId}-popup`}
+          store={popover}
+          className={styles.popover}
+          aria-label={t('timePicker.label')}
+          portal={portalRoot.portal}
+          fixed={portalRoot.fixed}
+          lang={portalRoot.lang}
+          // Tab from the input goes to the next field, not into the picker.
+          preserveTabOrder={false}
+          // Focus is moved by hand: into the columns only when the picker was
+          // opened with the button or the keyboard, and back to the input
+          // after a choice.
+          autoFocusOnShow={false}
+          autoFocusOnHide={false}
+          gutter={4}
+          overflowPadding={4}
+          // The picker can get shorter while it follows the field, and hide
+          // the time that has focus. Show it again.
+          updatePosition={async ({ updatePosition }) => {
+            await updatePosition();
+            if (!pointerInPickerRef.current) {
+              revealFocusInPopup(popoverRef.current);
+            }
+          }}
+          hideOnEscape={(event: globalThis.KeyboardEvent) => {
+            if (!popupEscape.hideOnEscape(event)) {
+              return false;
+            }
+            escapeRef.current = true;
+            // Only for this key press.
+            setTimeout(() => {
+              escapeRef.current = false;
+            });
+            return true;
+          }}
+          // The input and its button are outside the popover, but clicks and
+          // focus there must not close it.
+          hideOnInteractOutside={(event) =>
+            !containerRef.current?.contains(event.target as Node)
           }
-        }}
-        // Capture, so it is set before a column or button handles the key.
-        onKeyDownCapture={() => {
-          touchInPickerRef.current = false;
-        }}
-      >
-        {/* The theme goes on the box with the background and the round
-            corners. The wrapper keeps the page's z-index. */}
-        <div
-          className={cx(styles.popoverInner, themeScope?.className)}
-          style={themeScope?.style}
+          onPointerDown={(event) => {
+            // Only a press while the field has focus is followed by its blur.
+            // Otherwise the flag stays set and skips a later commit.
+            pressInPopoverRef.current =
+              document.activeElement === inputRef.current;
+            touchInPickerRef.current = event.pointerType !== 'mouse';
+            pointerInPickerRef.current = true;
+          }}
+          // The browser took the finger to scroll, so no blur comes.
+          onPointerCancel={() => {
+            pressInPopoverRef.current = false;
+          }}
+          // Capture, so it is set before a column or button handles the key.
+          onKeyDownCapture={() => {
+            touchInPickerRef.current = false;
+            pointerInPickerRef.current = false;
+          }}
         >
-          <div className={styles.timeColumns}>
-            {/* Hours Column */}
-            <div className={styles.timeColumn}>
-              <div className={styles.columnLabel} id={`${labelId}-hours`}>
-                {t(use12Hour ? 'timePicker.hour' : 'timePicker.hours')}
+          {/* The theme goes on the box with the background and the round
+            corners. The wrapper keeps the page's z-index. */}
+          <div
+            className={cx(styles.popoverInner, themeScope?.className)}
+            style={themeScope?.style}
+          >
+            <div className={styles.timeColumns}>
+              {/* Hours Column */}
+              <div className={styles.timeColumn}>
+                <div className={styles.columnLabel} id={`${labelId}-hours`}>
+                  {t(use12Hour ? 'timePicker.hour' : 'timePicker.hours')}
+                </div>
+                <div
+                  ref={hourListRef}
+                  className={styles.timeList}
+                  role="listbox"
+                  aria-labelledby={`${labelId}-hours`}
+                >
+                  {hourOptions.map((hour) => {
+                    const disabled = isHourDisabled(hour);
+                    const selected = hour === selectedHour;
+                    return (
+                      <button
+                        key={hour}
+                        type="button"
+                        role="option"
+                        className={styles.timeOption}
+                        data-value={hour}
+                        data-selected={selected || undefined}
+                        data-disabled={disabled || undefined}
+                        aria-selected={selected}
+                        disabled={disabled}
+                        tabIndex={hour === hourTabStop ? 0 : -1}
+                        onClick={() => selectHour(hour)}
+                        onKeyDown={(e) =>
+                          handleColumnKeyDown(
+                            e,
+                            'hours',
+                            hour,
+                            hourOptions,
+                            selectHour,
+                            isHourDisabled,
+                          )
+                        }
+                      >
+                        {use12Hour
+                          ? String(hour)
+                          : String(hour).padStart(2, '0')}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-              <div
-                ref={hourListRef}
-                className={styles.timeList}
-                role="listbox"
-                aria-labelledby={`${labelId}-hours`}
-              >
-                {hourOptions.map((hour) => {
-                  const disabled = isHourDisabled(hour);
-                  const selected = hour === selectedHour;
-                  return (
-                    <button
-                      key={hour}
-                      type="button"
-                      role="option"
-                      className={styles.timeOption}
-                      data-value={hour}
-                      data-selected={selected || undefined}
-                      data-disabled={disabled || undefined}
-                      aria-selected={selected}
-                      disabled={disabled}
-                      tabIndex={hour === hourTabStop ? 0 : -1}
-                      onClick={() => selectHour(hour)}
-                      onKeyDown={(e) =>
-                        handleColumnKeyDown(
-                          e,
-                          'hours',
-                          hour,
-                          hourOptions,
-                          selectHour,
-                          isHourDisabled,
-                        )
-                      }
+
+              <div className={styles.divider} />
+
+              {/* Minutes Column */}
+              <div className={styles.timeColumn}>
+                <div className={styles.columnLabel} id={`${labelId}-minutes`}>
+                  {t('timePicker.minutes')}
+                </div>
+                <div
+                  ref={minuteListRef}
+                  className={styles.timeList}
+                  role="listbox"
+                  aria-labelledby={`${labelId}-minutes`}
+                >
+                  {minuteOptions.map((minute) => {
+                    const disabled = isMinuteDisabled(minute);
+                    const selected = minute === selectedMinute;
+                    return (
+                      <button
+                        key={minute}
+                        type="button"
+                        role="option"
+                        className={styles.timeOption}
+                        data-value={minute}
+                        data-selected={selected || undefined}
+                        data-disabled={disabled || undefined}
+                        aria-selected={selected}
+                        disabled={disabled}
+                        tabIndex={minute === minuteTabStop ? 0 : -1}
+                        onClick={() => selectMinute(minute)}
+                        onKeyDown={(e) =>
+                          handleColumnKeyDown(
+                            e,
+                            'minutes',
+                            minute,
+                            minuteOptions,
+                            selectMinute,
+                            isMinuteDisabled,
+                          )
+                        }
+                      >
+                        {String(minute).padStart(2, '0')}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Seconds Column (optional) */}
+              {showSeconds && (
+                <>
+                  <div className={styles.divider} />
+                  <div className={styles.timeColumn}>
+                    <div
+                      className={styles.columnLabel}
+                      id={`${labelId}-seconds`}
                     >
-                      {use12Hour ? String(hour) : String(hour).padStart(2, '0')}
-                    </button>
-                  );
-                })}
-              </div>
+                      {t('timePicker.seconds')}
+                    </div>
+                    <div
+                      ref={secondListRef}
+                      className={styles.timeList}
+                      role="listbox"
+                      aria-labelledby={`${labelId}-seconds`}
+                    >
+                      {secondOptions.map((second) => {
+                        const disabled = isSecondDisabled(second);
+                        const selected = second === selectedSecond;
+                        return (
+                          <button
+                            key={second}
+                            type="button"
+                            role="option"
+                            className={styles.timeOption}
+                            data-value={second}
+                            data-selected={selected || undefined}
+                            data-disabled={disabled || undefined}
+                            aria-selected={selected}
+                            disabled={disabled}
+                            tabIndex={second === secondTabStop ? 0 : -1}
+                            onClick={() => setSelectedSecond(second)}
+                            onKeyDown={(e) =>
+                              handleColumnKeyDown(
+                                e,
+                                'seconds',
+                                second,
+                                secondOptions,
+                                setSelectedSecond,
+                                isSecondDisabled,
+                              )
+                            }
+                          >
+                            {String(second).padStart(2, '0')}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {/* AM/PM Column (for 12-hour format) */}
+              {use12Hour && (
+                <>
+                  <div className={styles.divider} />
+                  <div className={styles.timeColumn}>
+                    <div
+                      className={styles.columnLabel}
+                      id={`${labelId}-period`}
+                    >
+                      <span aria-hidden="true">&nbsp;</span>
+                      <span className={styles.visuallyHidden}>
+                        {t('timePicker.period')}
+                      </span>
+                    </div>
+                    <div
+                      ref={periodListRef}
+                      className={styles.timeList}
+                      role="listbox"
+                      aria-labelledby={`${labelId}-period`}
+                    >
+                      {(['AM', 'PM'] as const).map((period) => {
+                        const disabled = isPeriodDisabled(period);
+                        const selected = period === selectedPeriod;
+                        return (
+                          <button
+                            key={period}
+                            type="button"
+                            role="option"
+                            className={styles.timeOption}
+                            data-value={period}
+                            data-selected={selected || undefined}
+                            data-disabled={disabled || undefined}
+                            aria-selected={selected}
+                            disabled={disabled}
+                            tabIndex={period === periodTabStop ? 0 : -1}
+                            onClick={() => selectPeriod(period)}
+                            onKeyDown={(e) =>
+                              handleColumnKeyDown(
+                                e,
+                                'period',
+                                period,
+                                ['AM', 'PM'],
+                                selectPeriod,
+                                isPeriodDisabled,
+                              )
+                            }
+                          >
+                            {dayPeriods.names[period]}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </>
+              )}
             </div>
 
-            <div className={styles.divider} />
-
-            {/* Minutes Column */}
-            <div className={styles.timeColumn}>
-              <div className={styles.columnLabel} id={`${labelId}-minutes`}>
-                {t('timePicker.minutes')}
-              </div>
-              <div
-                ref={minuteListRef}
-                className={styles.timeList}
-                role="listbox"
-                aria-labelledby={`${labelId}-minutes`}
-              >
-                {minuteOptions.map((minute) => {
-                  const disabled = isMinuteDisabled(minute);
-                  const selected = minute === selectedMinute;
-                  return (
-                    <button
-                      key={minute}
-                      type="button"
-                      role="option"
-                      className={styles.timeOption}
-                      data-value={minute}
-                      data-selected={selected || undefined}
-                      data-disabled={disabled || undefined}
-                      aria-selected={selected}
-                      disabled={disabled}
-                      tabIndex={minute === minuteTabStop ? 0 : -1}
-                      onClick={() => selectMinute(minute)}
-                      onKeyDown={(e) =>
-                        handleColumnKeyDown(
-                          e,
-                          'minutes',
-                          minute,
-                          minuteOptions,
-                          selectMinute,
-                          isMinuteDisabled,
-                        )
+            <div className={styles.actions}>
+              <button
+                ref={clearButtonRef}
+                type="button"
+                className={cx(styles.clearButton, styles.actionButton)}
+                onClick={clearValue}
+                onKeyDown={
+                  !hasAllowedTime
+                    ? (event) => {
+                        // When no time is allowed, Clear is the only enabled
+                        // button in the portaled picker. Tab and Shift+Tab close
+                        // it and return focus to the input, so the next Tab
+                        // reaches the next field, not the end of the page.
+                        if (event.key === 'Tab') {
+                          event.preventDefault();
+                          leavePicker();
+                        }
                       }
-                    >
-                      {String(minute).padStart(2, '0')}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Seconds Column (optional) */}
-            {showSeconds && (
-              <>
-                <div className={styles.divider} />
-                <div className={styles.timeColumn}>
-                  <div className={styles.columnLabel} id={`${labelId}-seconds`}>
-                    {t('timePicker.seconds')}
-                  </div>
-                  <div
-                    ref={secondListRef}
-                    className={styles.timeList}
-                    role="listbox"
-                    aria-labelledby={`${labelId}-seconds`}
-                  >
-                    {secondOptions.map((second) => {
-                      const disabled = isSecondDisabled(second);
-                      const selected = second === selectedSecond;
-                      return (
-                        <button
-                          key={second}
-                          type="button"
-                          role="option"
-                          className={styles.timeOption}
-                          data-value={second}
-                          data-selected={selected || undefined}
-                          data-disabled={disabled || undefined}
-                          aria-selected={selected}
-                          disabled={disabled}
-                          tabIndex={second === secondTabStop ? 0 : -1}
-                          onClick={() => setSelectedSecond(second)}
-                          onKeyDown={(e) =>
-                            handleColumnKeyDown(
-                              e,
-                              'seconds',
-                              second,
-                              secondOptions,
-                              setSelectedSecond,
-                              isSecondDisabled,
-                            )
-                          }
-                        >
-                          {String(second).padStart(2, '0')}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              </>
-            )}
-
-            {/* AM/PM Column (for 12-hour format) */}
-            {use12Hour && (
-              <>
-                <div className={styles.divider} />
-                <div className={styles.timeColumn}>
-                  <div className={styles.columnLabel} id={`${labelId}-period`}>
-                    <span aria-hidden="true">&nbsp;</span>
-                    <span className={styles.visuallyHidden}>
-                      {t('timePicker.period')}
-                    </span>
-                  </div>
-                  <div
-                    ref={periodListRef}
-                    className={styles.timeList}
-                    role="listbox"
-                    aria-labelledby={`${labelId}-period`}
-                  >
-                    {(['AM', 'PM'] as const).map((period) => {
-                      const disabled = isPeriodDisabled(period);
-                      const selected = period === selectedPeriod;
-                      return (
-                        <button
-                          key={period}
-                          type="button"
-                          role="option"
-                          className={styles.timeOption}
-                          data-value={period}
-                          data-selected={selected || undefined}
-                          data-disabled={disabled || undefined}
-                          aria-selected={selected}
-                          disabled={disabled}
-                          tabIndex={period === periodTabStop ? 0 : -1}
-                          onClick={() => selectPeriod(period)}
-                          onKeyDown={(e) =>
-                            handleColumnKeyDown(
-                              e,
-                              'period',
-                              period,
-                              ['AM', 'PM'],
-                              selectPeriod,
-                              isPeriodDisabled,
-                            )
-                          }
-                        >
-                          {dayPeriods.names[period]}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              </>
-            )}
-          </div>
-
-          <div className={styles.actions}>
-            <button
-              ref={clearButtonRef}
-              type="button"
-              className={cx(styles.clearButton, styles.actionButton)}
-              onClick={clearValue}
-              onKeyDown={
-                !hasAllowedTime
-                  ? (event) => {
-                      // When no time is allowed, Clear is the only enabled
-                      // button in the portaled picker. Tab and Shift+Tab close
-                      // it and return focus to the input, so the next Tab
-                      // reaches the next field, not the end of the page.
-                      if (event.key === 'Tab') {
-                        event.preventDefault();
-                        closeAndFocusInput();
-                      }
-                    }
-                  : undefined
-              }
-            >
-              {t('timePicker.clear')}
-            </button>
-            <button
-              type="button"
-              className={cx(styles.nowButton, styles.actionButton)}
-              disabled={!hasAllowedTime}
-              onClick={setToNow}
-            >
-              {t('timePicker.now')}
-            </button>
-            <Button
-              type="button"
-              size="s"
-              className={styles.actionButton}
-              disabled={!hasAllowedTime}
-              onClick={commitSelection}
-              onKeyDown={(event) => {
-                // OK is the last thing in the picker, which is at the end of
-                // the page. Tab would leave the page, so close the picker and
-                // go back to the input. The next Tab goes to the next field.
-                if (event.key === 'Tab' && !event.shiftKey) {
-                  event.preventDefault();
-                  closeAndFocusInput();
+                    : undefined
                 }
-              }}
-            >
-              {t('timePicker.ok')}
-            </Button>
+              >
+                {t('timePicker.clear')}
+              </button>
+              <button
+                type="button"
+                className={cx(styles.nowButton, styles.actionButton)}
+                disabled={!hasAllowedTime}
+                onClick={setToNow}
+              >
+                {t('timePicker.now')}
+              </button>
+              <Button
+                type="button"
+                size="s"
+                className={styles.actionButton}
+                disabled={!hasAllowedTime}
+                onClick={commitSelection}
+                onKeyDown={(event) => {
+                  // OK is the last thing in the picker, which is at the end of
+                  // the page. Tab would leave the page, so close the picker and
+                  // go back to the input. The next Tab goes to the next field.
+                  if (event.key === 'Tab' && !event.shiftKey) {
+                    event.preventDefault();
+                    leavePicker();
+                  }
+                }}
+              >
+                {t('timePicker.ok')}
+              </Button>
+            </div>
           </div>
-        </div>
-      </div>,
-      portalRoot.root ?? document.body,
+        </Ariakit.Popover>
+      </OverlayPortal>
     );
   };
 
@@ -1454,12 +1538,16 @@ function TimePickerContent({
             pressInPopoverRef.current ||
             popoverRef.current?.contains(event.relatedTarget as Node | null);
           pressInPopoverRef.current = false;
-          if (hasUserInput && !inPopover) {
+          if (inPopover) {
+            // Saved when the picker closes, unless a time is picked.
+            saveOnCloseRef.current = true;
+          } else if (hasUserInput) {
             commitFromText();
           }
           onBlur?.(event);
         }}
         onFocus={(event) => {
+          saveOnCloseRef.current = false;
           if (skipOpenOnFocusRef.current) {
             skipOpenOnFocusRef.current = false;
             onFocus?.(event);
@@ -1483,7 +1571,7 @@ function TimePickerContent({
             variant="text"
             className={styles.toggleButton}
             style={{ fontSize: 24, lineHeight: 1, padding: 0 }}
-            onClick={() => (open ? setOpen(false) : openPicker(true))}
+            onClick={() => (open ? closePicker(true) : openPicker(true))}
           >
             <IoMdTime />
           </Button>

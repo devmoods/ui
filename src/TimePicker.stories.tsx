@@ -56,8 +56,11 @@ export function Playground() {
         TimePicker is a field for a time of day. Type the time, or open the list
         with the clock button or Arrow Down and pick hours and minutes. The
         value is always a 24-hour string like <code>&quot;14:30&quot;</code>,
-        also when the field shows 12 hours. Tab moves on to the next field and
-        closes the list.
+        also when the field shows 12 hours. The list stays open by the field
+        while you scroll the page. Escape or a click outside closes it, and a
+        time you picked but did not save with OK is dropped. Tab moves on to the
+        next field, closes the list and saves a time you typed. Watch the value
+        under the field to see what is saved.
       </Intro>
       <PlaygroundLayout
         code={code}
