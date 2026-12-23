@@ -29,10 +29,11 @@ export default defineConfig({
     // toast uses pointer events, and the top layer test uses a modal
     // <dialog>, [popover] and inert. These differ between browsers.
     // Input checks caret visibility and page and panel scrolling. The
-    // bars for iOS Safari under the sidebar menu are checked in WebKit,
-    // which picks them by hit-testing. Browsers give ResizeObserver's box
-    // sizes in different ways (WebKit has no screen-pixel box), so
-    // useElementSize runs in all three. Safari does not focus scroll
+    // bars for iOS Safari under the sidebar menu and popups are checked in
+    // WebKit, which picks them by hit-testing. Browsers give
+    // ResizeObserver's box sizes in different ways (WebKit has no
+    // screen-pixel box), so useElementSize runs in all three. Safari does
+    // not focus scroll
     // areas with Tab, so the drawer tests run in WebKit too (the touch
     // ones skip there). Safari focuses a Picker option on a tap, so the
     // Picker and mobile menu tests run in WebKit too. The header that slides
@@ -69,6 +70,7 @@ export default defineConfig({
         'toast-overlays.spec.ts',
         'top-layer.spec.ts',
         'sidebar-safari-bars.spec.ts',
+        'popup-safari-bars.spec.ts',
         'element-size.spec.ts',
         'drawer.spec.ts',
         'picker.spec.ts',

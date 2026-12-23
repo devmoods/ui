@@ -15,6 +15,7 @@ import {
 } from 'react';
 import { IoIosSearch } from 'react-icons/io';
 
+import { Backdrop } from './Backdrop';
 import { OverlayPortal } from './OverlayPortal';
 import { searchText } from './searchText';
 import { ThemeScopeContext } from './themeScopeContext';
@@ -234,7 +235,7 @@ export function CommandPalette({
               escape.onOpenChange(false);
               onDismiss();
             }}
-            backdrop={<div className={styles.backdrop} />}
+            backdrop={<Backdrop isOpen={isOpen} className={styles.backdrop} />}
             modal
             // useHotkeys waits while it is open.
             data-dmk-modal=""

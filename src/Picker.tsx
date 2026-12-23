@@ -23,6 +23,7 @@ import {
 } from 'react';
 import { HiCheck, HiChevronUpDown, HiXMark } from 'react-icons/hi2';
 
+import { Backdrop } from './Backdrop';
 import { HelperText, Label, TextErrorMessage } from './Form';
 import { OverlayPortal } from './OverlayPortal';
 import { SearchInput } from './SearchInput';
@@ -1068,9 +1069,9 @@ export function Picker(props: PickerProps) {
             isSheet ? (
               // The sheet is closed with Escape or the swipe, so the backdrop
               // needs no key handler.
-              // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
-              <div
+              <Backdrop
                 ref={backdropRef}
+                isOpen={open}
                 className={styles.backdrop}
                 onClick={() => setOpen(false)}
               />

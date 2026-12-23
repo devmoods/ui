@@ -529,7 +529,13 @@ so they are part of the product:
   fixed or sticky element at the top, or else the page background.
   A visible `::backdrop` over the page (from an element left open in the
   top layer) keeps the old color. A region that is always open must hide
-  its backdrop, like `.region::backdrop` in `src/Toast.module.scss`.
+  its backdrop, like `.region::backdrop` in `src/Toast.module.scss`. A popup
+  that dims the page must use `src/Backdrop.tsx`, which dims behind the notch
+  too (`src/safariBars.ts`).
+- To see the color Safari really picks for the notch, without a phone: load
+  the page in a `WKWebView` in a small Swift script on the Mac, set
+  `obscuredContentInsets`, and read `_sampledTopFixedPositionContentColor`
+  with `value(forKey:)`.
 - Other worktrees often hold the e2e ports (4310 and 4320). Run
   `SSR_PORT=<free> pnpm test:e2e:next` and
   `STORYBOOK_PORT=<free> pnpm test:e2e:storybook`. A killed storybook run

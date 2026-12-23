@@ -96,6 +96,15 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   as the highlighted option disappears.
 - `tests/sidebar-safari-bars.spec.ts` checks the colors behind Safari's bars
   during a menu slide and swipe.
+- `tests/popup-safari-bars.spec.ts` checks in WebKit the colors Safari finds
+  for the notch and the toolbar while a popup dims the page: a sheet, a
+  modal, a drawer, a `Picker`, a popup on a popup, one opened from the menu
+  and one in a native `<dialog>`, also in a web component. Also when the
+  header is changed, hidden or replaced or the width of the screen changes
+  under an open popup, with headers that Safari finds in other ways (no
+  clicks, 8px tall, a gradient), and with a fixed and a sticky header on a
+  scrolled page that is locked like on an iPhone. A popup must read few
+  styles of a long page. Other browsers get no bars.
 - `tests/toggle-group.spec.ts` checks wrapping on phones and the contrast of
   a pressed option in automatic dark mode.
 - `tests/tables.spec.ts`: the `Orders` example in `llms.txt` with data and

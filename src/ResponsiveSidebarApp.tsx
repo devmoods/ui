@@ -23,6 +23,7 @@ import { HamburgerButton } from './HamburgerButton';
 import { Stack } from './Layout';
 import { PullToRefresh } from './PullToRefresh';
 import { responsiveCss, responsiveToggle } from './responsiveCss';
+import { isWebKit, toSafariColor } from './safariBars';
 import { getToastRegions, toastRegionListeners } from './toastRegion';
 import { type UseBoolean, useBoolean } from './useBoolean';
 import { useIsStandalone } from './useIsStandalone';
@@ -62,43 +63,17 @@ const MOBILE: [boolean, boolean, boolean] = [true, false, false];
 const MOBILE_TOGGLE = responsiveToggle('sidebar-mobile', MOBILE);
 
 // The color Safari shows behind the notch for the header: the background of
-// the first fixed or sticky element in the header slot. Safari makes a color
-// that is at least 75% opaque solid, and blends a more see-through one with
-// the page background. With no such element, or no color on it, Safari
-// shows the page there, like at the bottom edge.
+// the first fixed or sticky element in the header slot. With no such
+// element, or no color on it, Safari shows the page there, like at the
+// bottom edge.
 const PAGE_COLOR = 'var(--colors-surface)';
 function safariHeaderColor(slot: HTMLElement) {
   const header = Array.from(slot.querySelectorAll('*')).find((element) =>
     ['fixed', 'sticky'].includes(getComputedStyle(element).position),
   );
   const color = header ? getComputedStyle(header).backgroundColor : '';
-  if (!color || color === 'transparent') {
-    return PAGE_COLOR;
-  }
-  // The alpha is the 4th value of rgba() and hsla(), and comes after a
-  // slash in other color functions, like `color(srgb 0 0 0.5 / 0.9)`.
-  const legacy = /^(rgb|hsl)a\((.*),\s*([\d.]+)(%?)\s*\)$/.exec(color);
-  const modern = /^(.*?)\s*\/\s*([\d.]+)(%?)\s*\)$/.exec(color);
-  let solid = color;
-  let alpha = 1;
-  if (legacy) {
-    solid = `${legacy[1]}(${legacy[2]})`;
-    alpha = Number(legacy[3]) / (legacy[4] ? 100 : 1);
-  } else if (modern) {
-    solid = `${modern[1]})`;
-    alpha = Number(modern[2]) / (modern[3] ? 100 : 1);
-  }
-  if (alpha === 0) {
-    return PAGE_COLOR;
-  }
-  return alpha >= 0.75
-    ? solid
-    : `color-mix(in srgb, ${solid} ${Math.round(alpha * 100)}%, ${PAGE_COLOR})`;
+  return toSafariColor(color, PAGE_COLOR);
 }
-
-// Only WebKit, the engine of Safari and of every browser on iOS, colors its
-// bars from fixed elements. Other browsers skip the work for the bars.
-const isWebKit = () => navigator.vendor.startsWith('Apple');
 
 // Locks the page with an attribute and a rule in the CSS, not with
 // `body.style`. A Modal opened from the menu saves the body style when it

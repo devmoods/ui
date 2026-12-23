@@ -1559,7 +1559,14 @@ export function TaskList() {
   Pinch zoom leaves the sheet in place. When dismissed, it keeps its height
   and slides off screen even if the keyboard closes at the same time. The
   modal is in a portal and keeps the colors of a `ThemeScope` and the
-  language of the section around it.
+  language of the section around it. In Safari on iOS 26, the areas behind
+  the notch and the toolbar are dimmed with the page, also while the modal
+  fades and is swiped. A sheet fills the toolbar area with its own color,
+  and a drawer that covers most of the screen fills the notch area. The
+  `CommandPalette`, the `ImageLightbox` and the sheet of a `Picker` dim them
+  too. There is nothing to set up. But give a fixed header or footer a
+  `background-color`: with only a gradient or an image, the area next to it
+  is not dimmed, as a page can not read the color Safari shows there.
   Opened inside a native `<dialog>` or `[popover]`, it goes into it, so it
   stays on top, and Escape closes only the modal. The `title` is also its name
   for screen readers. Without a `title`, give it `aria-label`. Other

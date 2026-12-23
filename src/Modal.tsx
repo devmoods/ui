@@ -17,6 +17,7 @@ import {
 } from 'react';
 import { IoIosClose } from 'react-icons/io';
 
+import { Backdrop } from './Backdrop';
 import { OverlayPortal } from './OverlayPortal';
 import { ThemeScopeContext } from './themeScopeContext';
 import { getToastRegions } from './toastRegion';
@@ -236,8 +237,9 @@ export function Modal({
               onDismiss?.();
             }}
             backdrop={
-              <div
+              <Backdrop
                 ref={backdropRef}
+                isOpen={isOpen}
                 className={cx(
                   styles.backdrop,
                   isSheet && styles.sheet,
