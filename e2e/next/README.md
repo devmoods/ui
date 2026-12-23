@@ -102,8 +102,9 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
 - `tests/mobile-menu.spec.ts` checks focus and theme styles in the mobile
   drawer in Chromium and WebKit. It covers mounted dialogs, confirmations,
   action sheets, late toast providers and changes to inert controls. It
-  also checks disabled commands in Chromium and resizing the command list
-  as the highlighted option disappears.
+  also checks disabled commands in Chromium, resizing the command list as
+  the highlighted option disappears, and that a section heading does not
+  stay pressed during a swipe.
 - `tests/sidebar-safari-bars.spec.ts` checks the colors behind Safari's bars
   during a menu slide and swipe.
 - `tests/popup-safari-bars.spec.ts` checks in WebKit the colors Safari finds

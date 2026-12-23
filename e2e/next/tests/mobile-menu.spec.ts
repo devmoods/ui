@@ -309,3 +309,46 @@ test('the inert fallback follows page controls in both directions', async ({
 
   await expect(released).toBeFocused();
 });
+
+test('a swipe that starts on a section heading does not leave it pressed', async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'Uses the DevTools protocol');
+
+  await page.getByRole('button', { name: 'Menu' }).first().press('Enter');
+  const heading = page.getByRole('button', { name: 'Shop' });
+  await heading.click({ trial: true });
+  const box = (await heading.boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+
+  const session = await page.context().newCDPSession(page);
+  const touch = (type: 'touchStart' | 'touchMove', left: number) =>
+    session.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: [{ x: left, y }],
+    });
+  await touch('touchStart', x);
+
+  // iOS Safari keeps `:active` on for the whole swipe. Hold it on here too.
+  await session.send('DOM.enable');
+  await session.send('CSS.enable');
+  const { root } = await session.send('DOM.getDocument');
+  const { nodeId } = await session.send('DOM.querySelector', {
+    nodeId: root.nodeId,
+    selector: 'aside h3 > button',
+  });
+  await session.send('CSS.forcePseudoState', {
+    nodeId,
+    forcedPseudoClasses: ['active'],
+  });
+
+  await expect(heading).toHaveCSS('opacity', '0.6');
+
+  await touch('touchMove', x - 15);
+  await touch('touchMove', x - 30);
+
+  // The finger is still down.
+  await expect(heading).toHaveCSS('opacity', '1');
+});

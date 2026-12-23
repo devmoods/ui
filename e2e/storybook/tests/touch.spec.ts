@@ -2134,10 +2134,11 @@ async function openPhoneMenu(page: Page) {
 
   await expect(sidebar).toBeVisible();
 
-  const link = sidebar.getByRole('link', { name: 'Forms', exact: true });
+  // The menu has slid in, so the link stands still.
   await sidebar.evaluate((element) =>
     Promise.all(element.getAnimations().map(({ finished }) => finished)),
   );
+  const link = sidebar.getByRole('link', { name: 'Forms', exact: true });
   const from = await centerOf(link);
 
   return { link, from };
