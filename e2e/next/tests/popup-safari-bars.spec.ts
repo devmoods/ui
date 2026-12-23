@@ -563,6 +563,49 @@ test.describe('in WebKit', () => {
     await expectEdges(page, dimmed(PAGE), POPUP);
   });
 
+  // Ariakit makes `body` fixed on an iPhone, and moves it up by the scroll.
+  // Playwright has the platform and the touch points of a Mac.
+  for (const position of ['fixed', 'sticky']) {
+    test(`a ${position} header keeps its color when the page is locked on iOS`, async ({
+      page,
+    }) => {
+      await page.addInitScript(() => {
+        Object.defineProperties(Navigator.prototype, {
+          platform: { get: () => 'iPhone' },
+          maxTouchPoints: { get: () => 5 },
+        });
+      });
+      await page.reload();
+      await waitForHydration(page);
+      await pageHeader(page).evaluate((header, value) => {
+        header.style.position = value;
+        window.scrollTo(0, 300);
+      }, position);
+
+      // A real click would scroll the button into view first.
+      await page
+        .getByRole('button', { name: 'Sheet', exact: true })
+        .dispatchEvent('click');
+
+      await expectEdges(page, dimmed(HEADER), POPUP);
+
+      // Locked, and still right when the page has stopped changing.
+      await settle(page);
+      expect(
+        await page.evaluate(() => {
+          const { position: lock, top } = document.body.style;
+          return { lock, top };
+        }),
+      ).toEqual({ lock: 'fixed', top: '-300px' });
+      await expectEdges(page, dimmed(HEADER), POPUP);
+
+      await page.keyboard.press('Escape');
+
+      await expectNoBars(page);
+      expect(await page.evaluate(() => window.scrollY)).toBe(300);
+    });
+  }
+
   // The toolbar and the notch have one color for the whole width.
   for (const { name, wide, narrow } of [
     {
