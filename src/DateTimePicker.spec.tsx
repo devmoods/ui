@@ -1,5 +1,6 @@
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { nb } from 'date-fns/locale/nb';
 import { type ReactNode, useState } from 'react';
 
 import { DateTimePicker, type DateTimePickerProps } from './DateTimePicker';
@@ -244,6 +245,21 @@ describe('min and max', () => {
     },
   );
 
+  // Like an old appointment, when `min` is now.
+  test.each([new Date(2026, 9, 19, 10, 0), new Date(2026, 9, 23, 10, 0)])(
+    'empty a date outside them when the time is changed (%s)',
+    async (start) => {
+      const onChange = vi.fn();
+      render(<Field {...limits} start={start} onChange={onChange} />);
+
+      await type(timeField(), '16:00');
+
+      expect(onChange.mock.calls).toEqual([[null]]);
+      expect(dateField()).toHaveValue('');
+      expect(timeField()).toHaveValue('16:00');
+    },
+  );
+
   test.each([
     // The last time with a step of 15 minutes is 23:45.
     { step: 900, min: new Date(2026, 9, 20, 23, 50), allowed: false },
@@ -418,6 +434,31 @@ test('follows its own locale, also in the names', () => {
 
   expect(screen.getByLabelText('Dato')).toHaveValue('20.10.2026');
   expect(screen.getByLabelText('Klokkeslett')).toHaveValue('14:30');
+});
+
+test('follows a date-fns locale in both fields', () => {
+  render(
+    <LocaleProvider locale="en-US">
+      <DateTimePicker locale={nb} value={new Date(2026, 9, 20, 14, 30)} />
+    </LocaleProvider>,
+  );
+
+  expect(screen.getByLabelText('Dato')).toHaveValue('20.10.2026');
+  expect(screen.getByLabelText('Klokkeslett')).toHaveValue('14:30');
+});
+
+test('takes focus on mount only when asked', () => {
+  const onFocus = vi.fn();
+  const { unmount } = render(<DateTimePicker onFocus={onFocus} />);
+
+  expect(document.body).toHaveFocus();
+
+  unmount();
+  // oxlint-disable-next-line jsx-a11y/no-autofocus
+  render(<DateTimePicker autoFocus onFocus={onFocus} />);
+
+  expect(dateField()).toHaveFocus();
+  expect(onFocus).toHaveBeenCalledTimes(1);
 });
 
 test('keeps a description from the app next to the hint', () => {

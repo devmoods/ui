@@ -168,29 +168,32 @@ function DateTimePickerContent({
   // A form reset shows the value of the app again.
   useFormReset(dateRef, () => setDraft(null));
 
-  // TimePicker reads times without seconds, so the limits are compared in
-  // whole minutes here too.
-  const isAllowed = (date: Date, time: string) =>
-    !(min && isSameDay(date, min) && time < timeOf(min)) &&
-    !(max && isSameDay(date, max) && time > timeOf(max));
+  // In whole minutes, as the time in the field has no seconds.
+  const isAllowed = (moment: Date) =>
+    !(min && moment < joinParts(min, timeOf(min))) && !(max && moment > max);
 
-  const change = ({ date, time }: Parts) => {
-    if (!date || !time || !isAllowed(date, time)) {
-      // A time that is not allowed on the new day is emptied, so the user
-      // sees that it must be picked again.
-      setDraft({ date, time: date && time ? null : time });
-      if (value) {
-        onChange?.(null);
+  const change = (changed: Partial<Parts>) => {
+    const { date, time } = { ...parts, ...changed };
+    if (date && time) {
+      // The same moment is kept as it is, with its seconds.
+      if (value && isSameDay(date, value) && time === timeOf(value)) {
+        return;
       }
-      return;
+
+      const moment = joinParts(date, time);
+      if (isAllowed(moment)) {
+        setDraft(null);
+        onChange?.(moment);
+        return;
+      }
     }
 
-    // The same moment is kept as it is, with its seconds.
-    if (value && isSameDay(date, value) && time === timeOf(value)) {
-      return;
+    // When the two do not fit together, only the new one is kept, so the
+    // user sees that the other must be picked again.
+    setDraft(date && time ? { ...empty, ...changed } : { date, time });
+    if (value) {
+      onChange?.(null);
     }
-    setDraft(null);
-    onChange?.(joinParts(date, time));
   };
 
   const clear = () => {
@@ -206,8 +209,9 @@ function DateTimePickerContent({
     onChange?.(null);
   };
 
+  // With `autoFocus`, the date gets focus before the ref is set.
   const isInside = (element: EventTarget | null) =>
-    rootRef.current!.contains(element as Node | null);
+    !!rootRef.current?.contains(element as Node | null);
 
   const fieldProps = {
     disabled,
@@ -260,7 +264,7 @@ function DateTimePickerContent({
             // oxlint-disable-next-line jsx-a11y/no-autofocus
             autoFocus={autoFocus}
             value={parts.date}
-            onChange={(date) => change({ date, time: parts.time })}
+            onChange={(date) => change({ date })}
             // A day where every time is before `min` can not be picked.
             minDate={
               min && timeOf(min) > lastTimeOfDay(step)
@@ -277,7 +281,7 @@ function DateTimePickerContent({
             aria-label={t('dateTimePicker.time')}
             className={styles.time}
             value={parts.time}
-            onChange={(time) => change({ date: parts.date, time })}
+            onChange={(time) => change({ time })}
             min={
               min && parts.date && isSameDay(parts.date, min)
                 ? timeOf(min)

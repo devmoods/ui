@@ -1368,9 +1368,10 @@ a `Date` in the time zone of the browser, or `null`. The two fields work like
 - `min` and `max` are a `Date`, and their time counts, in whole minutes.
   `min={new Date()}` is not before now. For a last day, give the end of it:
   with `max={new Date(2026, 9, 20)}`, only 00:00 can be picked on 20
-  October. When the user picks a new day where the time is outside `min` or
-  `max`, the time is emptied, and the value is `null` until a new time is
-  picked.
+  October. When a new date and the time are outside `min` or `max`
+  together, the time is emptied. When the user changes the time of a date
+  outside them, like an old one, the date is emptied. The value is `null`
+  until the empty part is picked again.
 - `isDateDisabled` turns off days. `step` is in seconds, like in
   `TimePicker`: `900` gives quarter hours.
 - `clearable` shows a button that empties both fields.
