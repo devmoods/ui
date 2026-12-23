@@ -1426,7 +1426,8 @@ a `Date` in the time zone of the browser, or `null`. The two fields work like
   `isDateDisabled` has turned off, and with a time that does not exist, as
   the clocks skip an hour in spring.
 - `isDateDisabled` turns off days. `step` is in seconds, like in
-  `TimePicker`: `900` gives quarter hours.
+  `TimePicker`: `900` gives quarter hours. A day with no step from `min` to
+  `max` can not be picked.
 - `clearable` shows a button that empties both fields.
 - With `name`, a form gets the value like a native `datetime-local` field
   sends it, `2026-10-20T14:30`, in every locale, or an empty text for `null`.

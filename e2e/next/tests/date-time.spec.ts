@@ -58,6 +58,41 @@ test.describe('when the clocks change in Oslo', () => {
     await expect(moment).toHaveText('2026-10-25T01:30:00.000Z');
   });
 
+  // The clock shows 02:45 for `min` in the first and 02:15 for `max` in the
+  // second, but the other times in that hour come after and before them too.
+  for (const { name, time, moment } of [
+    {
+      name: 'From the first 02:45',
+      time: '02:15',
+      moment: '2026-10-25T01:15:00.000Z',
+    },
+    {
+      name: 'To the second 02:15',
+      time: '02:45',
+      moment: '2026-10-25T00:45:00.000Z',
+    },
+  ]) {
+    for (const order of ['date', 'time']) {
+      test(`${name} has ${time}, with the ${order} first`, async ({ page }) => {
+        await expectCleanHydration(page, '/date-time');
+        const field = page.getByRole('group', { name, exact: true });
+        const steps = [
+          [dateField(field), '25.10.2026'],
+          [timeField(field), time],
+        ] as const;
+
+        for (const [input, text] of order === 'date'
+          ? steps
+          : [steps[1], steps[0]]) {
+          await input.fill(text);
+          await input.press('Enter');
+        }
+
+        await expect(page.getByLabel('Moment')).toHaveText(moment);
+      });
+    }
+  }
+
   test('a time that does not exist is not moved to another time', async ({
     page,
   }) => {
@@ -71,32 +106,107 @@ test.describe('when the clocks change in Oslo', () => {
   });
 });
 
+// Without moving focus, like a keyboard shortcut.
+const send = (page: Page) =>
+  dateField(group(page)).evaluate((input: HTMLInputElement) =>
+    input.form!.requestSubmit(),
+  );
+
+// A click in the popup moves focus there, but does not choose anything.
+const clickHour = (page: Page) =>
+  page
+    .getByRole('dialog')
+    .getByRole('option', { name: '18', exact: true })
+    .first()
+    .click();
+const clickNextMonth = (page: Page) =>
+  page.getByRole('dialog').getByRole('button', { name: 'Next month' }).click();
+
 test('a form sent from the keyboard has the time that was just typed', async ({
   page,
 }) => {
   await expectCleanHydration(page, '/date-time');
   const field = group(page);
-  const send = () =>
-    dateField(field).evaluate((input: HTMLInputElement) =>
-      input.form!.requestSubmit(),
-    );
-  await dateField(field).fill('21.10.2026');
+  const sent = page.getByLabel('Sent');
 
-  await send();
+  await dateField(field).fill('21.10.2026');
+  await send(page);
 
   await expect(timeField(field)).toBeFocused();
-  await expect(page.getByLabel('Sent')).toHaveText('');
+  await expect(sent).toHaveText('');
 
   await timeField(field).fill('15:00');
-  await send();
+  await send(page);
 
-  await expect(page.getByLabel('Sent')).toHaveText('2026-10-21T15:00');
+  await expect(sent).toHaveText('2026-10-21T15:00');
 
   // Also when a saved time is changed.
   await timeField(field).fill('17:00');
-  await send();
+  await send(page);
 
-  await expect(page.getByLabel('Sent')).toHaveText('2026-10-21T17:00');
+  await expect(sent).toHaveText('2026-10-21T17:00');
+});
+
+test('a form sent with focus in a popup has the text that was just typed', async ({
+  page,
+}) => {
+  await expectCleanHydration(page, '/date-time');
+  const field = group(page);
+  const sent = page.getByLabel('Sent');
+
+  await dateField(field).fill('21.10.2026');
+  await dateField(field).press('Enter');
+  await timeField(field).fill('15:00');
+  await clickHour(page);
+  await send(page);
+
+  await expect(sent).toHaveText('2026-10-21T15:00');
+
+  await page.keyboard.press('Escape');
+  await timeField(field).click();
+  await timeField(field).fill('17:00');
+  await clickHour(page);
+  await send(page);
+
+  await expect(sent).toHaveText('2026-10-21T17:00');
+
+  await page.keyboard.press('Escape');
+  await dateField(field).click();
+  await dateField(field).fill('22.10.2026');
+  await clickNextMonth(page);
+  await send(page);
+
+  await expect(sent).toHaveText('2026-10-22T17:00');
+});
+
+test('the clear button drops typed text after a click in a popup', async ({
+  page,
+}) => {
+  await expectCleanHydration(page, '/date-time');
+  const field = group(page);
+  const changes = page.getByLabel('Changes');
+
+  await dateField(field).fill('21.10.2026');
+  await dateField(field).press('Enter');
+  await timeField(field).fill('15:00');
+  await clickHour(page);
+  await clearButton(field).click();
+
+  await expect(dateField(field)).toHaveValue('');
+  await expect(timeField(field)).toHaveValue('');
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(changes).toHaveText('');
+
+  await dateField(field).fill('21.10.2026');
+  await dateField(field).press('Enter');
+  await timeField(field).fill('15:00');
+  await timeField(field).press('Enter');
+  await dateField(field).fill('22.10.2026');
+  await clickNextMonth(page);
+  await clearButton(field).click();
+
+  await expect(dateField(field)).toHaveValue('');
+  await expect(changes).toHaveText('21. 15, null');
 });
 
 test.describe('on a phone', () => {

@@ -1,14 +1,15 @@
 import styles from './DateTimePicker.module.scss';
 import formStyles from './Form.module.scss';
 
-import { addDays, isSameDay, startOfDay } from 'date-fns';
+import { isSameDay, startOfDay } from 'date-fns';
 import {
   type ComponentPropsWithRef,
   type FocusEvent,
-  type MouseEvent,
+  type RefObject,
   useEffect,
   useEffectEvent,
   useId,
+  useMemo,
   useRef,
   useState,
 } from 'react';
@@ -21,6 +22,7 @@ import { DatePicker, type DatePickerProps } from './DatePicker';
 import { HelperText, TextErrorMessage } from './Form';
 import { LocaleTexts } from './LocaleTexts';
 import { TimePicker, type TimePickerProps } from './TimePicker';
+import { type TypedText, TypedTextContext } from './typedTextContext';
 import { useFormReset } from './useFormReset';
 import { useText } from './useText';
 import { cx, useForkedRef } from './utils';
@@ -118,10 +120,47 @@ function momentsOf(date: Date, time: string) {
     .filter((moment) => timeOf(moment) === time && isSameDay(moment, date));
 }
 
-/** The last time of a day that TimePicker can pick with this step. */
-function lastTimeOfDay(step = 60) {
-  const minutes = step >= 60 && step < Infinity ? Math.floor(step / 60) : 1;
-  return `23:${pad(Math.floor(59 / minutes) * minutes)}`;
+/**
+ * The first and the last time of the day from `min` to `max`, as the clock
+ * shows them. When the clocks go back, 02:45 can come before 02:00, so the
+ * hour after `min` and the hour before `max` are looked at too.
+ */
+function timeLimits(day: Date, min: Date | null, max: Date | null) {
+  const timesFrom = (limit: Date, direction: 1 | -1) =>
+    Array.from(
+      { length: 61 },
+      (_, minutes) => new Date(limit.getTime() + direction * minutes * MINUTE),
+    )
+      .filter((moment) => isSameDay(moment, day))
+      .map(timeOf)
+      .sort();
+
+  return {
+    first: min && isSameDay(day, min) ? timesFrom(min, 1)[0] : undefined,
+    last: max && isSameDay(day, max) ? timesFrom(max, -1).at(-1) : undefined,
+  };
+}
+
+/** Whether TimePicker has a time from `first` to `last` with this step. */
+function hasStep(first = '00:00', last = '23:59', step = 60) {
+  const size = step >= 60 && step < Infinity ? Math.floor(step / 60) : 1;
+  const [hours, minutes] = first.split(':').map(Number);
+  // The columns start again at 0 minutes in every hour.
+  const next = Math.ceil(minutes / size) * size;
+  const time =
+    next < 60 ? `${pad(hours)}:${pad(next)}` : `${pad(hours + 1)}:00`;
+  return time <= last;
+}
+
+/** What a picker tells about its typed text, and a way to save or drop it. */
+function useTextOf(clearButtonRef: RefObject<HTMLElement | null>) {
+  const textRef = useRef<TypedText>(null);
+  const [isTyping, setIsTyping] = useState(false);
+  const context = useMemo(
+    () => ({ textRef, clearButtonRef, onTypingChange: setIsTyping }),
+    [clearButtonRef],
+  );
+  return { textRef, isTyping, context };
 }
 
 function DateTimePickerContent({
@@ -160,6 +199,10 @@ function DateTimePickerContent({
   const rootRef = useRef<HTMLDivElement>(null);
   const mergedRef = useForkedRef(ref, rootRef);
   const dateRef = useRef<HTMLInputElement>(null);
+  const clearButtonRef = useRef<HTMLButtonElement>(null);
+  const dateText = useTextOf(clearButtonRef);
+  const timeText = useTextOf(clearButtonRef);
+  const isTyping = dateText.isTyping || timeText.isTyping;
 
   // An Invalid Date, like `new Date(badApiText)`, shows empty fields.
   const value = validDate(valueProp);
@@ -176,30 +219,27 @@ function DateTimePickerContent({
   const parts: Parts = value
     ? { date: value, time: timeOf(value) }
     : (draft ?? empty);
-  const isEmpty = !parts.date && !parts.time;
+  const isEmpty = !parts.date && !parts.time && !isTyping;
   const isHalfFilled = !parts.date !== !parts.time;
 
   // A form reset shows the value of the app again.
   useFormReset(dateRef, () => setDraft(null));
 
-  // Set while a field has typed text that is not saved.
-  const isTypingRef = useRef(false);
-  // Set while the clear button drops typed text.
-  const isClearingRef = useRef(false);
+  // The times to pick on a day, or null when there are none.
+  const timesOf = (day: Date) => {
+    const limits = timeLimits(day, min, max);
+    return hasStep(limits.first, limits.last, step) ? limits : null;
+  };
+  const isDayDisabled = (day: Date) => !timesOf(day) || !!isDateDisabled?.(day);
 
   // In whole minutes, as the time in the field has no seconds.
   const isAllowed = (moment: Date) =>
     !(min && moment.getTime() < Math.floor(min.getTime() / MINUTE) * MINUTE) &&
     !(max && moment > max) &&
     // It can have been turned off after the date was picked.
-    !isDateDisabled?.(startOfDay(moment));
+    !isDayDisabled(startOfDay(moment));
 
   const change = (changed: Partial<Parts>) => {
-    if (isClearingRef.current) {
-      return;
-    }
-    isTypingRef.current = false;
-
     const { date, time } = { ...parts, ...changed };
     if (date && time) {
       // The same moment is kept as it is, with its seconds.
@@ -223,15 +263,14 @@ function DateTimePickerContent({
     }
   };
 
-  const clear = (event: MouseEvent<HTMLButtonElement>) => {
-    // The field drops typed text when it loses focus, and the app does not
-    // get it first. Safari does not focus a button that is clicked.
-    isClearingRef.current = true;
-    try {
-      event.currentTarget.focus();
-    } finally {
-      isClearingRef.current = false;
-    }
+  const clear = () => {
+    // Before focus moves, as the blur would save the typed text. Safari does
+    // not focus a button that is clicked.
+    flushSync(() => {
+      dateText.textRef.current?.drop();
+      timeText.textRef.current?.drop();
+    });
+    clearButtonRef.current?.focus();
 
     setDraft(null);
     if (value) {
@@ -239,18 +278,18 @@ function DateTimePickerContent({
     }
   };
 
-  // A form can be sent with focus still in a field, like with a keyboard
-  // shortcut. Typed text is saved first, so the form does not send the
+  // A form can be sent with focus still in a field or its popup, like with a
+  // keyboard shortcut. Typed text is saved first, so the form does not send the
   // moment from before it. The browser has checked the form by then, so it
   // is checked again: now a part can be missing.
   const saveBeforeSubmit = useEffectEvent((event: Event) => {
     const formElement = dateRef.current?.form;
-    if (!isTypingRef.current || !formElement || event.target !== formElement) {
+    if (!isTyping || !formElement || event.target !== formElement) {
       return;
     }
-    flushSync(() => {
-      rootRef.current?.querySelector<HTMLInputElement>('input:focus')?.blur();
-    });
+    // One at a time, as the second is joined with the first.
+    flushSync(() => dateText.textRef.current?.save());
+    flushSync(() => timeText.textRef.current?.save());
 
     const { submitter } = event as SubmitEvent;
     const isChecked =
@@ -287,22 +326,21 @@ function DateTimePickerContent({
       cx(describedBy, !!hint && `${id}-hint`, !!error && `${id}-error`) ||
       undefined,
     onKeyDown,
-    onInput: () => {
-      isTypingRef.current = true;
-    },
     onFocus: (event: FocusEvent<HTMLInputElement>) => {
       if (!isDateOrTime(event.relatedTarget)) {
         onFocus?.(event);
       }
     },
     onBlur: (event: FocusEvent<HTMLInputElement>) => {
-      // The field has saved or dropped its text now.
-      isTypingRef.current = false;
       if (!isDateOrTime(event.relatedTarget)) {
         onBlur?.(event);
       }
     },
   };
+
+  // Without limits on a day with no times, so a typed time still moves to a
+  // step. The day is emptied then, and the time is kept for the next one.
+  const times = parts.date && timesOf(parts.date);
 
   return (
     <div
@@ -322,53 +360,45 @@ function DateTimePickerContent({
 
       <div className={styles.row}>
         <div className={styles.fields}>
-          <DatePicker
-            {...fieldProps}
-            ref={dateRef}
-            aria-label={t('dateTimePicker.date')}
-            className={styles.date}
-            // The user asked for it.
-            // oxlint-disable-next-line jsx-a11y/no-autofocus
-            autoFocus={autoFocus}
-            value={parts.date}
-            onChange={(date) => change({ date })}
-            // A day where every time is before `min` can not be picked.
-            minDate={
-              min && timeOf(min) > lastTimeOfDay(step)
-                ? addDays(min, 1)
-                : (min ?? undefined)
-            }
-            maxDate={max ?? undefined}
-            isDateDisabled={isDateDisabled}
-            locale={locale}
-            weekStartsOn={weekStartsOn}
-          />
-          <TimePicker
-            {...fieldProps}
-            aria-label={t('dateTimePicker.time')}
-            className={styles.time}
-            value={parts.time}
-            onChange={(time) => change({ time })}
-            min={
-              min && parts.date && isSameDay(parts.date, min)
-                ? timeOf(min)
-                : undefined
-            }
-            max={
-              max && parts.date && isSameDay(parts.date, max)
-                ? timeOf(max)
-                : undefined
-            }
-            step={step}
-            use12Hour={use12Hour}
-            locale={localeCode(locale)}
-          />
+          <TypedTextContext value={dateText.context}>
+            <DatePicker
+              {...fieldProps}
+              ref={dateRef}
+              aria-label={t('dateTimePicker.date')}
+              className={styles.date}
+              // The user asked for it.
+              // oxlint-disable-next-line jsx-a11y/no-autofocus
+              autoFocus={autoFocus}
+              value={parts.date}
+              onChange={(date) => change({ date })}
+              minDate={min ?? undefined}
+              maxDate={max ?? undefined}
+              isDateDisabled={isDayDisabled}
+              locale={locale}
+              weekStartsOn={weekStartsOn}
+            />
+          </TypedTextContext>
+          <TypedTextContext value={timeText.context}>
+            <TimePicker
+              {...fieldProps}
+              aria-label={t('dateTimePicker.time')}
+              className={styles.time}
+              value={parts.time}
+              onChange={(time) => change({ time })}
+              min={times?.first}
+              max={times?.last}
+              step={step}
+              use12Hour={use12Hour}
+              locale={localeCode(locale)}
+            />
+          </TypedTextContext>
         </div>
 
         {clearable && (
           // Always there, so the fields keep their size and focus stays on
           // the button after a clear.
           <Button
+            ref={clearButtonRef}
             variant="text"
             className={styles.clear}
             icon={<IoIosClose />}

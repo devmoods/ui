@@ -61,6 +61,19 @@ async function type(field: HTMLElement, text: string) {
   await user.tab();
 }
 
+/** Moves focus into the open list of times, without a choice. */
+async function pickHour(hour: string) {
+  const hours = await screen.findByRole('listbox', { name: 'HH' });
+  await userEvent.click(within(hours).getByRole('option', { name: hour }));
+}
+
+/** Moves focus into the open calendar, without a choice. */
+async function showNextMonth() {
+  await userEvent.click(
+    await screen.findByRole('button', { name: 'Next month' }),
+  );
+}
+
 test('is a group with one name, and shows the date and the time', () => {
   render(<Field start={new Date(2026, 9, 20, 14, 30)} />);
   const group = screen.getByRole('group', { name: 'Meeting' });
@@ -309,6 +322,54 @@ describe('min and max', () => {
       expect(dateField()).toHaveValue(allowed ? '2026-10-20' : '');
     },
   );
+
+  test.each([
+    { from: 31, to: 44, allowed: false },
+    { from: 31, to: 45, allowed: true },
+    { from: 30, to: 44, allowed: true },
+  ])(
+    'a day needs a quarter hour from 14:$from to 14:$to',
+    async ({ from, to, allowed }) => {
+      const onChange = vi.fn();
+      render(
+        <Field
+          step={900}
+          min={new Date(2026, 9, 20, 14, from)}
+          max={new Date(2026, 9, 20, 14, to)}
+          onChange={onChange}
+        />,
+      );
+
+      await type(dateField(), '2026-10-20');
+
+      expect(dateField()).toHaveValue(allowed ? '2026-10-20' : '');
+
+      await type(timeField(), '14:37');
+
+      expect(onChange.mock.calls).toEqual(
+        allowed ? [[new Date(2026, 9, 20, 14, to === 45 ? 45 : 30)]] : [],
+      );
+    },
+  );
+
+  test('a typed time is a step also when the day has none', async () => {
+    const onChange = vi.fn();
+    render(
+      <Field
+        step={900}
+        min={new Date(2026, 9, 20, 14, 31)}
+        max={new Date(2026, 9, 20, 14, 44)}
+        start={new Date(2026, 9, 20, 14, 40)}
+        onChange={onChange}
+      />,
+    );
+
+    await type(timeField(), '14:36');
+
+    expect(onChange.mock.calls).toEqual([[null]]);
+    expect(dateField()).toHaveValue('');
+    expect(timeField()).toHaveValue('14:30');
+  });
 });
 
 describe('clearable', () => {
@@ -392,6 +453,85 @@ describe('clearable', () => {
     await type(timeField(), '09:00');
 
     expect(onChange).toHaveBeenLastCalledWith(new Date(2026, 9, 21, 9, 0));
+  });
+
+  describe('after a click in a popup', () => {
+    const popups = [
+      ['time', timeField, '17:00', () => pickHour('18')],
+      ['date', dateField, '2026-10-21', showNextMonth],
+    ] as const;
+
+    test.each(popups)(
+      'drops a typed %s, and gives only null',
+      async (_part, field, text, clickInPopup) => {
+        const user = userEvent.setup();
+        const onChange = vi.fn();
+        render(
+          <Field
+            clearable
+            start={new Date(2026, 9, 20, 14, 30)}
+            onChange={onChange}
+          />,
+        );
+
+        await user.clear(field());
+        await user.type(field(), text);
+        await clickInPopup();
+        await user.click(clearButton());
+
+        expect(onChange.mock.calls).toEqual([[null]]);
+        expect(dateField()).toHaveValue('');
+        expect(timeField()).toHaveValue('');
+        expect(clearButton()).toHaveFocus();
+        await waitFor(() =>
+          expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+        );
+      },
+    );
+
+    test.each(popups)(
+      'drops a typed %s in a half-filled field, and gives nothing',
+      async (part, field, text, clickInPopup) => {
+        const user = userEvent.setup();
+        const onChange = vi.fn();
+        render(<Field clearable onChange={onChange} />);
+        if (part === 'time') {
+          await type(dateField(), '2026-10-20');
+        } else {
+          await type(timeField(), '14:30');
+        }
+
+        await user.type(field(), text);
+        await clickInPopup();
+        await user.click(clearButton());
+
+        expect(onChange).not.toHaveBeenCalled();
+        expect(dateField()).toHaveValue('');
+        expect(timeField()).toHaveValue('');
+      },
+    );
+  });
+
+  test('can be used as soon as there is typed text', async () => {
+    const user = userEvent.setup();
+    render(<Field clearable />);
+
+    expect(clearButton()).toHaveAttribute('aria-disabled', 'true');
+
+    await user.type(dateField(), '2026');
+
+    expect(clearButton()).not.toHaveAttribute('aria-disabled');
+
+    await user.keyboard('{Escape}');
+
+    expect(dateField()).toHaveValue('');
+    expect(clearButton()).toHaveAttribute('aria-disabled', 'true');
+
+    await user.type(dateField(), '2026');
+    await user.click(clearButton());
+
+    expect(dateField()).toHaveValue('');
+    expect(clearButton()).toHaveAttribute('aria-disabled', 'true');
   });
 });
 
@@ -484,9 +624,9 @@ describe('in a form', () => {
       const user = userEvent.setup();
       const onSend = vi.fn();
       render(<Form start={new Date(2026, 9, 20, 14, 30)} onSend={onSend} />);
+
       await user.clear(timeField());
       await user.type(timeField(), '17:00');
-
       send();
 
       expect(onSend.mock.calls).toEqual([['2026-10-20T17:00']]);
@@ -496,9 +636,9 @@ describe('in a form', () => {
       const user = userEvent.setup();
       const onSend = vi.fn();
       render(<Form onSend={onSend} />);
+
       await type(dateField(), '2026-10-20');
       await user.type(timeField(), '15:00');
-
       send();
 
       expect(onSend.mock.calls).toEqual([['2026-10-20T15:00']]);
@@ -508,8 +648,8 @@ describe('in a form', () => {
       const user = userEvent.setup();
       const onSend = vi.fn();
       render(<Form onSend={onSend} />);
-      await user.type(dateField(), '2026-10-20');
 
+      await user.type(dateField(), '2026-10-20');
       send('Save');
 
       expect(onSend).not.toHaveBeenCalled();
@@ -525,8 +665,8 @@ describe('in a form', () => {
         const user = userEvent.setup();
         const onSend = vi.fn();
         render(<Form noValidate={noValidate} onSend={onSend} />);
-        await user.type(dateField(), '2026-10-20');
 
+        await user.type(dateField(), '2026-10-20');
         send(submitter);
 
         expect(onSend.mock.calls).toEqual([['']]);
@@ -537,13 +677,40 @@ describe('in a form', () => {
       const user = userEvent.setup();
       const onSend = vi.fn();
       render(<Form start={new Date(2026, 9, 20, 14, 30)} onSend={onSend} />);
+
       await user.clear(timeField());
       await user.type(timeField(), '17:00{Enter}');
-
       send();
 
       expect(onSend.mock.calls).toEqual([['2026-10-20T17:00']]);
       expect(timeField()).toHaveFocus();
+    });
+
+    // Focus is in the popup then, and the field has not saved its text.
+    test('sends a new time when focus is in the list of times', async () => {
+      const user = userEvent.setup();
+      const onSend = vi.fn();
+      render(<Form start={new Date(2026, 9, 20, 14, 30)} onSend={onSend} />);
+
+      await user.clear(timeField());
+      await user.type(timeField(), '17:00');
+      await pickHour('18');
+      send();
+
+      expect(onSend.mock.calls).toEqual([['2026-10-20T17:00']]);
+    });
+
+    test('sends a new date when focus is in the calendar', async () => {
+      const user = userEvent.setup();
+      const onSend = vi.fn();
+      render(<Form start={new Date(2026, 9, 20, 14, 30)} onSend={onSend} />);
+
+      await user.clear(dateField());
+      await user.type(dateField(), '2026-10-21');
+      await showNextMonth();
+      send();
+
+      expect(onSend.mock.calls).toEqual([['2026-10-21T14:30']]);
     });
   });
 

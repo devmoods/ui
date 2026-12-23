@@ -19,6 +19,8 @@ const dense = createTheme({
 // The clocks in Oslo go back at 01:00 UTC, so it is 02:10 for the second
 // time that night.
 const secondTenPastTwo = new Date('2026-10-25T01:10:00Z');
+const firstQuarterToThree = new Date('2026-10-25T00:45:00Z');
+const secondQuarterPastTwo = new Date('2026-10-25T01:15:00Z');
 
 // Shows the exact moment, as two moments can have the same text.
 function Night() {
@@ -38,6 +40,18 @@ function Night() {
         onChange={setValue}
         min={secondTenPastTwo}
       />
+      <DateTimePicker
+        label="From the first 02:45"
+        value={value}
+        onChange={setValue}
+        min={firstQuarterToThree}
+      />
+      <DateTimePicker
+        label="To the second 02:15"
+        value={value}
+        onChange={setValue}
+        max={secondQuarterPastTwo}
+      />
       <output aria-label="Moment">{value?.toISOString() ?? 'null'}</output>
     </>
   );
@@ -47,6 +61,7 @@ function Night() {
 export function DateTimes() {
   const [value, setValue] = useState<Date | null>(null);
   const [sent, setSent] = useState('');
+  const [changes, setChanges] = useState<string[]>([]);
 
   return (
     <Stack padding="m" spacing="l">
@@ -61,12 +76,19 @@ export function DateTimes() {
             label="Meeting"
             name="at"
             value={value}
-            onChange={setValue}
+            onChange={(next) => {
+              setValue(next);
+              setChanges((old) => [
+                ...old,
+                next ? `${next.getDate()}. ${next.getHours()}` : 'null',
+              ]);
+            }}
             min={new Date(2026, 9, 20, 14, 30)}
             clearable
           />
           <Button type="submit">Save</Button>
           <output aria-label="Sent">{sent}</output>
+          <output aria-label="Changes">{changes.join(', ')}</output>
         </Stack>
       </form>
       <DateTimePicker
