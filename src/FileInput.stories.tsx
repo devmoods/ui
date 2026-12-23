@@ -12,7 +12,6 @@ import { Avatar } from './Avatar';
 import { Button } from './Button';
 import { Card } from './Card';
 import { FileInput } from './FileInput';
-import { TextErrorMessage } from './Form';
 import { Input } from './Input';
 import { Stack } from './Layout';
 import { ListGroup, ListGroupItem } from './ListGroup';
@@ -51,14 +50,21 @@ function useObjectUrl(file: File | undefined) {
 export function Playground() {
   const [multiple, setMultiple] = useState(true);
   const [imagesOnly, setImagesOnly] = useState(false);
+  const [limits, setLimits] = useState(true);
   const [disabled, setDisabled] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
+
+  const hint = multiple ? 'Up to 3 files of 1 MB' : 'Up to 1 MB';
 
   const code = jsx(
     'FileInput',
     [
       multiple && 'multiple',
+      'label="Attachments"',
+      limits && `hint="${hint}"`,
       imagesOnly && 'accept="image/*"',
+      limits && 'maxSize={1024 * 1024}',
+      limits && multiple && 'maxFiles={3}',
       disabled && 'disabled',
       'onChange={(files) => setFiles(Array.from(files))}',
     ],
@@ -71,7 +77,9 @@ export function Playground() {
         FileInput is a drop area for files. The user can tap it to open the file
         dialog, or drag files onto it. <code>onChange</code> gets the files. It
         follows <code>accept</code> and <code>multiple</code> for dropped files
-        too.
+        too. Files that do not fit, or are over <code>maxSize</code> or{' '}
+        <code>maxFiles</code>, are left out, and the field says why. Drop a
+        large file here to see it.
       </Intro>
       <PlaygroundLayout
         code={code}
@@ -90,6 +98,12 @@ export function Playground() {
               Images only
             </Switch>
             <Switch
+              checked={limits}
+              onChange={(e) => setLimits(e.currentTarget.checked)}
+            >
+              Limits
+            </Switch>
+            <Switch
               checked={disabled}
               onChange={(e) => setDisabled(e.currentTarget.checked)}
             >
@@ -100,8 +114,12 @@ export function Playground() {
       >
         <Stack spacing="m">
           <FileInput
+            label="Attachments"
+            hint={limits && hint}
             multiple={multiple}
             accept={imagesOnly ? 'image/*' : undefined}
+            maxSize={limits ? 1024 * 1024 : undefined}
+            maxFiles={limits && multiple ? 3 : undefined}
             disabled={disabled}
             onChange={(list) => setFiles(Array.from(list))}
           >
@@ -162,7 +180,8 @@ export function ProfilePhoto() {
 
 /**
  * A receipt in an expense form. After a file is chosen, it shows as a row
- * with a remove button. The button's name says which file it removes.
+ * with a remove button. The button's name says which file it removes. The
+ * field stays, so it can say why a file was left out.
  */
 export function ExpenseReceipt() {
   const [receipt, setReceipt] = useState<File>();
@@ -194,7 +213,7 @@ export function ExpenseReceipt() {
               <option value="office">Office</option>
             </Select>
           </Stack>
-          {receipt ? (
+          {receipt && (
             <ListGroup>
               <ListGroupItem
                 start={<HiOutlineDocumentText size={24} aria-hidden />}
@@ -212,29 +231,25 @@ export function ExpenseReceipt() {
                 }
               />
             </ListGroup>
-          ) : (
-            <Stack spacing="xs">
-              <FileInput
-                accept=".pdf,image/*"
-                onChange={(files) => {
-                  setReceipt(files[0]);
-                  setError(undefined);
-                }}
-              >
-                <span className={styles.drop}>
-                  <HiOutlineDocumentText
-                    className={styles.dropIcon}
-                    aria-hidden
-                  />
-                  <span className={styles.dropTitle}>Add receipt</span>
-                  <span className={styles.small}>PDF or photo</span>
-                </span>
-              </FileInput>
-              {error && (
-                <TextErrorMessage role="alert">{error}</TextErrorMessage>
-              )}
-            </Stack>
           )}
+          <FileInput
+            label="Receipt"
+            error={error}
+            accept=".pdf,image/*"
+            maxSize={20 * 1024 * 1024}
+            onChange={(files) => {
+              setReceipt(files[0]);
+              setError(undefined);
+            }}
+          >
+            <span className={styles.drop}>
+              <HiOutlineDocumentText className={styles.dropIcon} aria-hidden />
+              <span className={styles.dropTitle}>
+                {receipt ? 'Choose another receipt' : 'Add receipt'}
+              </span>
+              <span className={styles.small}>PDF or photo, up to 20 MB</span>
+            </span>
+          </FileInput>
           <Button type="submit" size="m">
             Send for approval
           </Button>
@@ -262,7 +277,8 @@ function Thumbnail({ file, onRemove }: { file: File; onRemove: () => void }) {
 
 /**
  * Photos for an ad. `multiple` lets the user pick many at once. New photos
- * are added to the ones already chosen, up to 8.
+ * are added to the ones already chosen, up to 8. `maxFiles` is the room that
+ * is left, and the field names the photos there was no room for.
  */
 export function AdPhotos() {
   const max = 8;
@@ -293,9 +309,10 @@ export function AdPhotos() {
         <FileInput
           accept="image/*"
           multiple
+          maxFiles={max - photos.length}
           disabled={photos.length >= max}
           onChange={(files) =>
-            setPhotos((old) => [...old, ...Array.from(files)].slice(0, max))
+            setPhotos((old) => [...old, ...Array.from(files)])
           }
         >
           <span className={styles.drop}>

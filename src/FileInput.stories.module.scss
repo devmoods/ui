@@ -10,6 +10,11 @@
   flex-direction: column;
   align-items: center;
   gap: var(--spacing-xs);
+
+  // The color of the drop area, which is readable on its error background.
+  .small {
+    color: inherit;
+  }
 }
 
 .dropIcon {

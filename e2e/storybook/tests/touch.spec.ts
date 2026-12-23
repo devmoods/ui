@@ -1731,9 +1731,10 @@ test('the filter panel has the padding of the theme', async ({ page }) => {
 // visible box (the `_inputContainer_` of Input, 44px with its border), not
 // the `<input>` inside. A checkbox, radio or file input (FileInput) that
 // is hidden or smaller than 44px is tapped on its labels, and a tap on any
-// of them counts. Elements that are visually hidden (clipped to 1px, like
-// `dmk-visually-hidden`, or moved off the page) are left out, as a finger
-// can not tap them. Links in running text are left out too, as WCAG
+// of them counts. A file input can have a label text above its drop area, so
+// its biggest label is measured. Elements that are visually hidden (clipped
+// to 1px, like `dmk-visually-hidden`, or moved off the page) are left out, as
+// a finger can not tap them. Links in running text are left out too, as WCAG
 // allows.
 function smallTapTargets(): string[] {
   const size = 44;
@@ -1788,6 +1789,13 @@ function smallTapTargets(): string[] {
       const labels = [...(control.labels ?? [])].filter(
         (label) => !visuallyHidden(label),
       );
+      if (control.type === 'file') {
+        const area = (label: Element) => {
+          const { width, height } = label.getBoundingClientRect();
+          return width * height;
+        };
+        labels.sort((a, b) => area(b) - area(a));
+      }
       if (
         labels.length > 0 &&
         (hidden || rect.width < size || rect.height < size)
@@ -1917,6 +1925,19 @@ test('the tap targets check finds small ones and nothing else', async ({
           <input type="file" class="hidden" />Change photo
         </label>
       </div>
+      <div>
+        <label for="big-file" style="display: block">Photos</label>
+        <label style="display: block; height: 60px">
+          <input id="big-file" type="file" class="hidden" />Add photos
+        </label>
+      </div>
+      <div>
+        <label for="small-file" style="display: block; width: 60px">CV</label>
+        <div style="height: 40px"></div>
+        <label style="display: block; height: 24px">
+          <input id="small-file" type="file" class="hidden" />Add file
+        </label>
+      </div>
       <div><input type="radio" aria-label="No rating" class="hidden" /></div>
       <div><a href="#main" class="hidden">Skip to content</a></div>
       <div>
@@ -1943,6 +1964,7 @@ test('the tap targets check finds small ones and nothing else', async ({
     'input "Search"',
     'input "Small label"',
     'input "Change photo"',
+    'input "CV"',
     'button "Scrolled away"',
   ]);
 });

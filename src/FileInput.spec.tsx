@@ -1,12 +1,29 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { createRef } from 'react';
+import { createRef, useState } from 'react';
 import { type Mock } from 'vitest';
 
 import { FileInput, type FileInputProps } from './FileInput';
+import { LocaleProvider } from './LocaleProvider';
+import { enTexts } from './texts';
 
 const pdf = new File(['%PDF'], 'report.pdf', { type: 'application/pdf' });
 const png = new File(['png'], 'photo.png', { type: 'image/png' });
+
+// A file that says it has this size, without the bytes.
+function fileOfSize(name: string, size: number, type = 'image/png') {
+  const file = new File(['x'], name, { type });
+  Object.defineProperty(file, 'size', { value: size });
+  return file;
+}
+
+const MB = 1024 * 1024;
 
 function drop(element: Element, files: File[]) {
   fireEvent.dragEnter(element, { dataTransfer: { items: files, files } });
@@ -61,7 +78,6 @@ test.each([
   ['the input is disabled', { disabled: true }, [pdf]],
   ['a file does not match accept', { accept: '.pdf' }, [png]],
   ['a type does not match accept', { accept: 'image/*' }, [pdf]],
-  ['several files without multiple', {}, [pdf, png]],
 ])('<FileInput /> ignores a drop when %s', (_, props, files) => {
   const onChange = vi.fn();
   render(
@@ -419,4 +435,341 @@ test('<FileInput /> puts dropped files in the input and keeps them on cancel', a
 
   expect(input.files).toHaveLength(1);
   expect(input.files![0]).toBe(png);
+});
+
+test('<FileInput /> keeps the files that fit in a drop, and tells about the others', () => {
+  const onReject = vi.fn();
+  const { onChange, input } = setup({
+    multiple: true,
+    accept: 'image/*',
+    maxSize: 20 * MB,
+    maxFiles: 2,
+    onReject,
+  });
+  const big = fileOfSize('big.png', 20 * MB + 1);
+  const atLimit = fileOfSize('limit.png', 20 * MB);
+  const extra = fileOfSize('extra.png', 1);
+
+  drop(dropArea(), [pdf, big, png, atLimit, extra]);
+
+  expectLastFiles(onChange, [png, atLimit]);
+
+  expect(Array.from(input.files!)).toHaveLength(2);
+  // The input may empty its list later, so the app has another one.
+  expect(input.files).not.toBe(onChange.mock.lastCall![0]);
+
+  const rejections = onReject.mock.lastCall![0];
+
+  expect(onReject).toHaveBeenCalledTimes(1);
+  expect(rejections.map((r: { reason: string }) => r.reason)).toEqual([
+    'type',
+    'size',
+    'count',
+  ]);
+  expect(rejections[0].file).toBe(pdf);
+  expect(rejections[1].file).toBe(big);
+  expect(rejections[2].file).toBe(extra);
+
+  const alert = screen.getByRole('alert');
+
+  expect(alert).toHaveTextContent('report.pdf is the wrong type of file');
+  expect(alert).toHaveTextContent('big.png is larger than 20 MB');
+  expect(alert).toHaveTextContent(
+    'extra.png was not added. There was only room for 2.',
+  );
+  expect(input).toHaveAccessibleDescription(/big\.png is larger than 20 MB/);
+  // The files it holds are fine.
+  expect(input).toHaveAttribute('aria-invalid', 'false');
+});
+
+test('<FileInput /> takes the first of several dropped files without multiple', () => {
+  const { onChange } = setup({ maxFiles: 5 });
+
+  drop(dropArea(), [pdf, png]);
+
+  expectLastFiles(onChange, [pdf]);
+
+  expect(screen.getByRole('alert')).toHaveTextContent(
+    'photo.png was not added. There was only room for 1.',
+  );
+});
+
+test('<FileInput /> checks the size and count of picked files, but not accept', () => {
+  const { onChange, input, pick } = setup({
+    multiple: true,
+    accept: '.jpg',
+    maxSize: 1024,
+    maxFiles: 1,
+  });
+  const jpeg = fileOfSize('photo.jpeg', 1024, 'image/jpeg');
+
+  pick([fileOfSize('big.jpg', 1025), jpeg, png]);
+
+  expectLastFiles(onChange, [jpeg]);
+
+  expect(input.files).toHaveLength(1);
+  expect(input.files![0]).toBe(jpeg);
+
+  const alert = screen.getByRole('alert');
+
+  expect(alert).toHaveTextContent('big.jpg is larger than 1 kB');
+  expect(alert).toHaveTextContent('photo.png was not added.');
+  expect(alert).not.toHaveTextContent('wrong type');
+});
+
+test('<FileInput webkitdirectory /> takes all the files of a picked folder', () => {
+  const { onChange, pick } = setup({ webkitdirectory: '' } as object);
+
+  pick([pdf, png]);
+
+  expectLastFiles(onChange, [pdf, png]);
+
+  expect(screen.queryByRole('alert')).toBeNull();
+});
+
+test('<FileInput /> keeps the files from before when none of the picked fit', async () => {
+  const onReject = vi.fn();
+  const { user, onChange, input, pick } = setup({ maxSize: 100, onReject });
+
+  pick([pdf]);
+  await user.click(input);
+  pick([fileOfSize('big.png', 101)]);
+
+  expect(input.files).toHaveLength(1);
+  expect(input.files![0]).toBe(pdf);
+  expect(onChange).toHaveBeenCalledTimes(1);
+  expect(onReject).toHaveBeenCalledTimes(1);
+  expect(screen.getByRole('alert')).toHaveTextContent(
+    'big.png is larger than 100 byte',
+  );
+});
+
+test('<FileInput /> has no files when the first pick does not fit', () => {
+  const { onChange, input, pick } = setup({ maxSize: 100 });
+
+  pick([fileOfSize('big.png', 101)]);
+
+  expect(input.files).toHaveLength(0);
+  expect(onChange).not.toHaveBeenCalled();
+});
+
+test('<FileInput /> gives the files that fit, also when it can not create a FileList', () => {
+  const { onChange, input, pick } = setup({ multiple: true, maxSize: 100 });
+  vi.stubGlobal('DataTransfer', undefined);
+
+  pick([fileOfSize('big.png', 101), pdf]);
+
+  expectLastFiles(onChange, [pdf]);
+
+  const given = onChange.mock.lastCall![0] as FileList;
+
+  expect(given.item(0)).toBe(pdf);
+  expect(given.item(1)).toBeNull();
+  // A form must not send the file that was refused.
+  expect(input.files).toHaveLength(0);
+});
+
+test('<FileInput /> tells again about the same file, and stops after a good one', () => {
+  const { pick } = setup({ maxSize: 100 });
+  const big = fileOfSize('big.png', 101);
+
+  pick([big]);
+  const first = screen.getByRole('alert');
+  pick([big]);
+
+  // A new element, or a screen reader does not read the same text again.
+  expect(screen.getByRole('alert')).not.toBe(first);
+
+  pick([pdf]);
+
+  expect(screen.queryByRole('alert')).toBeNull();
+});
+
+test('<FileInput /> says the limit there was, also when the app lowers it', () => {
+  function Photos() {
+    const [count, setCount] = useState(0);
+    return (
+      <FileInput
+        multiple
+        maxFiles={2 - count}
+        onChange={(files) => setCount((old) => old + files.length)}
+      >
+        Drop here
+      </FileInput>
+    );
+  }
+  render(<Photos />);
+
+  drop(dropArea(), [pdf, png, fileOfSize('extra.png', 1)]);
+
+  expect(screen.getByRole('alert')).toHaveTextContent('only room for 2');
+
+  drop(dropArea(), [png]);
+
+  expect(screen.getByRole('alert')).toHaveTextContent('only room for 0');
+});
+
+test('<FileInput /> treats room below zero as none', () => {
+  const { onChange } = setup({ multiple: true, maxFiles: -1 });
+
+  drop(dropArea(), [pdf]);
+
+  expect(onChange).not.toHaveBeenCalled();
+  expect(screen.getByRole('alert')).toHaveTextContent('only room for 0');
+});
+
+test('<FileInput /> names the first files when many are refused', () => {
+  setup({ multiple: true, maxSize: 1.5 * MB });
+
+  drop(
+    dropArea(),
+    ['a', 'b', 'c', 'd'].map((name) => fileOfSize(`${name}.png`, 2 * MB)),
+  );
+
+  expect(screen.getByRole('alert')).toHaveTextContent(
+    '4 files are larger than 1.5 MB: a.png, b.png, c.png …',
+  );
+});
+
+test('<FileInput /> tells about refused files in the language of the app', () => {
+  render(
+    <LocaleProvider locale="nb">
+      <FileInput maxSize={1.5 * MB}>Drop here</FileInput>
+    </LocaleProvider>,
+  );
+
+  drop(dropArea(), [fileOfSize('film.mov', 2 * MB)]);
+
+  expect(screen.getByRole('alert')).toHaveTextContent(
+    'film.mov er større enn 1,5 MB',
+  );
+});
+
+test('<FileInput /> shows a file name with braces as it is', () => {
+  render(
+    <LocaleProvider locale="en" texts={enTexts}>
+      <FileInput maxSize={MB}>Drop here</FileInput>
+    </LocaleProvider>,
+  );
+
+  drop(dropArea(), [fileOfSize('{size}<b>.png', 2 * MB)]);
+
+  expect(screen.getByRole('alert')).toHaveTextContent(
+    '{size}<b>.png is larger than 1 MB',
+  );
+});
+
+test('<FileInput /> removes the message when the form is reset', async () => {
+  const user = userEvent.setup();
+  render(
+    <form>
+      <FileInput accept="image/*">Drop here</FileInput>
+      <button type="reset">Reset</button>
+    </form>,
+  );
+
+  drop(dropArea(), [pdf]);
+
+  expect(screen.getByRole('alert')).toBeInTheDocument();
+
+  await user.click(screen.getByText('Reset'));
+
+  await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+});
+
+test('<FileInput /> shows the refused files next to an error from the app', () => {
+  render(
+    <FileInput
+      label="Receipt"
+      accept=".pdf"
+      error="Add a receipt"
+      aria-describedby="more"
+    >
+      Drop here
+    </FileInput>,
+  );
+  const input = screen.getByLabelText(/Receipt/);
+
+  drop(dropArea(), [png]);
+
+  expect(input).toHaveAttribute(
+    'aria-describedby',
+    expect.stringMatching(/^more /),
+  );
+  expect(input).toHaveAccessibleDescription(
+    'Add a receipt photo.png is the wrong type of file',
+  );
+  expect(input).toHaveAttribute('aria-invalid', 'true');
+});
+
+test('<FileInput label /> is named by the label and the drop area', () => {
+  render(<FileInput label="Photos">Drop here</FileInput>);
+
+  expect(
+    screen.getByLabelText('Photos', { selector: 'input' }),
+  ).toHaveAccessibleName('Photos Drop here');
+});
+
+test('<FileInput /> does not keep an old file in the input after a drop it can not copy', () => {
+  const { onChange, input, pick } = setup({ multiple: true, maxSize: 100 });
+  vi.stubGlobal('DataTransfer', undefined);
+
+  pick([pdf]);
+  drop(dropArea(), [png, fileOfSize('big.png', 101)]);
+
+  expectLastFiles(onChange, [png]);
+
+  expect(input.files).toHaveLength(0);
+});
+
+test.each([
+  { cancelled: false, left: 0 },
+  { cancelled: true, left: 1 },
+])(
+  '<FileInput /> has $left files after a reset (cancelled: $cancelled) and a refused pick',
+  async ({ cancelled, left }) => {
+    vi.stubGlobal('DataTransfer', FakeDataTransfer);
+    const user = userEvent.setup();
+    render(
+      <form
+        data-testid="form"
+        onReset={(e) => {
+          if (cancelled) {
+            e.preventDefault();
+          }
+        }}
+      >
+        <FileInput maxSize={100}>Drop here</FileInput>
+      </form>,
+    );
+    const input = screen.getByLabelText('Drop here') as HTMLInputElement;
+    const { pick } = browserFiles(input);
+
+    pick([pdf]);
+    // The dialog closes without any event.
+    await user.click(input);
+    act(() => screen.getByTestId<HTMLFormElement>('form').reset());
+    await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+    pick([fileOfSize('big.png', 101)]);
+
+    expect(input.files).toHaveLength(left);
+  },
+);
+
+test('<FileInput /> counts whole files when the limit is a fraction', () => {
+  const { onChange } = setup({ multiple: true, maxFiles: 1.5 });
+
+  drop(dropArea(), [pdf, png]);
+
+  expectLastFiles(onChange, [pdf]);
+
+  expect(screen.getByRole('alert')).toHaveTextContent('only room for 1.');
+});
+
+test('<FileInput /> keeps its message when the app changes the list from onReject', () => {
+  setup({ maxSize: 100, onReject: (rejections) => rejections.pop() });
+
+  drop(dropArea(), [fileOfSize('big.png', 101)]);
+
+  expect(screen.getByRole('alert')).toHaveTextContent('big.png is larger');
 });

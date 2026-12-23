@@ -276,10 +276,10 @@ const controls: FormControl[] = [
         );
       },
     },
+    error: 'text',
     notApplicable: {
       readOnly: 'HTML has no read-only file field. Use disabled.',
       reset: 'The browser empties it. jsdom keeps the files of upload().',
-      error: 'It has no error state.',
     },
   },
   {
