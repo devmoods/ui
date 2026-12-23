@@ -109,9 +109,9 @@ const cases = [
     development: true,
     has: ['needs a name'],
   },
-  // With the drawer and reset guards the full library gzips to
-  // ~182.4 KB on Node 26 and ~183.1 KB on Node 24 in CI.
-  { code: "export * from '@devmoods/ui';", maxGzip: 184 },
+  // With the dimmed iOS Safari bars the full library gzips to ~184.1 KB
+  // on Node 26. Node 24 in CI gives about 0.7 KB more.
+  { code: "export * from '@devmoods/ui';", maxGzip: 186 },
 ];
 
 // Dependencies are bundled, like in an app, so the check also sees a

@@ -22,6 +22,7 @@ import {
   IoIosRemove,
 } from 'react-icons/io';
 
+import { Backdrop } from './Backdrop';
 import { Image } from './Image';
 import {
   FIT,
@@ -1042,7 +1043,13 @@ export function ImageLightbox({
             store={dialog}
             lang={place.lang}
             aria-label={t('imageLightbox.label')}
-            backdrop={<div ref={backdropRef} className={styles.backdrop} />}
+            backdrop={
+              <Backdrop
+                ref={backdropRef}
+                isOpen={open}
+                className={styles.backdrop}
+              />
+            }
             modal
             // useHotkeys waits while it is open.
             data-dmk-modal=""
