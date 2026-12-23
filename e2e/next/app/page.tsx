@@ -6,6 +6,7 @@ const pages = [
   '/server',
   '/kitchen',
   '/field-layout',
+  '/file-input',
   '/content-layout',
   '/images',
   '/chips',

@@ -2,8 +2,8 @@
 
 A small Next.js app that uses `@devmoods/ui` the way an app does, and
 Playwright tests that check server rendering (SSR) and hydration in
-Chromium. The hotkeys, Input, Spreadsheet, toast, toast overlay, top layer
-and table selection tests also run in Firefox and WebKit.
+Chromium. The hotkeys, Input, FileInput, Spreadsheet, toast, toast overlay,
+top layer and table selection tests also run in Firefox and WebKit.
 Background: issue #16.
 
 ```sh
@@ -78,6 +78,9 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   multi-touch release, slow and fast pulls, native scroll handling, taps
   and fill drags in narrow spreadsheet columns, disabled checkmarks, RTL
   ratings and fields without `:has()`.
+- `tests/file-input.spec.ts` picks and drops files over the limits of a
+  `FileInput`, and checks that a form sends only the ones that fit. Runs in
+  Chromium, Firefox and WebKit.
 - `tests/content-layout.spec.ts` checks footer buttons, nested lists and
   tables, dense alerts, long hero text and bars in forced colors.
 - `tests/header-actions.spec.ts` keeps header actions on one row on a phone.

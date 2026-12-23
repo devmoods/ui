@@ -89,14 +89,13 @@ describe('the Norwegian texts', () => {
   test.each(Object.keys(enTexts) as (keyof ComponentTexts)[])(
     '%s has the same values as the English text, in bokmål and nynorsk',
     (key) => {
-      const [expected] = placeholders(enTexts[key]);
+      // Form by form, as a singular can leave out `{count}`.
+      const expected = placeholders(enTexts[key]);
 
       for (const texts of [nbTexts, nnTexts]) {
         expect(Object.keys(texts)).toHaveLength(Object.keys(enTexts).length);
 
-        for (const actual of placeholders(texts[key])) {
-          expect(actual).toEqual(expected);
-        }
+        expect(placeholders(texts[key])).toEqual(expected);
       }
     },
   );

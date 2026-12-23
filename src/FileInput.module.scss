@@ -1,3 +1,15 @@
+.root {
+  width: 100%;
+}
+
+// Without a label or hint. `className` and `style` go on the drop area, so let
+// it take part in the layout around the field, like `flex: 1` in a column. An
+// error or a message does not turn this off, or the drop area would change
+// size when one shows.
+.bare {
+  display: contents;
+}
+
 .dropArea {
   border: var(--colors-forms-border-width) dashed var(--colors-forms-border);
   border-radius: var(--border-radius-s);
@@ -14,6 +26,17 @@
   // Like the other fields. Some themes, like retro-os, draw the edges with
   // it.
   box-shadow: var(--colors-forms-shadow);
+}
+
+.dropArea[data-error='true'] {
+  background: var(--colors-forms-background-error);
+  color: var(--colors-forms-text-error);
+}
+
+// Stronger than the focus style, so the error border stays while the user
+// fixes it, with the focus ring. Like Input.
+.root .dropArea[data-error='true'] {
+  border-color: var(--colors-forms-border-error);
 }
 
 // The file input inside is hidden, so the drop area shows its focus.
@@ -65,4 +88,9 @@
   border-style: solid;
   border-color: var(--colors-forms-border-hover);
   background: var(--colors-forms-background-hover);
+}
+
+// A file name can be long, with no place to break it.
+.refusal {
+  overflow-wrap: anywhere;
 }

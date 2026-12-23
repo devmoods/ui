@@ -1174,14 +1174,62 @@ export function PriceRange() {
   from the theme: see `segmentedControl` under "Theming". Do not style the
   inner elements of the control with your own CSS.
 - `Slider`, `Rating` (`value` and `onChange`, or `defaultValue`; outside a
-  `FieldSet` with a `Legend`, name the stars with `aria-label`),
-  `FileInput` (drop area or file dialog, `accept`, `multiple`).
+  `FieldSet` with a `Legend`, name the stars with `aria-label`).
   `Rating` shows whole stars: a `value` like 3.5 shows 4 stars, a value
   over `max` shows `max` stars, and a value below 0 or `NaN` shows none.
   `max` counts whole stars: 3.5 gives 3.
   `onChange` gives a whole number. Without `name`, `Rating` makes one up,
   so its value is also sent with a form under a generated key. Pass
   `name` to choose the key.
+- `FileInput`: a drop area that also opens the file dialog. Always give it
+  `children`, the text in the drop area, like "Add photos". It names the
+  field, after `label` when there is one. `onChange` gets a `FileList` with
+  the files that fit. Set limits with `accept`, `multiple`, `maxSize` (bytes
+  for each file) and `maxFiles`. Files that do not fit are left out, the
+  others are kept, and the field says which ones and why. Do not write that
+  message yourself, except when `onChange` replaces the field with the chosen
+  file. The message goes away with the field then, so use `onReject` to show
+  your own. It gets the refused files, as `{ file, reason }` with the reason
+  `'type'`, `'size'` or `'count'`.
+  `maxFiles` counts one choice, as the field does not know the files you
+  already have: give it the room that is left. Without `multiple`, only the
+  first dropped file that fits is used. `accept` is checked for dropped
+  files. The file dialog has its own check, which the user can turn off, so
+  check the type on the server too. `className` and `style` go on the drop
+  area. In a flex row or a grid, put the field in an element of its own, so
+  its message sits under the drop area and not next to it.
+
+```tsx
+import { FileInput, Stack } from '@devmoods/ui';
+import { useState } from 'react';
+
+const maxPhotos = 8;
+
+export function PhotoUpload() {
+  const [photos, setPhotos] = useState<File[]>([]);
+
+  return (
+    <Stack spacing="s">
+      <FileInput
+        label="Photos"
+        hint="Up to 8 photos, 20 MB each"
+        accept="image/*"
+        multiple
+        maxSize={20 * 1024 * 1024}
+        maxFiles={maxPhotos - photos.length}
+        disabled={photos.length >= maxPhotos}
+        onChange={(files) => setPhotos((old) => [...old, ...Array.from(files)])}
+      >
+        Add photos
+      </FileInput>
+      <span>
+        {photos.length} of {maxPhotos} added
+      </span>
+    </Stack>
+  );
+}
+```
+
 - `DatePicker` (value is a `Date` or `null`), `TimePicker` (value is a
   `"HH:mm"` string or `null`), `Calendar`, `DateRangeCalendar`. Emptying
   the field of either picker sets the value to `null`. An Invalid Date,
