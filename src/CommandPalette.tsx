@@ -425,6 +425,7 @@ function Commands({
   // no longer says that an input method is composing text. Enter that picks
   // a candidate must not also run the item.
   const composing = useRef(false);
+
   // The same function on every render, so typing only renders the items that
   // change (see Item). It calls the newest `onChoose`.
   const latestOnChoose = useRef(onChoose);
@@ -434,6 +435,7 @@ function Commands({
   const [chooseItem] = useState(
     () => (item: CommandPaletteItem) => latestOnChoose.current(item),
   );
+
   const renderItem = (item: CommandPaletteItem) => (
     <Item
       // Apart from the keys of groups, which are in the same list.
@@ -566,9 +568,10 @@ function KeepActive({
   return null;
 }
 
-// Items that stay in the list do not render again when the search changes.
-// With many commands that is most of the work for each letter, so keep the
-// props the same between renders.
+// An item that stays in the list does not render again when the search
+// changes, as long as `item` is the same object. An app that makes new
+// objects for each letter renders them all. With many commands that is most
+// of the work for each letter, so keep the other props the same too.
 const Item = memo(function Item({
   item,
   defaultActive,

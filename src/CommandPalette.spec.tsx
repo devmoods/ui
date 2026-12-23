@@ -724,6 +724,7 @@ test('typing renders only the items that change', async () => {
       return undefined;
     },
   });
+
   render(<App items={[counted('Bat'), counted('Cat'), counted('Dog')]} />);
   await openPalette(user);
 
@@ -742,6 +743,35 @@ test('typing renders only the items that change', async () => {
   expect(rendered).not.toHaveBeenCalledWith('Cat');
 });
 
+test('a new list renders only the items that are new objects', async () => {
+  const rendered = vi.fn<(label: string) => void>();
+
+  // Only the item on screen reads the icon, each time it renders.
+  const counted = (id: string, label: string): CommandPaletteItem => ({
+    id,
+    label,
+    get icon() {
+      rendered(label);
+      return undefined;
+    },
+  });
+
+  const palette = (list: CommandPaletteItem[]) => (
+    <CommandPalette isOpen items={list} onDismiss={() => {}} />
+  );
+  const bat = counted('bat', 'Bat');
+
+  const { rerender } = render(palette([bat, counted('cat', 'Cat')]));
+  await waitFor(() => expect(input()).toHaveFocus());
+  rendered.mockClear();
+
+  rerender(palette([bat, counted('cat', 'Lion')]));
+
+  expect(options()).toEqual(['Bat', 'Lion']);
+  expect(rendered).toHaveBeenCalledWith('Lion');
+  expect(rendered).not.toHaveBeenCalledWith('Bat');
+});
+
 test('the newest handlers run, also when the items stay the same', async () => {
   const user = userEvent.setup();
   const calls: string[] = [];
@@ -754,8 +784,10 @@ test('the newest handlers run, also when the items stay the same', async () => {
       onSelect={(chosen) => calls.push(`${chosen.id} ${name}`)}
     />
   );
+
   const { rerender } = render(palette('old'));
   await waitFor(() => expect(input()).toHaveFocus());
+
   rerender(palette('new'));
   await user.click(option('Home'));
 
