@@ -54,7 +54,9 @@ $mobile: sidebar-mobile;
     transform var(--sidebar-duration) var(--sidebar-easing),
     visibility var(--sidebar-duration);
   background: var(--sidebar-background);
-  // The menu only scrolls up and down on phones.
+  // On phones a finger only scrolls the menu up and down, and a swipe on
+  // content that is too wide still closes it. Focus on a control outside
+  // the edge can still scroll it into view.
   overflow-x: pick($mobile, hidden, auto);
   overflow-y: auto;
   scrollbar-width: thin;
