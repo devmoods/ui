@@ -2708,6 +2708,13 @@ describe('with loadOptions', () => {
     return { loadOptions, requests, request };
   }
 
+  // A failed request is logged in development.
+  const mockWarn = () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    onTestFinished(() => warn.mockRestore());
+    return warn;
+  };
+
   const status = () => screen.getByRole('status');
   const searchField = () => screen.getByRole('combobox', { name: 'Search' });
 
@@ -2854,6 +2861,7 @@ describe('with loadOptions', () => {
   });
 
   test('says when it fails, and loads again with "Try again"', async () => {
+    const warn = mockWarn();
     const { loadOptions, request, requests } = slowServer();
     const { user, field } = renderPicker({ options: [], loadOptions });
 
@@ -2861,6 +2869,10 @@ describe('with loadOptions', () => {
     await (await request('')).fail();
 
     expect(status()).toHaveTextContent('Could not load the options');
+    expect(warn).toHaveBeenCalledExactlyOnceWith(
+      'Picker: loadOptions failed.',
+      new Error('No network'),
+    );
 
     await user.click(screen.getByRole('button', { name: 'Try again' }));
 
@@ -2875,6 +2887,7 @@ describe('with loadOptions', () => {
   });
 
   test('"Try again" after a tap leaves the search field alone', async () => {
+    mockWarn();
     const { loadOptions, request } = slowServer();
     const { user, field } = renderPicker({ options: [], loadOptions });
 
@@ -2888,7 +2901,22 @@ describe('with loadOptions', () => {
     expect(await listbox()).toBeInTheDocument();
   });
 
+  test('a stopped request that fails is not logged or shown', async () => {
+    const warn = mockWarn();
+    const { loadOptions, request } = slowServer();
+    const { user, field } = renderPicker({ options: [], loadOptions });
+
+    await user.click(field);
+    const old = await request('');
+    await user.type(searchField(), 'nord');
+    await old.fail();
+
+    expect(warn).not.toHaveBeenCalled();
+    expect(status()).toHaveTextContent('Loading');
+  });
+
   test('also fails when loadOptions throws at once', async () => {
+    mockWarn();
     const { user, field } = renderPicker({
       options: [],
       loadOptions: () => {

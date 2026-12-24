@@ -64,8 +64,13 @@ export function useLoadedOptions(
       let failed = false;
       try {
         options = await latestLoad.current!(search, signal);
-      } catch {
+      } catch (error) {
         failed = true;
+        // The list only says that it failed. A stopped request is no error.
+        if (process.env.NODE_ENV !== 'production' && !signal.aborted) {
+          // oxlint-disable-next-line no-console
+          console.warn('Picker: loadOptions failed.', error);
+        }
       }
       // An old request, or the list has closed.
       if (signal.aborted) {

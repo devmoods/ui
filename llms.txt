@@ -1553,7 +1553,8 @@ ends, when the user stops typing for a moment:
 - While it loads, the list says so and shows no older options, so Enter can
   not choose a wrong one. When the promise fails, it shows an error and a "Try
   again" button. `fetch` does not fail on a 404 or 500, so check
-  `response.ok`.
+  `response.ok`. The error is logged in development only. To send it to your
+  error tracking, catch it in `loadOptions`, report it and throw it again.
 - `options` is not shown in the list here. It gives the label (and icon) of a
   value that is chosen from the start. Without it, the field shows the value,
   like an id. Pass `[]` when nothing is chosen. The picker remembers the
