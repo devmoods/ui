@@ -1554,7 +1554,9 @@ ends, when the user stops typing for a moment:
   not choose a wrong one. When the promise fails, it shows an error and a "Try
   again" button. `fetch` does not fail on a 404 or 500, so check
   `response.ok`. The error is logged in development only. To send it to your
-  error tracking, catch it in `loadOptions`, report it and throw it again.
+  error tracking, catch it in `loadOptions`, report it and throw it again. Do
+  not report it when `signal.aborted` is true: then the picker stopped the
+  request itself.
 - `options` is not shown in the list here. It gives the label (and icon) of a
   value that is chosen from the start. Without it, the field shows the value,
   like an id. Pass `[]` when nothing is chosen. The picker remembers the
