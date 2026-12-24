@@ -881,3 +881,32 @@ test('<FileInput /> clamps stray dragleave and forwards caller drag handlers', (
   expect(onDragOver).toHaveBeenCalledTimes(1);
   expect(onDrop).toHaveBeenCalledTimes(1);
 });
+
+test('<FileInput /> skips caller onDrop when disabled and respects defaultPrevented in onDrop', () => {
+  const onDrop = vi.fn();
+  const onChange = vi.fn();
+  const { rerender } = render(
+    <FileInput disabled onDrop={onDrop} onChange={onChange}>
+      Drop here
+    </FileInput>,
+  );
+
+  drop(dropArea(), [pdf]);
+
+  expect(onDrop).not.toHaveBeenCalled();
+  expect(onChange).not.toHaveBeenCalled();
+
+  const cancelDrop = vi.fn((e: React.DragEvent<HTMLInputElement>) => {
+    e.preventDefault();
+  });
+  rerender(
+    <FileInput onDrop={cancelDrop} onChange={onChange}>
+      Drop here
+    </FileInput>,
+  );
+
+  drop(dropArea(), [pdf]);
+
+  expect(cancelDrop).toHaveBeenCalledTimes(1);
+  expect(onChange).not.toHaveBeenCalled();
+});
