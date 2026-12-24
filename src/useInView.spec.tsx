@@ -357,6 +357,33 @@ describe('useInView', () => {
     expect(state()).toBe('false 0');
   });
 
+  it('keeps the measure when an inline ref re-runs with the same element', () => {
+    function InlineRefProbe({ tick }: { tick: number }) {
+      const { ref, inView, entry } = useInView<HTMLDivElement>();
+      return (
+        <>
+          <output>{`${inView} ${entry?.intersectionRatio ?? 'none'} ${tick}`}</output>
+          <div
+            data-testid="a"
+            ref={(node) => {
+              ref(node);
+            }}
+          />
+        </>
+      );
+    }
+
+    const { rerender } = render(<InlineRefProbe tick={0} />);
+    last().fire(true);
+
+    expect(state()).toBe('true 1 0');
+
+    rerender(<InlineRefProbe tick={1} />);
+
+    expect(state()).toBe('true 1 1');
+    expect(live()).toHaveLength(1);
+  });
+
   it('gives each item its own value when the caller is keyed by item', () => {
     // The pattern from llms.txt: key the component that calls useInView,
     // so a new item does not start with the old item's value.
