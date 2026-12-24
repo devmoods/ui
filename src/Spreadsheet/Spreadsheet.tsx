@@ -1549,6 +1549,9 @@ function SpreadsheetContent({
   };
 
   const onFillHandlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0) {
+      return;
+    }
     event.preventDefault();
     event.stopPropagation();
     lastPointerType.current = event.pointerType;
@@ -1568,6 +1571,9 @@ function SpreadsheetContent({
     event: PointerEvent<HTMLDivElement>,
     col: number,
   ) => {
+    if (event.button !== 0) {
+      return;
+    }
     event.preventDefault();
     event.stopPropagation();
     // A handle that left the DOM mid-drag (virtualized header) never gets its
