@@ -361,6 +361,31 @@ describe('focus', () => {
     expect(screen.getByRole('group', { name: 'Files' })).toHaveFocus();
   });
 
+  test('can only be on the list itself after the last file is removed', async () => {
+    const user = userEvent.setup();
+    render(<Files initial={[items[0]]} />);
+    const group = screen.getByRole('group', { name: 'Files' });
+    expect(group).not.toHaveAttribute('tabindex');
+
+    await user.click(remove('a.pdf'));
+    expect(group).toHaveFocus();
+    act(() => group.blur());
+
+    expect(group).not.toHaveAttribute('tabindex');
+  });
+
+  test('keeps the tabIndex of the app', async () => {
+    const user = userEvent.setup();
+    render(<Files initial={[items[0]]} tabIndex={0} />);
+
+    await user.click(remove('a.pdf'));
+    const group = screen.getByRole('group', { name: 'Files' });
+    expect(group).toHaveFocus();
+    act(() => group.blur());
+
+    expect(group).toHaveAttribute('tabindex', '0');
+  });
+
   test('uses the place the file has when it goes away', () => {
     const onRemove = vi.fn();
     const list = (names: string[]) => (

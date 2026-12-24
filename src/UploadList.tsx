@@ -310,9 +310,14 @@ export function UploadList<T extends UploadItem>({
     if (button) {
       button.focus();
     } else {
-      // Tab goes on from here. Only now, so a click on a text in the list
-      // does not give it focus.
-      root.tabIndex = -1;
+      // Tab goes on from here. Only while it has focus, so a click on a text
+      // in the list does not give it focus later.
+      if (!root.hasAttribute('tabindex')) {
+        root.tabIndex = -1;
+        root.addEventListener('blur', () => root.removeAttribute('tabindex'), {
+          once: true,
+        });
+      }
       root.focus();
     }
   });
@@ -357,6 +362,7 @@ export function UploadList<T extends UploadItem>({
     if (item.status === 'uploading') {
       return statusText(item);
     }
+
     const size = item.size ?? item.file?.size;
     return (
       [size != null && sizeText(size, locale), statusText(item)]
