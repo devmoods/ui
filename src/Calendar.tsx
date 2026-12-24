@@ -653,7 +653,9 @@ function SingleCalendar({
   // Compared by time, so a new Date object for the same moment, for example
   // from a parent re-render, does not count as a change.
   const selectedTime = selectedDate?.getTime() ?? null;
-  const [prevSelectedTime, setPrevSelectedTime] = useState<number | null>(null);
+  const [prevSelectedTime, setPrevSelectedTime] = useState<number | null>(
+    selectedTime,
+  );
 
   const [visibleMonth, setVisibleMonth] = useState<Date>(() =>
     startOfMonth(initialDate),
@@ -774,27 +776,23 @@ function SingleCalendar({
   );
 
   const goToPreviousMonth = () => {
+    const next = startOfMonth(addMonths(visibleMonth, -1));
+    if (minMonth && isBefore(next, minMonth)) {
+      return;
+    }
     setMonthChosen(true);
-    setVisibleMonth((month) => {
-      const next = startOfMonth(addMonths(month, -1));
-      if (minMonth && isBefore(next, minMonth)) {
-        return month;
-      }
-      moveFocusToMonth(next);
-      return next;
-    });
+    setVisibleMonth(next);
+    moveFocusToMonth(next);
   };
 
   const goToNextMonth = () => {
+    const next = startOfMonth(addMonths(visibleMonth, 1));
+    if (maxMonth && isAfter(next, maxMonth)) {
+      return;
+    }
     setMonthChosen(true);
-    setVisibleMonth((month) => {
-      const next = startOfMonth(addMonths(month, 1));
-      if (maxMonth && isAfter(next, maxMonth)) {
-        return month;
-      }
-      moveFocusToMonth(next);
-      return next;
-    });
+    setVisibleMonth(next);
+    moveFocusToMonth(next);
   };
 
   const canGo = (step: MonthStep) => {

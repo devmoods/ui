@@ -1553,3 +1553,24 @@ test('<Calendar /> moves keyboard focus across days inside a ShadowRoot', async 
     host.remove();
   }
 });
+
+test('<Calendar /> does not double-render on initial mount with value', () => {
+  let renders = 0;
+  function Tracked() {
+    return (
+      <Calendar
+        value={new Date(2026, 9, 10)}
+        isDateDisabled={() => {
+          renders += 1;
+          return false;
+        }}
+      />
+    );
+  }
+
+  render(<Tracked />);
+
+  // One render pass checks days for one month (<= 42 days); a synchronous
+  // re-render on mount checks twice as many.
+  expect(renders).toBeLessThanOrEqual(45);
+});
