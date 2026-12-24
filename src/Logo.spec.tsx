@@ -1,53 +1,29 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-
 import { render, screen } from '@testing-library/react';
 import { createRef } from 'react';
 
 import { Logo } from './Logo';
-import { createTheme, ThemeProvider } from './theme';
+import {
+  convertToDarkTheme,
+  createTheme,
+  RGBAToHex,
+  ThemeProvider,
+} from './theme';
 
-const shapes = (root: ParentNode) =>
-  Array.from(root.querySelectorAll('path'), (path) => [
-    path.getAttribute('d'),
-    path.getAttribute('stroke-width'),
-  ]);
-
-test('<Logo /> shows the library name', () => {
-  render(<Logo />);
-
-  expect(screen.getByText('@devmoods/ui')).toBeInTheDocument();
-});
-
-test('<Logo /> has the same mark as the favicon', () => {
-  const file = readFileSync(
-    join(__dirname, '..', 'public', 'favicon.svg'),
-    'utf8',
-  );
-  const favicon = new DOMParser().parseFromString(file, 'image/svg+xml');
+test('<Logo /> shows only the library name, with no icon', () => {
   const { container } = render(<Logo />);
 
-  expect(shapes(container)).toHaveLength(2);
-  expect(shapes(container)).toEqual(shapes(favicon));
-});
-
-test('the mark of <Logo /> is hidden for screen readers', () => {
-  render(<Logo as="a" href="/" />);
-
-  expect(screen.getByRole('link')).toHaveAccessibleName('@devmoods/ui');
-  expect(screen.queryByRole('img')).not.toBeInTheDocument();
+  expect(container.querySelector('svg')).not.toBeInTheDocument();
+  expect(container.textContent).toBe('@devmoods/ui');
 });
 
 test.each([
   ['a name', { name: 'My app' }, 'My app'],
   ['children', { children: 'My app' }, 'My app'],
   ['a name and children', { name: 'Other', children: 'My app' }, 'My app'],
-  ['the library name', { name: '@devmoods/ui' }, '@devmoods/ui'],
   ['an empty name', { name: null }, ''],
-])('<Logo /> with %s shows only that, without the mark', (_, props, text) => {
+])('<Logo /> with %s shows only that', (_, props, text) => {
   const { container } = render(<Logo {...props} />);
 
-  expect(container.querySelector('svg')).not.toBeInTheDocument();
   expect(container.textContent).toBe(text);
 });
 
@@ -69,31 +45,22 @@ test('<Logo name size /> shows the name at that size', () => {
   expect(screen.getByText('My app').style.fontSize).toBe('32px');
 });
 
-test('the mark of <Logo /> has the colors of the theme', () => {
-  const theme = createTheme({ colors: { primary: '#ffe14d' } });
-  const { container } = render(
-    <ThemeProvider theme={theme}>
-      <Logo />
-    </ThemeProvider>,
-  );
-  const tile = container.querySelector('rect')!;
-  const letter = container.querySelector('path')!;
-
-  expect(getComputedStyle(tile).fill).toBe('rgb(255, 225, 77)');
-  // Dark on a light primary color.
-  expect(getComputedStyle(letter).stroke).toBe('rgb(17, 24, 39)');
-});
-
-test('the text of <Logo /> has the color of the text around it', () => {
+test.each([
+  ['light', createTheme({})],
+  ['dark', convertToDarkTheme(createTheme({}))],
+])('<Logo /> is a box in the opposite color of a %s page', (_, theme) => {
   render(
     <a href="/" style={{ color: 'rgb(1, 2, 3)' }}>
-      <Logo />
+      <ThemeProvider theme={theme}>
+        <Logo />
+      </ThemeProvider>
     </a>,
   );
+  const logo = getComputedStyle(screen.getByText('@devmoods/ui'));
+  const { colors } = theme.tokens;
 
-  expect(getComputedStyle(screen.getByText('@devmoods/ui')).color).toBe(
-    'rgb(1, 2, 3)',
-  );
+  expect(RGBAToHex(logo.backgroundColor)).toBe(colors.gray[80]);
+  expect(RGBAToHex(logo.color)).toBe(colors.surface);
 });
 
 test('<Logo /> keeps className, style, ref and other props', () => {

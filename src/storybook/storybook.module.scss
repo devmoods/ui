@@ -61,20 +61,32 @@ button.passwordToggle {
 .logo {
   display: inline-flex;
   max-width: 100%;
-  color: var(--colors-primary-text);
-  // Smaller on narrow phones, so the whole logo fits at 320px (14px there)
-  // in most themes. It ends with "…" in themes with wide letters.
-  font-size: clamp(14px, 8vw - 11.6px, 20px);
+  // A bit smaller on narrow phones, so the header fits at 320px.
+  font-size: clamp(16px, 5vw, 20px);
 
   @media (min-width: 600px) {
-    font-size: 28px;
+    font-size: 36px;
+  }
+
+  // No underline from the link through the text in the box, also when hovered
+  // or pressed.
+  &,
+  &:hover {
+    text-decoration: none;
+  }
+
+  // The box ends with "…" in themes with letters too wide for the header.
+  > * {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 }
 
 // The header shows one of these rows. All the buttons fit next to the logo
-// from 1024px in most themes. That is between the tablet and desktop breakpoints of the
-// themes, so it is not set with `display` on the Stack. `div` wins over
-// Stack's own class, whatever order the CSS loads in.
+// from 1024px in most themes. That is between the tablet and desktop
+// breakpoints of the themes, so it is not set with `display` on the Stack.
+// `div` wins over Stack's own class, whatever order the CSS loads in.
 div.fullButtons {
   @media (max-width: 1023.98px) {
     display: none;

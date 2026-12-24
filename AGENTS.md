@@ -41,11 +41,10 @@ worktree's own port. Components are at `/components/<Name>`, for example
 - `src/format/`: date and currency helpers.
 - `src/storybook/`: the Storybook and demo app. Not published.
 - `src/storybook/themes.tsx`: the example themes (about 30).
-- `public/`: the icons of the Storybook. `favicon.svg` is the source, and
-  has the same shapes as the mark in `src/Logo.tsx`. When you change it,
-  make the others again from it: `favicon.ico` (16 and 32px) and
-  `apple-touch-icon.png` (180px, square corners and no transparency, as iOS
-  rounds them itself).
+- `public/`: the icons of the Storybook. `favicon.svg` is the source. When
+  you change it, make the others again from it: `favicon.ico` (16 and 32px)
+  and `apple-touch-icon.png` (180px, square corners and no transparency, as
+  iOS rounds them itself).
 - `vite.config.ts`: Vite and Vitest config.
 - `llms.txt`: the usage guide for app builders, shipped in the package.
 - `scripts/check-docs.mjs`: type-checks the examples in `llms.txt`.
