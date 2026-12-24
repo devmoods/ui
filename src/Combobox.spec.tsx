@@ -227,6 +227,53 @@ test('<Combobox /> keeps async suggestions while loading, ignores aborted respon
   expect(screen.queryByRole('option', { name: 'blueberry' })).toBeNull();
 });
 
+test('<Combobox /> clears old async suggestions when reopening with a different value', async () => {
+  const user = userEvent.setup();
+  let resolveEmpty: ((items: string[]) => void) | undefined;
+  const suggestions = vi.fn(
+    (search: string) =>
+      new Promise<string[]>((resolve) => {
+        if (search === 'ap') {
+          resolve(['apple']);
+          return;
+        }
+        resolveEmpty = resolve;
+      }),
+  );
+
+  function TagField() {
+    const [value, setValue] = useState('ap');
+    return (
+      <Combobox
+        label="Fruit"
+        suggestions={suggestions}
+        value={value}
+        onChange={(next) => setValue(next === 'apple' ? '' : next)}
+      />
+    );
+  }
+
+  render(<TagField />);
+  const input = screen.getByRole('combobox', { name: 'Fruit' });
+  input.checkVisibility = () => true;
+
+  await user.click(input);
+  await user.click(await screen.findByRole('option', { name: 'apple' }));
+
+  expect(input).toHaveValue('');
+  await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+
+  // Reopen after value changed while closed: old "ap" results must not show.
+  await user.click(input);
+
+  expect(screen.queryByRole('option', { name: 'apple' })).toBeNull();
+
+  await waitFor(() => expect(resolveEmpty).toBeDefined());
+  act(() => resolveEmpty!(['banana']));
+
+  expect(await screen.findByRole('option', { name: 'banana' })).toBeVisible();
+});
+
 test.each([
   ['a list', ['Oslo', 'Bergen', 'Oslo']],
   ['a function', async () => ['Oslo', 'Bergen', 'Oslo']],

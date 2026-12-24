@@ -62,7 +62,27 @@ function useComboboxSuggestions(
   }, [suggestions]);
 
   const throttledSearchValue = useThrottle(searchValue, 100);
-  const [items, setItems] = useState<string[]>([]);
+  const [result, setResult] = useState<{
+    search: string;
+    items: string[];
+  }>({ search: '', items: [] });
+  const [openedSearch, setOpenedSearch] = useState(searchValue);
+  const [wasActive, setWasActive] = useState(active);
+  if (active !== wasActive) {
+    setWasActive(active);
+    if (active) {
+      setOpenedSearch(searchValue);
+      // Keep previous items while typing, but drop stale results when opening
+      // again with different text (for example after picking cleared the field).
+      if (result.search !== searchValue) {
+        setResult({ search: searchValue, items: [] });
+      }
+    }
+  }
+  // When opening right after `value` changed while closed, do not let a
+  // lagging throttled value from before the close trigger a stale fetch.
+  const fetchSearch =
+    active && openedSearch === searchValue ? searchValue : throttledSearchValue;
 
   useEffect(() => {
     if (!isAsync || !active) {
@@ -74,20 +94,19 @@ function useComboboxSuggestions(
 
     void (async () => {
       try {
-        const next =
-          (await latestFn.current?.(throttledSearchValue, signal)) ?? [];
+        const next = (await latestFn.current?.(fetchSearch, signal)) ?? [];
         if (!signal.aborted) {
-          setItems(next);
+          setResult({ search: fetchSearch, items: next });
         }
       } catch {
         if (!signal.aborted) {
-          setItems([]);
+          setResult({ search: fetchSearch, items: [] });
         }
       }
     })();
 
     return () => controller.abort();
-  }, [throttledSearchValue, isAsync, active]);
+  }, [fetchSearch, isAsync, active]);
 
   // The suggestions made ready for search, once per list, not on every key.
   const searchable = useMemo(
@@ -110,7 +129,7 @@ function useComboboxSuggestions(
         .map(({ item }) => item),
     );
   }
-  return unique(items);
+  return unique(result.items);
 }
 
 const unique = (items: string[]) => [...new Set(items)];
