@@ -244,6 +244,7 @@ test.each([
   ['ListGroup.module.scss', '.description'],
   ['Card.module.scss', '.description'],
   ['DescriptionList.module.scss', '.label'],
+  ['DropdownMenu.module.scss', '.listItem'],
 ])('%s: %s wraps long words', (file, selector) => {
   const values: string[] = [];
   getSheet(file).root.walkRules((rule) => {
@@ -949,6 +950,7 @@ test.each([
   expect(declarations[`${popup} { max-height }`]).toContain(
     '--popover-available-height',
   );
+  expect(declarations[`${popup} { max-width }`]).toContain('100vw');
   // The padding and border are inside the max height.
   expect(declarations[`${popup} { box-sizing }`]).toBe('border-box');
   expect(declarations[`${scroller} { overflow-y }`]).toBe('auto');
