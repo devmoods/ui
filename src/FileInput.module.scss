@@ -75,12 +75,12 @@
   }
 }
 
-.dropArea[data-disabled='true'] {
+.root .dropArea[data-disabled='true'] {
   @include disabledDropArea;
 }
 
 // Separate so browsers without :has keep the disabled prop styles.
-.dropArea:has(input:disabled) {
+.root .dropArea:has(input:disabled) {
   @include disabledDropArea;
 }
 

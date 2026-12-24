@@ -318,6 +318,46 @@ test('Input keeps the error border and background with focus', () => {
   }
 });
 
+// Input and FileInput must let disabled styles win over error styles, like
+// Select, Picker, OtpInput, Checkbox, RadioGroup, Switch and Chip.
+test('disabled styles win over error styles in Input and FileInput', () => {
+  const indexOf = (file: string, selector: string) => {
+    let found = -1;
+    let index = 0;
+    getSheet(file).root.walkRules((rule) => {
+      if (
+        !inForcedColors(rule) &&
+        rule.selectors.some((s) => s.replace(/\s+/g, ' ') === selector)
+      ) {
+        found = index;
+      }
+      index += 1;
+    });
+    return found;
+  };
+
+  expect(
+    indexOf('Input.module.scss', '.root[data-disabled=true] .inputContainer'),
+  ).toBeGreaterThan(
+    indexOf('Input.module.scss', '.root[data-error=true] .inputContainer'),
+  );
+  expect(
+    indexOf('Input.module.scss', '.inputContainer:has(.input:disabled)'),
+  ).toBeGreaterThan(
+    indexOf('Input.module.scss', '.root[data-error=true] .inputContainer'),
+  );
+  expect(
+    indexOf('Input.module.scss', '.root[data-disabled=true] .input'),
+  ).toBeGreaterThan(
+    indexOf('Input.module.scss', '.root[data-error=true] .input'),
+  );
+  expect(
+    indexOf('FileInput.module.scss', '.root .dropArea[data-disabled=true]'),
+  ).toBeGreaterThan(
+    indexOf('FileInput.module.scss', '.root .dropArea[data-error=true]'),
+  );
+});
+
 // A toggle group sits next to fields in a form, so it is as tall as Input:
 // the same line height, padding and borders. On touch screens each option
 // is still a 44px tap target, from the min-height of every option there.
