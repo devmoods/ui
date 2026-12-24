@@ -47,3 +47,21 @@ test('<Divider /> passes className, style, ref and other props to its root', () 
   expect(root).toHaveAttribute('data-testid', 'divider');
   expect(root).toHaveAttribute('aria-hidden', 'true');
 });
+
+test('<Divider /> renders title={0} inside its title span and ignores false/empty title', () => {
+  const { container, rerender } = render(<Divider horizontal title={0} />);
+
+  const title = container.querySelector('span');
+
+  expect(title).not.toBeNull();
+  expect(title).toHaveTextContent('0');
+  expect(screen.getByRole('separator')).toContainElement(title);
+
+  rerender(<Divider horizontal title={false} />);
+
+  expect(container.querySelector('span')).toBeNull();
+
+  rerender(<Divider horizontal title="" />);
+
+  expect(container.querySelector('span')).toBeNull();
+});
