@@ -59,11 +59,15 @@ button.passwordToggle {
 // The logo in the header. CSS sets the size, so it is right in
 // the server HTML too. 600px is where tablets start.
 .logo {
-  // A bit smaller on narrow phones, so the header fits at 320px.
-  font-size: clamp(16px, 5vw, 20px);
+  display: inline-flex;
+  max-width: 100%;
+  color: var(--colors-primary-text);
+  // Smaller on narrow phones, so the whole logo fits at 320px (14px there)
+  // in most themes. It ends with "…" in themes with wide letters.
+  font-size: clamp(14px, 8vw - 11.6px, 20px);
 
   @media (min-width: 600px) {
-    font-size: 36px;
+    font-size: 28px;
   }
 }
 

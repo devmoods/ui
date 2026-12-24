@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { storybookTheme } from './helpers';
+import { canaryThemes, storybookTheme } from './helpers';
 
 test('choosing iOS in the gallery groups actions unless the caller chooses a list', async ({
   page,
@@ -38,6 +38,54 @@ test('choosing iOS in the gallery groups actions unless the caller chooses a lis
 
   await expect(action).toHaveCSS('text-align', 'start');
   await expect(cancel).toBeVisible();
+});
+
+// A logo that is too long ends with "…", and the font differs by theme.
+for (const theme of canaryThemes) {
+  test(`the whole logo fits in the header on a small phone in ${theme.name}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await theme.use(page);
+    await page.goto('/');
+    const logo = page.getByRole('link', { name: '@devmoods/ui' });
+
+    await expect(logo).toBeVisible();
+
+    await page.evaluate(() => document.fonts.ready);
+    const hidden = await logo
+      .getByText('@devmoods/ui')
+      .evaluate((text) => text.scrollWidth - text.clientWidth);
+    const box = await logo.boundingBox();
+
+    expect(hidden).toBe(0);
+    expect(box!.height).toBeGreaterThanOrEqual(44);
+  });
+}
+
+test('a logo that does not fit in the header is cut with "…" and keeps its mark', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  // A theme with very wide letters.
+  await storybookTheme('gameboy', 'light')(page);
+  await page.goto('/');
+  const logo = page.getByRole('link', { name: '@devmoods/ui' });
+  const text = logo.getByText('@devmoods/ui');
+
+  await expect(text).toHaveCSS('text-overflow', 'ellipsis');
+  await expect
+    .poll(() => text.evaluate((el) => el.scrollWidth - el.clientWidth))
+    .toBeGreaterThan(0);
+
+  const mark = await logo.locator('svg').boundingBox();
+  const textBox = await text.boundingBox();
+  const settings = await page
+    .getByRole('button', { name: 'Settings' })
+    .boundingBox();
+
+  expect(mark!.width).toBeCloseTo(mark!.height, 1);
+  expect(textBox!.x + textBox!.width).toBeLessThanOrEqual(settings!.x);
 });
 
 for (const theme of ['porcelain', 'melon-soda', 'star-chart']) {

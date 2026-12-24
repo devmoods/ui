@@ -988,11 +988,9 @@ export function WithLayout({
         header={
           <ResponsiveSidebarAppHeader
             logo={
-              <Link to="/" draggable={false}>
-                {/* The size is set in CSS, so it is right before hydration. */}
-                <span className={styles.logo}>
-                  <Logo />
-                </span>
+              // The size is set in CSS, so it is right before hydration.
+              <Link to="/" draggable={false} className={styles.logo}>
+                <Logo />
               </Link>
             }
             // On the row with the logo, also on phones.
