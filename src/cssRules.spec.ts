@@ -1687,3 +1687,17 @@ test('HamburgerButton resets native button styling on .root', () => {
     '-webkit-tap-highlight-color': 'transparent',
   });
 });
+
+// Responsive card tables bold the first td in card layout and reset it in
+// table layout, but must not reset `<th scope="row">` back to normal weight.
+test('responsive Table does not reset th font-weight to normal', () => {
+  const thNormalRules: string[] = [];
+  getSheet('Table/Table.module.scss').root.walkDecls('font-weight', (decl) => {
+    const rule = decl.parent as Rule;
+    if (decl.value.includes('normal') && /\bth\b/.test(rule.selector)) {
+      thNormalRules.push(rule.selector.replace(/\s+/g, ' '));
+    }
+  });
+
+  expect(thNormalRules).toEqual([]);
+});

@@ -422,7 +422,9 @@ $value-cell: '.cards > tbody > tr > #{$cell}:not(.selectCell, :first-child, .sel
   min-width: pick($cards, 100%, auto);
 }
 
-#{$title-cell} {
+// Row headers (`<th scope="row">`) stay 600 from `.root th` in both layouts.
+.cards > tbody > tr > td:first-child:not(.selectCell),
+.cards > tbody > tr > .selectCell + td {
   font-weight: pick($cards, 600, normal);
 }
 
