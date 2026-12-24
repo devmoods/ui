@@ -217,6 +217,10 @@ function RefusalMessage({ id, refusal }: { id: string; refusal: Refusal }) {
 export function FileInput({
   onChange,
   onReject,
+  onDragEnter,
+  onDragLeave,
+  onDragOver,
+  onDrop,
   label,
   hint,
   error,
@@ -252,6 +256,7 @@ export function FileInput({
     !!props.disabled || !!inputRef.current?.matches(':disabled');
 
   const handleDragOver: DragEventHandler<HTMLElement> = (e) => {
+    onDragOver?.(e as unknown as React.DragEvent<HTMLInputElement>);
     // Always prevented, or the browser opens a dropped file itself.
     e.preventDefault();
     e.stopPropagation();
@@ -262,6 +267,7 @@ export function FileInput({
   };
 
   const handleDragEnter: DragEventHandler<HTMLElement> = (e) => {
+    onDragEnter?.(e as unknown as React.DragEvent<HTMLInputElement>);
     e.preventDefault();
     e.stopPropagation();
     dragCounter.current++;
@@ -277,9 +283,10 @@ export function FileInput({
   };
 
   const handleDragLeave: DragEventHandler<HTMLElement> = (e) => {
+    onDragLeave?.(e as unknown as React.DragEvent<HTMLInputElement>);
     e.preventDefault();
     e.stopPropagation();
-    dragCounter.current--;
+    dragCounter.current = Math.max(0, dragCounter.current - 1);
 
     if (dragCounter.current > 0) {
       return;
@@ -289,6 +296,7 @@ export function FileInput({
   };
 
   const handleDrop: DragEventHandler<HTMLElement> = (e) => {
+    onDrop?.(e as unknown as React.DragEvent<HTMLInputElement>);
     e.preventDefault();
     e.stopPropagation();
     setDragging(false);

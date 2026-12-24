@@ -845,3 +845,39 @@ test('<FileInput /> uses only phrasing elements inside its span root', () => {
 
   expect(container.querySelector('span div, span p')).toBeNull();
 });
+
+test('<FileInput /> clamps stray dragleave and forwards caller drag handlers', () => {
+  const onDragEnter = vi.fn();
+  const onDragLeave = vi.fn();
+  const onDragOver = vi.fn();
+  const onDrop = vi.fn();
+  render(
+    <FileInput
+      onDragEnter={onDragEnter}
+      onDragLeave={onDragLeave}
+      onDragOver={onDragOver}
+      onDrop={onDrop}
+    >
+      <span>Drop here</span>
+    </FileInput>,
+  );
+  const area = dropArea();
+  const child = screen.getByText('Drop here');
+
+  // A stray dragleave before any dragenter must not make the counter negative.
+  fireEvent.dragLeave(area);
+  fireEvent.dragEnter(area, { dataTransfer: { items: [pdf], files: [pdf] } });
+  fireEvent.dragEnter(child, { dataTransfer: { items: [pdf], files: [pdf] } });
+  fireEvent.dragLeave(child);
+
+  expect(area).toHaveAttribute('data-dragging', 'true');
+
+  fireEvent.dragOver(area, { dataTransfer: { items: [pdf], files: [pdf] } });
+  fireEvent.drop(area, { dataTransfer: { files: [pdf] } });
+
+  expect(area).toHaveAttribute('data-dragging', 'false');
+  expect(onDragEnter).toHaveBeenCalledTimes(2);
+  expect(onDragLeave).toHaveBeenCalledTimes(2);
+  expect(onDragOver).toHaveBeenCalledTimes(1);
+  expect(onDrop).toHaveBeenCalledTimes(1);
+});
