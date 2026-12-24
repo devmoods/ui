@@ -123,6 +123,96 @@ test('<Combobox /> loads suggestions from a function', async () => {
   expect(suggestions).toHaveBeenCalledWith('ki', expect.anything());
 });
 
+test('<Combobox /> does not load async suggestions while closed, disabled or readOnly', async () => {
+  const suggestions = vi.fn(async () => ['kiwi']);
+  const { rerender } = render(
+    <Combobox suggestions={suggestions} onChange={() => {}} value="" />,
+  );
+
+  await act(async () => {});
+
+  expect(suggestions).not.toHaveBeenCalled();
+
+  rerender(
+    <Combobox
+      suggestions={suggestions}
+      onChange={() => {}}
+      value=""
+      disabled
+    />,
+  );
+  await act(async () => {});
+
+  expect(suggestions).not.toHaveBeenCalled();
+
+  rerender(
+    <Combobox
+      suggestions={suggestions}
+      onChange={() => {}}
+      value=""
+      readOnly
+    />,
+  );
+  await userEvent.click(screen.getByRole('combobox'));
+
+  expect(suggestions).not.toHaveBeenCalled();
+});
+
+test('<Combobox /> clears stale async suggestions while loading or after an error', async () => {
+  const user = userEvent.setup();
+  let rejectNext: ((error: Error) => void) | undefined;
+  let resolveNext: ((items: string[]) => void) | undefined;
+  const suggestions = vi.fn(
+    (search: string) =>
+      new Promise<string[]>((resolve, reject) => {
+        if (search === 'a') {
+          resolve(['apple']);
+          return;
+        }
+        resolveNext = resolve;
+        rejectNext = reject;
+      }),
+  );
+
+  function Field() {
+    const [value, setValue] = useState('a');
+    return (
+      <Combobox
+        label="Fruit"
+        suggestions={suggestions}
+        value={value}
+        onChange={setValue}
+      />
+    );
+  }
+
+  render(<Field />);
+  const input = screen.getByRole('combobox', { name: 'Fruit' });
+  await user.click(input);
+
+  expect(await screen.findByRole('option', { name: 'apple' })).toBeVisible();
+
+  await user.clear(input);
+  await user.type(input, 'b');
+
+  // Stale results for "a" must not stay selectable while "b" is pending.
+  expect(screen.queryByRole('option', { name: 'apple' })).toBeNull();
+
+  await waitFor(() => expect(rejectNext).toBeDefined());
+  act(() => rejectNext!(new Error('network')));
+  await act(async () => {});
+
+  expect(screen.queryByRole('option', { name: 'apple' })).toBeNull();
+
+  await user.type(input, 'a');
+  await waitFor(() =>
+    expect(suggestions).toHaveBeenLastCalledWith('ba', expect.anything()),
+  );
+  act(() => resolveNext!(['banana']));
+
+  expect(await screen.findByRole('option', { name: 'banana' })).toBeVisible();
+});
+
 test.each([
   ['a list', ['Oslo', 'Bergen', 'Oslo']],
   ['a function', async () => ['Oslo', 'Bergen', 'Oslo']],

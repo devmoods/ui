@@ -17,7 +17,6 @@ import {
 import { SearchInput } from './SearchInput';
 import { searchText } from './searchText';
 import { isDisabledField, useOnDisabled } from './useDisabledField';
-import { useQuery } from './useQuery';
 import { RichText, useText } from './useText';
 import { useThrottle } from './useThrottle';
 import { useForkedRef } from './utils';
@@ -51,6 +50,7 @@ type SuggestionsFn = (
 function useComboboxSuggestions(
   searchValue: string,
   suggestions: ComboboxProps['suggestions'],
+  active: boolean,
 ) {
   const isAsync = typeof suggestions === 'function';
 
@@ -62,13 +62,42 @@ function useComboboxSuggestions(
   }, [suggestions]);
 
   const throttledSearchValue = useThrottle(searchValue, 100);
+  const [result, setResult] = useState<{
+    search: string;
+    items: string[];
+  } | null>(null);
+  const [wasActive, setWasActive] = useState(active);
+  if (active !== wasActive) {
+    setWasActive(active);
+    if (active) {
+      setResult(null);
+    }
+  }
 
-  const query = useQuery(
-    async (signal) => {
-      return latestFn.current?.(throttledSearchValue, signal) ?? [];
-    },
-    [throttledSearchValue, isAsync],
-  );
+  useEffect(() => {
+    if (!isAsync || !active) {
+      return;
+    }
+
+    const controller = new AbortController();
+    const { signal } = controller;
+
+    void (async () => {
+      try {
+        const items =
+          (await latestFn.current?.(throttledSearchValue, signal)) ?? [];
+        if (!signal.aborted) {
+          setResult({ search: throttledSearchValue, items });
+        }
+      } catch {
+        if (!signal.aborted) {
+          setResult({ search: throttledSearchValue, items: [] });
+        }
+      }
+    })();
+
+    return () => controller.abort();
+  }, [throttledSearchValue, isAsync, active]);
 
   // The suggestions made ready for search, once per list, not on every key.
   const searchable = useMemo(
@@ -91,7 +120,7 @@ function useComboboxSuggestions(
         .map(({ item }) => item),
     );
   }
-  return unique(query.data ?? []);
+  return result?.search === searchValue ? unique(result.items) : [];
 }
 
 const unique = (items: string[]) => [...new Set(items)];
@@ -141,17 +170,6 @@ export function Combobox({
     childProps.readOnly ||
     childProps.disabled
   );
-  const matches = useComboboxSuggestions(value, suggestions);
-  const shownMatches = matches.slice(0, maxShownSuggestions);
-  const hiddenCount = matches.length - shownMatches.length;
-  const moreText = t('combobox.more', { count: hiddenCount });
-
-  const searchValue = value.trim().toLocaleLowerCase();
-  // No create option for text that is already a suggestion.
-  const showCreateOption =
-    searchValue !== '' &&
-    !matches.some((item) => item.toLocaleLowerCase() === searchValue);
-
   // Ariakit opens the list on click and typing. While there is nothing to
   // show, leave the list out and tell screen readers it is closed, instead
   // of showing an empty listbox. It shows up when suggestions arrive.
@@ -164,6 +182,17 @@ export function Combobox({
   // The list is not a form field, so it is closed then, and a choice made
   // first is ignored.
   useOnDisabled(inputRef, open, () => setOpen(false));
+
+  const matches = useComboboxSuggestions(value, suggestions, open && !locked);
+  const shownMatches = matches.slice(0, maxShownSuggestions);
+  const hiddenCount = matches.length - shownMatches.length;
+  const moreText = t('combobox.more', { count: hiddenCount });
+
+  const searchValue = value.trim().toLocaleLowerCase();
+  // No create option for text that is already a suggestion.
+  const showCreateOption =
+    searchValue !== '' &&
+    !matches.some((item) => item.toLocaleLowerCase() === searchValue);
   const hasOptions = !locked && (shownMatches.length > 0 || showCreateOption);
 
   return (
