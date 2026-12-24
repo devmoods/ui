@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, type HTMLProps } from 'react';
 
@@ -619,4 +619,29 @@ test('accepts the input props used by existing counter wrappers', () => {
 
   expect(input()).toHaveAccessibleName('Count');
   expect(input()).toHaveValue('3');
+});
+
+test('form reset clears unfinished typed text on a controlled Counter', async () => {
+  const user = userEvent.setup();
+  render(
+    <form data-testid="form">
+      <Counter
+        label="Count"
+        name="count"
+        min={-10}
+        value=""
+        onChange={() => {}}
+      />
+    </form>,
+  );
+
+  await user.type(input(), '-');
+
+  expect(input()).toHaveValue('-');
+
+  act(() => {
+    screen.getByTestId<HTMLFormElement>('form').reset();
+  });
+
+  await waitFor(() => expect(input()).toHaveValue(''));
 });
