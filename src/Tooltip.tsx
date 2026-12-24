@@ -42,7 +42,14 @@ export function Tooltip({ title, children }: TooltipProps) {
   const escape = usePopupEscape();
   const store = Ariakit.useTooltipStore({
     timeout: HOVER_DELAY,
-    setOpen: escape.onOpenChange,
+    setOpen: (open) => {
+      escape.onOpenChange(open);
+      if (!open) {
+        clearTimeout(hideTimer.current);
+        removeOutsideListener.current?.();
+        removeOutsideListener.current = undefined;
+      }
+    },
   });
   // In a portal, the tooltip is not inside a ThemeScope in the DOM.
   const themeScope = use(ThemeScopeContext);
@@ -51,7 +58,7 @@ export function Tooltip({ title, children }: TooltipProps) {
   // After a touch, the browser also sends mouse events. They must not show
   // the tooltip as if it was hovered.
   const lastPointerType = useRef('mouse');
-  const press = useRef<{ x: number; y: number } | null>(null);
+  const press = useRef<{ id: number; x: number; y: number } | null>(null);
   const longPressTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const hideTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const releaseTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -70,6 +77,7 @@ export function Tooltip({ title, children }: TooltipProps) {
   const hide = () => {
     clearTimeout(hideTimer.current);
     removeOutsideListener.current?.();
+    removeOutsideListener.current = undefined;
     store.hide();
   };
 
@@ -117,7 +125,17 @@ export function Tooltip({ title, children }: TooltipProps) {
     clearTimeout(longPressTimer.current);
   };
 
+  const isOtherPointer = (id: number) =>
+    press.current != null &&
+    press.current.id > 0 &&
+    id > 0 &&
+    press.current.id !== id;
+
   const onPointerDown = (e: PointerEvent<HTMLElement>) => {
+    // Ignore additional fingers while tracking an active touch press.
+    if (e.pointerType === 'touch' && isOtherPointer(e.pointerId)) {
+      return;
+    }
     lastPointerType.current = e.pointerType;
     // A new press starts over, also with a mouse. A long press before it may
     // not have been followed by a click.
@@ -144,7 +162,7 @@ export function Tooltip({ title, children }: TooltipProps) {
       return;
     }
 
-    press.current = { x: e.clientX, y: e.clientY };
+    press.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
     clearTimeout(longPressTimer.current);
     longPressTimer.current = setTimeout(() => {
       shownByLongPress.current = true;
@@ -186,6 +204,7 @@ export function Tooltip({ title, children }: TooltipProps) {
     const start = press.current;
     if (
       start &&
+      !isOtherPointer(e.pointerId) &&
       Math.hypot(e.clientX - start.x, e.clientY - start.y) > MOVE_TOLERANCE
     ) {
       cancelLongPress();
@@ -193,7 +212,10 @@ export function Tooltip({ title, children }: TooltipProps) {
   };
 
   // Also on a cancel. Phones often cancel the pointer on a long press.
-  const onPointerUp = () => {
+  const onPointerUp = (e: PointerEvent<HTMLElement>) => {
+    if (isOtherPointer(e.pointerId)) {
+      return;
+    }
     cancelLongPress();
     if (shownByLongPress.current) {
       hideLater();

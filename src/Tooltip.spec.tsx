@@ -732,3 +732,56 @@ describe('in a portal', () => {
     expect(native.closed).toEqual([false, true]);
   });
 });
+
+test('a second touch finger does not cancel a long press, and Escape removes the outside listener', async () => {
+  const removeSpy = vi.spyOn(document, 'removeEventListener');
+  render(
+    <Tooltip title="Save draft">
+      <button type="button">Save</button>
+    </Tooltip>,
+  );
+  const button = screen.getByRole('button', { name: 'Save' });
+
+  fireEvent.pointerDown(button, {
+    pointerType: 'touch',
+    pointerId: 1,
+    isPrimary: true,
+    clientX: 10,
+    clientY: 10,
+  });
+  // A second finger lands and moves far away, then lifts.
+  fireEvent.pointerDown(button, {
+    pointerType: 'touch',
+    pointerId: 2,
+    isPrimary: false,
+    clientX: 20,
+    clientY: 20,
+  });
+  fireEvent.pointerMove(button, {
+    pointerType: 'touch',
+    pointerId: 2,
+    isPrimary: false,
+    clientX: 200,
+    clientY: 200,
+  });
+  fireEvent.pointerUp(button, {
+    pointerType: 'touch',
+    pointerId: 2,
+    isPrimary: false,
+  });
+
+  await act(() => vi.advanceTimersByTimeAsync(600));
+
+  expect(isShown()).toBe(true);
+
+  removeSpy.mockClear();
+  await userEvent.keyboard('{Escape}');
+
+  expect(isShown()).toBe(false);
+  expect(removeSpy).toHaveBeenCalledWith(
+    'pointerdown',
+    expect.any(Function),
+    true,
+  );
+  removeSpy.mockRestore();
+});
