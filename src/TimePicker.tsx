@@ -24,7 +24,9 @@ import {
   parseTypedTime,
   uses12Hours,
 } from './dateLocale';
+import { FormValue } from './FormValue';
 import { Input } from './Input';
+import { isControlled } from './isControlled';
 import { LocaleTexts } from './LocaleTexts';
 import { OverlayPortal } from './OverlayPortal';
 import { revealFocusInPopup } from './revealInPopup';
@@ -36,6 +38,7 @@ import { useLocaleProp } from './useLocaleProp';
 import { usePopupEscape, usePortalRoot } from './usePortalRoot';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { useText } from './useText';
+import { useTextBeforeHydration } from './useTextBeforeHydration';
 import { cx, useForkedRef } from './utils';
 import { ViewActiveContext } from './viewActiveContext';
 
@@ -168,19 +171,26 @@ function nearestTimeInBounds(
   return nearest;
 }
 
-// No `defaultValue`: the field always shows `value`.
 export interface TimePickerProps extends Omit<
   ComponentProps<typeof Input>,
   'type' | 'value' | 'defaultValue' | 'onChange'
 > {
   /**
-   * Time value in 24-hour `HH:mm` or `HH:mm:ss` format.
+   * Time value in 24-hour `HH:mm` or `HH:mm:ss` format. With `value`, the
+   * field is controlled.
    */
   value?: string | null;
+  /** The first time of a field that keeps its own value. */
+  defaultValue?: string | null;
   /**
    * Called with the new time value or `null` when cleared.
    */
   onChange?: (value: string | null) => void;
+  /**
+   * The name in a form. It sends the time like `14:30` in every locale, and
+   * not the text in the field.
+   */
+  name?: string;
   /**
    * Step in seconds between selectable times. Defaults to 60 (1 minute).
    * Used to determine minute intervals (e.g., step=300 shows 5-minute intervals).
@@ -240,7 +250,9 @@ function focusInPopup(element: HTMLElement, popup: HTMLElement | null) {
 }
 
 function TimePickerContent({
-  value,
+  controlled,
+  value: valueProp,
+  defaultValue = null,
   onChange,
   step = 60,
   min,
@@ -259,13 +271,12 @@ function TimePickerContent({
   className,
   style,
   size,
+  name,
   ...inputProps
-}: TimePickerProps) {
+}: TimePickerProps & { controlled: boolean }) {
   const t = useText();
-  // Not in the props type, but JavaScript can still pass it. With `value`
-  // on the input too, React would warn.
-  const { defaultValue: _defaultValue, ...fieldProps } =
-    inputProps as typeof inputProps & { defaultValue?: unknown };
+  const [ownValue, setOwnValue] = useState(defaultValue);
+  const value = controlled ? valueProp : ownValue;
   const locale = useLocaleProp(localeProp);
   const use12Hour = use12HourProp ?? uses12Hours(locale);
   const dayPeriods = getDayPeriods(locale);
@@ -297,6 +308,9 @@ function TimePickerContent({
   const change = useCallback(
     (next: string | null) => {
       if (!isDisabledField(inputRef.current)) {
+        if (!controlled) {
+          setOwnValue(next);
+        }
         try {
           onChange?.(next);
         } catch (error) {
@@ -305,7 +319,7 @@ function TimePickerContent({
         }
       }
     },
-    [onChange],
+    [controlled, onChange],
   );
   useOnDisabled(inputRef, open, () => closePicker(false));
 
@@ -361,35 +375,51 @@ function TimePickerContent({
   const secondStep = safeStep < 60 ? Math.max(1, Math.floor(safeStep)) : 1;
 
   // Format the display value
-  const formattedValue = useMemo(() => {
-    if (!parsedValue) {
-      return '';
-    }
-    const { hours, minutes, seconds } = parsedValue;
-    if (use12Hour) {
-      return formatTime12(
-        hours,
-        minutes,
-        showSeconds ? seconds : null,
-        dayPeriods,
-      );
-    }
-    return formatTime(hours, minutes, seconds, showSeconds);
-  }, [parsedValue, use12Hour, showSeconds, dayPeriods]);
+  const formatter = useCallback(
+    (time: Time | null) => {
+      if (!time) {
+        return '';
+      }
+      const { hours, minutes, seconds } = time;
+      if (use12Hour) {
+        return formatTime12(
+          hours,
+          minutes,
+          showSeconds ? seconds : null,
+          dayPeriods,
+        );
+      }
+      return formatTime(hours, minutes, seconds, showSeconds);
+    },
+    [use12Hour, showSeconds, dayPeriods],
+  );
+  const formattedValue = useMemo(
+    () => formatter(parsedValue),
+    [formatter, parsedValue],
+  );
 
   // Track user text input state
   const [hasUserInput, setHasUserInput] = useState(false);
   const [textValue, setTextValue] = useState(formattedValue);
 
+  // Without `value`, a form reset goes back to `defaultValue`.
+  const resetTime = controlled ? parsedValue : parseTime(defaultValue);
+  const resetText = formatter(resetTime);
+  // The same as `onChange` gives.
+  const toFormTime = (time: Time | null) =>
+    time ? formatTime(time.hours, time.minutes, time.seconds, showSeconds) : '';
   const resets = useFormReset(
     inputRef,
     () => {
+      if (!controlled) {
+        setOwnValue(defaultValue);
+      }
       setHasUserInput(false);
-      setTextValue(formattedValue);
+      setTextValue(resetText);
       setOpen(false);
     },
     true,
-    formattedValue,
+    resetText,
   );
 
   // Track the previous value string to detect external changes
@@ -435,6 +465,14 @@ function TimePickerContent({
       setSelectedPeriod(parsedValue.hours >= 12 ? 'PM' : 'AM');
     }
   }
+
+  const handleTyping = (text: string) => {
+    setHasUserInput(true);
+    setTextValue(text);
+  };
+  useTextBeforeHydration(inputRef, formattedValue, handleTyping, () =>
+    saveTyping(),
+  );
 
   // Move focus to the input without opening the picker again. When focus is
   // already there, no focus event comes to clear the flag.
@@ -814,13 +852,15 @@ function TimePickerContent({
     }
   };
 
+  const saveTyping = () => {
+    saveOnCloseRef.current = false;
+    if (hasUserInput) {
+      commitFromText();
+    }
+  };
+
   const isClearPress = useTypedText(hasUserInput, {
-    save: () => {
-      saveOnCloseRef.current = false;
-      if (hasUserInput) {
-        commitFromText();
-      }
-    },
+    save: saveTyping,
     drop: cancelPicker,
   });
 
@@ -1527,7 +1567,7 @@ function TimePickerContent({
       ref={containerRef}
     >
       <Input
-        {...fieldProps}
+        {...inputProps}
         ref={mergedRef}
         type="text"
         // Tells screen readers that the field opens a picker, and whether
@@ -1539,12 +1579,13 @@ function TimePickerContent({
         aria-expanded={open}
         aria-controls={open ? `${labelId}-popup` : undefined}
         value={
-          hasUserInput && !isResetting(resets) ? textValue : formattedValue
+          isResetting(resets)
+            ? resetText
+            : hasUserInput
+              ? textValue
+              : formattedValue
         }
-        onChange={(event) => {
-          setHasUserInput(true);
-          setTextValue(event.currentTarget.value);
-        }}
+        onChange={(event) => handleTyping(event.currentTarget.value)}
         onBlur={(event) => {
           const inPopover =
             pressInPopoverRef.current ||
@@ -1590,6 +1631,17 @@ function TimePickerContent({
         }
         inputClassName={cx(inputClassName)}
       />
+      {name && (
+        <FormValue
+          name={name}
+          form={inputProps.form}
+          disabled={inputProps.disabled}
+          value={toFormTime(parsedValue)}
+          resetValue={toFormTime(resetTime)}
+          isTyping={hasUserInput}
+          save={saveTyping}
+        />
+      )}
 
       {renderPopover()}
     </div>
@@ -1608,7 +1660,7 @@ function TimePickerContent({
 export function TimePicker(props: TimePickerProps) {
   return (
     <LocaleTexts locale={props.locale}>
-      <TimePickerContent {...props} />
+      <TimePickerContent {...props} controlled={isControlled(props)} />
     </LocaleTexts>
   );
 }

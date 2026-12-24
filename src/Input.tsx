@@ -98,125 +98,138 @@ function mirrorText(field: HTMLTextAreaElement, controlled: boolean) {
   };
 }
 
-const InputBase = withAs<InputProps, 'input'>(function Input({
-  as: Component = 'input',
-  label,
-  disabled,
-  error,
-  hint,
-  size,
-  multiline,
-  autoGrow,
-  autoGrowMaxHeight,
-  startAdornment,
-  endAdornment,
-  id,
-  style,
-  className,
-  inputClassName,
-  ref,
-  wrapperRef,
-  ...props
-}) {
-  // Only a textarea has rows.
-  const { rows } = props as { rows?: number };
-  const InputComponent: any =
-    Component === 'input' ? (multiline ? 'textarea' : 'input') : Component;
-
-  const grow = !!autoGrow && InputComponent !== 'input';
-  const measured = useRef<HTMLTextAreaElement>(null);
-  const mirror = useRef<ReturnType<typeof mirrorText>>(null);
-  const controlled = props.value != null;
-  const watch = useCallback(
-    (field: HTMLTextAreaElement | null) => {
-      if (
-        field?.nodeName !== 'TEXTAREA' ||
-        getComputedStyle(field).getPropertyValue('field-sizing') === 'content'
-      ) {
-        return;
-      }
-
-      const copy = mirrorText(field, controlled);
-      mirror.current = copy;
-      measured.current = field;
-      return () => {
-        copy.remove();
-        mirror.current = null;
-        measured.current = null;
-      };
-    },
-    [controlled],
-  );
-  const fieldRef = useForkedRef<HTMLInputElement | HTMLTextAreaElement>(
+// `formValue` is only for NumberInput, which sends another text than it shows.
+const InputBase = withAs<InputProps & { formValue?: ReactNode }, 'input'>(
+  function Input({
+    as: Component = 'input',
+    label,
+    disabled,
+    error,
+    hint,
+    size,
+    multiline,
+    autoGrow,
+    autoGrowMaxHeight,
+    startAdornment,
+    endAdornment,
+    id,
+    style,
+    className,
+    inputClassName,
     ref,
-    watch,
-  );
-  useSafeLayoutEffect(() => {
-    mirror.current?.syncText();
-  }, [props.value, props.defaultValue]);
-  useFormReset(measured, () => mirror.current?.syncText(), grow && !controlled);
+    wrapperRef,
+    formValue,
+    ...props
+  }) {
+    // Only a textarea has rows.
+    const { rows } = props as { rows?: number };
+    const InputComponent: any =
+      Component === 'input' ? (multiline ? 'textarea' : 'input') : Component;
 
-  const reactId = useId();
-  const inputId = id || reactId;
-  const invalid = error ? true : (props['aria-invalid'] ?? false);
+    const grow = !!autoGrow && InputComponent !== 'input';
+    const measured = useRef<HTMLTextAreaElement>(null);
+    const mirror = useRef<ReturnType<typeof mirrorText>>(null);
+    const controlled = props.value != null;
+    const watch = useCallback(
+      (field: HTMLTextAreaElement | null) => {
+        if (
+          field?.nodeName !== 'TEXTAREA' ||
+          getComputedStyle(field).getPropertyValue('field-sizing') === 'content'
+        ) {
+          return;
+        }
 
-  return (
-    <div
-      className={cx(styles.root, className)}
-      style={{ maxWidth: size, ...style }}
-      data-error={invalid === true || invalid === 'true'}
-      data-disabled={!!disabled}
-      id={id ? `${id}-container` : undefined}
-      ref={wrapperRef}
-    >
-      {label && <Label htmlFor={inputId}>{label}</Label>}
-      {hint && <HelperText id={`${inputId}_hint`}>{hint}</HelperText>}
+        const copy = mirrorText(field, controlled);
+        mirror.current = copy;
+        measured.current = field;
+        return () => {
+          copy.remove();
+          mirror.current = null;
+          measured.current = null;
+        };
+      },
+      [controlled],
+    );
+    const fieldRef = useForkedRef<HTMLInputElement | HTMLTextAreaElement>(
+      ref,
+      watch,
+    );
+    useSafeLayoutEffect(() => {
+      mirror.current?.syncText();
+    }, [props.value, props.defaultValue]);
+    useFormReset(
+      measured,
+      () => mirror.current?.syncText(),
+      grow && !controlled,
+    );
 
-      <div className={cx(styles.inputContainer)}>
-        {startAdornment && (
-          <div className={styles.startAdornment}>{startAdornment}</div>
-        )}
-        <InputComponent
-          ref={grow ? fieldRef : ref}
-          disabled={disabled}
-          id={inputId}
-          {...props}
-          aria-describedby={cx(
-            props['aria-describedby'],
-            !!hint && `${inputId}_hint`,
-            !!error && `${inputId}_error`,
+    const reactId = useId();
+    const inputId = id || reactId;
+    const invalid = error ? true : (props['aria-invalid'] ?? false);
+
+    return (
+      <div
+        className={cx(styles.root, className)}
+        style={{ maxWidth: size, ...style }}
+        data-error={invalid === true || invalid === 'true'}
+        data-disabled={!!disabled}
+        id={id ? `${id}-container` : undefined}
+        ref={wrapperRef}
+      >
+        {label && <Label htmlFor={inputId}>{label}</Label>}
+        {hint && <HelperText id={`${inputId}_hint`}>{hint}</HelperText>}
+
+        <div className={cx(styles.inputContainer)}>
+          {startAdornment && (
+            <div className={styles.startAdornment}>{startAdornment}</div>
           )}
-          aria-invalid={invalid}
-          className={cx(styles.input, grow && styles.autoGrow, inputClassName)}
-          style={
-            grow
-              ? {
-                  ['--Input-rows' as string]: rows,
-                  // CSS keywords such as none cannot be arguments to min().
-                  minHeight:
-                    typeof autoGrowMaxHeight === 'string' &&
-                    /^[a-z-]+$/i.test(autoGrowMaxHeight.trim())
-                      ? 'var(--Input-min-height)'
-                      : undefined,
-                  ['--Input-max-height' as string]:
-                    toCssLength(autoGrowMaxHeight),
-                }
-              : undefined
-          }
-        />
-        {endAdornment && (
-          <div className={styles.endAdornment}>{endAdornment}</div>
+          <InputComponent
+            ref={grow ? fieldRef : ref}
+            disabled={disabled}
+            id={inputId}
+            {...props}
+            aria-describedby={cx(
+              props['aria-describedby'],
+              !!hint && `${inputId}_hint`,
+              !!error && `${inputId}_error`,
+            )}
+            aria-invalid={invalid}
+            className={cx(
+              styles.input,
+              grow && styles.autoGrow,
+              inputClassName,
+            )}
+            style={
+              grow
+                ? {
+                    ['--Input-rows' as string]: rows,
+                    // CSS keywords such as none cannot be arguments to min().
+                    minHeight:
+                      typeof autoGrowMaxHeight === 'string' &&
+                      /^[a-z-]+$/i.test(autoGrowMaxHeight.trim())
+                        ? 'var(--Input-min-height)'
+                        : undefined,
+                    ['--Input-max-height' as string]:
+                      toCssLength(autoGrowMaxHeight),
+                  }
+                : undefined
+            }
+          />
+          {endAdornment && (
+            <div className={styles.endAdornment}>{endAdornment}</div>
+          )}
+          {formValue}
+        </div>
+
+        {error && (
+          <TextErrorMessage id={`${inputId}_error`} role="alert">
+            {error}
+          </TextErrorMessage>
         )}
       </div>
-
-      {error && (
-        <TextErrorMessage id={`${inputId}_error`} role="alert">
-          {error}
-        </TextErrorMessage>
-      )}
-    </div>
-  );
-});
+    );
+  },
+);
 
 export const Input = InputBase as InputWithMultiline;
 

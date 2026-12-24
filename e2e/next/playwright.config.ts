@@ -46,7 +46,8 @@ export default defineConfig({
     // too. Safari can leave focus in a field when a button is tapped, so
     // the DateTimePicker tests run in WebKit too. Browsers differ in when
     // they empty the files of an input, so the FileInput test runs in all
-    // three. The other tests run in Chromium only.
+    // three. So does the form with values, as it needs the browser to reset,
+    // check and send it. The other tests run in Chromium only.
     {
       name: 'firefox',
       testMatch: [
@@ -61,6 +62,7 @@ export default defineConfig({
         'table-row-links.spec.ts',
         'table-cards.spec.ts',
         'file-input.spec.ts',
+        'form-values.spec.ts',
       ],
       use: { ...devices['Desktop Firefox'] },
     },
@@ -84,6 +86,7 @@ export default defineConfig({
         'table-row-links.spec.ts',
         'table-cards.spec.ts',
         'file-input.spec.ts',
+        'form-values.spec.ts',
         'navigation-stack-focus.spec.ts',
         'date-time.spec.ts',
       ],

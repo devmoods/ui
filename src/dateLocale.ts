@@ -23,6 +23,12 @@ export function validDate(date: Date | null | undefined) {
   return date && !Number.isNaN(date.getTime()) ? date : null;
 }
 
+/** A day in a form, like `2026-10-20`, or an empty text without one. */
+export function toFormDate(date: Date | null | undefined) {
+  const day = validDate(date);
+  return day ? formatShortDate(day, undefined) : '';
+}
+
 const calendarText = {
   month: ['MMMM yyyy', { month: 'long', year: 'numeric' }],
   // The name of a day button, like "Saturday, October 17, 2026". The day

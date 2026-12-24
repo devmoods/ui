@@ -949,7 +949,6 @@ test('<DateRangePicker /> ends a half range on a form reset', async () => {
     <form data-testid="form">
       <DateRangePicker
         label="Dates"
-        name="dates"
         defaultValue={october}
         onChange={onChange}
       />
@@ -1358,13 +1357,18 @@ test('an uncontrolled range shows the default during a reset blur', async () => 
   const user = userEvent.setup();
   render(
     <form data-testid="form">
-      <DateRangePicker label="Dates" name="dates" defaultValue={october} />
+      <DateRangePicker
+        label="Dates"
+        startName="from"
+        endName="to"
+        defaultValue={october}
+      />
       <button type="button">Next</button>
     </form>,
   );
   const field = screen.getByLabelText('Dates');
   const form = screen.getByTestId<HTMLFormElement>('form');
-  const dates = () => new FormData(form).get('dates');
+  const dates = () => [...new FormData(form).values()].join(' ');
   const before = dates();
   await user.clear(field);
   await user.keyboard('2026-01-01 - 2026-01-05{Enter}');

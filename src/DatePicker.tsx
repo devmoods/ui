@@ -22,9 +22,12 @@ import {
   formatShortDate,
   localeCode,
   parseShortDate,
+  toFormDate,
   validDate,
 } from './dateLocale';
+import { FormValue } from './FormValue';
 import { Input } from './Input';
+import { isControlled } from './isControlled';
 import { LocaleTexts } from './LocaleTexts';
 import { OverlayPortal } from './OverlayPortal';
 import { revealFocusInPopup } from './revealInPopup';
@@ -36,11 +39,11 @@ import { useLocaleProp } from './useLocaleProp';
 import { usePopupEscape, usePortalRoot } from './usePortalRoot';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { useText } from './useText';
+import { useTextBeforeHydration } from './useTextBeforeHydration';
 import { cx, useForkedRef } from './utils';
 
 export interface DatePickerProps
   extends
-    // No `defaultValue`: the field always shows `value`.
     Omit<
       ComponentProps<typeof Input>,
       'type' | 'value' | 'defaultValue' | 'onChange'
@@ -49,8 +52,16 @@ export interface DatePickerProps
       CalendarProps,
       'minDate' | 'maxDate' | 'isDateDisabled' | 'locale' | 'weekStartsOn'
     > {
+  /** The date. With `value`, the field is controlled. */
   value?: Date | null;
+  /** The first date of a field that keeps its own value. */
+  defaultValue?: Date | null;
   onChange?: (value: Date | null) => void;
+  /**
+   * The name in a form. It sends the date like `2026-10-20` in every locale, and
+   * not the text in the field.
+   */
+  name?: string;
   /**
    * Custom formatter for the input value. Defaults to how the locale writes
    * dates, like `20.10.2026` for `nb-NO`, or `2026-10-20` without a locale.
@@ -64,7 +75,9 @@ export interface DatePickerProps
 }
 
 function DatePickerContent({
+  controlled,
   value: valueProp,
+  defaultValue,
   onChange,
   minDate,
   maxDate,
@@ -84,15 +97,13 @@ function DatePickerContent({
   className,
   style,
   size,
+  name,
   ...inputProps
-}: DatePickerProps) {
+}: DatePickerProps & { controlled: boolean }) {
   const t = useText();
-  // Not in the props type, but JavaScript can still pass it. With `value`
-  // on the input too, React would warn.
-  const { defaultValue: _defaultValue, ...fieldProps } =
-    inputProps as typeof inputProps & { defaultValue?: unknown };
+  const [ownValue, setOwnValue] = useState(defaultValue);
   // An Invalid Date, like `new Date(badApiText)`, shows an empty field.
-  const value = validDate(valueProp);
+  const value = validDate(controlled ? valueProp : ownValue);
   const [open, setOpen] = useState(false);
   const popupId = useId();
   // Focus moves into the calendar only when it is opened on purpose, with the
@@ -157,16 +168,22 @@ function DatePickerContent({
   const pressInCalendarRef = useRef(false);
   // Typed text that the blur did not save, as focus went into the calendar.
   const saveOnCloseRef = useRef(false);
+  // Without `value`, a form reset goes back to `defaultValue`.
+  const resetValue = controlled ? value : validDate(defaultValue);
+  const resetText = controlled ? formattedValue : formatter(resetValue);
   const resets = useFormReset(
     inputRef,
     () => {
+      if (!controlled) {
+        setOwnValue(resetValue);
+      }
       saveOnCloseRef.current = false;
       setHasUserInput(false);
-      setTextValue(formattedValue);
+      setTextValue(resetText);
       setOpen(false);
     },
     true,
-    formattedValue,
+    resetText,
   );
   const [focusAfterPick, setFocusAfterPick] = useState(false);
   // A new calendar when focus comes back to the input while it is open. A
@@ -221,6 +238,14 @@ function DatePickerContent({
   const themeScope = use(ThemeScopeContext);
   const portalRoot = usePortalRoot(popover);
 
+  const handleTyping = (text: string) => {
+    setHasUserInput(true);
+    setTextValue(text);
+  };
+  useTextBeforeHydration(inputRef, formattedValue, handleTyping, () =>
+    saveTyping(),
+  );
+
   // Move focus to the input without opening the picker again. When focus is
   // already there, no focus event comes to clear the flag.
   const focusInput = () => {
@@ -237,6 +262,13 @@ function DatePickerContent({
       focusInput();
     }
   }, [focusAfterPick]);
+
+  const commit = (next: Date | null) => {
+    if (!controlled) {
+      setOwnValue(next);
+    }
+    onChange?.(next);
+  };
 
   const parseFromText = () => {
     const parser = parseInput
@@ -260,7 +292,7 @@ function DatePickerContent({
       // text waiting to be saved again.
       setHasUserInput(false);
       setTextValue(formatter(null));
-      onChange?.(null);
+      commit(null);
       return true;
     }
 
@@ -276,7 +308,7 @@ function DatePickerContent({
 
     setHasUserInput(false);
     setTextValue(formatter(nextDate));
-    onChange?.(nextDate);
+    commit(nextDate);
     return true;
   };
 
@@ -312,11 +344,13 @@ function DatePickerContent({
     }
   };
 
+  const saveTyping = () => {
+    saveOnCloseRef.current = false;
+    finishTyping();
+  };
+
   const isClearPress = useTypedText(hasUserInput, {
-    save: () => {
-      saveOnCloseRef.current = false;
-      finishTyping();
-    },
+    save: saveTyping,
     drop: () => {
       closeCalendar(false);
       discardTyping();
@@ -376,7 +410,7 @@ function DatePickerContent({
       ref={containerRef}
     >
       <Input
-        {...fieldProps}
+        {...inputProps}
         ref={mergedRef}
         type="text"
         // Tells screen readers that the field opens a calendar, and whether
@@ -388,7 +422,11 @@ function DatePickerContent({
         aria-expanded={open}
         aria-controls={open ? popupId : undefined}
         value={
-          hasUserInput && !isResetting(resets) ? textValue : formattedValue
+          isResetting(resets)
+            ? resetText
+            : hasUserInput
+              ? textValue
+              : formattedValue
         }
         onFocus={(event) => {
           pressInCalendarRef.current = false;
@@ -412,10 +450,7 @@ function DatePickerContent({
             openPicker(false);
           }
         }}
-        onChange={(event) => {
-          setHasUserInput(true);
-          setTextValue(event.currentTarget.value);
-        }}
+        onChange={(event) => handleTyping(event.currentTarget.value)}
         onBlur={(event) => {
           // A press in the calendar, like on a day, keeps the typed text.
           // Saving it now would show its month, and the pressed day would be
@@ -450,6 +485,17 @@ function DatePickerContent({
         }
         inputClassName={cx(inputClassName)}
       />
+      {name && (
+        <FormValue
+          name={name}
+          form={inputProps.form}
+          disabled={inputProps.disabled}
+          value={toFormDate(value)}
+          resetValue={toFormDate(resetValue)}
+          isTyping={hasUserInput}
+          save={saveTyping}
+        />
+      )}
 
       {/* Portaled, so a parent with overflow hidden does not cut it off.
           Inside a Modal or a <dialog> it goes into it (see usePortalRoot). */}
@@ -542,7 +588,7 @@ function DatePickerContent({
                 setOpen(false);
                 setHasUserInput(false);
                 setTextValue(formatter(date));
-                onChange?.(date);
+                commit(date);
               }}
               autoFocus={focusCalendar}
               minDate={minDate}
@@ -563,7 +609,7 @@ function DatePickerContent({
 export function DatePicker(props: DatePickerProps) {
   return (
     <LocaleTexts locale={props.locale}>
-      <DatePickerContent {...props} />
+      <DatePickerContent {...props} controlled={isControlled(props)} />
     </LocaleTexts>
   );
 }
