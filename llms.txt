@@ -1219,7 +1219,9 @@ export function PriceRange() {
   all the files of the last choice, and can empty the `FileList` from
   `onChange` too. Keep the files in an array, like in the example, and send
   that array yourself, without a `name` on the field. With a `name`, the form
-  sends the last choice too.
+  sends the last choice too. Drag handlers (`onDragEnter`, `onDragLeave`,
+  `onDragOver`, `onDrop`) run on the drop area when the field is enabled;
+  calling `e.preventDefault()` in `onDrop` cancels the built-in file intake.
 
 ```tsx
 import { FileInput, Stack } from '@devmoods/ui';

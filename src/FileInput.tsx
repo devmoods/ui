@@ -238,63 +238,74 @@ export function FileInput({
 
   const handleDragOver: DragEventHandler<HTMLElement> = (e) => {
     const disabled = isDisabled();
-    if (!disabled) {
-      onDragOver?.(e as unknown as React.DragEvent<HTMLInputElement>);
-    }
-    // Always prevented, or the browser opens a dropped file itself.
-    e.preventDefault();
-    e.stopPropagation();
-    // A disabled field shows that it takes no drop, and gets none.
-    if (disabled && e.dataTransfer) {
-      e.dataTransfer.dropEffect = 'none';
+    try {
+      if (!disabled) {
+        onDragOver?.(e as unknown as React.DragEvent<HTMLInputElement>);
+      }
+    } finally {
+      // Always prevented, or the browser opens a dropped file itself.
+      e.preventDefault();
+      e.stopPropagation();
+      // A disabled field shows that it takes no drop, and gets none.
+      if (disabled && e.dataTransfer) {
+        e.dataTransfer.dropEffect = 'none';
+      }
     }
   };
 
   const handleDragEnter: DragEventHandler<HTMLElement> = (e) => {
     const disabled = isDisabled();
-    if (!disabled) {
-      onDragEnter?.(e as unknown as React.DragEvent<HTMLInputElement>);
-    }
-    e.preventDefault();
-    e.stopPropagation();
-    dragCounter.current++;
-    // A disabled field takes no files, so it must not look like it does.
-    if (
-      !disabled &&
-      e.dataTransfer &&
-      e.dataTransfer.items &&
-      e.dataTransfer.items.length > 0
-    ) {
-      setDragging(true);
+    try {
+      if (!disabled) {
+        onDragEnter?.(e as unknown as React.DragEvent<HTMLInputElement>);
+      }
+    } finally {
+      e.preventDefault();
+      e.stopPropagation();
+      dragCounter.current++;
+      // A disabled field takes no files, so it must not look like it does.
+      if (
+        !disabled &&
+        e.dataTransfer &&
+        e.dataTransfer.items &&
+        e.dataTransfer.items.length > 0
+      ) {
+        setDragging(true);
+      }
     }
   };
 
   const handleDragLeave: DragEventHandler<HTMLElement> = (e) => {
-    if (!isDisabled()) {
-      onDragLeave?.(e as unknown as React.DragEvent<HTMLInputElement>);
-    }
-    e.preventDefault();
-    e.stopPropagation();
-    dragCounter.current = Math.max(0, dragCounter.current - 1);
+    try {
+      if (!isDisabled()) {
+        onDragLeave?.(e as unknown as React.DragEvent<HTMLInputElement>);
+      }
+    } finally {
+      e.preventDefault();
+      e.stopPropagation();
+      dragCounter.current = Math.max(0, dragCounter.current - 1);
 
-    if (dragCounter.current > 0) {
-      return;
+      if (dragCounter.current === 0) {
+        setDragging(false);
+      }
     }
-
-    setDragging(false);
   };
 
   const handleDrop: DragEventHandler<HTMLElement> = (e) => {
     const disabled = isDisabled();
-    if (!disabled) {
-      onDrop?.(e as unknown as React.DragEvent<HTMLInputElement>);
+    let callerPrevented = false;
+    try {
+      if (!disabled) {
+        onDrop?.(e as unknown as React.DragEvent<HTMLInputElement>);
+        callerPrevented = e.defaultPrevented;
+      }
+    } finally {
+      e.preventDefault();
+      e.stopPropagation();
+      setDragging(false);
+      // Reset on every drop, also when it held no files, like dropped text.
+      dragCounter.current = 0;
     }
-    const callerPrevented = e.defaultPrevented;
-    e.preventDefault();
-    e.stopPropagation();
-    setDragging(false);
-    // Reset on every drop, also when it held no files, like dropped text.
-    dragCounter.current = 0;
 
     if (disabled || callerPrevented) {
       return;
