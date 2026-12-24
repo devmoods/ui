@@ -91,9 +91,9 @@ export function Switch({
         {...describedProps}
         ref={ref}
       />
-      <div className={styles.input}>
-        <div className={styles.dot} />
-      </div>
+      <span className={styles.input}>
+        <span className={styles.dot} />
+      </span>
 
       <span className={styles.label}>
         {description ? (
