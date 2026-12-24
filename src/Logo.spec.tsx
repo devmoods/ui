@@ -51,6 +51,18 @@ test.each([
   expect(container.textContent).toBe(text);
 });
 
+test('<Logo /> keeps your own name as normal text, with no gap in a word', () => {
+  render(
+    <Logo>
+      dev<b>moods</b>
+    </Logo>,
+  );
+  const logo = screen.getByText('dev');
+
+  expect(logo).toHaveTextContent('devmoods');
+  expect(getComputedStyle(logo).display).toBe('inline-block');
+});
+
 test('<Logo name size /> shows the name at that size', () => {
   render(<Logo name="My app" size={32} />);
 

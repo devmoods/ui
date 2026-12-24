@@ -38,33 +38,47 @@ function Mark() {
   );
 }
 
+// The mark is ours, so it is only in the default name. An app with its own
+// name or children gets plain text.
+function LibraryName() {
+  return (
+    <span
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: '0.4em',
+        lineHeight: 1.5,
+      }}
+    >
+      <Mark />
+      {/* Cut with "…" when there is no room, so the mark is kept. */}
+      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
+        @devmoods/ui
+      </span>
+    </span>
+  );
+}
+
 export const Logo = withAs<LogoProps, 'div'>(function Logo({
   as: Component = 'div',
   size = 'inherit',
-  name,
+  name = <LibraryName />,
   className,
   style,
   children,
   ...props
 }) {
-  // The mark is ours, so an app with its own name or content does not get it.
-  const content = children ?? name;
-  const isDefault = children == null && name === undefined;
-
   return (
     <Component
       {...props}
       style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: '0.4em',
+        display: 'inline-block',
         maxWidth: '100%',
         minWidth: 0,
         // The color of the text around it, so it can be read on a header
         // in any color.
         color: 'inherit',
         fontSize: size,
-        lineHeight: 1.5,
         // Makes a link around the logo tall enough to tap.
         padding: '12px 0',
         fontWeight: 600,
@@ -75,17 +89,7 @@ export const Logo = withAs<LogoProps, 'div'>(function Logo({
       }}
       className={cx('tx-fade-in', className)}
     >
-      {isDefault ? (
-        <>
-          <Mark />
-          {/* Cut with "…" when there is no room, so the mark is kept. */}
-          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
-            @devmoods/ui
-          </span>
-        </>
-      ) : (
-        content
-      )}
+      {children ?? name}
     </Component>
   );
 });

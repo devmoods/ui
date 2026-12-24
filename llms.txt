@@ -2956,9 +2956,10 @@ export function MessageList({ onSave }: { onSave: () => void }) {
   the lines into a cross.
 - `Logo` is a simple text logo. `name` is the text, `size` the font size.
   Set `name`, or it shows the name and mark of this library. To show your
-  own icon, put it before the name in the children:
-  `<Logo><LuStore aria-hidden /> My shop</Logo>`. The text has the color of
-  the text around it, so in a link it has the link color.
+  own icon, use children instead of `name`, put the icon and the name in
+  them, and set `style` to `display: 'inline-flex'`, `alignItems: 'center'`
+  and a `gap`. The text has the color of the text around it, so in a link
+  it has the link color.
 - `ImageContainer` is a box with a gray background and round corners
   that centers an `Image`.
 - `ResponsiveSidebarAppSidebarHeading` is a heading in the sidebar of

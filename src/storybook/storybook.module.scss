@@ -72,7 +72,7 @@ button.passwordToggle {
 }
 
 // The header shows one of these rows. All the buttons fit next to the logo
-// from 1024px. That is between the tablet and desktop breakpoints of the
+// from 1024px in most themes. That is between the tablet and desktop breakpoints of the
 // themes, so it is not set with `display` on the Stack. `div` wins over
 // Stack's own class, whatever order the CSS loads in.
 div.fullButtons {
