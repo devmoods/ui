@@ -473,9 +473,9 @@ export function Picker(props: PickerProps) {
     const list = listRef.current;
     const root = list?.getRootNode();
     const getById = (elementId: string) =>
-      root instanceof ShadowRoot
-        ? root.getElementById(elementId)
-        : document.getElementById(elementId);
+      root && 'getElementById' in root
+        ? (root as Document | ShadowRoot).getElementById(elementId)
+        : (list?.ownerDocument ?? document).getElementById(elementId);
     const anchor = scrollAnchor.current;
     scrollAnchor.current = null;
     if (list && anchor) {
@@ -653,10 +653,15 @@ export function Picker(props: PickerProps) {
 
   const onListKeyDown = (e: KeyboardEvent<HTMLElement>) => {
     byTouch.current = false;
+    const isInput =
+      e.target != null &&
+      typeof e.target === 'object' &&
+      'tagName' in e.target &&
+      (e.target as Element).tagName === 'INPUT';
     // Escape in the search field closes the list, which empties the search.
     // Stopped here, so the field does not use it to clear the text first.
     // Ariakit then closes the list.
-    if (e.key === 'Escape' && e.target instanceof HTMLInputElement) {
+    if (e.key === 'Escape' && isInput) {
       e.stopPropagation();
       return;
     }
@@ -666,7 +671,7 @@ export function Picker(props: PickerProps) {
     );
     // In the search field, the keys move the caret until an option is
     // active, like in Ariakit.
-    if (activeIndex < 0 && e.target instanceof HTMLInputElement) {
+    if (activeIndex < 0 && isInput) {
       return;
     }
     // Options are at least 44px high, so this is at most one page.
