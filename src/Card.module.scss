@@ -143,6 +143,8 @@ $own-active-link: '[data-link-overlay]:active:not(.card [data-link-overlay-holde
 }
 
 // With media, the body is not at the top (or left) corners of the card.
+// A vertical card's media sits only on top, so the last child of the body
+// still touches both bottom corners.
 .card:not(:has(> .media)) > .body {
   > :first-child {
     --edge-radius-top: var(--card-edge-radius);
@@ -151,6 +153,10 @@ $own-active-link: '[data-link-overlay]:active:not(.card [data-link-overlay-holde
   > :last-child {
     --edge-radius-bottom: var(--card-edge-radius);
   }
+}
+
+.card[data-horizontal='false'] > .body > :last-child {
+  --edge-radius-bottom: var(--card-edge-radius);
 }
 
 .eyebrow {

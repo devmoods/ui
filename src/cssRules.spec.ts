@@ -1701,3 +1701,21 @@ test('responsive Table does not reset th font-weight to normal', () => {
 
   expect(thNormalRules).toEqual([]);
 });
+
+// Vertical cards place media only at the top, so the last child of .body
+// still touches both bottom corners even when media is present.
+test('vertical Card keeps bottom edge radius when media is present', () => {
+  const selectors: string[] = [];
+  getSheet('Card.module.scss').root.walkDecls(
+    '--edge-radius-bottom',
+    (decl) => {
+      if (decl.value === 'var(--card-edge-radius)') {
+        selectors.push((decl.parent as Rule).selector.replace(/\s+/g, ' '));
+      }
+    },
+  );
+
+  expect(selectors).toContain(
+    '.card[data-horizontal=false] > .body > :last-child',
+  );
+});
