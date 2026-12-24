@@ -304,3 +304,20 @@ test('in a Modal, Escape first clears the text, then closes the Modal', async ()
 
   expect(onDismiss).toHaveBeenCalledTimes(1);
 });
+
+test('<SearchInput multiline /> clears the textarea without throwing', async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  render(<SearchInput aria-label="Notes" multiline onChange={onChange} />);
+  const textarea = screen.getByRole('textbox', { name: 'Notes' });
+
+  await user.type(textarea, 'hello');
+  await user.click(screen.getByRole('button', { name: 'Clear search' }));
+
+  expect(textarea).toHaveValue('');
+  expect(onChange).toHaveBeenLastCalledWith(
+    expect.objectContaining({
+      target: expect.objectContaining({ value: '' }),
+    }),
+  );
+});

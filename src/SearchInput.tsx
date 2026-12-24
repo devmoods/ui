@@ -55,15 +55,21 @@ export function SearchInput({
   );
 
   const onClear = () => {
-    const nativeInputValueSetter = Object.getOwnPropertyDescriptor(
-      window.HTMLInputElement.prototype,
+    const element = internalRef.current;
+    if (!element) {
+      return;
+    }
+    // Look up the setter on the element's own prototype so clearing works
+    // for multiline <textarea> and cross-realm elements too.
+    const nativeValueSetter = Object.getOwnPropertyDescriptor(
+      Object.getPrototypeOf(element),
       'value',
     )?.set;
 
-    nativeInputValueSetter?.call(internalRef.current, '');
+    nativeValueSetter?.call(element, '');
 
     const inputEvent = new Event('input', { bubbles: true });
-    internalRef.current?.dispatchEvent(inputEvent);
+    element.dispatchEvent(inputEvent);
   };
 
   const onClearClick = () => {
