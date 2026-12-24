@@ -2768,3 +2768,19 @@ test('does not open when the key handler disables the fieldset', async () => {
 
   expect(screen.queryByRole('dialog')).toBeNull();
 });
+
+test('does not treat Object.prototype property names as valid AM/PM periods', async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  render(<TimePicker label="Start" value="" onChange={onChange} />);
+  const input = screen.getByRole('combobox', { name: 'Start' });
+
+  await user.type(input, '9:00 constructor{Enter}');
+
+  expect(onChange).not.toHaveBeenCalled();
+
+  await user.clear(input);
+  await user.type(input, '9:00 __proto__{Enter}');
+
+  expect(onChange).not.toHaveBeenCalled();
+});

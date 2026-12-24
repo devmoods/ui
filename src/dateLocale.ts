@@ -328,7 +328,7 @@ export function parseTypedTime(
       [normalizePeriod(periods.names.AM)]: 'AM',
       [normalizePeriod(periods.names.PM)]: 'PM',
     };
-    period = known[periodText] ?? null;
+    period = Object.hasOwn(known, periodText) ? known[periodText] : null;
     if (!period) {
       return null;
     }
