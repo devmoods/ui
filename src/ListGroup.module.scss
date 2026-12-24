@@ -48,9 +48,11 @@
 // Panel around the list.
 .listGroupItem {
   --link-overlay-radius: 0;
-  // Not the value of a table row around the list.
-  --link-overlay-z-index: 0;
+  // Below the row's content inside its own stacking context, so child
+  // controls keep their own position and z-index.
+  --link-overlay-z-index: -1;
   position: relative;
+  isolation: isolate;
   padding: var(--list-group-padding);
   border-top: var(--borders-width) var(--borders-style) var(--colors-border);
 
@@ -122,34 +124,34 @@
   overflow-wrap: anywhere;
 }
 
-// Browsers without :has(), like Firefox before 121, drop the rule below.
-// There, links and fields in every row sit above a possible overlay link.
-@supports not selector(:has(a)) {
-  .listGroupItem
-    :is(a, button, input, select, textarea, label, [tabindex]):not(
-      [data-link-overlay]
-    ):not(.listGroupItem td *):not(.listGroupItem th *) {
-    position: relative;
-    z-index: 1;
-  }
-}
+$own-link: '[data-link-overlay]:not(.listGroupItem [data-link-overlay-holder] *, .listGroupItem td *, .listGroupItem th *)';
+$own-active-link: '[data-link-overlay]:active:not(.listGroupItem [data-link-overlay-holder] *, .listGroupItem td *, .listGroupItem th *)';
 
-// Only the overlay link covers the row. Other links and buttons sit above it.
-// Not for the link of a row in a table inside the row: the table holds
-// that one, and its fields keep their own positions. A list in a cell of
-// that table still has its own link.
-.listGroupItem:has(
-  [data-link-overlay]:is(
-    :not(.listGroupItem td *):not(.listGroupItem th *),
-    .listGroupItem td .listGroupItem *,
-    .listGroupItem th .listGroupItem *
-  )
-) {
-  :is(a, button, input, select, textarea, label, [tabindex]):not(
-    [data-link-overlay]
+// Only the row's own overlay link covers the row. Non-interactive children
+// pass clicks through while interactive controls and nested holders take
+// them directly, keeping their own position and z-index.
+.listGroupItem:has(#{$own-link}) {
+  > * {
+    pointer-events: none;
+  }
+
+  :is(
+    a,
+    button,
+    input,
+    select,
+    textarea,
+    label,
+    summary,
+    iframe,
+    audio,
+    video,
+    [tabindex],
+    [contenteditable],
+    [data-link-overlay-holder],
+    table
   ) {
-    position: relative;
-    z-index: 1;
+    pointer-events: auto;
   }
 
   @media (hover: hover) {
@@ -164,19 +166,32 @@
 
   // Feedback while pressed, also on touch where there is no hover. Not when
   // another button or link in the row is pressed.
-  &:has(
-    [data-link-overlay]:active:is(
-        :not(.listGroupItem td *):not(.listGroupItem th *),
-        .listGroupItem td .listGroupItem *,
-        .listGroupItem th .listGroupItem *
-      )
-  ) {
+  &:has(#{$own-active-link}) {
     background: color-mix(
       in srgb,
       var(--colors-primary) 12%,
       var(--colors-surface)
     );
   }
+}
+
+// Draw the focus ring above row content (for example opaque avatars/media).
+.listGroupItem #{$own-link}:focus-visible::after {
+  box-shadow: none;
+  outline: none;
+}
+
+.listGroupItem #{$own-link}:focus-visible::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: calc(var(--z-index-1) + 1);
+  pointer-events: none;
+  border-radius: var(--link-overlay-radius, 0);
+  box-shadow: inset 0 0 0 var(--focus-ring-width) var(--focus-ring-color);
+  // Forced colors mode removes the shadow, but draws this outline.
+  outline: var(--focus-ring-width) solid transparent;
+  outline-offset: calc(-1 * var(--focus-ring-width));
 }
 
 // Keep the hover background inside the rounded corners.

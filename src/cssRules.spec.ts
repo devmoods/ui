@@ -646,31 +646,76 @@ test.each([
   expect(selectors).toContain(selector);
 });
 
-// Firefox before 121 drops a rule with :has() in it. Then the controls in a
-// Card or ListGroupItem with a LinkOverlay must still sit above the overlay.
+// Card and ListGroupItem place their LinkOverlay behind content in an
+// isolated stacking context instead of overriding position/z-index on child
+// controls (which breaks absolute buttons and inputs like Alert, Picker and
+// OtpInput), and ignore LinkOverlays inside nested holders or table cells.
 test.each([
   ['Card.module.scss', '.card'],
   ['ListGroup.module.scss', '.listGroupItem'],
-])('%s lifts controls above a LinkOverlay without :has()', (file, root) => {
-  const lifted: string[] = [];
-  getSheet(file).root.walkRules((rule) => {
-    const parent = rule.parent as AtRule | undefined;
+])(
+  '%s isolates LinkOverlay without setting position/z-index on child controls',
+  (file, root) => {
+    const rootDecls: Record<string, string> = {};
+    const badChildRules: string[] = [];
+    const hasSelectors: string[] = [];
+
+    getSheet(file).root.walkRules((rule) => {
+      if (rule.selectors.includes(root)) {
+        rule.walkDecls((decl) => {
+          rootDecls[decl.prop] = decl.value;
+        });
+      }
+      if (rule.selector.includes(':has([data-link-overlay]')) {
+        hasSelectors.push(rule.selector.replace(/\s+/g, ' '));
+      }
+      if (
+        rule.selector.includes(':is(a, button') &&
+        rule.some(
+          (decl) =>
+            decl.type === 'decl' &&
+            (decl.prop === 'position' || decl.prop === 'z-index'),
+        )
+      ) {
+        badChildRules.push(rule.selector.replace(/\s+/g, ' '));
+      }
+    });
+
+    expect(rootDecls['--link-overlay-z-index']).toBe('-1');
+    expect(rootDecls.isolation).toBe('isolate');
+    expect(badChildRules).toEqual([]);
+    expect(hasSelectors.length).toBeGreaterThan(0);
+    for (const selector of hasSelectors) {
+      expect(selector).toContain(`${root} [data-link-overlay-holder] *`);
+      expect(selector).toContain(`${root} td *`);
+      expect(selector).toContain(`${root} th *`);
+    }
+  },
+);
+
+// Table row LinkOverlay interaction, active, height, and focus-ring rules
+// must ignore links inside nested Cards, ListGroupItems, and nested Tables.
+// (The bare tr:has([data-link-overlay]) containment rule intentionally
+// matches every row with a link so a nested table's overlay stays in its row.)
+test('Table row LinkOverlay rules exclude nested holders and nested tables', () => {
+  const linkRules: string[] = [];
+  getSheet('Table/Table.module.scss').root.walkRules((rule) => {
+    const selector = rule.selector.replace(/\s+/g, ' ');
     if (
-      parent?.type === 'atrule' &&
-      parent.name === 'supports' &&
-      /not\s+selector\(:has\(/.test(parent.params) &&
-      rule.selector.startsWith(root) &&
-      !rule.selector.includes(':has(') &&
-      rule.some((decl) => decl.type === 'decl' && decl.prop === 'z-index')
+      selector.includes('[data-link-overlay]') &&
+      selector !== '.root > tbody > tr:has([data-link-overlay])'
     ) {
-      lifted.push(rule.selector.replace(/\s+/g, ' '));
+      linkRules.push(selector);
     }
   });
 
-  // Not the fields of a table inside: its rows hold their own links.
-  expect(lifted).toEqual([
-    `${root} :is(a, button, input, select, textarea, label, [tabindex]):not([data-link-overlay]):not(${root} td *):not(${root} th *)`,
-  ]);
+  expect(linkRules.length).toBeGreaterThan(0);
+  for (const selector of linkRules) {
+    expect(selector, selector).toContain('td [data-link-overlay-holder] *');
+    expect(selector, selector).toContain('th [data-link-overlay-holder] *');
+    expect(selector, selector).toContain('td table *');
+    expect(selector, selector).toContain('th table *');
+  }
 });
 
 // The table row holds the overlay of a LinkOverlay in a cell. Without

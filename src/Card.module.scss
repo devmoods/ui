@@ -1,11 +1,13 @@
 .card {
   --link-overlay-radius: var(--border-radius-m);
-  // Not the value of a table row around the card.
-  --link-overlay-z-index: 0;
+  // Below the card's content inside its own stacking context, so child
+  // controls keep their own position and z-index.
+  --link-overlay-z-index: -1;
   // Set in the style attribute for a responsive `horizontal`.
   --card-direction: column;
   --card-media-flex: 0 1 auto;
   position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: var(--card-direction);
   width: 100%;
@@ -29,34 +31,35 @@
   border: var(--borders-width) var(--borders-style) var(--colors-border);
 }
 
-// Browsers without :has(), like Firefox before 121, drop the rule below.
-// There, links and fields in every card sit above a possible overlay link.
-@supports not selector(:has(a)) {
-  .card
-    :is(a, button, input, select, textarea, label, [tabindex]):not(
-      [data-link-overlay]
-    ):not(.card td *):not(.card th *) {
-    position: relative;
-    z-index: 1;
-  }
-}
+$own-link: '[data-link-overlay]:not(.card [data-link-overlay-holder] *, .card td *, .card th *)';
+$own-active-link: '[data-link-overlay]:active:not(.card [data-link-overlay-holder] *, .card td *, .card th *)';
 
-// Only the overlay link covers the card. Other links and buttons sit above it.
-// Not for the link of a row in a table inside the card: the table holds
-// that one, and its fields keep their own positions. A card in a cell of
-// that table still has its own link.
-.card:has(
-  [data-link-overlay]:is(
-    :not(.card td *):not(.card th *),
-    .card td .card *,
-    .card th .card *
-  )
-) {
-  :is(a, button, input, select, textarea, label, [tabindex]):not(
-    [data-link-overlay]
+// Only the card's own overlay link covers the card. Media and body pass
+// clicks through to it while interactive controls and nested holders take
+// them directly, keeping their own position and z-index.
+.card:has(#{$own-link}) {
+  > .media,
+  > .body {
+    pointer-events: none;
+  }
+
+  :is(
+    a,
+    button,
+    input,
+    select,
+    textarea,
+    label,
+    summary,
+    iframe,
+    audio,
+    video,
+    [tabindex],
+    [contenteditable],
+    [data-link-overlay-holder],
+    table
   ) {
-    position: relative;
-    z-index: 1;
+    pointer-events: auto;
   }
 
   @media (hover: hover) {
@@ -72,19 +75,33 @@
 
   // Feedback while pressed, also on touch where there is no hover. Not when
   // another button or link in the card is pressed.
-  &:has(
-    [data-link-overlay]:active:is(
-        :not(.card td *):not(.card th *),
-        .card td .card *,
-        .card th .card *
-      )
-  ) {
+  &:has(#{$own-active-link}) {
     background: color-mix(
       in srgb,
       var(--colors-primary) 10%,
       var(--colors-surface)
     );
   }
+}
+
+// The overlay is below .media and .body, so media would cover its focus
+// ring. Draw the focus ring above them instead.
+.card #{$own-link}:focus-visible::after {
+  box-shadow: none;
+  outline: none;
+}
+
+.card #{$own-link}:focus-visible::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: calc(var(--z-index-1) + 1);
+  pointer-events: none;
+  border-radius: var(--link-overlay-radius, 0);
+  box-shadow: inset 0 0 0 var(--focus-ring-width) var(--focus-ring-color);
+  // Forced colors mode removes the shadow, but draws this outline.
+  outline: var(--focus-ring-width) solid transparent;
+  outline-offset: calc(-1 * var(--focus-ring-width));
 }
 
 .media {
