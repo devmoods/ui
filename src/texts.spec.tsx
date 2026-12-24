@@ -861,11 +861,11 @@ describe('plurals and values', () => {
 
   test('a name that is not known is shown as it is', () => {
     const { container } = renderWithTexts(pagination(), {
-      'pagination.range': '{from} {until}',
+      'pagination.range': '{from} {until} {toString}',
       'pagination.perPage': '{count} {rows}',
     });
 
-    expect(container).toHaveTextContent('1 {until}');
+    expect(container).toHaveTextContent('1 {until} {toString}');
     expect(button('10 {rows}')).toBeVisible();
   });
 
