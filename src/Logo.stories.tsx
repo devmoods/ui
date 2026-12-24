@@ -4,9 +4,9 @@ import { Stack } from './Layout';
 import { Logo } from './Logo';
 
 /**
- * The logo of this library. The mark is a "d" with a smile, for "dev" and
- * "moods". It has the primary color of the theme, so pick another theme to
- * see it change. It grows with the font size, or set `size` in pixels.
+ * The logo of this library: its name on a slightly tilted box. The box is
+ * dark on a light page and light on a dark page. It grows with the font size,
+ * or set `size` in pixels.
  */
 export function Sizes() {
   return (
@@ -21,7 +21,6 @@ export function Sizes() {
 /**
  * In your own app, set `name` for a text logo. To show an icon too, put it
  * and the name in the children, and lay them out in a row with `style`.
- * Neither has the mark of this library.
  */
 export function YourOwnApp() {
   return (

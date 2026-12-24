@@ -86,7 +86,19 @@ for (const width of [600, 768, 1023, 1024]) {
   });
 }
 
-test('a logo that does not fit in the header is cut with "…" and keeps its mark', async ({
+test('the logo in the header gets no underline on hover', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'There is no hover on touch');
+  await page.goto('/');
+  const logo = page.getByRole('link', { name: '@devmoods/ui' });
+  await logo.hover();
+
+  await expect(logo).toHaveCSS('text-decoration-line', 'none');
+});
+
+test('a logo that does not fit in the header is cut with "…"', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 640 });
@@ -101,13 +113,11 @@ test('a logo that does not fit in the header is cut with "…" and keeps its mar
     .poll(() => text.evaluate((el) => el.scrollWidth - el.clientWidth))
     .toBeGreaterThan(0);
 
-  const mark = await logo.locator('svg').boundingBox();
   const textBox = await text.boundingBox();
   const settings = await page
     .getByRole('button', { name: 'Settings' })
     .boundingBox();
 
-  expect(mark!.width).toBeCloseTo(mark!.height, 1);
   expect(textBox!.x + textBox!.width).toBeLessThanOrEqual(settings!.x);
 });
 
