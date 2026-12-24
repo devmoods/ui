@@ -942,6 +942,22 @@ test('SegmentedControl reserves count height only when a count is present', () =
   );
 });
 
+// Expanded AccordionRow styles must target only its own heading/header,
+// not collapsed nested Accordions inside its content.
+test('AccordionRow expanded rules do not leak into nested Accordions', () => {
+  const expandedSelectors: string[] = [];
+  getSheet('Accordion.module.scss').root.walkRules((rule) => {
+    if (rule.selector.includes('data-expanded=true')) {
+      expandedSelectors.push(rule.selector.replace(/\s+/g, ' '));
+    }
+  });
+
+  expect(expandedSelectors.length).toBeGreaterThan(0);
+  for (const selector of expandedSelectors) {
+    expect(selector).toContain('> .accordionHeading > .accordionHeader');
+  }
+});
+
 // global.scss turns off the tap color of the browser, so what can be tapped
 // needs its own :active style, or a tap shows nothing.
 const tapTargets = [
