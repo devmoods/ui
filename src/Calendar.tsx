@@ -31,6 +31,7 @@ import {
 } from 'react';
 import { IoIosArrowBack, IoIosArrowForward } from 'react-icons/io';
 
+import { getActiveElement } from './activeElement';
 import { CalendarPopupContext } from './calendarPopupContext';
 import {
   type DateLocale,
@@ -482,8 +483,9 @@ function MonthLabel({
 // calendar, or nowhere. It must not take focus from the date picker's input,
 // for example when a typed date or a new minDate moves the focused day.
 function focusDayInCalendar(calendar: HTMLElement, date: Date) {
-  const active = document.activeElement;
-  if (calendar.contains(active) || !active || active === document.body) {
+  const active = getActiveElement(calendar);
+  const body = calendar.ownerDocument.body;
+  if (calendar.contains(active) || !active || active === body) {
     focusDay(calendar, date);
   }
 }
@@ -493,7 +495,7 @@ function focusDay(grid: HTMLElement, date: Date, options?: FocusOptions) {
   const node = grid.querySelector<HTMLButtonElement>(
     `[data-date="${dayKey(date)}"]`,
   );
-  if (node && node !== document.activeElement) {
+  if (node && node !== getActiveElement(node)) {
     node.focus(options);
   }
 }
@@ -811,7 +813,7 @@ function SingleCalendar({
     onSwipe: (step) => {
       // A swipe moves focus along only when it is in the days already. It
       // must not take focus from the date picker's input.
-      if (!gridRef.current!.contains(document.activeElement)) {
+      if (!gridRef.current!.contains(getActiveElement(gridRef.current))) {
         hasInteractedRef.current = false;
       }
       if (step < 0) {
@@ -1329,7 +1331,7 @@ function RangeCalendar({
     onSwipe: (step) => {
       // A swipe moves focus along only when it is in the days already. It
       // must not take focus from the date picker's input.
-      if (!gridRef.current!.contains(document.activeElement)) {
+      if (!gridRef.current!.contains(getActiveElement(gridRef.current))) {
         hasInteractedRef.current = false;
       }
       if (step < 0) {

@@ -1522,3 +1522,34 @@ test('<DateRangeCalendar /> tells screen readers that more days can be selected'
 
   expect(screen.getByRole('grid')).not.toHaveAttribute('aria-multiselectable');
 });
+
+test('<Calendar /> moves keyboard focus across days inside a ShadowRoot', async () => {
+  const host = document.createElement('div');
+  document.body.append(host);
+  const shadow = host.attachShadow({ mode: 'open' });
+  const container = document.createElement('div');
+  shadow.append(container);
+
+  const { unmount } = render(<Calendar value={new Date(2026, 9, 10)} />, {
+    container,
+  });
+  try {
+    const start = shadow.querySelector<HTMLButtonElement>(
+      '[data-date="2026-10-10"]',
+    )!;
+    start.focus();
+
+    expect(shadow.activeElement).toBe(start);
+
+    await userEvent.keyboard('{ArrowRight}');
+
+    const next = shadow.querySelector<HTMLButtonElement>(
+      '[data-date="2026-10-11"]',
+    )!;
+
+    expect(shadow.activeElement).toBe(next);
+  } finally {
+    unmount();
+    host.remove();
+  }
+});

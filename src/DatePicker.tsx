@@ -15,6 +15,7 @@ import {
 } from 'react';
 import { IoIosCalendar } from 'react-icons/io';
 
+import { getActiveElement } from './activeElement';
 import { Button } from './Button';
 import { Calendar, type CalendarProps } from './Calendar';
 import { CalendarPopupContext } from './calendarPopupContext';
@@ -224,7 +225,7 @@ function DatePickerContent({
   // Move focus to the input without opening the picker again. When focus is
   // already there, no focus event comes to clear the flag.
   const focusInput = () => {
-    if (document.activeElement !== inputRef.current) {
+    if (getActiveElement(inputRef.current) !== inputRef.current) {
       skipOpenOnFocusRef.current = true;
       inputRef.current?.focus();
     }
