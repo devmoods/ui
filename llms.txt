@@ -1033,8 +1033,11 @@ export function PriceRange() {
   `as="textarea"`, the ref, the events and `event.field` are for a
   textarea; with `multiline={someBoolean}`, for either. `as` takes only
   `input` or `textarea`.
-  With `name`, a form gets the text in the field, like `1,5` in `nb`, not
-  the number. Use the value from `onChange` for the number.
+  With `name`, a form gets the number like `1234.5` in every locale, and not
+  the text the user sees. Text that is not a number sends an empty text. The
+  name is on a hidden element, so `event.target.name` is empty in `onBlur`
+  and `onFocus`, and in an `onChange` on the form itself. In the `onChange` of
+  the field it is the `name` prop.
   Text that is not a number in the locale, like `1,2,3`, or `1,234.5` and
   `12:30` without a locale, gives `''`, never another number. The text stays
   after blur so the user can fix it. When the user leaves the field or
@@ -1058,8 +1061,8 @@ export function PriceRange() {
   `compact` makes it 32px tall in a list or a toolbar and 44px on touch
   screens. `label` names the input for screen readers. An explicit
   `aria-label` takes precedence.
-  With `name`, a form gets the text in the field, like `2,5` in `nb`. Use
-  `onChange` for the number: `e.target.value` is a number, or text such
+  With `name`, a form gets the number like `2.5` in every locale, as with
+  `NumberInput`. In `onChange`, `e.target.value` is a number, or text such
   as `''` or `-` while the user types.
 - `OtpInput`: a one-time code from SMS or email, one box per character.
   Use it instead of `Input` or `NumberInput` for login codes: it keeps
@@ -1284,8 +1287,8 @@ export function PhotoUpload() {
   sends `14:30` (`14:30:00` with `showSeconds`). An empty field sends an empty
   text. Until JavaScript has loaded, a form sends the default value, and not
   a date the user has typed. The name is on a hidden element, so
-  `event.target.name` is empty in `onBlur` and `onFocus`. See the `TripSearch`
-  example.
+  `event.target.name` is empty in `onBlur` and `onFocus`, and in an `onChange`
+  on the form itself. See the `TripSearch` example.
   `TimePicker` `min` and `max` (`"HH:mm"` or
   `"HH:mm:ss"`) disable the times outside them, and the picker opens at
   the nearest allowed time. `step` is in seconds (`300` shows every fifth

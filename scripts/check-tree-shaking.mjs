@@ -55,8 +55,9 @@ const cases = [
     code: "export { Input } from '@devmoods/ui';",
     uses: 'dist/Input.js',
     without: ['dist/theme.js'],
-    // Includes the autoGrow fallback and its ref and form reset handling.
-    maxGzip: 2.75,
+    // Includes the autoGrow fallback and its ref and form reset handling, and
+    // the slot for the number a NumberInput sends.
+    maxGzip: 2.8,
   },
   // Ariakit and date-fns. Only what the picker uses. About 0.5 KB is for
   // `name`: the fixed format in a form, and saving typed text first.

@@ -3,6 +3,9 @@ import { flushSync } from 'react-dom';
 
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 
+// A text field leaves out line breaks, so they are not a sign of typing.
+const withoutBreaks = (text: string) => text.replace(/[\r\n]/g, '');
+
 /**
  * Calls `onText` with text that was in the field before React was there: typed
  * while the page loaded, or filled in by the browser. There is no event for
@@ -21,7 +24,7 @@ export function useTextBeforeHydration(
   const hasTextRef = useRef(false);
   useSafeLayoutEffect(() => {
     const text = inputRef.current!.value;
-    if (text !== renderedText) {
+    if (withoutBreaks(text) !== withoutBreaks(renderedText)) {
       hasTextRef.current = true;
       onText(text);
     }

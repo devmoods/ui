@@ -81,11 +81,11 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   that is sent saves it first, also with focus in a popup. When the clocks
   change, a time that does not exist is refused, and one that comes twice is
   the one that `min` and `max` allow.
-- `tests/date-form.spec.ts`: `DatePicker`, `TimePicker` and
-  `DateRangePicker` in a search form without state, in all three
-  browsers. The form sends dates and times in a fixed format, also before
-  JavaScript has loaded, right after a reset, and with typed text that is
-  not saved yet, or was typed while the page loaded.
+- `tests/form-values.spec.ts`: `DatePicker`, `TimePicker`,
+  `DateRangePicker`, `NumberInput` and `Counter` in a search form without
+  state, in all three browsers. The form sends dates, times and numbers in a
+  fixed format, also before JavaScript has loaded, right after a reset, and
+  with typed text that is not saved yet, or was typed while the page loaded.
 - `tests/field-layout.spec.ts` checks touch targets, slider feedback,
   multi-touch release, slow and fast pulls, native scroll handling, taps
   and fill drags in narrow spreadsheet columns, disabled checkmarks, RTL

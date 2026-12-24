@@ -22,9 +22,10 @@ import {
   formatShortDate,
   localeCode,
   parseShortDate,
+  toFormDate,
   validDate,
 } from './dateLocale';
-import { FormValue, toFormDate } from './FormValue';
+import { FormValue } from './FormValue';
 import { Input } from './Input';
 import { isControlled } from './isControlled';
 import { LocaleTexts } from './LocaleTexts';

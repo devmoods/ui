@@ -1,13 +1,20 @@
-// How the date and time fields send a fixed format in a form.
+// How the fields for dates, times and numbers send a fixed format in a form.
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { cloneElement, type ReactNode, useState } from 'react';
+import {
+  cloneElement,
+  type ComponentType,
+  type ReactNode,
+  useState,
+} from 'react';
 import { renderToString } from 'react-dom/server';
 
+import { Counter } from './Counter';
 import { DatePicker } from './DatePicker';
 import { DateRangePicker } from './DateRangePicker';
 import { DateTimePicker } from './DateTimePicker';
 import { LocaleProvider } from './LocaleProvider';
+import { NumberInput } from './NumberInput';
 import { TimePicker } from './TimePicker';
 
 const formElement = () => screen.getByTestId<HTMLFormElement>('form');
@@ -517,4 +524,184 @@ describe('text typed before the page was hydrated', () => {
       expect(part('Time')).toHaveValue('09:05');
     },
   );
+});
+
+describe('numbers', () => {
+  const nb = (children: ReactNode) => (
+    <LocaleProvider locale="nb">
+      <form data-testid="form" noValidate>
+        {children}
+      </form>
+    </LocaleProvider>
+  );
+  const input = () => screen.getByLabelText<HTMLInputElement>('Amount');
+
+  test('are sent in the same format in every locale', () => {
+    render(
+      nb(
+        <>
+          <NumberInput label="Price" name="price" defaultValue={1234.5} />
+          <NumberInput name="small" defaultValue={1e-7} />
+          <NumberInput name="empty" />
+          <NumberInput name="text" defaultValue="5x" />
+          <NumberInput name="lines" multiline defaultValue="2,5" />
+          <NumberInput name="off" disabled defaultValue={1} />
+          <Counter label="Weight" name="weight" defaultValue={2.5} />
+          <Counter name="tiny" defaultValue={1e-7} />
+          <Counter name="none" />
+          <Counter name="offToo" disabled defaultValue={1} />
+        </>,
+      ),
+    );
+
+    expect(screen.getByLabelText('Price')).toHaveValue('1234,5');
+    expect(screen.getByLabelText('Weight')).toHaveValue('2,5');
+    expect(sent()).toEqual([
+      ['price', '1234.5'],
+      ['small', '0.0000001'],
+      ['empty', ''],
+      ['text', ''],
+      ['lines', '2.5'],
+      ['weight', '2.5'],
+      ['tiny', '0.0000001'],
+      ['none', ''],
+    ]);
+  });
+
+  test('belong to the form named with form', () => {
+    render(
+      <>
+        <form data-testid="form" id="other" />
+        <NumberInput name="a" form="other" defaultValue={1} />
+        <Counter name="b" form="other" defaultValue={2} />
+      </>,
+    );
+
+    expect(sent()).toEqual([
+      ['a', '1'],
+      ['b', '2'],
+    ]);
+  });
+
+  const numberFields = [
+    { name: 'NumberInput', Field: NumberInput },
+    { name: 'Counter', Field: Counter },
+  ] as { name: string; Field: ComponentType<Record<string, unknown>> }[];
+
+  describe.each(numberFields)('$name', ({ Field }) => {
+    test('a form that is read in onChange has the new number', async () => {
+      const user = userEvent.setup();
+      const inField = vi.fn();
+      const inForm = vi.fn();
+      render(
+        <LocaleProvider locale="nb">
+          <form data-testid="form" onChange={() => inForm(sent())}>
+            <Field
+              aria-label="Amount"
+              name="amount"
+              onChange={(event: { target: { name: string } }) =>
+                inField(event.target.name, sent())
+              }
+            />
+          </form>
+        </LocaleProvider>,
+      );
+
+      await user.type(input(), '1,5');
+
+      expect(inField).toHaveBeenLastCalledWith('amount', [['amount', '1.5']]);
+      expect(inForm).toHaveBeenLastCalledWith([['amount', '1.5']]);
+    });
+
+    test('a number the app does not take is not sent', async () => {
+      const user = userEvent.setup();
+      render(nb(<Field aria-label="Amount" name="amount" value={1.5} />));
+
+      // The second time, the field already has the refused text in its state.
+      for (const key of ['7', '7']) {
+        await user.type(input(), key);
+
+        expect(input()).toHaveValue('1,5');
+        expect(sent()).toEqual([['amount', '1.5']]);
+      }
+    });
+
+    test.each([
+      { typed: '2,5', shown: '2,5', value: '2.5' },
+      { typed: '50', shown: '10', value: '10' },
+    ])(
+      '$typed typed before the page was hydrated is sent as $value',
+      async ({ typed, shown, value }) => {
+        const onChange = vi.fn();
+        hydrate(
+          nb(
+            <Field
+              aria-label="Amount"
+              name="amount"
+              defaultValue={1.5}
+              max={10}
+              onChange={(event: { target: { value: unknown } }) =>
+                onChange(`${event.target.value}`)
+              }
+            />,
+          ),
+          () => {
+            input().value = typed;
+          },
+        );
+        await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+
+        expect(input()).toHaveValue(shown);
+        expect(sent()).toEqual([['amount', value]]);
+        expect(onChange).toHaveBeenLastCalledWith(value);
+      },
+    );
+  });
+
+  test('a Counter does not keep letters typed before the page was hydrated', async () => {
+    const onChange = vi.fn();
+    hydrate(
+      nb(
+        <Counter
+          aria-label="Amount"
+          name="amount"
+          defaultValue={1.5}
+          onChange={onChange}
+        />,
+      ),
+      () => {
+        input().value = 'x';
+      },
+    );
+    await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+
+    expect(input()).toHaveValue('1,5');
+    expect(sent()).toEqual([['amount', '1.5']]);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  test('a Counter button the app does not follow sends the old number', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(nb(<Counter name="amount" value={2} onChange={onChange} />));
+
+    await user.click(screen.getByRole('button', { name: /increase|øk/i }));
+
+    expect(onChange).toHaveBeenCalledOnce();
+    expect(sent()).toEqual([['amount', '2']]);
+  });
+
+  test('a line break in the text is not taken for typing', async () => {
+    const onChange = vi.fn();
+    render(
+      <NumberInput
+        aria-label="Amount"
+        defaultValue={'12\n'}
+        onChange={onChange}
+      />,
+    );
+    await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+
+    expect(onChange).not.toHaveBeenCalled();
+  });
 });

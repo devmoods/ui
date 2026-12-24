@@ -26,9 +26,10 @@ import {
   formatShortDate,
   localeCode,
   parseShortDateRange,
+  toFormDate,
   validDate,
 } from './dateLocale';
-import { FormValue, toFormDate } from './FormValue';
+import { FormValue } from './FormValue';
 import { Input } from './Input';
 import { LocaleTexts } from './LocaleTexts';
 import { OverlayPortal } from './OverlayPortal';

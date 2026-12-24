@@ -3,6 +3,35 @@ import { intlLocales, toLanguageTag } from './languageTag';
 /** A JavaScript number as text, like `-1.5` or `1e3`. */
 export const NUMERIC = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/;
 
+/**
+ * Writes a number as plain digits, like `0.0000001`. JavaScript writes very
+ * small and very big numbers with an exponent, like `1e-7`, which the field
+ * does not take.
+ */
+export function plainNumber(value: number) {
+  const text = `${value}`;
+  const match = /^(-?)(\d+)(?:\.(\d+))?e([+-]\d+)$/.exec(text);
+  if (!match) {
+    return text;
+  }
+  const [, sign, whole, fraction = '', exponent] = match;
+  const digits = whole! + fraction;
+  const point = whole!.length + Number(exponent);
+  // JavaScript uses an exponent only below 1e-6 and from 1e21 up, so the
+  // point is before or after all the digits.
+  return point <= 0
+    ? `${sign}0.${'0'.repeat(-point)}${digits}`
+    : `${sign}${digits}${'0'.repeat(point - digits.length)}`;
+}
+
+/**
+ * A number in a form, like `1234.5` in every locale. Empty for text that is
+ * not a number, like in a native number field.
+ */
+export function toFormNumber(value: number | '') {
+  return Number.isFinite(value) ? plainNumber(value as number) : '';
+}
+
 /** How a language writes numbers, like `1 234,5` in Norwegian. */
 export interface NumberStyle {
   /** The decimal mark, `.` or `,`. */

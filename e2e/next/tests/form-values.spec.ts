@@ -1,4 +1,4 @@
-// Date and time fields that send a fixed format in a plain form.
+// Fields for dates, times and numbers send a fixed format in a plain form.
 import { expect, type Page, test } from '@playwright/test';
 
 import { expectCleanHydration, waitForHydration } from './helpers';
@@ -22,9 +22,11 @@ test.describe('before JavaScript has loaded', () => {
   test.use({ javaScriptEnabled: false });
 
   test('the form sends the default values', async ({ page }) => {
-    await page.goto('/date-form');
+    await page.goto('/form-values');
 
     await expect(field(page, 'Day')).toHaveValue('20.10.2026');
+    await expect(page.getByLabel('Price')).toHaveValue('1,5');
+    await expect(page.getByLabel('Weight')).toHaveValue('2,5');
 
     await search(page);
 
@@ -33,6 +35,8 @@ test.describe('before JavaScript has loaded', () => {
       time: '14:30',
       from: '',
       to: '',
+      price: '1.5',
+      weight: '2.5',
     });
   });
 });
@@ -46,17 +50,19 @@ test('text typed while the page loads is kept and sent', async ({ page }) => {
     await typed;
     await route.continue();
   });
-  await page.goto('/date-form', { waitUntil: 'commit' });
+  await page.goto('/form-values', { waitUntil: 'commit' });
 
   await field(page, 'Day').fill('3.4.2026');
   await field(page, 'Time').fill('9:05');
+  await page.getByLabel('Price').fill('1234,25');
+  await page.getByLabel('Weight').fill('3,5');
   await field(page, 'Period').fill('1.10.2026 - 5.10.2026');
   load();
   await waitForHydration(page);
 
   // Focus has left the first two, so they are saved without a blur. The user is
   // still in the last one.
-  await expect.poll(() => values(page)).toBe('2026-04-03 09:05  ');
+  await expect.poll(() => values(page)).toBe('2026-04-03 09:05   1234.25 3.5');
   await expect(field(page, 'Period')).toHaveValue('1.10.2026 - 5.10.2026');
 
   await search(page);
@@ -66,14 +72,18 @@ test('text typed while the page loads is kept and sent', async ({ page }) => {
     time: '09:05',
     from: '2026-10-01',
     to: '2026-10-05',
+    price: '1234.25',
+    weight: '3.5',
   });
 });
 
 test('the form sends what the user typed', async ({ page }) => {
-  await expectCleanHydration(page, '/date-form');
+  await expectCleanHydration(page, '/form-values');
 
   await field(page, 'Day').fill('3.4.2026');
   await field(page, 'Time').fill('9:05');
+  await page.getByLabel('Price').fill('1234,25');
+  await page.getByLabel('Weight').fill('3,5');
   await field(page, 'Period').fill('1.10.2026 - 5.10.2026');
   // Leaves the last field, which saves its text.
   await search(page);
@@ -83,13 +93,15 @@ test('the form sends what the user typed', async ({ page }) => {
     time: '09:05',
     from: '2026-10-01',
     to: '2026-10-05',
+    price: '1234.25',
+    weight: '3.5',
   });
 });
 
 test('text that is not saved yet is sent, and a missing date stops the form', async ({
   page,
 }) => {
-  await expectCleanHydration(page, '/date-form');
+  await expectCleanHydration(page, '/form-values');
   // Without moving focus, like a keyboard shortcut.
   const send = () =>
     field(page, 'Day').evaluate((input: HTMLInputElement) =>
@@ -110,18 +122,22 @@ test('text that is not saved yet is sent, and a missing date stops the form', as
     time: '14:30',
     from: '',
     to: '',
+    price: '1.5',
+    weight: '2.5',
   });
 });
 
 test('a reset sends the default values again', async ({ page }) => {
-  await expectCleanHydration(page, '/date-form');
+  await expectCleanHydration(page, '/form-values');
 
   await field(page, 'Day').fill('3.4.2026');
   await field(page, 'Day').press('Enter');
   await field(page, 'Time').fill('9:05');
   await field(page, 'Time').press('Enter');
+  await page.getByLabel('Price').fill('2,75');
+  await page.getByLabel('Weight').press('ArrowUp');
 
-  await expect.poll(() => values(page)).toBe('2026-04-03 09:05  ');
+  await expect.poll(() => values(page)).toBe('2026-04-03 09:05   2.75 3');
 
   // Read in the same task as the reset.
   const right = await field(page, 'Day').evaluate((input: HTMLInputElement) => {
@@ -129,8 +145,8 @@ test('a reset sends the default values again', async ({ page }) => {
     return [...new FormData(input.form!).values()].join(' ');
   });
 
-  expect(right).toBe('2026-10-20 14:30  ');
+  expect(right).toBe('2026-10-20 14:30   1.5 2.5');
   await expect(field(page, 'Day')).toHaveValue('20.10.2026');
   await expect(field(page, 'Time')).toHaveValue('14:30');
-  expect(await values(page)).toBe('2026-10-20 14:30  ');
+  expect(await values(page)).toBe('2026-10-20 14:30   1.5 2.5');
 });

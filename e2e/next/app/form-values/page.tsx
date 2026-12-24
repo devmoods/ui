@@ -1,6 +1,6 @@
 import { Stack } from '@devmoods/ui';
 
-import { DateForm } from '../../components/DateForm';
+import { FormValues } from '../../components/FormValues';
 
 export default async function Page({
   searchParams,
@@ -9,7 +9,7 @@ export default async function Page({
 }) {
   return (
     <Stack padding="m" spacing="m">
-      <DateForm />
+      <FormValues />
       <output aria-label="Sent">{JSON.stringify(await searchParams)}</output>
     </Stack>
   );

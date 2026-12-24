@@ -15,11 +15,29 @@ import {
 } from 'react';
 import { flushSync } from 'react-dom';
 
-import { Input } from './Input';
-import { NUMERIC, numberStyleFor, type NumberStyle } from './numberStyle';
+import { FormValue } from './FormValue';
+import { Input, type InputProps } from './Input';
+import {
+  NUMERIC,
+  numberStyleFor,
+  type NumberStyle,
+  plainNumber,
+  toFormNumber,
+} from './numberStyle';
 import { useFormReset } from './useFormReset';
 import { useLocaleProp } from './useLocaleProp';
-import { type PropsWithAs, useForkedRef, withAs } from './utils';
+import { useTextBeforeHydration } from './useTextBeforeHydration';
+import {
+  type ComponentWithAs,
+  type PropsWithAs,
+  useForkedRef,
+  withAs,
+} from './utils';
+
+const InputWithFormValue = Input as ComponentWithAs<
+  InputProps & { formValue?: ReactNode },
+  'input'
+>;
 
 /** The element NumberInput renders: a textarea with `multiline`. */
 export type NumberInputField = HTMLInputElement | HTMLTextAreaElement;
@@ -123,27 +141,6 @@ const readValue = (value: unknown, style: NumberStyle | undefined) => {
   return NUMERIC.test(text) ? Number(text) : readNumber(text, style);
 };
 
-/**
- * Writes a number as plain digits, like `0.0000001`. JavaScript writes very
- * small and very big numbers with an exponent, like `1e-7`, which the field
- * does not take.
- */
-const plainNumber = (value: number) => {
-  const text = `${value}`;
-  const match = /^(-?)(\d+)(?:\.(\d+))?e([+-]\d+)$/.exec(text);
-  if (!match) {
-    return text;
-  }
-  const [, sign, whole, fraction = '', exponent] = match;
-  const digits = whole! + fraction;
-  const point = whole!.length + Number(exponent);
-  // JavaScript uses an exponent only below 1e-6 and from 1e21 up, so the
-  // point is before or after all the digits.
-  return point <= 0
-    ? `${sign}0.${'0'.repeat(-point)}${digits}`
-    : `${sign}${digits}${'0'.repeat(point - digits.length)}`;
-};
-
 /** Writes a number with the locale's decimal mark, without groups. */
 const formatNumber = (value: number, style: NumberStyle | undefined) =>
   style ? plainNumber(value).replace('.', style.decimal) : plainNumber(value);
@@ -199,6 +196,7 @@ const NumberInputBase = withAs<
     min: initialMinimum,
     max: initialMaximum,
     locale: localeProp,
+    name,
     ref,
     ...props
   }) => {
@@ -222,6 +220,7 @@ const NumberInputBase = withAs<
     const [checked, setChecked] = useState(false);
     const inputRef = useRef<HTMLInputElement>(null);
     const forkedRef = useForkedRef(ref, inputRef);
+    const setFormValueRef = useRef<(value: string) => void>(null);
 
     // Without `value`, a form reset goes back to `defaultValue`. With
     // `value`, the field shows the parent's value again, also when it did
@@ -279,25 +278,31 @@ const NumberInputBase = withAs<
     // also works in a `noValidate` form and in a textarea. Not with the
     // `disabled` or `readOnly` prop, as the user can not change the text. Kept between renders, as reading long
     // text that is not a number can be slow.
-    const notANumber = useMemo(
-      () =>
-        checked && /\d/.test(shownText) && readNumber(shownText, style) === '',
-      [checked, shownText, style],
+    const shownNumber = useMemo(
+      () => readNumber(shownText, style),
+      [shownText, style],
     );
+    const notANumber = checked && /\d/.test(shownText) && shownNumber === '';
     if (checked && !notANumber) {
       setChecked(false);
     }
     const unreadable = notANumber && !props.readOnly && !props.disabled;
 
     const emitChange = (field: HTMLInputElement, parsedValue: number | '') => {
-      const target = { name: field.name, value: `${parsedValue}` };
+      // Before onChange, so a form that is read there has the new number.
+      setFormValueRef.current?.(toFormNumber(parsedValue));
+      // From the prop, as the field itself has no name.
+      const target = { name: name ?? '', value: `${parsedValue}` };
       onChange?.({ target, currentTarget: target, field });
     };
 
+    const typeText = (field: HTMLInputElement, typedText: string) => {
+      setText(typedText);
+      emitChange(field, readNumber(typedText, style));
+    };
+
     const handleChange: ChangeEventHandler<HTMLInputElement> = (e) => {
-      const eventValue = e.currentTarget.value;
-      setText(eventValue);
-      emitChange(e.currentTarget, readNumber(eventValue, style));
+      typeText(e.currentTarget, e.currentTarget.value);
     };
 
     const handleBlur: FocusEventHandler<HTMLInputElement> = (e) => {
@@ -308,6 +313,13 @@ const NumberInputBase = withAs<
       }
       onBlur?.(e);
     };
+
+    useTextBeforeHydration(
+      inputRef,
+      shownText,
+      (typedText) => typeText(inputRef.current!, typedText),
+      () => fixText(inputRef.current!),
+    );
 
     // Enter can send the form, so the number is fixed first, like on blur.
     // At once, so the form gets the fixed text.
@@ -357,7 +369,7 @@ const NumberInputBase = withAs<
     };
 
     return (
-      <Input
+      <InputWithFormValue
         type="tel"
         // The decimal keypad on iPhones has no minus key. When a negative
         // number is allowed, show the full keyboard instead.
@@ -375,6 +387,20 @@ const NumberInputBase = withAs<
         aria-invalid={unreadable || props['aria-invalid']}
         onKeyDown={handleKeyDown}
         ref={forkedRef}
+        formValue={
+          name && (
+            <FormValue
+              ref={setFormValueRef}
+              name={name}
+              form={props.form}
+              disabled={props.disabled}
+              value={toFormNumber(shownNumber)}
+              resetValue={toFormNumber(
+                readValue(controlled ? value : defaultValue, style),
+              )}
+            />
+          )
+        }
       />
     );
   },
