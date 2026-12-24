@@ -2657,7 +2657,25 @@ test('resets to defaultValue even when form onReset stops propagation', async ()
   await waitFor(() => expect(field).toHaveTextContent('Apple'));
 });
 
-describe('with loadOptions', () => {
+test('selectedOptions gives the label of a chosen value that is not in the list', async () => {
+  const { user, field } = renderPicker({
+    multiple: true,
+    selectedOptions: [
+      { value: 'plum', label: 'Plum (sold out)' },
+      { value: 'apple', label: 'Old name' },
+    ],
+    defaultValue: ['plum', 'apple'],
+  });
+
+  // The label in `options` wins.
+  expect(field).toHaveTextContent('Plum (sold out), Apple');
+
+  await user.click(field);
+
+  expect(within(await listbox()).getAllByRole('option')).toHaveLength(4);
+});
+
+describe('with a function in options', () => {
   const customers: PickerOption[] = [
     { value: '1', label: 'Fjordlys AS', description: 'Bergen' },
     { value: '2', label: 'Fjordlys AS', description: 'Oslo' },
@@ -2720,7 +2738,7 @@ describe('with loadOptions', () => {
 
   test('asks for nothing until it opens, then shows the first options', async () => {
     const { loadOptions, request } = slowServer();
-    const { user, field } = renderPicker({ options: [], loadOptions });
+    const { user, field } = renderPicker({ options: loadOptions });
 
     expect(loadOptions).not.toHaveBeenCalled();
 
@@ -2742,8 +2760,7 @@ describe('with loadOptions', () => {
     const onChange = vi.fn();
     const loadOptions = vi.fn(async (search: string) => find(search));
     const { user, field } = renderPicker({
-      options: [],
-      loadOptions,
+      options: loadOptions,
       onChange,
     });
 
@@ -2764,8 +2781,7 @@ describe('with loadOptions', () => {
 
   test('shows the result as it is, also when the label does not have the text', async () => {
     const { user, field } = renderPicker({
-      options: [],
-      loadOptions: async (search) => (search === '99887766' ? customers : []),
+      options: async (search) => (search === '99887766' ? customers : []),
     });
 
     await user.click(field);
@@ -2778,8 +2794,7 @@ describe('with loadOptions', () => {
     const onChange = vi.fn();
     const { loadOptions, request } = slowServer();
     const { user, field } = renderPicker({
-      options: [],
-      loadOptions,
+      options: loadOptions,
       onChange,
     });
 
@@ -2802,7 +2817,7 @@ describe('with loadOptions', () => {
 
   test('marks no option while an input method composes text', async () => {
     const { loadOptions, request } = slowServer();
-    const { user, field } = renderPicker({ options: [], loadOptions });
+    const { user, field } = renderPicker({ options: loadOptions });
 
     await user.click(field);
     await (await request('')).answer(customers);
@@ -2822,7 +2837,7 @@ describe('with loadOptions', () => {
 
   test('stops an old request, and ignores its answer', async () => {
     const { loadOptions, request } = slowServer();
-    const { user, field } = renderPicker({ options: [], loadOptions });
+    const { user, field } = renderPicker({ options: loadOptions });
 
     await user.click(field);
     const old = await request('');
@@ -2838,7 +2853,7 @@ describe('with loadOptions', () => {
 
   test('closing stops the request, and it loads again when it opens', async () => {
     const { loadOptions, request, requests } = slowServer();
-    const { user, field } = renderPicker({ options: [], loadOptions });
+    const { user, field } = renderPicker({ options: loadOptions });
 
     await user.click(field);
     const first = await request('');
@@ -2863,14 +2878,14 @@ describe('with loadOptions', () => {
   test('says when it fails, and loads again with "Try again"', async () => {
     const warn = mockWarn();
     const { loadOptions, request, requests } = slowServer();
-    const { user, field } = renderPicker({ options: [], loadOptions });
+    const { user, field } = renderPicker({ options: loadOptions });
 
     await user.click(field);
     await (await request('')).fail();
 
     expect(status()).toHaveTextContent('Could not load the options');
     expect(warn).toHaveBeenCalledExactlyOnceWith(
-      'Picker: loadOptions failed.',
+      'Picker: could not load the options.',
       new Error('No network'),
     );
 
@@ -2889,7 +2904,7 @@ describe('with loadOptions', () => {
   test('"Try again" after a tap leaves the search field alone', async () => {
     mockWarn();
     const { loadOptions, request } = slowServer();
-    const { user, field } = renderPicker({ options: [], loadOptions });
+    const { user, field } = renderPicker({ options: loadOptions });
 
     await user.click(field);
     await (await request('')).fail();
@@ -2904,7 +2919,7 @@ describe('with loadOptions', () => {
   test('a stopped request that fails is not logged or shown', async () => {
     const warn = mockWarn();
     const { loadOptions, request } = slowServer();
-    const { user, field } = renderPicker({ options: [], loadOptions });
+    const { user, field } = renderPicker({ options: loadOptions });
 
     await user.click(field);
     const old = await request('');
@@ -2915,11 +2930,10 @@ describe('with loadOptions', () => {
     expect(status()).toHaveTextContent('Loading');
   });
 
-  test('also fails when loadOptions throws at once', async () => {
+  test('also fails when the function throws at once', async () => {
     mockWarn();
     const { user, field } = renderPicker({
-      options: [],
-      loadOptions: () => {
+      options: () => {
         throw new Error('No session');
       },
     });
@@ -2933,8 +2947,7 @@ describe('with loadOptions', () => {
 
   test('asks the user to type when an empty search has no options', async () => {
     const { user, field } = renderPicker({
-      options: [],
-      loadOptions: async () => [],
+      options: async () => [],
     });
 
     await user.click(field);
@@ -2945,23 +2958,25 @@ describe('with loadOptions', () => {
 
   test('without a search field, an empty result is "No matches"', async () => {
     const { user, field } = renderPicker({
-      options: [],
       searchable: false,
-      loadOptions: async () => [],
+      options: async () => [],
     });
 
     await user.click(field);
     await waitFor(() => expect(status()).toHaveTextContent('No matches'));
   });
 
-  test('options gives the label of the first value, and is not in the list', async () => {
+  test('selectedOptions gives the label and icon of the first value, and is not in the list', async () => {
     const { user, field } = renderPicker({
-      options: [{ value: '9', label: 'Havbris' }],
+      options: async () => customers,
+      selectedOptions: [
+        { value: '9', label: 'Havbris', icon: <svg data-testid="logo" /> },
+      ],
       defaultValue: '9',
-      loadOptions: async () => customers,
     });
 
     expect(field).toHaveTextContent('Havbris');
+    expect(within(field).getByTestId('logo')).toBeInTheDocument();
 
     await user.click(field);
     await screen.findByRole('option', { name: 'Nordvik Bygg' });
@@ -2969,12 +2984,55 @@ describe('with loadOptions', () => {
     expect(screen.queryByRole('option', { name: 'Havbris' })).toBeNull();
   });
 
+  test('selectedOptions chooses nothing', () => {
+    const { field } = renderPicker({
+      options: async () => customers,
+      selectedOptions: [{ value: '9', label: 'Havbris' }],
+    });
+
+    expect(field).toHaveTextContent('Choose');
+  });
+
+  test('sends a value from selectedOptions with a form, and a reset gives it back', async () => {
+    const user = userEvent.setup();
+    const { container } = render(
+      <form>
+        <Picker
+          label="Customer"
+          name="customer"
+          sheet={false}
+          options={async () => customers}
+          selectedOptions={[{ value: '9', label: 'Havbris' }]}
+          defaultValue="9"
+        />
+        <button type="reset">Reset</button>
+      </form>,
+    );
+    const field = screen.getByRole('combobox', { name: 'Customer' });
+    const sent = () =>
+      new FormData(container.querySelector('form')!).getAll('customer');
+
+    expect(sent()).toEqual(['9']);
+
+    await user.click(field);
+    await user.click(
+      await screen.findByRole('option', { name: 'Nordvik Bygg' }),
+    );
+
+    expect(field).toHaveTextContent('Nordvik Bygg');
+    expect(sent()).toEqual(['3']);
+
+    await user.click(screen.getByRole('button', { name: 'Reset' }));
+
+    await waitFor(() => expect(field).toHaveTextContent('Havbris'));
+    expect(sent()).toEqual(['9']);
+  });
+
   test('chosen options keep their labels when they are not in a new result', async () => {
     const { user, field, container } = renderPicker({
-      options: [],
       multiple: true,
       name: 'customer',
-      loadOptions: async (search) => find(search),
+      options: async (search) => find(search),
     });
 
     await user.click(field);
@@ -2998,7 +3056,7 @@ describe('with loadOptions', () => {
 
   test('typing on the closed field opens it with that search', async () => {
     const loadOptions = vi.fn(async (search: string) => find(search));
-    const { user, field } = renderPicker({ options: [], loadOptions });
+    const { user, field } = renderPicker({ options: loadOptions });
 
     act(() => field.focus());
     await user.keyboard('n');
@@ -3010,15 +3068,35 @@ describe('with loadOptions', () => {
     );
   });
 
+  test('options can change between a list and a function while it is open', async () => {
+    const { loadOptions, request } = slowServer();
+    const picker = (options: PickerProps['options']) => (
+      <Picker label="Customer" sheet={false} options={options} />
+    );
+    const user = userEvent.setup();
+    const { rerender } = render(picker(fruits));
+
+    await user.click(screen.getByRole('combobox', { name: 'Customer' }));
+
+    expect(await screen.findAllByRole('option')).toHaveLength(4);
+
+    rerender(picker(loadOptions));
+    const first = await request('');
+
+    expect(screen.queryByRole('option')).toBeNull();
+    expect(status()).toHaveTextContent('Loading');
+
+    rerender(picker(fruits));
+
+    expect(first.signal.aborted).toBe(true);
+    expect(await screen.findAllByRole('option')).toHaveLength(4);
+    expect(screen.queryByRole('status')).toBeNull();
+  });
+
   test('an inline function does not load again on every render', async () => {
     const load = vi.fn(async () => customers);
     const picker = () => (
-      <Picker
-        label="Customer"
-        sheet={false}
-        options={[]}
-        loadOptions={() => load()}
-      />
+      <Picker label="Customer" sheet={false} options={() => load()} />
     );
     const user = userEvent.setup();
     const { rerender } = render(picker());

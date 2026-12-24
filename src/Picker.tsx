@@ -33,7 +33,7 @@ import { ThemeScopeContext } from './themeScopeContext';
 import { getToastRegions } from './toastRegion';
 import { isDisabledField, useOnDisabled } from './useDisabledField';
 import { useKeyboardInset } from './useKeyboardInset';
-import { useLoadedOptions } from './useLoadedOptions';
+import { noOptions, useLoadedOptions } from './useLoadedOptions';
 import { usePopupEscape, usePortalRoot } from './usePortalRoot';
 import { type ResponsiveValue, useResponsiveValue } from './useResponsiveValue';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
@@ -82,16 +82,18 @@ interface PickerBaseProps extends Omit<
   | 'placeholder'
 > {
   /**
-   * The options in the list. With `loadOptions` they are not in the list, but
-   * give the label of a value that is chosen from the start.
-   */
-  options: readonly PickerOption[];
-  /**
-   * Search on the server. Called when the list opens and while the user
+   * The options in the list, or a function that finds them, to search on the
+   * server. The function is called when the list opens and while the user
    * types, and the list shows the result as it is. A result with no options
    * for an empty search asks the user to type.
    */
-  loadOptions?: PickerLoadOptions;
+  options: readonly PickerOption[] | PickerLoadOptions;
+  /**
+   * Gives the label and icon of chosen values that are not in `options`, like
+   * a value that is chosen before a function in `options` has loaded it. They
+   * are not shown in the list, and do not choose anything.
+   */
+  selectedOptions?: readonly PickerOption[];
   label?: ReactNode;
   hint?: ReactNode;
   error?: ReactNode;
@@ -100,7 +102,7 @@ interface PickerBaseProps extends Omit<
   disabled?: boolean;
   /**
    * Show a search field above the options. Defaults to `true` when there are
-   * more than 10 options, and with `loadOptions`.
+   * more than 10 options, and when `options` is a function.
    */
   searchable?: boolean;
   /** Show a button in the field that clears the value. */
@@ -249,13 +251,14 @@ function clampStart(start: number, total: number) {
 export function Picker(props: PickerProps) {
   const {
     options,
-    loadOptions,
+    selectedOptions = noOptions,
     label,
     hint,
     error,
     placeholder,
     disabled,
-    searchable = loadOptions != null || options.length > SEARCH_THRESHOLD,
+    searchable = typeof options === 'function' ||
+      options.length > SEARCH_THRESHOLD,
     clearable,
     sheet = [true, false, false],
     name,
@@ -294,9 +297,11 @@ export function Picker(props: PickerProps) {
 
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
-  const loaded = useLoadedOptions(loadOptions, search, open);
+  const isLoader = typeof options === 'function';
+  const loaded = useLoadedOptions(isLoader ? options : undefined, search, open);
+  // The options the app gave as a list.
+  const givenOptions = isLoader ? noOptions : options;
   // The options in the list.
-  const isLoader = loadOptions != null;
   const listOptions = isLoader ? loaded.options : options;
   const optionIndex = useMemo(
     () => new Map(listOptions.map((option, index) => [option, index])),
@@ -337,18 +342,23 @@ export function Picker(props: PickerProps) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const selected = useMemo(() => new Set(selectedList), [selectedKey]);
   const optionsByValue = useMemo(
-    () => new Map(options.map((option) => [option.value, option])),
-    [options],
+    () => new Map(givenOptions.map((option) => [option.value, option])),
+    [givenOptions],
   );
-  const selectedOptions = selectedList.map(
+  const selectedByValue = useMemo(
+    () => new Map(selectedOptions.map((option) => [option.value, option])),
+    [selectedOptions],
+  );
+  const chosenOptions = selectedList.map(
     (selectedValue): PickerOption =>
       optionsByValue.get(selectedValue) ??
+      selectedByValue.get(selectedValue) ??
       loaded.seen.get(selectedValue) ?? {
         value: selectedValue,
         label: selectedValue,
       },
   );
-  const hasValue = selectedOptions.length > 0;
+  const hasValue = chosenOptions.length > 0;
 
   // The sheet on phones
   const isSheet = useResponsiveValue(sheet);
@@ -872,7 +882,7 @@ export function Picker(props: PickerProps) {
     }
     // The keys hold the lists.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hasHiddenSelect, options, multiple, selectedKey, resetKey]);
+  }, [hasHiddenSelect, givenOptions, multiple, selectedKey, resetKey]);
 
   // A form reset puts an uncontrolled value back to the default value, as
   // it is now. The form is found when it is reset, so a form that is
@@ -927,7 +937,7 @@ export function Picker(props: PickerProps) {
   const nativeOptions = useMemo(
     () => {
       const enabled = new Set([...selectedList, ...resetList]);
-      return options.map((option) => (
+      return givenOptions.map((option) => (
         <option
           key={option.value}
           value={option.value}
@@ -939,7 +949,7 @@ export function Picker(props: PickerProps) {
     },
     // The keys hold the lists.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [options, selectedKey, resetKey],
+    [givenOptions, selectedKey, resetKey],
   );
 
   const describedBy = cx(ariaDescribedBy, !!hint && hintId, !!error && errorId);
@@ -1010,10 +1020,9 @@ export function Picker(props: PickerProps) {
   };
 
   const shownText = hasValue
-    ? selectedOptions.map((option) => option.label).join(', ')
+    ? chosenOptions.map((option) => option.label).join(', ')
     : (placeholder ?? t('picker.placeholder'));
-  const singleIcon =
-    !multiple && hasValue ? selectedOptions[0]?.icon : undefined;
+  const singleIcon = !multiple && hasValue ? chosenOptions[0]?.icon : undefined;
 
   return (
     <div

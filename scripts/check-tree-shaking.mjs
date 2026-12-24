@@ -109,9 +109,9 @@ const cases = [
     development: true,
     has: ['needs a name'],
   },
-  // With DateTimePicker, the limits and messages of FileInput and
-  // `loadOptions` of Picker the full library gzips to ~188.2 KB on Node 26.
-  // Node 24 in CI gives about 0.8 KB more.
+  // With DateTimePicker, the limits and messages of FileInput and the
+  // options Picker loads from a server, the full library gzips to ~188.2 KB
+  // on Node 26. Node 24 in CI gives about 0.8 KB more.
   { code: "export * from '@devmoods/ui';", maxGzip: 190 },
 ];
 

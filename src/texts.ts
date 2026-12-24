@@ -128,9 +128,9 @@ export interface ComponentTexts {
   /** The button that clears the value of `Picker`. */
   'picker.clear': string;
   // Added after 2.29, so optional (see the zoom texts of ImageLightbox).
-  /** In the list of a `Picker` with `loadOptions`, before the user types. */
+  /** In a `Picker` that loads its options, before the user types. */
   'picker.typeToSearch'?: string;
-  /** Shown when `loadOptions` of `Picker` fails, and the button under it. */
+  /** Shown when `Picker` fails to load its options, and the button under it. */
   'picker.failed'?: string;
   'picker.tryAgain'?: string;
 

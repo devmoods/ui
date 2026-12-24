@@ -48,8 +48,8 @@ export default function Page() {
       <output aria-label="Chosen options">{values.join(',')}</output>
       <Picker
         label="From server"
-        options={options.slice(2, 3)}
-        loadOptions={searchOptions}
+        options={searchOptions}
+        selectedOptions={options.slice(2, 3)}
         value={loaded}
         onChange={setLoaded}
       />
