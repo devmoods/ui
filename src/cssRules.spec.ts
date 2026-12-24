@@ -1666,3 +1666,24 @@ test('the browser fallback check finds what is missing', () => {
     ).toEqual([]);
   }
 });
+
+// HamburgerButton resets browser button chrome itself so it renders cleanly
+// even when an app imports styles.css without global.css.
+test('HamburgerButton resets native button styling on .root', () => {
+  const decls: Record<string, string> = {};
+  getSheet('HamburgerButton.module.scss').root.walkRules((rule) => {
+    if (rule.selectors.includes('.root')) {
+      rule.walkDecls((decl) => {
+        decls[decl.prop] = decl.value;
+      });
+    }
+  });
+
+  expect(decls).toMatchObject({
+    background: 'transparent',
+    border: 'none',
+    cursor: 'var(--cursor-pointer)',
+    'touch-action': 'manipulation',
+    '-webkit-tap-highlight-color': 'transparent',
+  });
+});
