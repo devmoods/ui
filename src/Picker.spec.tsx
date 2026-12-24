@@ -2793,6 +2793,26 @@ describe('with loadOptions', () => {
     expect(onChange).toHaveBeenCalledExactlyOnceWith('3');
   });
 
+  test('marks no option while an input method composes text', async () => {
+    const { loadOptions, request } = slowServer();
+    const { user, field } = renderPicker({ options: [], loadOptions });
+
+    await user.click(field);
+    await (await request('')).answer(customers);
+    const input = searchField();
+    fireEvent.compositionStart(input);
+    fireEvent.input(input, { target: { value: 'nord' }, isComposing: true });
+    await (await request('nord')).answer(find('nord'));
+
+    expect(option('Nordvik Bygg')).not.toHaveAttribute('data-active-item');
+
+    fireEvent.compositionEnd(input);
+
+    await waitFor(() =>
+      expect(option('Nordvik Bygg')).toHaveAttribute('data-active-item'),
+    );
+  });
+
   test('stops an old request, and ignores its answer', async () => {
     const { loadOptions, request } = slowServer();
     const { user, field } = renderPicker({ options: [], loadOptions });

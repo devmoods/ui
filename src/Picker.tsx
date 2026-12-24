@@ -482,11 +482,20 @@ export function Picker(props: PickerProps) {
   }, [start, store]);
 
   // The first result of a search is active, so Enter chooses it. Ariakit
-  // does this too, but not after a key like Enter while it loaded.
+  // does this too, but not after a key like Enter while it loaded. Not while
+  // an input method composes text, as the Enter that ends it would choose
+  // the option. Ariakit marks it when the composing ends.
+  const composing = useRef(false);
   useEffect(() => {
     const searchField = searchRef.current;
     const first = shownOptions.find((option) => !option.disabled);
-    if (!isLoader || !searchField || !first || search.trim() === '') {
+    if (
+      !isLoader ||
+      !searchField ||
+      !first ||
+      search.trim() === '' ||
+      composing.current
+    ) {
       return;
     }
     const { activeElement } = searchField.getRootNode() as
@@ -1203,6 +1212,12 @@ export function Picker(props: PickerProps) {
                 store={store}
                 ref={searchRef}
                 autoSelect
+                onChange={(e) => {
+                  composing.current = (e.nativeEvent as InputEvent).isComposing;
+                }}
+                onCompositionEnd={() => {
+                  composing.current = false;
+                }}
                 render={(inputProps) => (
                   <SearchInput
                     {...inputProps}
