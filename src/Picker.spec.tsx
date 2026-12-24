@@ -3123,7 +3123,9 @@ test('Picker search keys work for a cross-realm HTMLInputElement', async () => {
   // Simulate another realm where the element is not an instance of this
   // window's HTMLInputElement.
   vi.stubGlobal('HTMLInputElement', class {});
-  onTestFinished(() => vi.unstubAllGlobals());
+  onTestFinished(() => {
+    vi.unstubAllGlobals();
+  });
 
   // With no active option, Home in the search input must move the caret,
   // not be intercepted by the list handler.

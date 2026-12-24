@@ -1941,7 +1941,8 @@ describe('<ImageLightbox zoom />', () => {
         <ImageLightbox
           open
           images={[{ src: 'a.jpg', alt: 'A' }]}
-          currentIndex={0}
+          currentImage={0}
+          onImageChange={() => {}}
           onClose={() => {
             throw failure;
           }}

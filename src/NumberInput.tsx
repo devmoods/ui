@@ -372,7 +372,9 @@ const NumberInputBase = withAs<
       }
     };
 
-    const isTextarea = Boolean(props.multiline || props.as === 'textarea');
+    const isTextarea = Boolean(
+      props.multiline || (props as { as?: unknown }).as === 'textarea',
+    );
 
     return (
       <Input
