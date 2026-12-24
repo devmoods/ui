@@ -1,0 +1,156 @@
+.root {
+  position: relative;
+  width: 100%;
+}
+
+// Out of the flow, so it makes no extra gap in a Stack. Not `display: none`,
+// as it can have focus after the last file is removed.
+.empty {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.thumbnail,
+.tile {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: var(--border-radius-s);
+  background: color-mix(
+    in srgb,
+    var(--colors-primary) 8%,
+    var(--colors-surface)
+  );
+  color: var(--colors-primary-text);
+}
+
+.thumbnail {
+  width: 44px;
+  height: 44px;
+  font-size: 24px;
+}
+
+.tile {
+  aspect-ratio: 1;
+  font-size: 40px;
+}
+
+.image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.icon {
+  flex-shrink: 0;
+}
+
+.tileName {
+  position: absolute;
+  inset: auto var(--spacing-xs) var(--spacing-xs);
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 16px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// On a circle in the color of the page, so it is readable on every photo.
+.badge {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--colors-surface);
+  font-size: 28px;
+}
+
+.failed {
+  color: var(--colors-danger-text);
+}
+
+// In the corner, so the photo is not covered when it is ready.
+.done {
+  top: 6px;
+  left: 6px;
+  width: 24px;
+  height: 24px;
+  color: var(--colors-success-text);
+  font-size: 24px;
+}
+
+// Under the text, so the text has room on a phone. The label starts where the
+// text does.
+.rowRetry {
+  margin-inline-start: calc(-1 * var(--Button-padding));
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(112px, 100%), 1fr));
+  gap: var(--spacing-s);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gridItem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+
+  > .tile {
+    width: 100%;
+  }
+}
+
+.error {
+  color: var(--colors-danger-text);
+  overflow-wrap: anywhere;
+}
+
+.gridItem > .error {
+  margin-top: var(--spacing-xs);
+  font-size: calc(14px * var(--typography-scale, 1));
+  line-height: calc(18px * var(--typography-scale, 1));
+  text-align: center;
+}
+
+// Solid, so it is readable on every photo. The tap area is bigger than the
+// button, and ends at the edge of the tile.
+.tile .tileRemove.tileRemove {
+  --color: var(--colors-surface);
+  --on-color: var(--colors-primary-text);
+  --color-hover: color-mix(
+    in srgb,
+    var(--colors-primary-text) 12%,
+    var(--colors-surface)
+  );
+  --color-active: color-mix(
+    in srgb,
+    var(--colors-primary-text) 20%,
+    var(--colors-surface)
+  );
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  border-radius: 50%;
+
+  // Inside the button, as the tile cuts what is outside it.
+  &:focus-visible {
+    outline-offset: calc(-1 * var(--focus-ring-width));
+  }
+}

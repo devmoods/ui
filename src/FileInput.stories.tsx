@@ -5,7 +5,6 @@ import {
   HiOutlineCloudArrowUp,
   HiOutlineDocumentText,
   HiOutlinePhoto,
-  HiOutlineXMark,
 } from 'react-icons/hi2';
 
 import { Avatar } from './Avatar';
@@ -14,7 +13,6 @@ import { Card } from './Card';
 import { FileInput } from './FileInput';
 import { Input } from './Input';
 import { Stack } from './Layout';
-import { ListGroup, ListGroupItem } from './ListGroup';
 import { Select } from './Select';
 import {
   Intro,
@@ -22,15 +20,9 @@ import {
   jsx,
 } from './storybook/Playground';
 import { Switch } from './Switch';
+import { UploadList, type UploadItem } from './UploadList';
 
 export const category = 'forms';
-
-function formatSize(bytes: number) {
-  if (bytes < 1024 * 1024) {
-    return `${Math.max(1, Math.round(bytes / 1024))} kB`;
-  }
-  return `${(bytes / 1024 / 1024).toFixed(1).replace('.', ',')} MB`;
-}
 
 /** An object URL for a file, freed again when the file changes. */
 function useObjectUrl(file: File | undefined) {
@@ -179,9 +171,9 @@ export function ProfilePhoto() {
 }
 
 /**
- * A receipt in an expense form. After a file is chosen, it shows as a row
- * with a remove button. The button's name says which file it removes. The
- * field stays, so it can say why a file was left out.
+ * A receipt in an expense form. After a file is chosen, it shows in an
+ * `UploadList` with a remove button. The field stays, so it can say why a
+ * file was left out.
  */
 export function ExpenseReceipt() {
   const [receipt, setReceipt] = useState<File>();
@@ -220,25 +212,13 @@ export function ExpenseReceipt() {
               <option value="office">Office</option>
             </Select>
           </Stack>
-          {receipt && (
-            <ListGroup>
-              <ListGroupItem
-                start={<HiOutlineDocumentText size={24} aria-hidden />}
-                title={receipt.name}
-                description={formatSize(receipt.size)}
-                end={
-                  <Button
-                    variant="text"
-                    className={styles.iconButton}
-                    aria-label={`Remove ${receipt.name}`}
-                    onClick={remove}
-                  >
-                    <HiOutlineXMark aria-hidden />
-                  </Button>
-                }
-              />
-            </ListGroup>
-          )}
+          <UploadList
+            aria-label="Chosen receipt"
+            items={
+              receipt ? [{ id: 1, name: receipt.name, file: receipt }] : []
+            }
+            onRemove={remove}
+          />
           <FileInput
             ref={input}
             label="Receipt"
@@ -267,30 +247,25 @@ export function ExpenseReceipt() {
   );
 }
 
-function Thumbnail({ file, onRemove }: { file: File; onRemove: () => void }) {
-  const url = useObjectUrl(file);
-  return (
-    <li className={styles.thumb}>
-      {url && <img src={url} alt={file.name} />}
-      <Button
-        className={`${styles.remove} ${styles.iconButton}`}
-        aria-label={`Remove ${file.name}`}
-        onClick={onRemove}
-      >
-        <HiOutlineXMark aria-hidden />
-      </Button>
-    </li>
-  );
-}
-
 /**
- * Photos for an ad. `multiple` lets the user pick many at once. New photos
- * are added to the ones already chosen, up to 8. `maxFiles` is the room that
- * is left, and the field names the photos there was no room for.
+ * Photos for an ad, in an `UploadList` with `layout="grid"`. `multiple` lets
+ * the user pick many at once. New photos are added to the ones already
+ * chosen, up to 8. `maxFiles` is the room that is left, and the field names
+ * the photos there was no room for.
  */
 export function AdPhotos() {
   const max = 8;
-  const [photos, setPhotos] = useState<File[]>([]);
+  const [photos, setPhotos] = useState<UploadItem[]>([]);
+  const lastId = useRef(0);
+
+  const add = (files: FileList) => {
+    const added = Array.from(files, (file) => ({
+      id: ++lastId.current,
+      name: file.name,
+      file,
+    }));
+    setPhotos((old) => [...old, ...added]);
+  };
 
   return (
     <Card
@@ -299,29 +274,20 @@ export function AdPhotos() {
       description="Ads with photos sell faster. The first photo is the cover."
     >
       <Stack spacing="m" marginTop="s">
-        {photos.length > 0 && (
-          <ul className={styles.thumbs}>
-            {photos.map((file, index) => (
-              <Thumbnail
-                // The same file can be picked twice.
-                // oxlint-disable-next-line react/no-array-index-key
-                key={`${file.name}-${file.lastModified}-${index}`}
-                file={file}
-                onRemove={() =>
-                  setPhotos((old) => old.filter((_, i) => i !== index))
-                }
-              />
-            ))}
-          </ul>
-        )}
+        <UploadList
+          aria-label="Chosen photos"
+          layout="grid"
+          items={photos}
+          onRemove={({ id }) =>
+            setPhotos((old) => old.filter((photo) => photo.id !== id))
+          }
+        />
         <FileInput
           accept="image/*"
           multiple
           maxFiles={max - photos.length}
           disabled={photos.length >= max}
-          onChange={(files) =>
-            setPhotos((old) => [...old, ...Array.from(files)])
-          }
+          onChange={add}
         >
           <span className={styles.drop}>
             <HiOutlinePhoto className={styles.dropIcon} aria-hidden />

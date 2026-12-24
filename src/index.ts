@@ -85,6 +85,7 @@ export * from './TimePicker';
 export * from './theme';
 export * from './ThemePicker';
 export * from './ThemeScope';
+export * from './UploadList';
 export * from './useBoolean';
 export * from './useCopyableText';
 export * from './useCounter';

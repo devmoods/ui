@@ -1252,6 +1252,84 @@ export function PhotoUpload() {
 }
 ```
 
+- `UploadList`: the chosen files under a `FileInput`, with a picture or an
+  icon, the name, the size and how the upload goes. It only shows files. Your
+  app keeps the list and sends the files. Each item has an `id` that you make
+  (the same file can be chosen twice), a `name`, and `file` for a chosen file.
+  A file that is already on the server has no `file`: give `src` for its
+  picture, and `size` in bytes when you know it. Both kinds can be in the same
+  list, like in an edit form. `status` is `'uploading'`, `'done'` or
+  `'failed'`. Leave it out for a file that is not sent yet, or was there
+  before. `progress` is a number from 0 to 1. Leave it out when you do not know
+  it, as `fetch` does not tell. `error` says why a file failed. `onRemove`
+  adds a remove button to each file, and `onRetry` adds a "Try again" button to
+  the ones that failed. Both get your item. When a file is removed, also stop
+  its upload. `layout="grid"` shows photos as tiles, with the name only on
+  files without a picture. Screen readers hear when an upload is done or fails,
+  so do not add a toast for each file. Render the list with an empty `items`
+  too, and not `items.length > 0 && <UploadList … />`: it takes no space then,
+  and focus has a place to go when the last file is removed. Give the list a
+  name with `aria-label` when there is more than one on the page.
+
+```tsx
+import { FileInput, Stack, UploadList, type UploadItem } from '@devmoods/ui';
+import { useRef, useState } from 'react';
+
+interface Attachment extends UploadItem {
+  file: File;
+  upload: AbortController;
+}
+
+export function Attachments() {
+  const [items, setItems] = useState<Attachment[]>([]);
+  const lastId = useRef(0);
+
+  const change = (id: Attachment['id'], changes: Partial<Attachment>) =>
+    setItems((old) =>
+      old.map((item) => (item.id === id ? { ...item, ...changes } : item)),
+    );
+
+  const send = async ({ id, file, upload }: Attachment) => {
+    change(id, { status: 'uploading' });
+    try {
+      const response = await fetch('/api/attachments', {
+        method: 'POST',
+        body: file,
+        signal: upload.signal,
+      });
+      change(id, { status: response.ok ? 'done' : 'failed' });
+    } catch {
+      change(id, { status: 'failed' });
+    }
+  };
+
+  const add = (files: FileList) => {
+    const added = Array.from(files, (file) => ({
+      id: ++lastId.current,
+      name: file.name,
+      file,
+      upload: new AbortController(),
+    }));
+    setItems((old) => [...old, ...added]);
+    added.forEach((item) => void send(item));
+  };
+
+  const remove = ({ id, upload }: Attachment) => {
+    upload.abort();
+    setItems((old) => old.filter((item) => item.id !== id));
+  };
+
+  return (
+    <Stack spacing="s">
+      <FileInput label="Attachments" multiple onChange={add}>
+        Add files
+      </FileInput>
+      <UploadList items={items} onRemove={remove} onRetry={send} />
+    </Stack>
+  );
+}
+```
+
 - `DatePicker` (value is a `Date` or `null`), `TimePicker` (value is a
   `"HH:mm"` string or `null`), `Calendar`, `DateRangeCalendar`. Emptying
   the field of either picker sets the value to `null`. An Invalid Date,
