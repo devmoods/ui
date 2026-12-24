@@ -57,11 +57,10 @@ export interface DatePickerProps
   defaultValue?: Date | null;
   onChange?: (value: Date | null) => void;
   /**
-   * What `name` sends in a form. `text` is the text in the field, which
-   * depends on the locale. `iso` is the same in every locale, like `2026-10-20`.
-   * Defaults to `text`.
+   * The name in a form. It sends the date like `2026-10-20` in every locale, and
+   * not the text in the field.
    */
-  submitFormat?: 'text' | 'iso';
+  name?: string;
   /**
    * Custom formatter for the input value. Defaults to how the locale writes
    * dates, like `20.10.2026` for `nb-NO`, or `2026-10-20` without a locale.
@@ -79,7 +78,6 @@ function DatePickerContent({
   value: valueProp,
   defaultValue,
   onChange,
-  submitFormat = 'text',
   minDate,
   maxDate,
   isDateDisabled,
@@ -412,7 +410,6 @@ function DatePickerContent({
     >
       <Input
         {...inputProps}
-        name={submitFormat === 'iso' ? undefined : name}
         ref={mergedRef}
         type="text"
         // Tells screen readers that the field opens a calendar, and whether
@@ -487,7 +484,7 @@ function DatePickerContent({
         }
         inputClassName={cx(inputClassName)}
       />
-      {name && submitFormat === 'iso' && (
+      {name && (
         <FormValue
           name={name}
           form={inputProps.form}

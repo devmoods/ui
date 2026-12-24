@@ -187,11 +187,10 @@ export interface TimePickerProps extends Omit<
    */
   onChange?: (value: string | null) => void;
   /**
-   * What `name` sends in a form. `text` is the text in the field, which
-   * depends on the locale. `iso` is the same in every locale, like `14:30`.
-   * Defaults to `text`.
+   * The name in a form. It sends the time like `14:30` in every locale, and
+   * not the text in the field.
    */
-  submitFormat?: 'text' | 'iso';
+  name?: string;
   /**
    * Step in seconds between selectable times. Defaults to 60 (1 minute).
    * Used to determine minute intervals (e.g., step=300 shows 5-minute intervals).
@@ -255,7 +254,6 @@ function TimePickerContent({
   value: valueProp,
   defaultValue = null,
   onChange,
-  submitFormat = 'text',
   step = 60,
   min,
   max,
@@ -1570,7 +1568,6 @@ function TimePickerContent({
     >
       <Input
         {...inputProps}
-        name={submitFormat === 'iso' ? undefined : name}
         ref={mergedRef}
         type="text"
         // Tells screen readers that the field opens a picker, and whether
@@ -1634,7 +1631,7 @@ function TimePickerContent({
         }
         inputClassName={cx(inputClassName)}
       />
-      {name && submitFormat === 'iso' && (
+      {name && (
         <FormValue
           name={name}
           form={inputProps.form}

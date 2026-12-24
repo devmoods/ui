@@ -46,21 +46,10 @@ test('sends a fixed format, and shows the format of the locale', () => {
       <DatePicker
         aria-label="Date"
         name="date"
-        submitFormat="iso"
         defaultValue={new Date(2026, 9, 2)}
       />
-      <TimePicker
-        aria-label="Time"
-        name="time"
-        submitFormat="iso"
-        defaultValue="14:30"
-      />
-      <TimePicker
-        name="seconds"
-        submitFormat="iso"
-        showSeconds
-        value="09:05:07"
-      />
+      <TimePicker aria-label="Time" name="time" defaultValue="14:30" />
+      <TimePicker name="seconds" showSeconds value="09:05:07" />
       <DateRangePicker
         aria-label="Dates"
         startName="from"
@@ -82,29 +71,41 @@ test('sends a fixed format, and shows the format of the locale', () => {
   ]);
 });
 
-test('sends the text in the field without a format', () => {
+test('the name of a DateRangePicker sends the text in the field', () => {
   render(
     <Form>
-      <DatePicker name="date" defaultValue={new Date(2026, 9, 2)} />
-      <TimePicker name="time" defaultValue="14:30" />
       <DateRangePicker name="dates" startName="from" defaultValue={october} />
     </Form>,
   );
 
   expect(sent()).toEqual([
-    ['date', '10/02/2026'],
-    ['time', '2:30 PM'],
     ['dates', '10/01/2026 – 10/05/2026'],
     ['from', '2026-10-01'],
   ]);
 });
 
+test('formatDate changes what the user sees, and not what is sent', () => {
+  render(
+    <Form>
+      <DatePicker
+        label="Field"
+        name="date"
+        formatDate={(date) => (date ? `Day ${date.getDate()}` : '')}
+        defaultValue={new Date(2026, 9, 2)}
+      />
+    </Form>,
+  );
+
+  expect(field()).toHaveValue('Day 2');
+  expect(sent()).toEqual([['date', '2026-10-02']]);
+});
+
 test('sends an empty text for a missing or invalid value', () => {
   render(
     <Form>
-      <DatePicker name="none" submitFormat="iso" value={null} />
-      <DatePicker name="invalid" submitFormat="iso" value={new Date('x')} />
-      <TimePicker name="time" submitFormat="iso" value="25:00" />
+      <DatePicker name="none" value={null} />
+      <DatePicker name="invalid" value={new Date('x')} />
+      <TimePicker name="time" value="25:00" />
       <DateRangePicker
         startName="from"
         endName="to"
@@ -125,12 +126,12 @@ test('sends an empty text for a missing or invalid value', () => {
 test('sends nothing without a name, when disabled, or in a disabled fieldset', () => {
   render(
     <Form>
-      <DatePicker submitFormat="iso" value={october.start} />
-      <DatePicker name="a" submitFormat="iso" disabled value={october.start} />
-      <TimePicker name="b" submitFormat="iso" disabled value="10:00" />
+      <DatePicker value={october.start} />
+      <DatePicker name="a" disabled value={october.start} />
+      <TimePicker name="b" disabled value="10:00" />
       <DateRangePicker startName="c" endName="d" disabled value={october} />
       <fieldset disabled>
-        <DatePicker name="e" submitFormat="iso" value={october.start} />
+        <DatePicker name="e" value={october.start} />
       </fieldset>
     </Form>,
   );
@@ -142,13 +143,8 @@ test('belongs to the form named with form', () => {
   render(
     <>
       <form data-testid="form" id="other" />
-      <DatePicker
-        name="date"
-        form="other"
-        submitFormat="iso"
-        value={october.start}
-      />
-      <TimePicker name="time" form="other" submitFormat="iso" value="10:00" />
+      <DatePicker name="date" form="other" value={october.start} />
+      <TimePicker name="time" form="other" value="10:00" />
       <DateRangePicker startName="from" form="other" value={october} />
     </>,
   );
@@ -175,13 +171,13 @@ function hydrate(page: ReactNode, type: () => void) {
 const fields = [
   {
     name: 'DatePicker',
-    element: <DatePicker label="Field" name="it" submitFormat="iso" required />,
+    element: <DatePicker label="Field" name="it" required />,
     text: '10/2/2026',
     values: [['it', '2026-10-02']],
   },
   {
     name: 'TimePicker',
-    element: <TimePicker label="Field" name="it" submitFormat="iso" required />,
+    element: <TimePicker label="Field" name="it" required />,
     text: '2:30 PM',
     values: [['it', '14:30']],
   },
@@ -287,12 +283,7 @@ test('Enter still sends a form without a button', async () => {
   const onSend = vi.fn();
   render(
     <Form onSend={onSend}>
-      <DatePicker
-        label="Field"
-        name="it"
-        submitFormat="iso"
-        defaultValue={october.start}
-      />
+      <DatePicker label="Field" name="it" defaultValue={october.start} />
     </Form>,
   );
 
@@ -395,13 +386,7 @@ test('a controlled field sends the value of the app', async () => {
   function Controlled() {
     const [date, setDate] = useState<Date | null>(null);
     return (
-      <DatePicker
-        label="Field"
-        name="it"
-        submitFormat="iso"
-        value={date}
-        onChange={setDate}
-      />
+      <DatePicker label="Field" name="it" value={date} onChange={setDate} />
     );
   }
   render(

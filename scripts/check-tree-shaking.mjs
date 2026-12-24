@@ -59,7 +59,7 @@ const cases = [
     maxGzip: 2.75,
   },
   // Ariakit and date-fns. Only what the picker uses. About 0.5 KB is for
-  // `submitFormat`: the fixed format in a form, and saving typed text first.
+  // `name`: the fixed format in a form, and saving typed text first.
   {
     code: "export { DatePicker } from '@devmoods/ui';",
     uses: 'dist/DatePicker.js',

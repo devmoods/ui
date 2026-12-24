@@ -1279,13 +1279,13 @@ export function PhotoUpload() {
   value. A form reset then goes back to `defaultValue`. Leave `value` out
   then: `value={undefined}` without a `defaultValue` is an empty field that
   the app controls, like `null`.
-  With `name`, a form gets the text in the field, which depends on the
-  locale, like `20.10.2026` or `2:30 PM`. When a server reads the form, add
-  `submitFormat="iso"`. The user sees the same text, but `DatePicker` sends
-  `2026-10-20` and `TimePicker` sends `14:30` (`14:30:00` with
-  `showSeconds`), in every locale. An empty field sends an empty text. Until
-  JavaScript has loaded, a form sends the default value, and not a date the
-  user has typed. See the `TripSearch` example.
+  With `name`, a form gets the value in the same format in every locale, and
+  not the text the user sees: `DatePicker` sends `2026-10-20`, and `TimePicker`
+  sends `14:30` (`14:30:00` with `showSeconds`). An empty field sends an empty
+  text. Until JavaScript has loaded, a form sends the default value, and not
+  a date the user has typed. The name is on a hidden element, so
+  `event.target.name` is empty in `onBlur` and `onFocus`. See the `TripSearch`
+  example.
   `TimePicker` `min` and `max` (`"HH:mm"` or
   `"HH:mm:ss"`) disable the times outside them, and the picker opens at
   the nearest allowed time. `step` is in seconds (`300` shows every fifth
@@ -1293,8 +1293,8 @@ export function PhotoUpload() {
   between two steps moves to the nearest step. With `disabled` or `readOnly`, neither picker
   opens. They follow
   `LocaleProvider` (see Setup). `DatePicker` reads typed dates in the
-  locale's order with any separator, and ISO dates like `2026-10-20`. For a
-  fixed format, pass both `formatDate` and `parseInput`.
+  locale's order with any separator, and ISO dates like `2026-10-20`. To
+  show dates in a format of your own, pass both `formatDate` and `parseInput`.
   The calendar of `DatePicker` and the picker of `TimePicker` are in a
   portal, like `Popover`: a `Panel` with overflow hidden does not cut them
   off, inside a `Modal` or a native `<dialog>` they stay on top, Escape
@@ -1439,7 +1439,6 @@ export function TripSearch() {
       <TimePicker
         label="Leave after"
         name="time"
-        submitFormat="iso"
         defaultValue="14:30"
       />
       <Button type="submit">Search</Button>

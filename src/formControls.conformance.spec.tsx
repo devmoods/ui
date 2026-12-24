@@ -774,19 +774,14 @@ const controls: FormControl[] = [
   },
 ];
 
-// The same fields when they send a fixed format, from an element of its own.
-const fixedFormats: FormControl[] = [
-  { name: 'DatePicker', props: { submitFormat: 'iso' } },
-  { name: 'DateRangePicker', props: { startName: 'from', endName: 'to' } },
-  { name: 'TimePicker', props: { submitFormat: 'iso' } },
-].map(({ name, props: format }) => {
-  const control = controls.find((item) => item.name === name)!;
-  return {
-    ...control,
-    name: `${name} with a fixed format`,
-    render: (props) => control.render({ ...format, ...props }),
-  };
-});
+// The same field when it sends the two dates, from elements of their own.
+const dateRange = controls.find(({ name }) => name === 'DateRangePicker')!;
+const namedDates: FormControl = {
+  ...dateRange,
+  name: 'DateRangePicker with startName and endName',
+  render: (props) =>
+    dateRange.render({ startName: 'from', endName: 'to', ...props }),
+};
 
 // jsdom has no layout. Ariakit only moves focus to elements that take up
 // room on the screen.
@@ -827,7 +822,7 @@ test('every form field is checked', () => {
   ]);
 });
 
-describe.each([...controls, ...fixedFormats])('$name', (control) => {
+describe.each([...controls, namedDates])('$name', (control) => {
   const { notApplicable } = control;
   // Some fields load suggestions after the first render. Wait for them.
   const renderControl = async (props: Props = {}) => {
@@ -1026,16 +1021,19 @@ describe.each([...controls, ...fixedFormats])('$name', (control) => {
           render(<ControlledPicker />);
           const form = screen.getByTestId<HTMLFormElement>('form');
           const sent = () => new FormData(form).get('it');
+          // The text in the field. What is sent follows when it is saved.
+          const shown = () => control.shown(field());
           const before = sent();
+          const shownBefore = shown();
           await user.clear(field());
           await user.keyboard(draft);
 
-          expect(sent()).toBe(draft);
+          expect(shown()).toBe(draft);
 
           act(() => {
             form.reset();
 
-            expect(sent()).toBe(cancelled ? draft : before);
+            expect(shown()).toBe(cancelled ? draft : shownBefore);
 
             if (!during) {
               screen.getByText('Next').focus();
@@ -1043,13 +1041,13 @@ describe.each([...controls, ...fixedFormats])('$name', (control) => {
           });
 
           // React has rendered the blur, but the reset timer has not run.
-          expect(sent() === before).toBe(!cancelled);
+          expect(shown() === shownBefore).toBe(!cancelled);
 
           await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
 
           expect(change).toHaveBeenCalledTimes(cancelled ? 1 : 0);
           expect(sent() === before).toBe(!cancelled);
-          expect(control.shown(field())).toBe(sent());
+          expect(shown()).toBe(sent());
         },
       );
     }

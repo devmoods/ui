@@ -285,8 +285,8 @@ const clinics = [
 /**
  * A plain form with no state for the fields. Without `value`, they keep
  * their own, starting at `defaultValue`, and a form reset goes back to it.
- * With `submitFormat="iso"`, the form gets the same text in every locale, and
- * not the text the user sees.
+ * With `name`, the form gets the same text in every locale, and not the text
+ * the user sees.
  */
 export function InAForm() {
   const [sent, setSent] = useState<string | null>(null);
@@ -305,14 +305,12 @@ export function InAForm() {
         <DatePicker
           label="Pick-up date"
           name="date"
-          submitFormat="iso"
           defaultValue={addDays(new Date(), 1)}
           required
         />
         <TimePicker
           label="Pick-up time"
           name="time"
-          submitFormat="iso"
           defaultValue="14:30"
           step={900}
           required
