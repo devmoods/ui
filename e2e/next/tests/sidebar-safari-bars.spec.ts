@@ -47,28 +47,33 @@ const reference = (page: Page, color: string) =>
 
 // Safari can render an app without server HTML before its CSS has loaded. The
 // menu without styles is open, and must not slide away over the page and the
-// header, where Safari looks for the notch color. Next.js waits for the CSS,
-// so this takes the CSS away and puts it back.
-test('the closed phone menu does not slide when the CSS comes late', async ({
+// header, where Safari looks for the notch color. The spinner for pull to
+// refresh must not fade out either. Next.js waits for the CSS, so this takes
+// the CSS away and puts it back.
+test('the closed phone menu and the spinner do not move when the CSS comes late', async ({
   page,
 }) => {
   await load(page);
 
   const result = await page.evaluate(() => {
-    // The menu and its overlay.
-    const panels = [...document.querySelectorAll('aside, div[data-open]')];
+    // The overlay, the menu and the spinner.
+    const elements = [
+      ...document.querySelectorAll(
+        'div[data-open], aside, main > [aria-hidden]',
+      ),
+    ];
     const readWithCss = (on: boolean) => {
       for (const sheet of document.styleSheets) {
         sheet.disabled = !on;
       }
-      return panels.map((panel) => getComputedStyle(panel).visibility);
+      return elements.map((element) => getComputedStyle(element).position);
     };
 
     return {
       before: readWithCss(false),
       after: readWithCss(true),
-      transitions: panels.flatMap((panel) =>
-        panel
+      transitions: elements.flatMap((element) =>
+        element
           .getAnimations()
           .map((animation) => (animation as CSSTransition).transitionProperty),
       ),
@@ -76,8 +81,8 @@ test('the closed phone menu does not slide when the CSS comes late', async ({
   });
 
   expect(result).toEqual({
-    before: ['visible', 'visible'],
-    after: ['hidden', 'hidden'],
+    before: ['static', 'static', 'static'],
+    after: ['fixed', 'fixed', 'absolute'],
     transitions: [],
   });
 });

@@ -118,7 +118,8 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   presses it after.
 - `tests/sidebar-safari-bars.spec.ts` checks the colors behind Safari's bars
   during a menu slide and swipe. It also checks that the menu slides when the
-  user opens it, and not on page load when the CSS comes late.
+  user opens it, and not on page load when the CSS comes late, and that the
+  spinner for pull to refresh does not show then.
 - `tests/popup-safari-bars.spec.ts` checks in WebKit the colors Safari finds
   for the notch and the toolbar while a popup dims the page: a sheet, a
   modal, a drawer, a `Picker`, a popup on a popup, one opened from the menu
