@@ -60,11 +60,13 @@ const cases = [
     maxGzip: 2.8,
   },
   // Ariakit and date-fns. Only what the picker uses. About 0.5 KB is for
-  // `name`: the fixed format in a form, and saving typed text first.
+  // `name`: the fixed format in a form, and saving typed text first. It has
+  // the English texts of all components, so new texts make it bigger. Node 24
+  // in CI gives about 0.2 KB more than Node 26.
   {
     code: "export { DatePicker } from '@devmoods/ui';",
     uses: 'dist/DatePicker.js',
-    maxGzip: 50.5,
+    maxGzip: 51,
   },
   // The two providers share request handling. Each dialog ships separately.
   {
