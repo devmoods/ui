@@ -158,10 +158,11 @@ test('<Combobox /> does not load async suggestions while closed, disabled or rea
   expect(suggestions).not.toHaveBeenCalled();
 });
 
-test('<Combobox /> clears stale async suggestions while loading or after an error', async () => {
+test('<Combobox /> keeps async suggestions while loading, ignores aborted responses, and clears on error', async () => {
   const user = userEvent.setup();
   let rejectNext: ((error: Error) => void) | undefined;
   let resolveNext: ((items: string[]) => void) | undefined;
+  let resolveSlow: ((items: string[]) => void) | undefined;
   const suggestions = vi.fn(
     (search: string) =>
       new Promise<string[]>((resolve, reject) => {
@@ -169,8 +170,12 @@ test('<Combobox /> clears stale async suggestions while loading or after an erro
           resolve(['apple']);
           return;
         }
+        if (search === 'b') {
+          resolveSlow = resolve;
+          rejectNext = reject;
+          return;
+        }
         resolveNext = resolve;
-        rejectNext = reject;
       }),
   );
 
@@ -195,14 +200,16 @@ test('<Combobox /> clears stale async suggestions while loading or after an erro
   await user.clear(input);
   await user.type(input, 'b');
 
-  // Stale results for "a" must not stay selectable while "b" is pending.
-  expect(screen.queryByRole('option', { name: 'apple' })).toBeNull();
+  // Previous results stay shown while the next search loads, avoiding a
+  // flicker to only the "Create" option on every keystroke.
+  expect(screen.getByRole('option', { name: 'apple' })).toBeVisible();
 
   await waitFor(() => expect(rejectNext).toBeDefined());
   act(() => rejectNext!(new Error('network')));
-  await act(async () => {});
 
-  expect(screen.queryByRole('option', { name: 'apple' })).toBeNull();
+  await waitFor(() =>
+    expect(screen.queryByRole('option', { name: 'apple' })).toBeNull(),
+  );
 
   await user.type(input, 'a');
   await waitFor(() =>
@@ -211,6 +218,13 @@ test('<Combobox /> clears stale async suggestions while loading or after an erro
   act(() => resolveNext!(['banana']));
 
   expect(await screen.findByRole('option', { name: 'banana' })).toBeVisible();
+
+  // An aborted earlier request resolving late must not overwrite newer data.
+  act(() => resolveSlow!(['blueberry']));
+  await act(async () => {});
+
+  expect(screen.getByRole('option', { name: 'banana' })).toBeVisible();
+  expect(screen.queryByRole('option', { name: 'blueberry' })).toBeNull();
 });
 
 test.each([

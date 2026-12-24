@@ -62,17 +62,7 @@ function useComboboxSuggestions(
   }, [suggestions]);
 
   const throttledSearchValue = useThrottle(searchValue, 100);
-  const [result, setResult] = useState<{
-    search: string;
-    items: string[];
-  } | null>(null);
-  const [wasActive, setWasActive] = useState(active);
-  if (active !== wasActive) {
-    setWasActive(active);
-    if (active) {
-      setResult(null);
-    }
-  }
+  const [items, setItems] = useState<string[]>([]);
 
   useEffect(() => {
     if (!isAsync || !active) {
@@ -84,14 +74,14 @@ function useComboboxSuggestions(
 
     void (async () => {
       try {
-        const items =
+        const next =
           (await latestFn.current?.(throttledSearchValue, signal)) ?? [];
         if (!signal.aborted) {
-          setResult({ search: throttledSearchValue, items });
+          setItems(next);
         }
       } catch {
         if (!signal.aborted) {
-          setResult({ search: throttledSearchValue, items: [] });
+          setItems([]);
         }
       }
     })();
@@ -120,7 +110,7 @@ function useComboboxSuggestions(
         .map(({ item }) => item),
     );
   }
-  return result?.search === searchValue ? unique(result.items) : [];
+  return unique(items);
 }
 
 const unique = (items: string[]) => [...new Set(items)];
