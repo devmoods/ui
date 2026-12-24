@@ -937,7 +937,7 @@ export function WithLayout({
       justifyContent="flex-end"
       // The phone layout has less room in its toolbar.
       spacing={layout === 'ResponsiveMobileAppLayout' ? 'xs' : 'm'}
-      display={['none', 'flex', 'flex']}
+      className={styles.fullButtons}
     >
       <DarkModeSwitch />
       <ThemePicker />
@@ -951,15 +951,15 @@ export function WithLayout({
     </Stack>
   );
 
-  // All the buttons do not fit on a phone. The pickers are behind a
-  // settings button, so the header fits on one row.
-  const phoneButtons = (
+  // All the buttons do not fit next to the logo below 1024px. The pickers
+  // are behind a settings button there, so the header fits on one row.
+  const compactButtons = (
     <Stack
       horizontal
       alignItems="center"
       justifyContent="flex-end"
       spacing="xs"
-      display={['flex', 'none', 'none']}
+      className={styles.compactButtons}
     >
       <SettingsPopover />
       <HeaderAuthBar compact />
@@ -971,7 +971,7 @@ export function WithLayout({
       <ResponsiveMobileAppLayout
         header={
           <ResponsiveMobileAppHeader title={<Logo size={24} />}>
-            {phoneButtons}
+            {compactButtons}
             {buttons}
           </ResponsiveMobileAppHeader>
         }
@@ -988,17 +988,15 @@ export function WithLayout({
         header={
           <ResponsiveSidebarAppHeader
             logo={
-              <Link to="/" draggable={false}>
-                {/* The size is set in CSS, so it is right before hydration. */}
-                <span className={styles.logo}>
-                  <Logo />
-                </span>
+              // The size is set in CSS, so it is right before hydration.
+              <Link to="/" draggable={false} className={styles.logo}>
+                <Logo />
               </Link>
             }
             // On the row with the logo, also on phones.
             actions={
               <>
-                {phoneButtons}
+                {compactButtons}
                 {buttons}
               </>
             }
@@ -1077,7 +1075,7 @@ function HeaderAuthBar({ compact = false }: { compact?: boolean }) {
   const navigate = useNavigate();
 
   if (!auth.currentUser) {
-    // An icon on phones, where the words do not fit next to the logo.
+    // An icon on phones and tablets, in the row with the settings button.
     return compact ? (
       <Tooltip title="Sign in">
         <Button

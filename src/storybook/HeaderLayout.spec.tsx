@@ -74,8 +74,8 @@ test('the phone row has a sign in icon with a name', () => {
     </Providers>,
   );
 
-  // The phone row is the one with the settings button. CSS shows it on
-  // phones only.
+  // The phone row is the one with the settings button. CSS shows it
+  // below 1024px only.
   const phoneRow = screen.getByRole('button', { name: 'Settings' })
     .parentElement as HTMLElement;
   const icon = within(phoneRow).getByRole('link', { name: 'Sign in' });
