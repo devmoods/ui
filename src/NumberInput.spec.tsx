@@ -1756,4 +1756,61 @@ describe('NumberInput with text that is not a number', () => {
       read.mockRestore();
     }
   });
+
+  test('treats NaN and empty string min/max as unset limits', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const { rerender } = render(
+      <NumberInput label="Amount" min={NaN} max={NaN} onChange={onChange} />,
+    );
+    const input = screen.getByRole('textbox');
+
+    await user.type(input, '-42');
+    await user.tab();
+
+    expect(input).toHaveValue('-42');
+    expect(lastValue(onChange)).toBe('-42');
+
+    rerender(<NumberInput label="Amount" min="" max="" onChange={onChange} />);
+    await user.clear(input);
+    await user.type(input, '42');
+    await user.tab();
+
+    expect(input).toHaveValue('42');
+    expect(lastValue(onChange)).toBe('42');
+  });
+
+  test('does not clamp or mark unreadable on blur when inside a disabled fieldset', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <fieldset data-testid="fieldset">
+        <NumberInput label="Amount" min={0} max={10} onChange={onChange} />
+        <button type="button">Outside</button>
+      </fieldset>,
+    );
+    const input = screen.getByRole('textbox');
+    await user.type(input, '50');
+    onChange.mockClear();
+
+    const fieldset = screen.getByTestId<HTMLFieldSetElement>('fieldset');
+    act(() => {
+      fieldset.disabled = true;
+    });
+    fireEvent.blur(input);
+
+    expect(input).toHaveValue('50');
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  test('omits input-only attributes when multiline renders a textarea', () => {
+    render(<NumberInput label="Amount" multiline min={0} max={10} />);
+    const textarea = screen.getByRole('textbox');
+
+    expect(textarea.tagName).toBe('TEXTAREA');
+    expect(textarea).not.toHaveAttribute('type');
+    expect(textarea).not.toHaveAttribute('pattern');
+    expect(textarea).not.toHaveAttribute('min');
+    expect(textarea).not.toHaveAttribute('max');
+  });
 });
