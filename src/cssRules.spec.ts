@@ -880,6 +880,48 @@ test.each(keyboardFocusOnly)(
   },
 );
 
+// global.scss underlines links on hover and active. An Avatar link draws
+// initials inside a circle, not underlined link text.
+test('Avatar as="a" removes link underline', () => {
+  const decls: string[] = [];
+  getSheet('Avatar.module.scss').root.walkDecls('text-decoration', (decl) => {
+    decls.push(
+      `${selectorOf(decl.parent).replace(/\s+/g, ' ')} { ${decl.value} }`,
+    );
+  });
+
+  expect(decls.some((d) => d.includes('a.avatar') && d.includes('none'))).toBe(
+    true,
+  );
+});
+
+// ListGroupItem rendered directly as a link or button (as="a" / as="button")
+// should look and behave like an interactive list row.
+test('ListGroupItem as="a" or "button" has interactive row styling', () => {
+  const decls: Record<string, string> = {};
+  let hasActive = false;
+  getSheet('ListGroup.module.scss').root.walkRules((rule) => {
+    const sel = rule.selector.replace(/\s+/g, ' ');
+    if (sel.includes(':is(a, button).listGroupItem')) {
+      if (sel.includes(':active')) {
+        hasActive = true;
+      } else if (!sel.includes(':hover') && !sel.includes(':focus')) {
+        rule.walkDecls((decl) => {
+          decls[decl.prop] = decl.value;
+        });
+      }
+    }
+  });
+
+  expect(decls).toMatchObject({
+    width: '100%',
+    'text-align': 'start',
+    'text-decoration': 'none',
+    color: 'inherit',
+  });
+  expect(hasActive).toBe(true);
+});
+
 // global.scss turns off the tap color of the browser, so what can be tapped
 // needs its own :active style, or a tap shows nothing.
 const tapTargets = [
