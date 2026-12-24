@@ -31,13 +31,14 @@ export function Divider({
   return (
     <div {...props} className={cx(styles.root, className)}>
       {hasTitle ? (
-        <div
-          role="separator"
-          aria-orientation={orientation}
-          className={styles.labeled}
-          style={colorStyle}
-        >
+        <div className={styles.labeled} data-orientation={orientation}>
+          <hr
+            className={styles.line}
+            aria-orientation={orientation}
+            style={colorStyle}
+          />
           <span className={styles.title}>{title}</span>
+          <span aria-hidden="true" className={styles.line} style={colorStyle} />
         </div>
       ) : (
         <hr
