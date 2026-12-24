@@ -23,9 +23,14 @@
   opacity: 0;
   transform: scale(0.6);
   pointer-events: none;
-  transition:
-    opacity 0.2s,
-    transform 0.25s;
+
+  // Not before it has been shown, so it never fades out on page load (see
+  // `animates` in the component).
+  &[data-animates] {
+    transition:
+      opacity 0.2s,
+      transform 0.25s;
+  }
 
   svg {
     width: 18px;

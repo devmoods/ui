@@ -60,6 +60,15 @@ export const PullToRefresh = withAs<PullToRefreshProps, 'div'>(
     const [minSpin, setMinSpin] = useState(false);
     const spinning = (refreshing ?? pending) || minSpin;
 
+    // The indicator moves and fades from the first time it shows, not
+    // before. Safari can render the app before the CSS has loaded. The
+    // hidden indicator is then visible, as it has no styles, and with a
+    // transition it would fade out when the CSS is there.
+    const [animates, setAnimates] = useState(false);
+    if (spinning && !animates) {
+      setAnimates(true);
+    }
+
     const haptic = useHaptic();
     const spinningRef = useRef(spinning);
     const hapticRef = useRef(haptic);
@@ -146,6 +155,7 @@ export const PullToRefresh = withAs<PullToRefreshProps, 'div'>(
           }
           gesture.pulling = true;
           wasPulledRef.current = true;
+          setAnimates(true);
         }
 
         e.preventDefault();
@@ -280,6 +290,7 @@ export const PullToRefresh = withAs<PullToRefreshProps, 'div'>(
         <div
           ref={indicatorRef}
           className={cx(styles.indicator, spinning && styles.refreshing)}
+          data-animates={animates || undefined}
           aria-hidden
         >
           <svg viewBox="0 0 24 24">

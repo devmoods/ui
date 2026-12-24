@@ -284,11 +284,18 @@ export function ResponsiveSidebarAppLayout({
   // could not be opened again there. Set while rendering, so the wrong
   // state is never shown, and content reads the state the sidebar shows.
   const [wasMobile, setWasMobile] = useState(isMobile);
+  // The menu slides from the first time it opens, not before. Safari can
+  // render the app before the CSS has loaded. The closed menu is then an
+  // open one without styles, and with a transition it would slide away over
+  // the page, and dim it, when the CSS is there.
+  const [slides, setSlides] = useState(false);
   if (isMobile !== wasMobile) {
     setWasMobile(isMobile);
     if (isMobile) {
       menu.disable();
     }
+  } else if (isMobile && menu.value && !slides) {
+    setSlides(true);
   }
   if (!isMobile && !menu.value) {
     menu.enable();
@@ -645,6 +652,7 @@ export function ResponsiveSidebarAppLayout({
               ref={overlayRef}
               className={styles.overlay}
               data-open={menu.value}
+              data-slides={slides || undefined}
               onClick={menu.disable}
               {...swipeHandlers}
             />
@@ -657,6 +665,7 @@ export function ResponsiveSidebarAppLayout({
             aria-modal={isMobileMenuOpen ? true : undefined}
             aria-label={isMobileMenuOpen ? t('sidebar.menu') : undefined}
             data-open={isClient ? menu.value : undefined}
+            data-slides={slides || undefined}
             // A closed menu is off screen. Keep it out of the tab order.
             inert={isClient && !menu.value}
             tabIndex={-1}

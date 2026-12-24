@@ -3,6 +3,7 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import { configDefaults } from 'vitest/config';
 
+import { blockingEntryPlugin } from './src/storybook/blockingEntryPlugin.ts';
 import { storySourcePlugin } from './src/storybook/storySourcePlugin.ts';
 
 export default defineConfig({
@@ -11,7 +12,7 @@ export default defineConfig({
     port: Number(process.env.PORT ?? '5173'),
     allowedHosts: ['localhost', '127.0.0.1', 'devmoods.test', '.ts.net'],
   },
-  plugins: [storySourcePlugin(), react({})],
+  plugins: [storySourcePlugin(), blockingEntryPlugin(), react({})],
   build: {
     outDir: 'dist-storybook',
   },
