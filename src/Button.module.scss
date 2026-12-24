@@ -1,3 +1,5 @@
+@use 'press' as *;
+
 :root {
   --Button-padding: 8px;
 }
@@ -63,11 +65,11 @@ a.root:not(.text) {
   }
 }
 
-.root:not(:disabled, [aria-disabled='true']):active {
+.root:not(:disabled, [aria-disabled='true']):active:not(#{$dragged}) {
   transform: scale(0.98);
 }
 
-.contained:not(:disabled, [aria-disabled='true']):active {
+.contained:not(:disabled, [aria-disabled='true']):active:not(#{$dragged}) {
   background: var(--color-active);
 }
 
@@ -147,7 +149,9 @@ a.root:not(.text) {
   box-shadow: var(--button-contained-shadow, none);
 }
 
-:where(.contained:not(:disabled, [aria-disabled='true']):active) {
+:where(
+  .contained:not(:disabled, [aria-disabled='true']):active:not(#{$dragged})
+) {
   box-shadow: var(--button-contained-active-shadow, none);
 }
 
@@ -169,7 +173,7 @@ a.root:not(.text) {
 }
 
 // Outside the hover query, so a tap shows it too.
-.text:not(:disabled, [aria-disabled='true']):active {
+.text:not(:disabled, [aria-disabled='true']):active:not(#{$dragged}) {
   background: color-mix(
     in srgb,
     var(--hover-tint, var(--colors-primary-text)) 4%,
@@ -201,7 +205,7 @@ a.root:not(.text) {
 }
 
 // Outside the hover query, so a tap shows it too.
-.outlined:not(:disabled, [aria-disabled='true']):active {
+.outlined:not(:disabled, [aria-disabled='true']):active:not(#{$dragged}) {
   background: transparent;
   color: var(--color-text, var(--color-active));
   border-color: var(--color-active);

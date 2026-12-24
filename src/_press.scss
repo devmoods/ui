@@ -1,0 +1,19 @@
+// What a finger pressed, while the finger scrolls or swipes (see
+// touchDrag.ts). Write pressed styles as `:active:not(#{$dragged})`, or iOS
+// Safari shows them during the whole scroll. `:where` adds no specificity.
+$dragged: ':where([data-dmk-dragged])';
+
+// About as long as in iOS lists.
+$press-delay: 150ms;
+
+// For the items of a list that scrolls. A finger that lands to scroll must
+// not make the item under it blink, so on touch the pressed look waits. Only
+// where a tap also shows in another way, as a fast tap ends before it comes.
+// Not while dragged, or the look would also wait before it goes.
+@mixin press-delay {
+  @media (hover: none) {
+    &:active:not(#{$dragged}) {
+      transition: all 0s $press-delay;
+    }
+  }
+}

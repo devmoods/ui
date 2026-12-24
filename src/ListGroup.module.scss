@@ -1,3 +1,5 @@
+@use 'press' as *;
+
 .listGroup {
   display: flex;
   flex-direction: column;
@@ -105,7 +107,7 @@
     outline-offset: calc(-1 * var(--focus-ring-width));
   }
 
-  &:not(:disabled, [aria-disabled='true']):active {
+  &:not(:disabled, [aria-disabled='true']):active:not(#{$dragged}) {
     text-decoration: none;
     background: color-mix(
       in srgb,
@@ -215,7 +217,7 @@
   // Feedback while pressed, also on touch where there is no hover. Not when
   // another button or link in the row is pressed.
   &:has(
-    [data-link-overlay]:active:is(
+    [data-link-overlay]:active:not(#{$dragged}):is(
         :not(.listGroupItem td *):not(.listGroupItem th *),
         .listGroupItem td .listGroupItem *,
         .listGroupItem th .listGroupItem *

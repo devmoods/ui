@@ -1,3 +1,5 @@
+@use 'press' as *;
+
 .menuButton {
   display: inline-flex;
   align-items: center;
@@ -56,6 +58,8 @@
   @media (pointer: coarse) {
     min-height: 44px;
   }
+
+  @include press-delay;
 }
 
 .listItem:last-child {
@@ -81,7 +85,7 @@
 .listItem[data-selected],
 .listItem:focus,
 .listItem:focus-visible,
-.listItem:not([aria-disabled='true']):active {
+.listItem:not([aria-disabled='true']):active:not(#{$dragged}) {
   background: var(--colors-gray-10);
   font-weight: 600;
   border-color: transparent;

@@ -1,3 +1,5 @@
+@use 'press' as *;
+
 // Same height as Input: line height + padding + border.
 .root {
   --Counter-height: calc(
@@ -82,7 +84,7 @@
   }
 }
 
-.button:active:not(:disabled) {
+.button:active:not(#{$dragged}):not(:disabled) {
   background: var(--Button-activeColor, var(--colors-primary-light));
 }
 

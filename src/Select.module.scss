@@ -1,3 +1,5 @@
+@use 'press' as *;
+
 .root {
   width: 100%;
   min-width: 100px;
@@ -76,7 +78,7 @@
 }
 
 // A tap shows, as global.scss turns off the browser's tap color.
-.select:not(:disabled, [aria-invalid='true']):active {
+.select:not(:disabled, [aria-invalid='true']):active:not(#{$dragged}) {
   background: var(--colors-forms-background-hover);
 }
 

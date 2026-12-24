@@ -1,3 +1,5 @@
+@use 'press' as *;
+
 .root {
   display: block;
   width: 100%;
@@ -49,7 +51,7 @@
 }
 
 // Shows the tap or click that opens the file dialog.
-.dropArea:active {
+.dropArea:active:not(#{$dragged}) {
   border-color: var(--colors-forms-border-hover);
   background: color-mix(
     in srgb,

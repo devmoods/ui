@@ -1,3 +1,5 @@
+@use 'press' as *;
+
 :root {
   --Checkbox-size: 26px;
 }
@@ -80,12 +82,12 @@
   }
 }
 
-.root:not([data-disabled='true']):active > .checkbox {
+.root:not([data-disabled='true']):active:not(#{$dragged}) > .checkbox {
   transform: scale(0.95);
 }
 
 // A checked box keeps its fill while pressed.
-.root:not([data-disabled='true']):active
+.root:not([data-disabled='true']):active:not(#{$dragged})
   > .hiddenCheckbox:not(:checked, [data-indeterminate='true'])
   ~ .checkbox {
   background: var(--colors-forms-background-hover);

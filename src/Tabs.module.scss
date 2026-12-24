@@ -1,3 +1,5 @@
+@use 'press' as *;
+
 .list {
   width: 100%;
   display: flex;
@@ -38,7 +40,7 @@
   }
 }
 
-.tab:active {
+.tab:active:not(#{$dragged}) {
   > span {
     background: var(--colors-gray-10);
     opacity: 0.8;

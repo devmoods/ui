@@ -1,17 +1,10 @@
+@use 'press' as *;
 @use 'responsive' as *;
 
 // `sidebar-mobile` is set by `responsiveToggle` in ResponsiveSidebarApp.tsx.
 // On phones the sidebar is a menu that slides in over the page.
 
 $mobile: sidebar-mobile;
-
-// Anything in a sidebar that is being scrolled or swiped (see `DRAGGED` in
-// ResponsiveSidebarApp.tsx). `:where` adds no specificity.
-$dragged: ':where(.sidebar[data-dragged] *)';
-
-// A finger that lands to scroll must not make the item under it blink, so
-// on touch the pressed look waits, about as long as in iOS lists.
-$press-delay: 150ms;
 
 // Set while the menu is open on a phone (`lockPage` in the component).
 :global(body[data-dmk-scroll-lock]) {

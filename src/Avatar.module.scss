@@ -1,3 +1,5 @@
+@use 'press' as *;
+
 :root {
   --avatar-size: 100px;
 }
@@ -57,7 +59,7 @@ a.avatar {
     outline-offset: 2px;
   }
 
-  &:active {
+  &:active:not(#{$dragged}) {
     transform: scale(0.96);
   }
 }

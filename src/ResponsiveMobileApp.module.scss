@@ -1,3 +1,5 @@
+@use 'press' as *;
+
 .root {
   --header-height: 96px;
   --header-background: var(--theme-color);
@@ -79,7 +81,7 @@
   cursor: var(--cursor-pointer);
   -webkit-tap-highlight-color: transparent;
 
-  &:active {
+  &:active:not(#{$dragged}) {
     opacity: 0.7;
   }
 

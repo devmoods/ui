@@ -1,4 +1,5 @@
 @use 'sass:meta';
+@use 'press' as *;
 
 @layer dmk.reset, dmk.base;
 
@@ -80,7 +81,7 @@
 
     // Feedback while pressed, also on touch where there is no hover. `:where`
     // keeps it weaker than any class.
-    &:where(:active) {
+    &:where(:active:not(#{$dragged})) {
       text-decoration: underline;
     }
   }

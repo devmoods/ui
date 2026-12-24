@@ -96,6 +96,68 @@ test('hover styles are only for devices that can hover', () => {
   expect(outside).toEqual([]);
 });
 
+// After :active in pressed styles (see _press.scss).
+const notDragged = ':not(:where([data-dmk-dragged]))';
+
+// Rules with :active that are the same while a finger scrolls or swipes.
+const pressedWhileDragged = [
+  // A drag moves the thumb.
+  'Slider.module.scss: .root[type=range]:is(:active, [data-touching]):not(:disabled)::-webkit-slider-thumb',
+  'Slider.module.scss: .root[type=range]:is(:active, [data-touching]):not(:disabled)::-moz-range-thumb',
+  // Only a cursor.
+  'ImageLightbox.module.scss: .container[data-zoomed] .stage > .image:active',
+  // These take a pressed look away.
+  'Avatar.module.scss: a.avatar:active',
+  'Calendar.module.scss: .dayCellButton[data-disabled=true]:active',
+];
+
+// iOS Safari keeps :active on the element where a finger landed for the
+// whole scroll. See _press.scss.
+test('pressed styles go away while a finger scrolls or swipes', () => {
+  const found: string[] = [];
+
+  for (const { file, root } of sheets) {
+    root.walkRules((rule) => {
+      for (const selector of rule.selectors) {
+        if (
+          selector.includes(':active') &&
+          !selector.includes(notDragged) &&
+          // These take it away in a disabled <fieldset>.
+          !/:has\([^)]*:disabled\):active/.test(selector)
+        ) {
+          found.push(`${file}: ${selector.replace(/\s+/g, ' ')}`);
+        }
+      }
+    });
+  }
+
+  expect([...new Set(found)].sort()).toEqual([...pressedWhileDragged].sort());
+});
+
+// A fast tap ends before the pressed look comes, so only lists that show a
+// choice in another way wait.
+test('lists that scroll wait before an item looks pressed, only on touch', () => {
+  const waiting: string[] = [];
+
+  for (const { file, root } of sheets) {
+    root.walkDecls('transition', (decl) => {
+      if (decl.value === 'all 0s 150ms') {
+        expect(inMedia(decl.parent as Rule, /\(hover:\s*none\)/)).toBe(true);
+        waiting.push(`${file}: ${selectorOf(decl.parent).split(':')[0]}`);
+      }
+    });
+  }
+
+  expect(waiting.sort()).toEqual([
+    'ActionSheet.module.scss: .action',
+    'Combobox.module.scss: .item',
+    'CommandPalette.module.scss: .item',
+    'DropdownMenu.module.scss: .listItem',
+    'Picker.module.scss: .item',
+    'TimePicker.module.scss: .timeOption',
+  ]);
+});
+
 // Icons, not text. They need less contrast than text, and the colors look
 // like what they mean.
 const statusColorIcons = [
@@ -511,7 +573,7 @@ test('RadioGroup toggleGroup shows the checked option with a tinted fill and ins
   ).toBe('CanvasText');
   expect(
     forced[
-      `${option}[data-checked=true]:not([data-disabled=true]):active { background }`
+      `${option}[data-checked=true]:not([data-disabled=true]):active${notDragged} { background }`
     ],
   ).toBe('Highlight');
 
@@ -548,8 +610,8 @@ test('RadioGroup error and pressed styles work without :has()', () => {
   expect(selectors).toEqual(
     expect.arrayContaining([
       `${option}[data-error=true]:not([data-disabled=true])`,
-      `${option}:not([data-disabled=true]):active`,
-      '.root:not([data-disabled=true]):active > .radio',
+      `${option}:not([data-disabled=true]):active${notDragged}`,
+      `.root:not([data-disabled=true]):active${notDragged} > .radio`,
     ]),
   );
 });
@@ -673,10 +735,16 @@ test('Chip in a disabled fieldset looks disabled in forced colors', () => {
 // global.scss turns off the browser's tap color, and hover styles are only
 // for a mouse. So what can be tapped shows the tap with :active.
 test.each([
-  ['SearchInput.module.scss', '.clear:active:not(:disabled)'],
-  ['Rating.module.scss', '.rating:not([data-disabled=true]) label:active'],
-  ['FileInput.module.scss', '.dropArea:active'],
-  ['Select.module.scss', '.select:not(:disabled, [aria-invalid=true]):active'],
+  ['SearchInput.module.scss', `.clear:active${notDragged}:not(:disabled)`],
+  [
+    'Rating.module.scss',
+    `.rating:not([data-disabled=true]) label:active${notDragged}`,
+  ],
+  ['FileInput.module.scss', `.dropArea:active${notDragged}`],
+  [
+    'Select.module.scss',
+    `.select:not(:disabled, [aria-invalid=true]):active${notDragged}`,
+  ],
 ])('%s has a tap style', (file, selector) => {
   const selectors: string[] = [];
   getSheet(file).root.walkRules((rule) => {

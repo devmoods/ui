@@ -1,3 +1,5 @@
+@use 'press' as *;
+
 // The clear button and the user's own end adornment, in a row.
 .end {
   display: flex;
@@ -39,7 +41,7 @@
   }
 
   // Shows the tap, as global.scss turns off the browser's tap color.
-  &:active:not(:disabled) {
+  &:active:not(#{$dragged}):not(:disabled) {
     background: color-mix(
       in srgb,
       var(--colors-forms-text) 15%,

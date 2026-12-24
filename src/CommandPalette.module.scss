@@ -1,3 +1,5 @@
+@use 'press' as *;
+
 .backdrop {
   position: fixed;
   z-index: var(--z-index-8);
@@ -150,8 +152,10 @@
     outline-offset: calc(-1 * var(--focus-ring-width));
   }
 
+  @include press-delay;
+
   // A tap shows, as global.css turns off the browser's tap color.
-  &:active:not([aria-disabled='true']) {
+  &:active:not(#{$dragged}):not([aria-disabled='true']) {
     background: color-mix(in srgb, currentColor 16%, transparent);
   }
 
@@ -221,7 +225,7 @@
     }
   }
 
-  &:active {
+  &:active:not(#{$dragged}) {
     background: color-mix(in srgb, currentColor 16%, transparent);
   }
 

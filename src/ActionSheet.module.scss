@@ -1,3 +1,5 @@
+@use 'press' as *;
+
 .dialog.compact {
   max-width: 420px;
   max-height: calc(100dvh - 32px);
@@ -58,7 +60,9 @@
     }
   }
 
-  &:enabled:active {
+  @include press-delay;
+
+  &:enabled:active:not(#{$dragged}) {
     background: color-mix(in srgb, currentColor 14%, var(--colors-surface));
   }
 }
@@ -231,7 +235,7 @@
     }
   }
 
-  &:enabled:active {
+  &:enabled:active:not(#{$dragged}) {
     background: color-mix(in srgb, currentColor 14%, transparent);
   }
 }
@@ -271,7 +275,7 @@
     }
   }
 
-  &:active {
+  &:active:not(#{$dragged}) {
     background-image: linear-gradient(
       color-mix(in srgb, currentColor 14%, transparent) 0 0
     );

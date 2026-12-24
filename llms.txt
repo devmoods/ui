@@ -47,6 +47,8 @@ export function Providers({ children }: { children: ReactNode }) {
 
 - Import both CSS files once, at the root of the app.
 - Put `ThemeProvider` at the root. It writes the theme as CSS variables.
+  It also keeps buttons, rows and options from looking pressed while a
+  finger scrolls or swipes, which iOS Safari would show.
 - Include the providers for the hooks you use. `useToast` needs
   `ToastProvider`, `useConfirm` needs `ConfirmProvider` and `useActionSheet`
   needs `ActionSheetProvider`.
