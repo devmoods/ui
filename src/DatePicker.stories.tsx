@@ -283,6 +283,55 @@ const clinics = [
 ];
 
 /**
+ * A plain form with no state for the fields. Without `value`, they keep
+ * their own, starting at `defaultValue`, and a form reset goes back to it.
+ * With `submitFormat="iso"`, the form gets the same text in every locale, and
+ * not the text the user sees.
+ */
+export function InAForm() {
+  const [sent, setSent] = useState<string | null>(null);
+
+  return (
+    <form
+      className={styles.field}
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        setSent(`${data.get('date')} and ${data.get('time')}`);
+      }}
+      onReset={() => setSent(null)}
+    >
+      <Stack spacing="m">
+        <DatePicker
+          label="Pick-up date"
+          name="date"
+          submitFormat="iso"
+          defaultValue={addDays(new Date(), 1)}
+          required
+        />
+        <TimePicker
+          label="Pick-up time"
+          name="time"
+          submitFormat="iso"
+          defaultValue="14:30"
+          step={900}
+          required
+        />
+        <Stack horizontal spacing="s">
+          <Button type="submit">Send</Button>
+          <Button type="reset" variant="outlined">
+            Reset
+          </Button>
+        </Stack>
+        <span className={styles.muted} aria-live="polite">
+          Sent: <code>{sent ?? 'nothing yet'}</code>
+        </span>
+      </Stack>
+    </form>
+  );
+}
+
+/**
  * Move an appointment in a native `<dialog>`, opened with `showModal()`.
  * The list of clinics, the calendar and the time picker go into the
  * dialog, so they are drawn above it, and the dialog's edge does not cut

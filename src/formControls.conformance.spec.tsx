@@ -662,6 +662,7 @@ const controls: FormControl[] = [
     render: (props) => <DatePicker {...props} />,
     shown: inputValue,
     controlled: { value: new Date(2026, 9, 17), onChange: () => {} },
+    uncontrolled: { defaultValue: new Date(2026, 9, 17) },
     change: typeText('{Control>}a{/Control}2026-01-01{Enter}'),
     tries: async (user, field) => {
       await clickIfThere(
@@ -719,6 +720,7 @@ const controls: FormControl[] = [
     render: (props) => <TimePicker {...props} />,
     shown: inputValue,
     controlled: { value: '10:00', onChange: () => {} },
+    uncontrolled: { defaultValue: '10:00' },
     change: typeText('{Control>}a{/Control}11:00{Enter}'),
     tries: async (user, field) => {
       await clickIfThere(
@@ -772,6 +774,20 @@ const controls: FormControl[] = [
   },
 ];
 
+// The same fields when they send a fixed format, from an element of its own.
+const fixedFormats: FormControl[] = [
+  { name: 'DatePicker', props: { submitFormat: 'iso' } },
+  { name: 'DateRangePicker', props: { startName: 'from', endName: 'to' } },
+  { name: 'TimePicker', props: { submitFormat: 'iso' } },
+].map(({ name, props: format }) => {
+  const control = controls.find((item) => item.name === name)!;
+  return {
+    ...control,
+    name: `${name} with a fixed format`,
+    render: (props) => control.render({ ...format, ...props }),
+  };
+});
+
 // jsdom has no layout. Ariakit only moves focus to elements that take up
 // room on the screen.
 beforeAll(() => {
@@ -811,7 +827,7 @@ test('every form field is checked', () => {
   ]);
 });
 
-describe.each(controls)('$name', (control) => {
+describe.each([...controls, ...fixedFormats])('$name', (control) => {
   const { notApplicable } = control;
   // Some fields load suggestions after the first render. Wait for them.
   const renderControl = async (props: Props = {}) => {

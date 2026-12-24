@@ -1272,13 +1272,19 @@ export function PhotoUpload() {
   Give `DatePicker` a text label or `aria-label` to name its calendar dialog.
   `isDateDisabled` receives the local day at midnight. In short windows the
   time picker scrolls so you can still reach its buttons.
-  `className` and `style` go on the outer element of both pickers. They
-  are controlled: pass `value`, there is no `defaultValue`. `Calendar`
+  `className` and `style` go on the outer element of both pickers. `Calendar`
   and `DateRangeCalendar` put `className`, `style`, `ref` and other HTML
   props on their outer element too.
+  Both pickers take `value`, or `defaultValue` for a field that keeps its own
+  value. A form reset then goes back to `defaultValue`. Leave `value` out
+  then: `value={undefined}` without a `defaultValue` is an empty field that
+  the app controls, like `null`.
   With `name`, a form gets the text in the field, which depends on the
-  locale, like `20.10.2026` or `2:30 PM`. Use the value from `onChange`
-  (a `Date`, or `"HH:mm"`) for the value, for example in a hidden input.
+  locale, like `20.10.2026` or `2:30 PM`. When a server reads the form, add
+  `submitFormat="iso"`. The user sees the same text, but `DatePicker` sends
+  `2026-10-20` and `TimePicker` sends `14:30` (`14:30:00` with
+  `showSeconds`), in every locale. An empty field sends an empty text. See
+  the `TripSearch` example.
   `TimePicker` `min` and `max` (`"HH:mm"` or
   `"HH:mm:ss"`) disable the times outside them, and the picker opens at
   the nearest allowed time. `step` is in seconds (`300` shows every fifth
@@ -1383,10 +1389,12 @@ the end are checked: a range can have disabled days in the middle, in the
 calendar too. To refuse a range over booked nights, check the days in
 `onChange` and show an `error`. `clearable` shows a button that sets the
 value to `null`.
-Unlike `DatePicker`, it also takes `defaultValue` instead of `value`: the
-field then keeps its own range, and a form reset goes back to the default.
-With `name`, a form gets the text in the field. For a fixed format, pass
-both `formatRange` and `parseInput`.
+It also takes `defaultValue` instead of `value`: the field then keeps its
+own range, and a form reset goes back to the default. In a form, give the two
+dates a name each with `startName` and `endName`. They are sent like
+`2026-10-20` in every locale, and as empty texts for an empty field. `name`
+sends the text in the field, which depends on the locale. To show the dates
+in another format, pass both `formatRange` and `parseInput`.
 
 ```tsx
 import { type DateRange, DateRangePicker, Stack, Text } from '@devmoods/ui';
@@ -1415,6 +1423,35 @@ export function ReportFilter() {
   );
 }
 ```
+
+A plain form does not need state. This one puts the dates in the URL, like
+`/trips?from=2026-10-20&to=2026-10-24&time=14%3A30`. It also works with
+`FormData` and with a Server Action:
+
+```tsx
+import { Button, DateRangePicker, Stack, TimePicker } from '@devmoods/ui';
+
+export function TripSearch() {
+  return (
+    <Stack as="form" action="/trips" spacing="m">
+      <DateRangePicker label="Dates" startName="from" endName="to" required />
+      <TimePicker
+        label="Leave after"
+        name="time"
+        submitFormat="iso"
+        defaultValue="14:30"
+      />
+      <Button type="submit">Search</Button>
+    </Stack>
+  );
+}
+```
+
+To show a date from the URL in such a field, make it a local day in a Client
+Component, like with `parseISO('2026-10-20')` from `date-fns`.
+`new Date('2026-10-20')` is midnight in UTC, which is the day before in
+America. A `Date` made in a Server Component has the same problem, as it is a
+moment, and the browser can be in another time zone.
 
 For a moment, like when a meeting starts or when something happened, use
 `DateTimePicker`, not a `DatePicker` and a `TimePicker` of your own. It

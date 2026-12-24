@@ -28,6 +28,7 @@ import {
   parseShortDateRange,
   validDate,
 } from './dateLocale';
+import { FormValue, toFormDate } from './FormValue';
 import { Input } from './Input';
 import { LocaleTexts } from './LocaleTexts';
 import { OverlayPortal } from './OverlayPortal';
@@ -73,6 +74,13 @@ export interface DateRangePickerProps
   parseInput?: (value: string) => DateRange | null;
   /** Show a button in the field that clears the range. */
   clearable?: boolean;
+  /**
+   * The name of the start date in a form. It is sent like `2026-10-20` in
+   * every locale, and not like the text in the field, which `name` sends.
+   */
+  startName?: string;
+  /** The name of the end date in a form, in the same format as the start. */
+  endName?: string;
 }
 
 // The range without Invalid Dates, or `null` when it has no dates.
@@ -94,6 +102,8 @@ function DateRangePickerContent({
   formatRange,
   parseInput,
   clearable,
+  startName,
+  endName,
   ref,
   onFocus,
   onBlur,
@@ -544,6 +554,26 @@ function DateRangePickerContent({
           </span>
         }
       />
+      {(['start', 'end'] as const).map((part) => {
+        const name = part === 'start' ? startName : endName;
+        return (
+          name && (
+            <FormValue
+              key={part}
+              name={name}
+              form={inputProps.form}
+              disabled={inputProps.disabled}
+              value={toFormDate(value?.[part])}
+              resetValue={toFormDate(resetValue?.[part])}
+              isTyping={hasUserInput}
+              save={() => {
+                saveOnCloseRef.current = false;
+                finishTyping();
+              }}
+            />
+          )
+        );
+      })}
 
       {/* Portaled, so a parent with overflow hidden does not cut it off.
           Inside a Modal or a <dialog> it goes into it (see usePortalRoot). */}
