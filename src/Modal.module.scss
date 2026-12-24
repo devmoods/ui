@@ -262,8 +262,11 @@
     transform: translateY(0);
   }
 
-  // Its edge is the edge of the screen.
-  border-bottom-width: 0;
+  // Its edge is the edge of the screen. Repeated class matches the dark-mode
+  // border rule's specificity (0,3,0).
+  &.sheet {
+    border-bottom-width: 0;
+  }
 
   // Fills the gap below the sheet when it is pulled up.
   &::after {

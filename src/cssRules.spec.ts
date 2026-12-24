@@ -958,6 +958,24 @@ test('AccordionRow expanded rules do not leak into nested Accordions', () => {
   }
 });
 
+// Dark-mode Modal sets border on all four sides with specificity (0,3,0).
+// Bottom sheets must remove the bottom border with at least that specificity.
+test('Modal bottom sheet removes bottom border in dark mode too', () => {
+  let matched = false;
+  getSheet('Modal.module.scss').root.walkRules((rule) => {
+    if (!rule.selector.includes('.sheet')) {
+      return;
+    }
+    rule.walkDecls('border-bottom-width', (decl) => {
+      if (decl.value === '0' && classCount(rule.selector) >= 3) {
+        matched = true;
+      }
+    });
+  });
+
+  expect(matched).toBe(true);
+});
+
 // global.scss turns off the tap color of the browser, so what can be tapped
 // needs its own :active style, or a tap shows nothing.
 const tapTargets = [
