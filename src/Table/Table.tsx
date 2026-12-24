@@ -57,10 +57,28 @@ export function TableContainer({
     update();
     const observer = new ResizeObserver(update);
     observer.observe(el);
-    if (el.firstElementChild) {
-      observer.observe(el.firstElementChild);
+    let observedChild = el.firstElementChild;
+    if (observedChild) {
+      observer.observe(observedChild);
     }
-    return () => observer.disconnect();
+    const mutationObserver = new MutationObserver(() => {
+      const nextChild = el.firstElementChild;
+      if (nextChild !== observedChild) {
+        if (observedChild) {
+          observer.unobserve(observedChild);
+        }
+        observedChild = nextChild;
+        if (observedChild) {
+          observer.observe(observedChild);
+        }
+      }
+      update();
+    });
+    mutationObserver.observe(el, { childList: true });
+    return () => {
+      observer.disconnect();
+      mutationObserver.disconnect();
+    };
   }, [tabIndex]);
 
   return (
