@@ -91,7 +91,9 @@
   background: var(--colors-forms-background-hover);
 }
 
-.message {
+// Hint, error, and refusal use spans so FileInput stays phrasing content
+// inside a paragraph while still stacking as blocks.
+.root > span {
   display: block;
 }
 

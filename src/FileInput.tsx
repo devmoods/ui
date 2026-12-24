@@ -451,10 +451,7 @@ export function FileInput({
     <span className={cx(styles.root, !label && !hint && styles.bare)}>
       {label && <Label htmlFor={inputId}>{label}</Label>}
       {hint && (
-        <span
-          id={`${inputId}_hint`}
-          className={cx(formStyles.helperText, styles.message)}
-        >
+        <span id={`${inputId}_hint`} className={formStyles.helperText}>
           {hint}
         </span>
       )}
@@ -479,11 +476,7 @@ export function FileInput({
         <span
           id={`${inputId}_error`}
           role="alert"
-          className={cx(
-            formStyles.errorText,
-            formStyles.textErrorMessage,
-            styles.message,
-          )}
+          className={cx(formStyles.errorText, formStyles.textErrorMessage)}
         >
           {error}
         </span>
