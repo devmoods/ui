@@ -6,6 +6,7 @@ import { renderToString } from 'react-dom/server';
 
 import { DatePicker } from './DatePicker';
 import { DateRangePicker } from './DateRangePicker';
+import { DateTimePicker } from './DateTimePicker';
 import { LocaleProvider } from './LocaleProvider';
 import { TimePicker } from './TimePicker';
 
@@ -159,6 +160,18 @@ test('belongs to the form named with form', () => {
   ]);
 });
 
+/** Renders on the server, runs `type` on the page, and then hydrates it. */
+function hydrate(page: ReactNode, type: () => void) {
+  const container = document.createElement('div');
+  container.innerHTML = renderToString(page);
+  document.body.append(container);
+  onTestFinished(() => container.remove());
+  // Without an event for React, as it is not there yet.
+  type();
+
+  render(page, { container, hydrate: true });
+}
+
 const fields = [
   {
     name: 'DatePicker',
@@ -202,17 +215,11 @@ describe.each(fields)('$name', ({ element, text, values }) => {
     expect(onSend.mock.calls).toEqual([[values]]);
   });
 
-  test('sends text that was typed before the page was hydrated', async () => {
+  test('sends text that was typed before the page was hydrated', () => {
     const onSend = vi.fn();
-    const page = <Form onSend={onSend}>{element}</Form>;
-    const container = document.createElement('div');
-    container.innerHTML = renderToString(page);
-    document.body.append(container);
-    onTestFinished(() => container.remove());
-    // Without an event, as React is not there yet.
-    field().value = text;
-
-    render(page, { container, hydrate: true });
+    hydrate(<Form onSend={onSend}>{element}</Form>, () => {
+      field().value = text;
+    });
 
     expect(field()).toHaveValue(text);
 
@@ -406,4 +413,125 @@ test('a controlled field sends the value of the app', async () => {
   await user.type(field(), '10/2/2026{Enter}');
 
   expect(sent()).toEqual([['it', '2026-10-02']]);
+});
+
+// The user can be in the next field when React loads, and no blur comes then.
+describe('text typed before the page was hydrated', () => {
+  const waitForTimers = () =>
+    act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+
+  const newYear = new Date(2026, 0, 1);
+  const cases = [
+    {
+      name: 'DatePicker',
+      render: (onChange: () => void) => (
+        <DatePicker label="Field" value={newYear} onChange={onChange} />
+      ),
+      text: '2026-04-03',
+      before: '2026-01-01',
+      change: new Date(2026, 3, 3),
+    },
+    {
+      name: 'TimePicker',
+      render: (onChange: () => void) => (
+        <TimePicker label="Field" value="10:00" onChange={onChange} />
+      ),
+      text: '9:05',
+      before: '10:00',
+      change: '09:05',
+    },
+    {
+      name: 'DateRangePicker',
+      render: (onChange: () => void) => (
+        <DateRangePicker
+          label="Field"
+          value={{ start: newYear, end: newYear }}
+          onChange={onChange}
+        />
+      ),
+      text: '2026-10-01 - 2026-10-05',
+      before: '2026-01-01 – 2026-01-01',
+      change: october,
+    },
+  ];
+
+  test.each(cases)(
+    '$name gives it to the app when focus has left the field',
+    async ({ render: renderField, text, change }) => {
+      const onChange = vi.fn();
+      hydrate(renderField(onChange), () => {
+        field().value = text;
+      });
+      await waitForTimers();
+
+      expect(onChange.mock.calls).toEqual([[change]]);
+    },
+  );
+
+  test.each(cases)(
+    '$name waits for the blur when the user is still typing',
+    async ({ render: renderField, text, change }) => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      hydrate(renderField(onChange), () => {
+        field().focus();
+        field().value = text;
+      });
+      await waitForTimers();
+
+      expect(field()).toHaveValue(text);
+      expect(onChange).not.toHaveBeenCalled();
+
+      await user.tab();
+
+      expect(onChange.mock.calls).toEqual([[change]]);
+    },
+  );
+
+  test.each(cases)(
+    '$name throws it away when it can not be used',
+    async ({ render: renderField, before }) => {
+      const onChange = vi.fn();
+      hydrate(renderField(onChange), () => {
+        field().value = 'x';
+      });
+      await waitForTimers();
+
+      expect(field()).toHaveValue(before);
+      expect(onChange).not.toHaveBeenCalled();
+    },
+  );
+
+  test.each([
+    { name: 'an empty', start: null },
+    { name: 'a filled in', start: newYear },
+  ])(
+    'the date and the time of $name DateTimePicker are joined',
+    async ({ start }) => {
+      const onChange = vi.fn();
+      function Controlled() {
+        const [value, setValue] = useState<Date | null>(start);
+        return (
+          <DateTimePicker
+            value={value}
+            onChange={(next) => {
+              onChange(next);
+              setValue(next);
+            }}
+          />
+        );
+      }
+      const part = (name: string) =>
+        screen.getByRole<HTMLInputElement>('combobox', { name });
+      hydrate(<Controlled />, () => {
+        part('Date').value = '2026-04-03';
+        part('Time').value = '9:05';
+      });
+      await waitForTimers();
+
+      expect(onChange).toHaveBeenLastCalledWith(new Date(2026, 3, 3, 9, 5));
+      expect(part('Date')).toHaveValue('2026-04-03');
+      expect(part('Time')).toHaveValue('09:05');
+    },
+  );
 });

@@ -301,7 +301,9 @@ function DateRangePickerContent({
     setHasUserInput(true);
     setTextValue(text);
   };
-  useTextBeforeHydration(inputRef, formattedValue, handleTyping);
+  useTextBeforeHydration(inputRef, formattedValue, handleTyping, () =>
+    finishTyping(),
+  );
 
   // Move focus to the input without opening the picker again. When focus is
   // already there, no focus event comes to clear the flag.
