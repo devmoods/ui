@@ -27,9 +27,11 @@
     stroke-dashoffset 250ms linear;
 }
 
+// Indeterminate circles set `pathLength="100"`, so these values scale to
+// every `size` and `thickness` instead of assuming one fixed circumference.
 .circleIndeterminate {
   animation: circular-dash 1.4s ease-in-out infinite;
-  stroke-dasharray: 80px, 200px;
+  stroke-dasharray: 63, 200;
   stroke-dashoffset: 0;
 }
 
@@ -41,15 +43,15 @@
 
 @keyframes circular-dash {
   0% {
-    stroke-dasharray: 1px, 200px;
-    stroke-dashoffset: 0px;
+    stroke-dasharray: 1, 200;
+    stroke-dashoffset: 0;
   }
   50% {
-    stroke-dasharray: 100px, 200px;
-    stroke-dashoffset: -15px;
+    stroke-dasharray: 79, 200;
+    stroke-dashoffset: -12;
   }
   100% {
-    stroke-dasharray: 100px, 200px;
-    stroke-dashoffset: -125px;
+    stroke-dasharray: 79, 200;
+    stroke-dashoffset: -99;
   }
 }

@@ -101,6 +101,7 @@ export function CircularProgress({
           fill="none"
           strokeWidth={thickness}
           strokeLinecap="round"
+          pathLength={value == null ? 100 : undefined}
         />
       </svg>
 
