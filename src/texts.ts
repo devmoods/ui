@@ -246,6 +246,19 @@ export interface ComponentTexts {
   'timePicker.clear': string;
   'timePicker.now': string;
   'timePicker.ok': string;
+
+  // Added after 2.29, so optional (see the zoom texts of ImageLightbox).
+  /** The name of an `UploadList` without a label. */
+  'uploadList.label'?: string;
+  /** The button that removes a file. Takes `{file}`, its name. */
+  'uploadList.remove'?: string;
+  /** Shown on a file that did not upload, when it has no `error`. */
+  'uploadList.failed'?: string;
+  'uploadList.tryAgain'?: string;
+  'uploadList.uploading'?: string;
+  /** While a file uploads. Takes `{percent}`, like "45%". */
+  'uploadList.progress'?: string;
+  'uploadList.done'?: string;
 }
 
 /** The English texts. They are the default. */
@@ -390,6 +403,14 @@ export const enTexts: Required<ComponentTexts> = {
   'timePicker.clear': 'Clear',
   'timePicker.now': 'Now',
   'timePicker.ok': 'OK',
+
+  'uploadList.label': 'Files',
+  'uploadList.remove': 'Remove {file}',
+  'uploadList.failed': 'Could not upload the file',
+  'uploadList.tryAgain': 'Try again',
+  'uploadList.uploading': 'Uploading',
+  'uploadList.progress': 'Uploading, {percent}',
+  'uploadList.done': 'Uploaded',
 };
 
 /** The texts in Norwegian (bokmål). */
@@ -534,6 +555,14 @@ export const nbTexts: Required<ComponentTexts> = {
   'timePicker.clear': 'Tøm',
   'timePicker.now': 'Nå',
   'timePicker.ok': 'OK',
+
+  'uploadList.label': 'Filer',
+  'uploadList.remove': 'Fjern {file}',
+  'uploadList.failed': 'Kunne ikke laste opp filen',
+  'uploadList.tryAgain': 'Prøv igjen',
+  'uploadList.uploading': 'Laster opp',
+  'uploadList.progress': 'Laster opp, {percent}',
+  'uploadList.done': 'Lastet opp',
 };
 
 /** The texts in Norwegian (nynorsk). */
@@ -678,4 +707,12 @@ export const nnTexts: Required<ComponentTexts> = {
   'timePicker.clear': 'Tøm',
   'timePicker.now': 'No',
   'timePicker.ok': 'OK',
+
+  'uploadList.label': 'Filer',
+  'uploadList.remove': 'Fjern {file}',
+  'uploadList.failed': 'Kunne ikkje laste opp fila',
+  'uploadList.tryAgain': 'Prøv igjen',
+  'uploadList.uploading': 'Lastar opp',
+  'uploadList.progress': 'Lastar opp, {percent}',
+  'uploadList.done': 'Lasta opp',
 };

@@ -13,8 +13,8 @@ import {
   type ChangeEventHandler,
 } from 'react';
 
+import { sizeText } from './fileSize';
 import { HelperText, Label, TextErrorMessage } from './Form';
-import { formatNumber } from './format/number';
 import { LocaleContext } from './localeContext';
 import { useFormReset } from './useFormReset';
 import { useText } from './useText';
@@ -81,8 +81,6 @@ interface Refusal extends Record<FileRejection['reason'], RefusedFiles> {
 // How many file names a message shows.
 const maxNames = 3;
 
-const sizeUnits = ['byte', 'kilobyte', 'megabyte', 'gigabyte'];
-
 // Checks a file against the `accept` attribute, which lists file endings
 // like ".pdf" and types like "image/*" or "application/pdf".
 function isAccepted(file: File, accept: string | undefined) {
@@ -128,23 +126,6 @@ function checkFiles(
   }
 
   return { kept, rejections };
-}
-
-/** A size like "20 MB", as the locale writes it. */
-function sizeText(bytes: number, locale: string | undefined) {
-  let value = bytes;
-  let unit = 0;
-  while (value >= 1024 && unit < sizeUnits.length - 1) {
-    value /= 1024;
-    unit++;
-  }
-
-  return formatNumber(value, {
-    locale,
-    style: 'unit',
-    unit: sizeUnits[unit],
-    maximumFractionDigits: 1,
-  });
 }
 
 // A new FileList with the same files. Returns null in browsers that can not
