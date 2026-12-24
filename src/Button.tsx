@@ -139,7 +139,7 @@ export const Button = withAs<ButtonProps, 'button'>(
             onAuxClickCapture: block,
             ...(isLink && {
               href: undefined,
-              role: 'link',
+              role: props.role ?? 'link',
               tabIndex: props.tabIndex ?? 0,
             }),
           }
@@ -194,6 +194,7 @@ export function useButtonStyles({
       ...(color && {
         ['--Button-color' as any]: color,
         ['--Button-hoverColor' as any]: adjustColor(color, 20),
+        ['--Button-activeColor' as any]: adjustColor(color, -20),
       }),
       // A responsive size is CSS, so it is right in the server HTML too.
       ...(Array.isArray(size) && {
