@@ -127,6 +127,12 @@ export interface ComponentTexts {
   'picker.noMatches': string;
   /** The button that clears the value of `Picker`. */
   'picker.clear': string;
+  // Added after 2.29, so optional (see the zoom texts of ImageLightbox).
+  /** In the list of a `Picker` with `loadOptions`, before the user types. */
+  'picker.typeToSearch'?: string;
+  /** Shown when `loadOptions` of `Picker` fails, and the button under it. */
+  'picker.failed'?: string;
+  'picker.tryAgain'?: string;
 
   'rating.none': string;
   /** Takes `{count}`. */
@@ -323,6 +329,9 @@ export const enTexts: Required<ComponentTexts> = {
   'picker.search': 'Search',
   'picker.noMatches': 'No matches',
   'picker.clear': 'Clear',
+  'picker.typeToSearch': 'Type to search',
+  'picker.failed': 'Could not load the options',
+  'picker.tryAgain': 'Try again',
   'rating.none': 'No rating',
   'rating.stars': { one: '{count} star', other: '{count} stars' },
 
@@ -464,6 +473,9 @@ export const nbTexts: Required<ComponentTexts> = {
   'picker.search': 'Søk',
   'picker.noMatches': 'Ingen treff',
   'picker.clear': 'Tøm',
+  'picker.typeToSearch': 'Skriv for å søke',
+  'picker.failed': 'Kunne ikke laste valgene',
+  'picker.tryAgain': 'Prøv igjen',
   'rating.none': 'Ingen vurdering',
   'rating.stars': { one: '{count} stjerne', other: '{count} stjerner' },
 
@@ -605,6 +617,9 @@ export const nnTexts: Required<ComponentTexts> = {
   'picker.search': 'Søk',
   'picker.noMatches': 'Ingen treff',
   'picker.clear': 'Tøm',
+  'picker.typeToSearch': 'Skriv for å søkje',
+  'picker.failed': 'Kunne ikkje laste vala',
+  'picker.tryAgain': 'Prøv igjen',
   'rating.none': 'Inga vurdering',
   'rating.stars': { one: '{count} stjerne', other: '{count} stjerner' },
 

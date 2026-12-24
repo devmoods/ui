@@ -1081,7 +1081,9 @@ export function PriceRange() {
   `ø` and `æ` are letters of their own. `clearable` adds a button that clears the value. With `name` the value is
   sent with a form like a native select, and `required` and form reset
   work. A value that is not in `options` is shown as it is, and sent too.
-  Lists of 10 000 options are fine. On
+  Lists of 10 000 options are fine. When the app can not load all the
+  options first, search on the server with `loadOptions` (see
+  the `OrderCustomer` example). On
   phones the options open in a sheet from the bottom (`sheet` changes it).
   The sheet fits above the on-screen keyboard while you search. The
   keyboard only opens when the user taps the search field, not on a tap
@@ -1092,7 +1094,9 @@ export function PriceRange() {
   `Popover`: a `Panel` with overflow hidden does not cut them off, inside a
   `Modal` or a native `<dialog>` they stay on top, Escape closes only the
   list, and they keep the colors of a `ThemeScope`.
-  Use `Select` for short, plain lists and `Combobox` for free text.
+  Use `Select` for short, plain lists and `Combobox` for free text. To
+  choose a record and get its id, use `Picker`, also when the server does
+  the search: `Combobox` only gives the text.
 - `Combobox`: free text with suggestions. `suggestions` is a list, or an
   async function `(search) => Promise<string[]>`. A list is searched like
   in `Picker`, without case and accents. A function gets the text as
@@ -1533,6 +1537,72 @@ export function IssueForm() {
         onChange={setTags}
       />
     </Stack>
+  );
+}
+```
+
+Pick one record from many, like a customer, with `loadOptions(search, signal)`.
+It returns a promise of the options. The picker calls it with an empty text
+each time the list opens, and with the typed text, without spaces at the
+ends, when the user stops typing for a moment:
+
+- The list shows the result as it is, so the server decides what matches and
+  how many to send. Send for example the 20 best.
+- For the empty text, return the first options, or `[]` to show "Type to
+  search".
+- While it loads, the list says so and shows no older options, so Enter can
+  not choose a wrong one. When the promise fails, it shows an error and a "Try
+  again" button. `fetch` does not fail on a 404 or 500, so check
+  `response.ok`. The error is logged in development only. To send it to your
+  error tracking, catch it in `loadOptions`, report it and throw it again. Do
+  not report it when `signal.aborted` is true: then the picker stopped the
+  request itself.
+- `options` is not shown in the list here. It gives the label (and icon) of a
+  value that is chosen from the start. Without it, the field shows the value,
+  like an id. Pass `[]` when nothing is chosen. The picker remembers the
+  labels of options it has loaded.
+- Pass `signal` on to `fetch`. It stops a request the user no longer needs.
+
+```tsx
+import { Picker, type PickerOption } from '@devmoods/ui';
+import { useState } from 'react';
+
+interface Customer {
+  id: number;
+  name: string;
+  city: string;
+}
+
+const toOption = (customer: Customer): PickerOption => ({
+  value: String(customer.id),
+  label: customer.name,
+  description: customer.city,
+});
+
+async function searchCustomers(search: string, signal: AbortSignal) {
+  const params = new URLSearchParams({ q: search, limit: '20' });
+  const response = await fetch(`/api/customers?${params}`, { signal });
+  if (!response.ok) {
+    throw new Error('Could not load the customers');
+  }
+  const customers: Customer[] = await response.json();
+  return customers.map(toOption);
+}
+
+export function OrderCustomer({ customer }: { customer: Customer | null }) {
+  const [customerId, setCustomerId] = useState(
+    customer ? String(customer.id) : null,
+  );
+
+  return (
+    <Picker
+      label="Customer"
+      name="customerId"
+      options={customer ? [toOption(customer)] : []}
+      loadOptions={searchCustomers}
+      value={customerId}
+      onChange={setCustomerId}
+    />
   );
 }
 ```

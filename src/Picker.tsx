@@ -24,6 +24,7 @@ import {
 import { HiCheck, HiChevronUpDown, HiXMark } from 'react-icons/hi2';
 
 import { Backdrop } from './Backdrop';
+import { Button } from './Button';
 import { HelperText, Label, TextErrorMessage } from './Form';
 import { OverlayPortal } from './OverlayPortal';
 import { SearchInput } from './SearchInput';
@@ -32,6 +33,7 @@ import { ThemeScopeContext } from './themeScopeContext';
 import { getToastRegions } from './toastRegion';
 import { isDisabledField, useOnDisabled } from './useDisabledField';
 import { useKeyboardInset } from './useKeyboardInset';
+import { useLoadedOptions } from './useLoadedOptions';
 import { usePopupEscape, usePortalRoot } from './usePortalRoot';
 import { type ResponsiveValue, useResponsiveValue } from './useResponsiveValue';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
@@ -55,6 +57,16 @@ export interface PickerOption {
 }
 
 /**
+ * Finds the options for what the user has typed, without spaces at the ends.
+ * The text is empty when the list opens. `signal` is aborted when the user
+ * types on or closes the list.
+ */
+export type PickerLoadOptions = (
+  search: string,
+  signal: AbortSignal,
+) => Promise<readonly PickerOption[]>;
+
+/**
  * Other props go to the field, a button. So a `Tooltip` around a Picker
  * sits on the field. `className` and `style` stay on the outer element.
  */
@@ -69,7 +81,17 @@ interface PickerBaseProps extends Omit<
   | 'name'
   | 'placeholder'
 > {
+  /**
+   * The options in the list. With `loadOptions` they are not in the list, but
+   * give the label of a value that is chosen from the start.
+   */
   options: readonly PickerOption[];
+  /**
+   * Search on the server. Called when the list opens and while the user
+   * types, and the list shows the result as it is. A result with no options
+   * for an empty search asks the user to type.
+   */
+  loadOptions?: PickerLoadOptions;
   label?: ReactNode;
   hint?: ReactNode;
   error?: ReactNode;
@@ -78,7 +100,7 @@ interface PickerBaseProps extends Omit<
   disabled?: boolean;
   /**
    * Show a search field above the options. Defaults to `true` when there are
-   * more than 10 options.
+   * more than 10 options, and with `loadOptions`.
    */
   searchable?: boolean;
   /** Show a button in the field that clears the value. */
@@ -227,12 +249,13 @@ function clampStart(start: number, total: number) {
 export function Picker(props: PickerProps) {
   const {
     options,
+    loadOptions,
     label,
     hint,
     error,
     placeholder,
     disabled,
-    searchable = options.length > SEARCH_THRESHOLD,
+    searchable = loadOptions != null || options.length > SEARCH_THRESHOLD,
     clearable,
     sheet = [true, false, false],
     name,
@@ -268,6 +291,17 @@ export function Picker(props: PickerProps) {
   const sheetTitleId = `${fieldId}_sheet_title`;
   const itemId = (option: PickerOption) =>
     `${reactId}-option-${optionIndex.get(option)}`;
+
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState('');
+  const loaded = useLoadedOptions(loadOptions, search, open);
+  // The options in the list.
+  const isLoader = loadOptions != null;
+  const listOptions = isLoader ? loaded.options : options;
+  const optionIndex = useMemo(
+    () => new Map(listOptions.map((option, index) => [option, index])),
+    [listOptions],
+  );
 
   // Value
   const [innerValue, setInnerValue] = useState(() =>
@@ -306,22 +340,18 @@ export function Picker(props: PickerProps) {
     () => new Map(options.map((option) => [option.value, option])),
     [options],
   );
-  const optionIndex = useMemo(
-    () => new Map(options.map((option, index) => [option, index])),
-    [options],
-  );
   const selectedOptions = selectedList.map(
     (selectedValue): PickerOption =>
-      optionsByValue.get(selectedValue) ?? {
+      optionsByValue.get(selectedValue) ??
+      loaded.seen.get(selectedValue) ?? {
         value: selectedValue,
         label: selectedValue,
       },
   );
   const hasValue = selectedOptions.length > 0;
 
-  // Open state, and the sheet on phones
+  // The sheet on phones
   const isSheet = useResponsiveValue(sheet);
-  const [open, setOpen] = useState(false);
   const popoverRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
   const keyboardInset = useKeyboardInset(isSheet, open);
@@ -342,23 +372,23 @@ export function Picker(props: PickerProps) {
   // either (onOptionFocus).
   const byTouch = useRef(false);
 
-  // Search
-  const [search, setSearch] = useState('');
   // The labels made ready for search and typing, once per options list.
   const searchLabels = useMemo(
-    () => new Map(options.map((option) => [option, searchText(option.label)])),
-    [options],
+    () =>
+      new Map(listOptions.map((option) => [option, searchText(option.label)])),
+    [listOptions],
   );
   // All options in the order they are shown.
-  const sortedOptions = useMemo(() => sortByGroup(options), [options]);
+  const sortedOptions = useMemo(() => sortByGroup(listOptions), [listOptions]);
   const shownOptions = useMemo(() => {
-    const query = searchText(search.trim());
+    // The server has done the search.
+    const query = isLoader ? '' : searchText(search.trim());
     return query
       ? sortedOptions.filter((option) =>
           searchLabels.get(option)!.includes(query),
         )
       : sortedOptions;
-  }, [sortedOptions, searchLabels, search]);
+  }, [sortedOptions, searchLabels, search, isLoader]);
   const total = shownOptions.length;
 
   // The window of rendered options.
@@ -414,10 +444,11 @@ export function Picker(props: PickerProps) {
       escape.onOpenChange(next);
       // Ariakit also calls this while the list is open.
       if (next && !open) {
-        // Open with the first chosen option in view.
-        const index = shownOptions.findIndex((option) =>
-          selected.has(option.value),
-        );
+        // Open with the first chosen option in view. Options from a server
+        // are loaded again, so they start at the top.
+        const index = isLoader
+          ? -1
+          : shownOptions.findIndex((option) => selected.has(option.value));
         setWindowStart(index < 0 ? 0 : index - WINDOW_SIZE / 3);
       }
       setOpen(next);
@@ -449,6 +480,34 @@ export function Picker(props: PickerProps) {
       store.move(move);
     }
   }, [start, store]);
+
+  // The first result of a search is active, so Enter chooses it. Ariakit
+  // does this too, but not after a key like Enter while it loaded. Not while
+  // an input method composes text, as the Enter that ends it would choose
+  // the option. Ariakit marks it when the composing ends.
+  const composing = useRef(false);
+  useEffect(() => {
+    const searchField = searchRef.current;
+    const first = shownOptions.find((option) => !option.disabled);
+    if (
+      !isLoader ||
+      !searchField ||
+      !first ||
+      search.trim() === '' ||
+      composing.current
+    ) {
+      return;
+    }
+    const { activeElement } = searchField.getRootNode() as
+      | Document
+      | ShadowRoot;
+    const { virtualFocus, activeId } = store.getState();
+    if (virtualFocus && !activeId && activeElement === searchField) {
+      store.move(itemId(first));
+    }
+    // Only when a new result comes. Later the user can move or scroll.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded.options]);
 
   // A tap on a list that still glides after a swipe only stops it, like in
   // a native list. Safari on iPhone can send the click to the option that
@@ -924,6 +983,32 @@ export function Picker(props: PickerProps) {
     );
   };
 
+  // Shown in place of the options from a server.
+  const getLoadStatus = () => {
+    if (loaded.loading) {
+      return t('loading');
+    }
+    if (loaded.failed) {
+      return t('picker.failed');
+    }
+    if (total > 0) {
+      return null;
+    }
+    return searchable && search.trim() === ''
+      ? t('picker.typeToSearch')
+      : t('picker.noMatches');
+  };
+  const loadStatus = getLoadStatus();
+
+  // The button goes away while it loads, so focus moves first. After a tap
+  // it goes to the field and not to the search field, which would open the
+  // on-screen keyboard.
+  const onRetry = () => {
+    const target = byTouch.current ? fieldRef.current : searchRef.current;
+    (target ?? fieldRef.current)?.focus({ preventScroll: true });
+    loaded.retry();
+  };
+
   const shownText = hasValue
     ? selectedOptions.map((option) => option.label).join(', ')
     : (placeholder ?? t('picker.placeholder'));
@@ -1095,6 +1180,7 @@ export function Picker(props: PickerProps) {
           className={cx(
             styles.popover,
             isSheet && styles.sheet,
+            isLoader && styles.loader,
             themeScope?.className,
           )}
           style={{
@@ -1126,6 +1212,12 @@ export function Picker(props: PickerProps) {
                 store={store}
                 ref={searchRef}
                 autoSelect
+                onChange={(e) => {
+                  composing.current = (e.nativeEvent as InputEvent).isComposing;
+                }}
+                onCompositionEnd={() => {
+                  composing.current = false;
+                }}
                 render={(inputProps) => (
                   <SearchInput
                     {...inputProps}
@@ -1141,6 +1233,7 @@ export function Picker(props: PickerProps) {
             ref={setListElement}
             className={styles.list}
             aria-multiselectable={multiple || undefined}
+            aria-busy={(isLoader && loaded.loading) || undefined}
             onScroll={onListScroll}
             onScrollEnd={onListScrollEnd}
             onPointerDownCapture={onListPointerDown}
@@ -1167,12 +1260,30 @@ export function Picker(props: PickerProps) {
                 </Ariakit.ComboboxGroup>
               ),
             )}
-            {total === 0 && (
+            {total === 0 && !isLoader && (
               <div className={styles.empty} role="status">
                 {t('picker.noMatches')}
               </div>
             )}
           </Ariakit.ComboboxList>
+          {isLoader && (
+            <div className={cx(loadStatus != null && styles.loadStatus)}>
+              {/* Always there, so screen readers read it when it changes. */}
+              <div role="status">{loadStatus}</div>
+              {loaded.failed && (
+                <Button
+                  size="s"
+                  variant="outlined"
+                  onPointerDown={(e) => {
+                    byTouch.current = e.pointerType === 'touch';
+                  }}
+                  onClick={onRetry}
+                >
+                  {t('picker.tryAgain')}
+                </Button>
+              )}
+            </div>
+          )}
         </Ariakit.ComboboxPopover>
       </OverlayPortal>
 
