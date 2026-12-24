@@ -718,14 +718,17 @@ export function ImageLightbox({
     backdropRef.current?.style.setProperty('opacity', '0');
     containerRef.current?.setAttribute('data-dismissing', '');
     dismissTimeout.current = setTimeout(() => {
-      onClose();
-      // The parent may keep the lightbox open, for example to ask first.
-      // Then bring the image back, so the lightbox can be used again. When
-      // it closes, the effect below clears this timer.
-      dismissTimeout.current = setTimeout(() => {
-        resetDrag();
-        containerRef.current?.removeAttribute('data-dismissing');
-      }, RESTORE_DELAY);
+      try {
+        onClose();
+      } finally {
+        // The parent may keep the lightbox open, for example to ask first or
+        // when onClose throws. Bring the image back so the lightbox can be
+        // used again. When it closes, the effect below clears this timer.
+        dismissTimeout.current = setTimeout(() => {
+          resetDrag();
+          containerRef.current?.removeAttribute('data-dismissing');
+        }, RESTORE_DELAY);
+      }
     }, DISMISS_DURATION);
   };
 
