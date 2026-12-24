@@ -331,6 +331,32 @@ describe('on a phone', () => {
     expect(document.body).not.toHaveAttribute('data-dmk-scroll-lock');
   });
 
+  // The CSS has the transitions on `data-slides` only.
+  test('<ResponsiveSidebarAppLayout /> does not slide the menu before it has been opened', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const panels = [getSidebar(), getOverlay()];
+
+    for (const panel of panels) {
+      expect(panel).toHaveAttribute('data-open', 'false');
+      expect(panel).not.toHaveAttribute('data-slides');
+    }
+
+    await openMobileMenu(user);
+
+    for (const panel of panels) {
+      expect(panel).toHaveAttribute('data-open', 'true');
+      expect(panel).toHaveAttribute('data-slides');
+    }
+
+    await user.keyboard('{Escape}');
+
+    for (const panel of panels) {
+      expect(panel).toHaveAttribute('data-open', 'false');
+      expect(panel).toHaveAttribute('data-slides');
+    }
+  });
+
   test('<ResponsiveSidebarAppLayout /> opens the menu from the header button', async () => {
     const user = userEvent.setup();
     render(<App />);
@@ -1698,6 +1724,8 @@ describe('server rendering', () => {
 
     expect(onRecoverableError).not.toHaveBeenCalled();
     expect(getSidebar()).toHaveAttribute('data-open', 'false');
+    // The server renders the desktop state first, which is open.
+    expect(getSidebar()).not.toHaveAttribute('data-slides');
     expect(getSidebar()).toHaveAttribute('inert');
     expect(document.body).not.toHaveAttribute('data-dmk-scroll-lock');
     expect(document.activeElement).toBe(document.body);
