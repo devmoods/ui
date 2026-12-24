@@ -1554,6 +1554,45 @@ test('<Calendar /> moves keyboard focus across days inside a ShadowRoot', async 
   }
 });
 
+test('<Calendar /> in a ShadowRoot does not steal focus from an outside input when minDate changes', async () => {
+  const host = document.createElement('div');
+  const outsideInput = document.createElement('input');
+  document.body.append(host, outsideInput);
+  const shadow = host.attachShadow({ mode: 'open' });
+  const container = document.createElement('div');
+  shadow.append(container);
+
+  const { rerender, unmount } = render(
+    <Calendar value={new Date(2026, 9, 10)} />,
+    { container },
+  );
+  try {
+    const start = shadow.querySelector<HTMLButtonElement>(
+      '[data-date="2026-10-10"]',
+    )!;
+    start.focus();
+    await userEvent.keyboard('{ArrowRight}');
+
+    outsideInput.focus();
+
+    expect(document.activeElement).toBe(outsideInput);
+    expect(shadow.activeElement).toBeNull();
+
+    rerender(
+      <Calendar
+        value={new Date(2026, 9, 10)}
+        minDate={new Date(2026, 9, 15)}
+      />,
+    );
+
+    expect(document.activeElement).toBe(outsideInput);
+  } finally {
+    unmount();
+    host.remove();
+    outsideInput.remove();
+  }
+});
+
 test('<Calendar /> does not double-render on initial mount with value', () => {
   let renders = 0;
   function Tracked() {
