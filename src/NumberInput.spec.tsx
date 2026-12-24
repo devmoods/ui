@@ -1805,14 +1805,31 @@ describe('NumberInput with text that is not a number', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
-  test('omits input-only attributes when multiline renders a textarea', () => {
-    render(<NumberInput label="Amount" multiline min={0} max={10} />);
+  test('omits input-only attributes when multiline renders a textarea and still submits fixed-format form value', async () => {
+    const user = userEvent.setup();
+    render(
+      <form data-testid="form">
+        <NumberInput
+          label="Amount"
+          name="amount"
+          locale="nb"
+          multiline
+          min={0}
+          max={100}
+        />
+      </form>,
+    );
     const textarea = screen.getByRole('textbox');
+    const form = screen.getByTestId<HTMLFormElement>('form');
 
     expect(textarea.tagName).toBe('TEXTAREA');
     expect(textarea).not.toHaveAttribute('type');
     expect(textarea).not.toHaveAttribute('pattern');
     expect(textarea).not.toHaveAttribute('min');
     expect(textarea).not.toHaveAttribute('max');
+
+    await user.type(textarea, '12,5');
+
+    expect(new FormData(form).get('amount')).toBe('12.5');
   });
 });
