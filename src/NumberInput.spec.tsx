@@ -290,7 +290,7 @@ test('NumberInput gives onChange the number and the field', async () => {
 
   const form = screen.getByRole('form', { name: 'Invoice' });
 
-  expect(new FormData(form as HTMLFormElement).get('amount')).toBe('1,5');
+  expect(new FormData(form as HTMLFormElement).get('amount')).toBe('1.5');
 
   // Clamping when leaving the field gives the same kind of event.
   await user.clear(input);
@@ -1176,7 +1176,7 @@ describe('<NumberInput /> in a form', () => {
 
       await user.type(screen.getByRole('textbox'), `${typed}{Enter}`);
 
-      expect(sent).toHaveBeenLastCalledWith({ amount: shown });
+      expect(sent).toHaveBeenLastCalledWith({ amount: number });
       expect(screen.getByRole('textbox')).toHaveValue(shown);
       expect(lastValue(onChange)).toBe(number);
     },
@@ -1204,7 +1204,9 @@ describe('<NumberInput /> in a form', () => {
 
       expect(input).toHaveValue(shown);
       expect(input).toBeValid();
-      expect(sent).toHaveBeenLastCalledWith({ amount: shown });
+      expect(sent).toHaveBeenLastCalledWith({
+        amount: shown.replace(',', '.'),
+      });
     },
   );
 

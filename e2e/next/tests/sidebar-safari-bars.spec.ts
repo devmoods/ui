@@ -45,6 +45,69 @@ const reference = (page: Page, color: string) =>
     return computed;
   }, color);
 
+// Safari can render an app without server HTML before its CSS has loaded. The
+// menu without styles is open, and must not slide away over the page and the
+// header, where Safari looks for the notch color. The spinner for pull to
+// refresh must not fade out either. Next.js waits for the CSS, so this takes
+// the CSS away and puts it back.
+test('the closed phone menu and the spinner do not move when the CSS comes late', async ({
+  page,
+}) => {
+  await load(page);
+
+  const result = await page.evaluate(() => {
+    // The overlay, the menu and the spinner.
+    const elements = [
+      ...document.querySelectorAll(
+        'div[data-open], aside, main > [aria-hidden]',
+      ),
+    ];
+    const readWithCss = (on: boolean) => {
+      for (const sheet of document.styleSheets) {
+        sheet.disabled = !on;
+      }
+      return elements.map((element) => getComputedStyle(element).position);
+    };
+
+    return {
+      before: readWithCss(false),
+      after: readWithCss(true),
+      transitions: elements.flatMap((element) =>
+        element
+          .getAnimations()
+          .map((animation) => (animation as CSSTransition).transitionProperty),
+      ),
+    };
+  });
+
+  expect(result).toEqual({
+    before: ['static', 'static', 'static'],
+    after: ['fixed', 'fixed', 'absolute'],
+    transitions: [],
+  });
+});
+
+test('the phone menu slides when the user opens it', async ({ page }) => {
+  await load(page);
+  await page.evaluate(() => {
+    const moved: string[] = [];
+    Object.assign(window, { moved });
+    document.addEventListener('transitionrun', (event) => {
+      const element = event.target as Element;
+      if (element.matches('aside, div[data-open]')) {
+        moved.push(`${element.tagName} ${event.propertyName}`);
+      }
+    });
+  });
+  const moved = () =>
+    page.evaluate(() => (window as unknown as { moved: string[] }).moved);
+
+  await openMenu(page);
+
+  await expect.poll(moved).toContain('ASIDE transform');
+  await expect.poll(moved).toContain('DIV opacity');
+});
+
 test('other browsers leave the bars for iOS Safari alone', async ({
   page,
   browserName,

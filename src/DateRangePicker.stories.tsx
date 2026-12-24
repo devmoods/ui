@@ -195,8 +195,8 @@ export function ReportPeriod() {
 
 /**
  * Without `value`, the field keeps its own range, starting at
- * `defaultValue`. A form reset goes back to it. With `name`, the form gets
- * the text in the field.
+ * `defaultValue`. A form reset goes back to it. With `startName` and
+ * `endName`, the form gets the two dates in the same format in every locale.
  */
 export function InAForm() {
   const [sent, setSent] = useState<string | null>(null);
@@ -208,14 +208,15 @@ export function InAForm() {
       onSubmit={(event) => {
         event.preventDefault();
         const data = new FormData(event.currentTarget);
-        setSent(String(data.get('period')));
+        setSent(`${data.get('from')} and ${data.get('to')}`);
       }}
       onReset={() => setSent(null)}
     >
       <Stack spacing="m">
         <DateRangePicker
           label="Holiday"
-          name="period"
+          startName="from"
+          endName="to"
           defaultValue={{ start: addDays(today, 14), end: addDays(today, 21) }}
           minDate={today}
         />

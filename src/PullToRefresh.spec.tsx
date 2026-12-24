@@ -128,6 +128,18 @@ test('the indicator follows the finger', () => {
   expect(indicator().style.getPropertyValue('--pull')).toBe('');
 });
 
+// The CSS has the transitions on `data-animates` only.
+test('the indicator does not animate before the first pull', () => {
+  render(<List />);
+
+  expect(indicator()).not.toHaveAttribute('data-animates');
+
+  pull(screen.getByText('Item'), [20, 60]);
+
+  // It goes back with a transition, also after a short pull.
+  expect(indicator()).toHaveAttribute('data-animates');
+});
+
 test('a short pull does not refresh', () => {
   const onRefresh = vi.fn();
   render(<List onRefresh={onRefresh} />);
@@ -448,10 +460,12 @@ test('refreshing shows the spinner', () => {
 
   expect(root).toHaveAttribute('aria-busy', 'true');
   expect(indicator().className).toMatch(/refreshing/);
+  expect(indicator()).toHaveAttribute('data-animates');
 
   rerender(<List onRefresh={onRefresh} refreshing={false} />);
 
   expect(root).not.toHaveAttribute('aria-busy');
+  expect(indicator()).toHaveAttribute('data-animates');
 });
 
 test('a pull that refreshes does not follow the link', async () => {

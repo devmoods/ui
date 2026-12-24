@@ -27,8 +27,10 @@ import {
   formatShortDate,
   localeCode,
   parseShortDateRange,
+  toFormDate,
   validDate,
 } from './dateLocale';
+import { FormValue } from './FormValue';
 import { Input } from './Input';
 import { LocaleTexts } from './LocaleTexts';
 import { OverlayPortal } from './OverlayPortal';
@@ -40,13 +42,15 @@ import { useLocaleProp } from './useLocaleProp';
 import { usePopupEscape, usePortalRoot } from './usePortalRoot';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { useText } from './useText';
+import { useTextBeforeHydration } from './useTextBeforeHydration';
 import { cx, useForkedRef } from './utils';
 
 export interface DateRangePickerProps
   extends
+    // No `name`: each date has a name of its own.
     Omit<
       ComponentProps<typeof Input>,
-      'type' | 'value' | 'defaultValue' | 'onChange'
+      'type' | 'value' | 'defaultValue' | 'onChange' | 'name'
     >,
     Pick<
       CalendarProps,
@@ -74,6 +78,13 @@ export interface DateRangePickerProps
   parseInput?: (value: string) => DateRange | null;
   /** Show a button in the field that clears the range. */
   clearable?: boolean;
+  /**
+   * The name of the start date in a form. It sends the date like
+   * `2026-10-20` in every locale, and not the text in the field.
+   */
+  startName?: string;
+  /** The name of the end date in a form, in the same format as the start. */
+  endName?: string;
 }
 
 // The range without Invalid Dates, or `null` when it has no dates.
@@ -95,6 +106,8 @@ function DateRangePickerContent({
   formatRange,
   parseInput,
   clearable,
+  startName,
+  endName,
   ref,
   onFocus,
   onBlur,
@@ -105,9 +118,14 @@ function DateRangePickerContent({
   className,
   style,
   size,
-  ...inputProps
+  ...props
 }: DateRangePickerProps) {
   const t = useText();
+  // Not in the props type, but JavaScript, or a wrapper that spreads its
+  // props, can still pass it. It would send the text in the field.
+  const { name: _name, ...inputProps } = props as typeof props & {
+    name?: string;
+  };
   // `null` is a controlled empty field. Only a missing `value` lets the
   // field keep its own.
   const controlled = valueProp !== undefined;
@@ -286,6 +304,14 @@ function DateRangePickerContent({
   // In a portal, the calendar is not inside a ThemeScope in the DOM.
   const themeScope = use(ThemeScopeContext);
   const portalRoot = usePortalRoot(popover);
+
+  const handleTyping = (text: string) => {
+    setHasUserInput(true);
+    setTextValue(text);
+  };
+  useTextBeforeHydration(inputRef, formattedValue, handleTyping, () =>
+    finishTyping(),
+  );
 
   // Move focus to the input without opening the picker again. When focus is
   // already there, no focus event comes to clear the flag.
@@ -475,10 +501,7 @@ function DateRangePickerContent({
             openPicker(false);
           }
         }}
-        onChange={(event) => {
-          setHasUserInput(true);
-          setTextValue(event.currentTarget.value);
-        }}
+        onChange={(event) => handleTyping(event.currentTarget.value)}
         onBlur={(event) => {
           // A press in the calendar, like on a day, keeps the typed text.
           // It is saved when the calendar closes.
@@ -545,6 +568,26 @@ function DateRangePickerContent({
           </span>
         }
       />
+      {(['start', 'end'] as const).map((part) => {
+        const name = part === 'start' ? startName : endName;
+        return (
+          name && (
+            <FormValue
+              key={part}
+              name={name}
+              form={inputProps.form}
+              disabled={inputProps.disabled}
+              value={toFormDate(value?.[part])}
+              resetValue={toFormDate(resetValue?.[part])}
+              isTyping={hasUserInput}
+              save={() => {
+                saveOnCloseRef.current = false;
+                finishTyping();
+              }}
+            />
+          )
+        );
+      })}
 
       {/* Portaled, so a parent with overflow hidden does not cut it off.
           Inside a Modal or a <dialog> it goes into it (see usePortalRoot). */}

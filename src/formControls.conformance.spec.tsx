@@ -687,6 +687,7 @@ const controls: FormControl[] = [
     render: (props) => <DatePicker {...props} />,
     shown: inputValue,
     controlled: { value: new Date(2026, 9, 17), onChange: () => {} },
+    uncontrolled: { defaultValue: new Date(2026, 9, 17) },
     change: typeText('{Control>}a{/Control}2026-01-01{Enter}'),
     tries: async (user, field) => {
       await clickIfThere(
@@ -705,7 +706,15 @@ const controls: FormControl[] = [
   },
   {
     name: 'DateRangePicker',
-    render: (props) => <DateRangePicker clearable {...props} />,
+    // It has a name for each date.
+    render: ({ name, ...props }) => (
+      <DateRangePicker
+        clearable
+        startName={name && `${name}-start`}
+        endName={name && `${name}-end`}
+        {...props}
+      />
+    ),
     shown: inputValue,
     controlled: {
       value: { start: new Date(2026, 9, 17), end: new Date(2026, 9, 20) },
@@ -744,6 +753,7 @@ const controls: FormControl[] = [
     render: (props) => <TimePicker {...props} />,
     shown: inputValue,
     controlled: { value: '10:00', onChange: () => {} },
+    uncontrolled: { defaultValue: '10:00' },
     change: typeText('{Control>}a{/Control}11:00{Enter}'),
     tries: async (user, field) => {
       await clickIfThere(
@@ -1052,17 +1062,20 @@ describe.each(controls)('$name', (control) => {
           }
           render(<ControlledPicker />);
           const form = screen.getByTestId<HTMLFormElement>('form');
-          const sent = () => new FormData(form).get('it');
+          const sent = () => [...new FormData(form).values()].join(' ');
+          // The text in the field. What is sent follows when it is saved.
+          const shown = () => control.shown(field());
           const before = sent();
+          const shownBefore = shown();
           await user.clear(field());
           await user.keyboard(draft);
 
-          expect(sent()).toBe(draft);
+          expect(shown()).toBe(draft);
 
           act(() => {
             form.reset();
 
-            expect(sent()).toBe(cancelled ? draft : before);
+            expect(shown()).toBe(cancelled ? draft : shownBefore);
 
             if (!during) {
               screen.getByText('Next').focus();
@@ -1070,13 +1083,13 @@ describe.each(controls)('$name', (control) => {
           });
 
           // React has rendered the blur, but the reset timer has not run.
-          expect(sent() === before).toBe(!cancelled);
+          expect(shown() === shownBefore).toBe(!cancelled);
 
           await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
 
           expect(change).toHaveBeenCalledTimes(cancelled ? 1 : 0);
           expect(sent() === before).toBe(!cancelled);
-          expect(control.shown(field())).toBe(sent());
+          expect(shown() === shownBefore).toBe(!cancelled);
         },
       );
     }

@@ -33,10 +33,18 @@
       href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap"
       rel="stylesheet"
     />
+    <!-- Keeps the page from before on the screen until the first render (see
+      entry-client.tsx). Else a reload shows an empty page for a moment,
+      which is white in dark mode too, also behind the notch in Safari. Only
+      a script in the head can do this. -->
+    <script
+      type="module"
+      blocking="render"
+      src="/src/storybook/entry-client.tsx"
+    ></script>
   </head>
   <body>
     <div id="root"></div>
-    <script type="module" src="/src/storybook/entry-client.tsx"></script>
     <script defer data-domain="devmoods.com" src="/analytics.js"></script>
   </body>
 </html>

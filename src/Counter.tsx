@@ -10,10 +10,12 @@ import {
 import { flushSync } from 'react-dom';
 import { IoIosAdd, IoIosRemove } from 'react-icons/io';
 
+import { FormValue } from './FormValue';
 import { useLocale } from './LocaleProvider';
-import { numberStyleFor } from './numberStyle';
+import { numberStyleFor, toFormNumber } from './numberStyle';
 import { useFormReset } from './useFormReset';
 import { useText } from './useText';
+import { useTextBeforeHydration } from './useTextBeforeHydration';
 import { cx, useForkedRef } from './utils';
 
 export interface CounterProps extends Omit<
@@ -94,6 +96,7 @@ export function Counter({
   // clamped on blur and Enter.
   const typed = useRef(false);
   const forkedRef = useForkedRef(inputRef, ref);
+  const setFormValueRef = useRef<(value: string) => void>(null);
 
   // The text in the field. It can be a number that is not finished yet, like
   // "1." or "-", so it is only synced from `value` when the number differs.
@@ -146,6 +149,8 @@ export function Counter({
       return;
     }
 
+    // Before onChange, so a form that is read there has the new number.
+    setFormValueRef.current?.(toFormNumber(toNumber(nextValue)));
     const event = new Event('change');
     const target = {
       writable: false,
@@ -184,11 +189,15 @@ export function Counter({
   };
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    // Ignore anything that cannot become a number, like letters, or the
-    // group mark of the locale.
-    if (typedNumber.test(e.target.value)) {
+    typeText(e.target.value);
+  };
+
+  // Ignores anything that cannot become a number, like letters, or the group
+  // mark of the locale.
+  const typeText = (text: string) => {
+    if (typedNumber.test(text)) {
       typed.current = true;
-      updateValue(e.target.value, false);
+      updateValue(text, false);
     }
   };
 
@@ -209,6 +218,18 @@ export function Counter({
       updateValue(number);
     }
   };
+
+  const shownText = String(toText(inputValue));
+  useTextBeforeHydration(
+    inputRef,
+    shownText,
+    (text) => {
+      // Text that is ignored must not stay in the field.
+      inputRef.current!.value = shownText;
+      typeText(text);
+    },
+    fixTyped,
+  );
 
   const handleBlur = (e: React.FocusEvent<HTMLInputElement>) => {
     fixTyped();
@@ -268,7 +289,6 @@ export function Counter({
         inputMode={min < 0 ? 'text' : integersOnly ? 'numeric' : 'decimal'}
         pattern={integersOnly ? '[0-9]*' : undefined}
         className={cx(styles.value, styles.numberInput)}
-        name={name}
         // Leave out a limit that is not set, instead of "Infinity".
         min={Number.isFinite(min) ? min : undefined}
         max={Number.isFinite(max) ? max : undefined}
@@ -282,6 +302,18 @@ export function Counter({
           onFocus?.(e);
         }}
       />
+      {name && (
+        <FormValue
+          ref={setFormValueRef}
+          name={name}
+          form={props.form}
+          disabled={disabled}
+          value={toFormNumber(toNumber(inputValue))}
+          resetValue={toFormNumber(
+            toNumber(isControlled ? value : (defaultValue ?? '')),
+          )}
+        />
+      )}
       <button
         type="button"
         onClick={handleButtonClick(step)}

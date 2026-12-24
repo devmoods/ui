@@ -1033,8 +1033,11 @@ export function PriceRange() {
   `as="textarea"`, the ref, the events and `event.field` are for a
   textarea; with `multiline={someBoolean}`, for either. `as` takes only
   `input` or `textarea`.
-  With `name`, a form gets the text in the field, like `1,5` in `nb`, not
-  the number. Use the value from `onChange` for the number.
+  With `name`, a form gets the number like `1234.5` in every locale, and not
+  the text the user sees. Text that is not a number sends an empty text. The
+  name is on a hidden element, so `event.target.name` is empty in `onBlur`
+  and `onFocus`, and in an `onChange` on the form itself. In the `onChange` of
+  the field it is the `name` prop.
   Text that is not a number in the locale, like `1,2,3`, or `1,234.5` and
   `12:30` without a locale, gives `''`, never another number. The text stays
   after blur so the user can fix it. When the user leaves the field or
@@ -1058,8 +1061,8 @@ export function PriceRange() {
   `compact` makes it 32px tall in a list or a toolbar and 44px on touch
   screens. `label` names the input for screen readers. An explicit
   `aria-label` takes precedence.
-  With `name`, a form gets the text in the field, like `2,5` in `nb`. Use
-  `onChange` for the number: `e.target.value` is a number, or text such
+  With `name`, a form gets the number like `2.5` in every locale, as with
+  `NumberInput`. In `onChange`, `e.target.value` is a number, or text such
   as `''` or `-` while the user types.
 - `OtpInput`: a one-time code from SMS or email, one box per character.
   Use it instead of `Input` or `NumberInput` for login codes: it keeps
@@ -1249,6 +1252,84 @@ export function PhotoUpload() {
 }
 ```
 
+- `UploadList`: the chosen files under a `FileInput`, with a picture or an
+  icon, the name, the size and how the upload goes. It only shows files. Your
+  app keeps the list and sends the files. Each item has an `id` that you make
+  (the same file can be chosen twice), a `name`, and `file` for a chosen file.
+  A file that is already on the server has no `file`: give `src` for its
+  picture, and `size` in bytes when you know it. Both kinds can be in the same
+  list, like in an edit form. `status` is `'uploading'`, `'done'` or
+  `'failed'`. Leave it out for a file that is not sent yet, or was there
+  before. `progress` is a number from 0 to 1. Leave it out when you do not know
+  it, as `fetch` does not tell. `error` says why a file failed. `onRemove`
+  adds a remove button to each file, and `onRetry` adds a "Try again" button to
+  the ones that failed. Both get your item. When a file is removed, also stop
+  its upload. `layout="grid"` shows photos as tiles, with the name only on
+  files without a picture. Screen readers hear when an upload is done or fails,
+  so do not add a toast for each file. Render the list with an empty `items`
+  too, and not `items.length > 0 && <UploadList … />`: it takes no space then,
+  and focus has a place to go when the last file is removed. Give the list a
+  name with `aria-label` when there is more than one on the page.
+
+```tsx
+import { FileInput, Stack, UploadList, type UploadItem } from '@devmoods/ui';
+import { useRef, useState } from 'react';
+
+interface Attachment extends UploadItem {
+  file: File;
+  upload: AbortController;
+}
+
+export function Attachments() {
+  const [items, setItems] = useState<Attachment[]>([]);
+  const lastId = useRef(0);
+
+  const change = (id: Attachment['id'], changes: Partial<Attachment>) =>
+    setItems((old) =>
+      old.map((item) => (item.id === id ? { ...item, ...changes } : item)),
+    );
+
+  const send = async ({ id, file, upload }: Attachment) => {
+    change(id, { status: 'uploading' });
+    try {
+      const response = await fetch('/api/attachments', {
+        method: 'POST',
+        body: file,
+        signal: upload.signal,
+      });
+      change(id, { status: response.ok ? 'done' : 'failed' });
+    } catch {
+      change(id, { status: 'failed' });
+    }
+  };
+
+  const add = (files: FileList) => {
+    const added = Array.from(files, (file) => ({
+      id: ++lastId.current,
+      name: file.name,
+      file,
+      upload: new AbortController(),
+    }));
+    setItems((old) => [...old, ...added]);
+    added.forEach((item) => void send(item));
+  };
+
+  const remove = ({ id, upload }: Attachment) => {
+    upload.abort();
+    setItems((old) => old.filter((item) => item.id !== id));
+  };
+
+  return (
+    <Stack spacing="s">
+      <FileInput label="Attachments" multiple onChange={add}>
+        Add files
+      </FileInput>
+      <UploadList items={items} onRemove={remove} onRetry={send} />
+    </Stack>
+  );
+}
+```
+
 - `DatePicker` (value is a `Date` or `null`), `TimePicker` (value is a
   `"HH:mm"` string or `null`), `Calendar`, `DateRangeCalendar`. Emptying
   the field of either picker sets the value to `null`. An Invalid Date,
@@ -1273,13 +1354,20 @@ export function PhotoUpload() {
   Give `DatePicker` a text label or `aria-label` to name its calendar dialog.
   `isDateDisabled` receives the local day at midnight. In short windows the
   time picker scrolls so you can still reach its buttons.
-  `className` and `style` go on the outer element of both pickers. They
-  are controlled: pass `value`, there is no `defaultValue`. `Calendar`
+  `className` and `style` go on the outer element of both pickers. `Calendar`
   and `DateRangeCalendar` put `className`, `style`, `ref` and other HTML
   props on their outer element too.
-  With `name`, a form gets the text in the field, which depends on the
-  locale, like `20.10.2026` or `2:30 PM`. Use the value from `onChange`
-  (a `Date`, or `"HH:mm"`) for the value, for example in a hidden input.
+  Both pickers take `value`, or `defaultValue` for a field that keeps its own
+  value. A form reset then goes back to `defaultValue`. Leave `value` out
+  then: `value={undefined}` without a `defaultValue` is an empty field that
+  the app controls, like `null`.
+  With `name`, a form gets the value in the same format in every locale, and
+  not the text the user sees: `DatePicker` sends `2026-10-20`, and `TimePicker`
+  sends `14:30` (`14:30:00` with `showSeconds`). An empty field sends an empty
+  text. Until JavaScript has loaded, a form sends the default value, and not
+  a date the user has typed. The name is on a hidden element, so
+  `event.target.name` is empty in `onBlur` and `onFocus`, and in an `onChange`
+  on the form itself. See the `TripSearch` example.
   `TimePicker` `min` and `max` (`"HH:mm"` or
   `"HH:mm:ss"`) disable the times outside them, and the picker opens at
   the nearest allowed time. `step` is in seconds (`300` shows every fifth
@@ -1287,8 +1375,8 @@ export function PhotoUpload() {
   between two steps moves to the nearest step. With `disabled` or `readOnly`, neither picker
   opens. They follow
   `LocaleProvider` (see Setup). `DatePicker` reads typed dates in the
-  locale's order with any separator, and ISO dates like `2026-10-20`. For a
-  fixed format, pass both `formatDate` and `parseInput`.
+  locale's order with any separator, and ISO dates like `2026-10-20`. To
+  show dates in a format of your own, pass both `formatDate` and `parseInput`.
   The calendar of `DatePicker` and the picker of `TimePicker` are in a
   portal, like `Popover`: a `Panel` with overflow hidden does not cut them
   off, inside a `Modal` or a native `<dialog>` they stay on top, Escape
@@ -1384,9 +1472,11 @@ the end are checked: a range can have disabled days in the middle, in the
 calendar too. To refuse a range over booked nights, check the days in
 `onChange` and show an `error`. `clearable` shows a button that sets the
 value to `null`.
-Unlike `DatePicker`, it also takes `defaultValue` instead of `value`: the
-field then keeps its own range, and a form reset goes back to the default.
-With `name`, a form gets the text in the field. For a fixed format, pass
+It also takes `defaultValue` instead of `value`: the field then keeps its
+own range, and a form reset goes back to the default. In a form, give the two
+dates a name each with `startName` and `endName`. They are sent like
+`2026-10-20` in every locale, and as empty texts for an empty field. There
+is no `name` for the whole range. To show the dates in another format, pass
 both `formatRange` and `parseInput`.
 
 ```tsx
@@ -1416,6 +1506,34 @@ export function ReportFilter() {
   );
 }
 ```
+
+A plain form does not need state. This one puts the dates in the URL, like
+`/trips?from=2026-10-20&to=2026-10-24&time=14%3A30`. It also works with
+`FormData` and with a Server Action:
+
+```tsx
+import { Button, DateRangePicker, Stack, TimePicker } from '@devmoods/ui';
+
+export function TripSearch() {
+  return (
+    <Stack as="form" action="/trips" spacing="m">
+      <DateRangePicker label="Dates" startName="from" endName="to" required />
+      <TimePicker
+        label="Leave after"
+        name="time"
+        defaultValue="14:30"
+      />
+      <Button type="submit">Search</Button>
+    </Stack>
+  );
+}
+```
+
+To show a date from the URL in such a field, make it a local day in a Client
+Component, like with `parseISO('2026-10-20')` from `date-fns`.
+`new Date('2026-10-20')` is midnight in UTC, which is the day before in
+America. A `Date` made in a Server Component has the same problem, as it is a
+moment, and the browser can be in another time zone.
 
 For a moment, like when a meeting starts or when something happened, use
 `DateTimePicker`, not a `DatePicker` and a `TimePicker` of your own. It
@@ -2837,6 +2955,11 @@ export function MessageList({ onSave }: { onSave: () => void }) {
 - `HamburgerButton` is the menu button of the app shells. `open` turns
   the lines into a cross.
 - `Logo` is a simple text logo. `name` is the text, `size` the font size.
+  Set `name`, or it shows the name and mark of this library. To show your
+  own icon, use children instead of `name`, put the icon and the name in
+  them, and set `style` to `display: 'inline-flex'`, `alignItems: 'center'`
+  and a `gap`. The text has the color of the text around it, so in a link
+  it has the link color.
 - `ImageContainer` is a box with a gray background and round corners
   that centers an `Image`.
 - `ResponsiveSidebarAppSidebarHeading` is a heading in the sidebar of

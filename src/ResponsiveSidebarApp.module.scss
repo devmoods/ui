@@ -58,9 +58,6 @@ $press-delay: 150ms;
   // Hidden content is not in the tab order, also before hydration. The
   // transition keeps it visible while it slides out.
   visibility: pick($mobile, hidden, visible);
-  transition:
-    transform var(--sidebar-duration) var(--sidebar-easing),
-    visibility var(--sidebar-duration);
   background: var(--sidebar-background);
   // On phones a finger only scrolls the menu up and down, and a swipe on
   // content that is too wide still closes it. Focus on a control outside
@@ -120,6 +117,14 @@ $press-delay: 150ms;
     }
   }
 
+  // Not before the menu has been opened, so it never slides on page load
+  // (see `slides` in the component).
+  &[data-slides] {
+    transition:
+      transform var(--sidebar-duration) var(--sidebar-easing),
+      visibility var(--sidebar-duration);
+  }
+
   &[data-open='true'] {
     transform: translateX(0);
     visibility: visible;
@@ -160,9 +165,13 @@ $overlay-dim: 50%;
   touch-action: none;
   opacity: 0;
   visibility: hidden;
-  transition:
-    opacity var(--sidebar-duration) var(--sidebar-easing),
-    visibility var(--sidebar-duration);
+
+  // Like the sidebar.
+  &[data-slides] {
+    transition:
+      opacity var(--sidebar-duration) var(--sidebar-easing),
+      visibility var(--sidebar-duration);
+  }
 
   &[data-open='true'] {
     opacity: 1;

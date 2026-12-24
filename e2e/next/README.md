@@ -2,8 +2,8 @@
 
 A small Next.js app that uses `@devmoods/ui` the way an app does, and
 Playwright tests that check server rendering (SSR) and hydration in
-Chromium. The hotkeys, Input, FileInput, Spreadsheet, toast, toast overlay,
-top layer and table selection tests also run in Firefox and WebKit.
+Chromium. The hotkeys, Input, FileInput, UploadList, Spreadsheet, toast, toast
+overlay, top layer and table selection tests also run in Firefox and WebKit.
 Background: issue #16.
 
 ```sh
@@ -81,6 +81,11 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   that is sent saves it first, also with focus in a popup. When the clocks
   change, a time that does not exist is refused, and one that comes twice is
   the one that `min` and `max` allow.
+- `tests/form-values.spec.ts`: `DatePicker`, `TimePicker`,
+  `DateRangePicker`, `NumberInput` and `Counter` in a search form without
+  state, in all three browsers. The form sends dates, times and numbers in a
+  fixed format, also before JavaScript has loaded, right after a reset, and
+  with typed text that is not saved yet, or was typed while the page loaded.
 - `tests/field-layout.spec.ts` checks touch targets, slider feedback,
   multi-touch release, slow and fast pulls, native scroll handling, taps
   and fill drags in narrow spreadsheet columns, disabled checkmarks, RTL
@@ -88,6 +93,9 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
 - `tests/file-input.spec.ts` picks and drops files over the limits of a
   `FileInput`, and checks that a form sends only the ones that fit. Runs in
   Chromium, Firefox and WebKit.
+- `tests/upload-list.spec.ts` checks the pictures in an `UploadList`, where
+  focus goes when a file is removed or tried again, the tap area on a photo,
+  and that an empty list makes no gap. Runs in Chromium, Firefox and WebKit.
 - `tests/content-layout.spec.ts` checks footer buttons, nested lists and
   tables, dense alerts, long hero text and bars in forced colors.
 - `tests/header-actions.spec.ts` keeps header actions on one row on a phone.
@@ -109,7 +117,9 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   not pressed at once when a finger lands, nor during a swipe, and Space
   presses it after.
 - `tests/sidebar-safari-bars.spec.ts` checks the colors behind Safari's bars
-  during a menu slide and swipe.
+  during a menu slide and swipe. It also checks that the menu slides when the
+  user opens it, and not on page load when the CSS comes late, and that the
+  spinner for pull to refresh does not show then.
 - `tests/popup-safari-bars.spec.ts` checks in WebKit the colors Safari finds
   for the notch and the toolbar while a popup dims the page: a sheet, a
   modal, a drawer, a `Picker`, a popup on a popup, one opened from the menu

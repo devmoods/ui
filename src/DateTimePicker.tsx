@@ -6,8 +6,6 @@ import {
   type ComponentPropsWithRef,
   type FocusEvent,
   type RefObject,
-  useEffect,
-  useEffectEvent,
   useId,
   useMemo,
   useRef,
@@ -24,6 +22,7 @@ import { LocaleTexts } from './LocaleTexts';
 import { TimePicker, type TimePickerProps } from './TimePicker';
 import { type TypedText, TypedTextContext } from './typedTextContext';
 import { useFormReset } from './useFormReset';
+import { useSaveBeforeSubmit } from './useSaveBeforeSubmit';
 import { useText } from './useText';
 import { cx, useForkedRef } from './utils';
 
@@ -278,35 +277,11 @@ function DateTimePickerContent({
     }
   };
 
-  // A form can be sent with focus still in a field or its popup, like with a
-  // keyboard shortcut. Typed text is saved first, so the form does not send the
-  // moment from before it. The browser has checked the form by then, so it
-  // is checked again: now a part can be missing.
-  const saveBeforeSubmit = useEffectEvent((event: Event) => {
-    const formElement = dateRef.current?.form;
-    if (!isTyping || !formElement || event.target !== formElement) {
-      return;
-    }
+  useSaveBeforeSubmit(dateRef, isTyping, () => {
     // One at a time, as the second is joined with the first.
     flushSync(() => dateText.textRef.current?.save());
     flushSync(() => timeText.textRef.current?.save());
-
-    const { submitter } = event as SubmitEvent;
-    const isChecked =
-      !formElement.noValidate &&
-      !(submitter as HTMLButtonElement | null)?.formNoValidate;
-    if (isChecked && !formElement.reportValidity()) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-    }
   });
-
-  useEffect(() => {
-    // Before the handlers of the app, also in a shadow root.
-    const page = rootRef.current!.getRootNode();
-    page.addEventListener('submit', saveBeforeSubmit, true);
-    return () => page.removeEventListener('submit', saveBeforeSubmit, true);
-  }, []);
 
   // Not the buttons, as only the date and the time tell when they lose
   // focus. With `autoFocus`, the date gets focus before the ref is set.
