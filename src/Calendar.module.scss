@@ -1,3 +1,5 @@
+@use 'press' as *;
+
 // Fills a narrow container, like a phone screen, but stops at 7 days of
 // 48px, so the days do not grow into big circles on a wide page. Never
 // narrower than the header, so the month name stays on one line.
@@ -58,7 +60,7 @@
     }
   }
 
-  &:not([aria-disabled='true']):active {
+  &:not([aria-disabled='true']):active:not(#{$dragged}) {
     background-color: var(--colors-gray-20);
   }
 
@@ -136,7 +138,7 @@
     }
   }
 
-  &:active {
+  &:active:not(#{$dragged}) {
     background-color: var(--colors-gray-20);
   }
 

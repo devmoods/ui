@@ -1,3 +1,5 @@
+@use 'press' as *;
+
 // https://codepen.io/andreacrawford/pen/NvqJXW
 
 .rating {
@@ -109,6 +111,6 @@
 }
 
 // Shows the tap, as hover styles are only for a mouse.
-.rating:not([data-disabled='true']) label:active {
+.rating:not([data-disabled='true']) label:active:not(#{$dragged}) {
   transform: scale(1.2);
 }

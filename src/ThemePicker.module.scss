@@ -1,3 +1,5 @@
+@use 'press' as *;
+
 .picker {
   margin: 0;
   padding: 0;
@@ -56,7 +58,7 @@
 }
 
 // Not in the hover media query, so a tap shows too.
-.option:active .input:not(:disabled) + .card {
+.option:active:not(#{$dragged}) .input:not(:disabled) + .card {
   border-color: var(--colors-primary);
   background: color-mix(
     in srgb,

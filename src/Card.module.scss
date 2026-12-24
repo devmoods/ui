@@ -1,3 +1,5 @@
+@use 'press' as *;
+
 .card {
   --link-overlay-radius: var(--border-radius-m);
   // Not the value of a table row around the card.
@@ -73,7 +75,7 @@
   // Feedback while pressed, also on touch where there is no hover. Not when
   // another button or link in the card is pressed.
   &:has(
-    [data-link-overlay]:active:is(
+    [data-link-overlay]:active:not(#{$dragged}):is(
         :not(.card td *):not(.card th *),
         .card td .card *,
         .card th .card *

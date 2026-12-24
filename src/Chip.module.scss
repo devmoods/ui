@@ -1,3 +1,5 @@
+@use 'press' as *;
+
 // The look of `variant="chips"` in RadioGroup and CheckboxGroup.
 
 .group {
@@ -46,7 +48,7 @@
     transform: translateY(-50%);
   }
 
-  &:active:not([data-disabled='true']) {
+  &:active:not(#{$dragged}):not([data-disabled='true']) {
     transform: scale(0.97);
   }
 

@@ -117,8 +117,8 @@ const cases = [
   },
   // With DateTimePicker, UploadList, the limits and messages of FileInput and
   // the options Picker loads from a server, the full library gzips to
-  // ~191.0 KB on Node 26. Node 24 in CI gives about 0.8 KB more.
-  { code: "export * from '@devmoods/ui';", maxGzip: 193 },
+  // ~192.5 KB on Node 26. Node 24 in CI gives about 0.7 KB more.
+  { code: "export * from '@devmoods/ui';", maxGzip: 195 },
 ];
 
 // Dependencies are bundled, like in an app, so the check also sees a

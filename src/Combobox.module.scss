@@ -1,3 +1,5 @@
+@use 'press' as *;
+
 :root {
   --combobox-popover-width-adjust: 0px;
 }
@@ -47,7 +49,11 @@
   outline-offset: calc(-1 * var(--focus-ring-width));
 }
 
+.item {
+  @include press-delay;
+}
+
 // A tap shows, as global.css turns off the browser's tap color.
-.item:active {
+.item:active:not(#{$dragged}) {
   background: var(--colors-gray-20);
 }

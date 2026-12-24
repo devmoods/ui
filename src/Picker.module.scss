@@ -1,3 +1,5 @@
+@use 'press' as *;
+
 .root {
   width: 100%;
   min-width: 100px;
@@ -63,7 +65,7 @@
   }
 }
 
-.field:not(:disabled, [aria-invalid='true']):active {
+.field:not(:disabled, [aria-invalid='true']):active:not(#{$dragged}) {
   background: var(--colors-forms-background-hover);
 }
 
@@ -169,7 +171,7 @@
     outline: var(--focus-ring-width) solid var(--focus-ring-color);
   }
 
-  &:active svg {
+  &:active:not(#{$dragged}) svg {
     opacity: 1;
   }
 
@@ -290,7 +292,12 @@
   outline-offset: calc(-1 * var(--focus-ring-width));
 }
 
-.item:not([aria-disabled='true']):active {
+// Choosing an option makes it active, so a fast tap shows too.
+.item {
+  @include press-delay;
+}
+
+.item:not([aria-disabled='true']):active:not(#{$dragged}) {
   background: color-mix(
     in srgb,
     var(--colors-primary) 20%,
@@ -507,7 +514,7 @@
     outline: var(--focus-ring-width) solid var(--focus-ring-color);
   }
 
-  &:active {
+  &:active:not(#{$dragged}) {
     opacity: 0.6;
   }
 }

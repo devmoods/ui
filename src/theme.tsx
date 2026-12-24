@@ -15,6 +15,7 @@ import { useClientOnly } from './ClientOnly';
 import { adjustColor, parseHexColor } from './color';
 import { breakpointsCss } from './responsiveCss';
 import { getThemeVariables } from './themeVariables';
+import { watchTouchDrags } from './touchDrag';
 import { useMedia } from './useMedia';
 import { useStorageState } from './useStorageState';
 import {
@@ -1429,6 +1430,9 @@ export function ThemeProvider({
     darkMode,
     hydrated,
   ]);
+
+  // What a finger pressed does not look pressed while it scrolls or swipes.
+  useEffect(watchTouchDrags, []);
 
   useInsertionEffect(() => {
     registerGlobalTheme(providerId.current, depth);

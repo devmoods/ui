@@ -1,3 +1,4 @@
+@use '../press' as *;
 @use '../responsive' as *;
 
 :root {
@@ -88,7 +89,7 @@
 }
 
 $own-link: '[data-link-overlay]:not(td [data-link-overlay-holder] *, th [data-link-overlay-holder] *, td table *, th table *)';
-$own-active-link: '[data-link-overlay]:active:not(td [data-link-overlay-holder] *, th [data-link-overlay-holder] *, td table *, th table *)';
+$own-active-link: '[data-link-overlay]:active:not(#{$dragged}):not(td [data-link-overlay-holder] *, th [data-link-overlay-holder] *, td table *, th table *)';
 
 // The cells pass clicks and taps through to the overlay, also on sticky
 // cells and on positioned content like an Avatar. Links, buttons and
@@ -252,7 +253,7 @@ thead .selectCheckbox {
     outline-offset: calc(-1 * var(--focus-ring-width));
   }
 
-  &:active::after {
+  &:active:not(#{$dragged})::after {
     background: color-mix(in srgb, var(--colors-gray-50) 10%, transparent);
   }
 }

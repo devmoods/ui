@@ -1,3 +1,5 @@
+@use 'press' as *;
+
 :root {
   --modal-header-height: 72px;
   --modal-padding: 24px;
@@ -175,7 +177,7 @@
 }
 
 // global.scss turns off the tap color of the browser.
-.closeButton:active {
+.closeButton:active:not(#{$dragged}) {
   color: var(--colors-primary-text);
 
   svg {

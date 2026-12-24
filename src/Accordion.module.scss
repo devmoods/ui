@@ -1,3 +1,5 @@
+@use 'press' as *;
+
 .accordionRow {
   border-bottom: var(--borders-width) var(--borders-style) var(--colors-border);
 }
@@ -100,7 +102,7 @@
   outline-offset: calc(-1 * var(--focus-ring-width));
 }
 
-.accordionHeader:active {
+.accordionHeader:active:not(#{$dragged}) {
   background: var(--colors-gray-10);
 }
 

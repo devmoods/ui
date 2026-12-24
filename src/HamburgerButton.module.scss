@@ -1,3 +1,5 @@
+@use 'press' as *;
+
 :root {
   --hamburger-bread-size: 4px;
   --hamburger-width: 36px;
@@ -25,7 +27,7 @@
     outline: var(--focus-ring-width) solid transparent;
   }
 
-  &:active {
+  &:active:not(#{$dragged}) {
     background: var(--hamburger-feedback);
   }
 }

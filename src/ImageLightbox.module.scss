@@ -1,3 +1,5 @@
+@use 'press' as *;
+
 .backdrop {
   background: rgba(0, 0, 0, 0.92);
   position: fixed;
@@ -145,7 +147,7 @@
 
   // global.scss turns off the tap color of the browser. `scale`, as the
   // arrows already use `transform` to center them.
-  &:active {
+  &:active:not(#{$dragged}) {
     background: rgba(0, 0, 0, 0.85);
     scale: 0.9;
   }
@@ -196,7 +198,7 @@
     }
   }
 
-  &:not([aria-disabled='true']):active {
+  &:not([aria-disabled='true']):active:not(#{$dragged}) {
     background: rgba(255, 255, 255, 0.25);
   }
 
@@ -356,7 +358,7 @@
     }
   }
 
-  &:active {
+  &:active:not(#{$dragged}) {
     transform: scale(0.94);
   }
 

@@ -1,3 +1,5 @@
+@use 'press' as *;
+
 .root {
   display: flex;
   align-items: center;
@@ -67,7 +69,7 @@
   }
 }
 
-.root:not([data-disabled='true']):active > .radio {
+.root:not([data-disabled='true']):active:not(#{$dragged}) > .radio {
   transform: scale(0.95);
 }
 
@@ -76,7 +78,9 @@
 }
 
 // A checked radio keeps its primary border while pressed.
-.root:not([data-disabled='true']):active > .input:not(:checked) ~ .radio {
+.root:not([data-disabled='true']):active:not(#{$dragged})
+  > .input:not(:checked)
+  ~ .radio {
   border-color: var(--colors-forms-border-hover);
   background: var(--colors-forms-background-hover);
 }
@@ -228,7 +232,7 @@
       }
     }
 
-    &:not([data-disabled='true']):active {
+    &:not([data-disabled='true']):active:not(#{$dragged}) {
       background: color-mix(
         in srgb,
         var(--colors-primary-text) 10%,
@@ -238,7 +242,7 @@
 
     // Keep the pressed tint at 15% so text contrast stays >= 4.5:1 in every
     // theme (including Blueprint and Game Boy in automatic dark mode).
-    &[data-checked='true']:not([data-disabled='true']):active {
+    &[data-checked='true']:not([data-disabled='true']):active:not(#{$dragged}) {
       background: color-mix(
         in srgb,
         var(--Radio-color, var(--colors-primary)) 15%,
@@ -319,7 +323,7 @@
       outline-color: CanvasText;
     }
 
-    &[data-checked='true']:not([data-disabled='true']):active {
+    &[data-checked='true']:not([data-disabled='true']):active:not(#{$dragged}) {
       background: Highlight;
     }
 

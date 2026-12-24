@@ -1,3 +1,5 @@
+@use 'press' as *;
+
 :root {
   --Switch-width: 38px;
   --Switch-height: 20px;
@@ -99,7 +101,7 @@
   }
 }
 
-.root:not([data-disabled='true']):active > .input {
+.root:not([data-disabled='true']):active:not(#{$dragged}) > .input {
   border-color: var(--colors-forms-border-hover);
   transform: scale(0.96);
 }

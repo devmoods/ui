@@ -1,3 +1,5 @@
+@use 'press' as *;
+
 // The pill track. The chosen segment sits raised on it.
 //
 // The `--segmented-control-*` variables are the theme's
@@ -264,11 +266,16 @@
   }
 }
 
-.segment:active:not([data-checked='true'], [data-disabled='true']) {
+.segment:active:not(#{$dragged}):not(
+    [data-checked='true'],
+    [data-disabled='true']
+  ) {
   background: color-mix(in srgb, var(--colors-primary-text) 14%, transparent);
 }
 
-.segment[data-checked='true']:active:not([data-disabled='true']) {
+.segment[data-checked='true']:active:not(#{$dragged}):not(
+    [data-disabled='true']
+  ) {
   transform: scale(0.97);
 }
 

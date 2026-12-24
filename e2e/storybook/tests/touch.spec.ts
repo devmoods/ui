@@ -2103,22 +2103,83 @@ test('a tap on a moving theme list only stops it, and the next tap picks the the
   expect(await storedTheme()).toBe('"melon-soda"');
 });
 
-// iOS Safari keeps `:active` on the link where the finger landed for the
+const NO_BACKGROUND = 'rgba(0, 0, 0, 0)';
+
+// iOS Safari keeps `:active` on the element where the finger landed for the
 // whole scroll. Chrome drops it when the scroll starts, so the test holds
 // it on.
-async function keepActive(page: Page, selector: string) {
+async function keepActive(page: Page, target: Locator) {
+  await target.evaluate((element) => {
+    element.setAttribute('data-test-active', '');
+  });
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('DOM.enable');
   await cdp.send('CSS.enable');
   const { root } = await cdp.send('DOM.getDocument');
   const { nodeId } = await cdp.send('DOM.querySelector', {
     nodeId: root.nodeId,
-    selector,
+    selector: '[data-test-active]',
   });
   await cdp.send('CSS.forcePseudoState', {
     nodeId,
     forcedPseudoClasses: ['active'],
   });
+}
+
+// Presses `target` and gives its background 0 and 100ms after.
+async function pressAndRead(page: Page, target: Locator) {
+  // The transition is long until the test has it, so it can not end first on
+  // a slow machine. Then it gets its own duration back, and the test sets
+  // the time.
+  const pressed = await target.evaluateHandle((element) => {
+    const result = { backgrounds: [] as string[] };
+    element.style.transitionDuration = '1000s';
+    element.addEventListener(
+      'transitionrun',
+      () => {
+        const animations = element.getAnimations();
+        for (const animation of animations) {
+          animation.pause();
+          animation.effect!.updateTiming({ duration: 0 });
+        }
+        element.style.transitionDuration = '';
+        for (const time of [0, 100]) {
+          for (const animation of animations) {
+            animation.currentTime = time;
+          }
+          result.backgrounds.push(getComputedStyle(element).backgroundColor);
+        }
+        for (const animation of animations) {
+          animation.play();
+        }
+      },
+      { once: true },
+    );
+    return result;
+  });
+
+  await keepActive(page, target);
+
+  await expect
+    .poll(async () => (await pressed.jsonValue()).backgrounds)
+    .toHaveLength(2);
+
+  // A color from color-mix() is see-through in another notation while the
+  // transition runs.
+  return (await pressed.jsonValue()).backgrounds.map((background) =>
+    background.endsWith(' / 0)') ? NO_BACKGROUND : background,
+  );
+}
+
+const backgroundOf = (locator: Locator) =>
+  locator.evaluate((element) => getComputedStyle(element).backgroundColor);
+
+async function touches(page: Page) {
+  const cdp = await page.context().newCDPSession(page);
+  return (
+    type: 'touchStart' | 'touchMove' | 'touchEnd',
+    ...touchPoints: Point[]
+  ) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
 }
 
 async function openPhoneMenu(page: Page) {
@@ -2144,19 +2205,13 @@ async function openPhoneMenu(page: Page) {
   return { link, from };
 }
 
-const NO_BACKGROUND = 'rgba(0, 0, 0, 0)';
-
 // Rests a finger on a link in the menu until the link looks pressed.
 async function pressSidebarLink(page: Page) {
   const { link, from } = await openPhoneMenu(page);
-  const cdp = await page.context().newCDPSession(page);
-  const touch = (
-    type: 'touchStart' | 'touchMove' | 'touchEnd',
-    ...touchPoints: Point[]
-  ) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
+  const touch = await touches(page);
 
   await touch('touchStart', from);
-  await keepActive(page, 'aside a[href="/components/Forms"]');
+  await keepActive(page, link);
 
   await expect(link).not.toHaveCSS('background-color', NO_BACKGROUND);
 
@@ -2228,35 +2283,140 @@ test('a finger that lands on a sidebar link does not press it at once', async ({
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   const { link } = await openPhoneMenu(page);
 
-  // The transition is long until the test has it, so it can not end first on
-  // a slow machine. Then it gets its own duration back, and the test sets
-  // the time.
-  const pressed = await link.evaluateHandle((element) => {
-    const result = { backgrounds: [] as string[] };
-    element.style.transitionDuration = '1000s';
-    element.addEventListener(
-      'transitionrun',
-      () => {
-        const [animation] = element.getAnimations();
-        animation.pause();
-        element.style.transitionDuration = '';
-        animation.effect!.updateTiming({ duration: 0 });
-        for (const time of [0, 100]) {
-          animation.currentTime = time;
-          result.backgrounds.push(getComputedStyle(element).backgroundColor);
-        }
-        animation.play();
-      },
-      { once: true },
-    );
-    return result;
-  });
-
-  await keepActive(page, 'aside a[href="/components/Forms"]');
-
-  await expect
-    .poll(async () => (await pressed.jsonValue()).backgrounds)
-    .toEqual([NO_BACKGROUND, NO_BACKGROUND]);
+  expect(await pressAndRead(page, link)).toEqual([
+    NO_BACKGROUND,
+    NO_BACKGROUND,
+  ]);
 
   await expect(link).not.toHaveCSS('background-color', NO_BACKGROUND);
 });
+
+// Lists that scroll in a popup. Each opens from the button or field with
+// this role and name, and the finger lands on one of the items.
+for (const [component, role, name, getItem] of [
+  [
+    'Picker',
+    'combobox',
+    'Fruit',
+    (page) => page.locator('[role="option"]:visible').nth(2),
+  ],
+  [
+    'DropdownMenu',
+    'button',
+    'Actions',
+    (page) => page.getByRole('menuitem', { name: 'Duplicate' }),
+  ],
+  [
+    'Combobox',
+    'combobox',
+    'Customer',
+    (page) => page.locator('[role="option"]:visible').nth(1),
+  ],
+  [
+    'CommandPalette',
+    'button',
+    'Open command palette',
+    (page) => page.locator('[role="option"]:visible').nth(2),
+  ],
+  [
+    'TimePicker',
+    'combobox',
+    'Meeting time',
+    (page) =>
+      page.locator('[role="option"][aria-selected="false"]:visible').nth(2),
+  ],
+  [
+    'ActionSheet',
+    'button',
+    'More',
+    (page) => page.getByRole('dialog').locator('button:enabled').nth(1),
+  ],
+] satisfies [
+  string,
+  'button' | 'combobox',
+  string,
+  (page: Page) => Locator,
+][]) {
+  test(`a scroll that starts in the list of ${component} does not press the item under the finger`, async ({
+    page,
+  }) => {
+    // Reduced motion sets its own duration, which the test could not change.
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    const finger = await fingers(page);
+    await page.goto(`/components/${component}`);
+    await finger.tap(
+      await centerOf(page.getByRole(role, { name, exact: true }).first()),
+    );
+    const item = getItem(page);
+
+    await expect(item).toBeVisible();
+
+    // The popup has slid in, so the item stands still.
+    await item.evaluate(async (element) => {
+      for (
+        let parent: Element | null = element;
+        parent;
+        parent = parent.parentElement
+      ) {
+        await Promise.all(
+          parent.getAnimations().map(({ finished }) => finished),
+        );
+      }
+    });
+    const from = await centerOf(item);
+    const touch = await touches(page);
+    const before = await backgroundOf(item);
+
+    await touch('touchStart', from);
+
+    // Not pressed at once, only when the finger rests on it.
+    expect(await pressAndRead(page, item)).toEqual([before, before]);
+
+    await expect(item).not.toHaveCSS('background-color', before);
+
+    await touch('touchMove', { x: from.x, y: from.y - 25 });
+
+    // The finger is still down.
+    await expect(item).toHaveCSS('background-color', before);
+  });
+}
+
+// On a page that scrolls. A row gets the look of the link in it.
+for (const [component, getTarget, getLook] of [
+  [
+    'Button',
+    (page) => page.locator('main button:enabled').first(),
+    (target) => target,
+  ],
+  [
+    'ListGroup',
+    (page) => page.getByRole('link', { name: 'Long run' }),
+    (target) => target.locator('xpath=ancestor::li[1]'),
+  ],
+  [
+    'Table',
+    (page) => page.locator('tbody [data-link-overlay]').first(),
+    (target) => target.locator('xpath=ancestor::td[1] | ancestor::th[1]'),
+  ],
+] satisfies [string, (page: Page) => Locator, (target: Locator) => Locator][]) {
+  test(`a scroll of the page that starts on a ${component} does not leave it pressed`, async ({
+    page,
+  }) => {
+    await page.goto(`/components/${component}`);
+    const target = getTarget(page);
+    const look = getLook(target);
+    const from = await centerOf(target);
+    const touch = await touches(page);
+    const before = await backgroundOf(look);
+
+    await touch('touchStart', from);
+    await keepActive(page, target);
+
+    await expect(look).not.toHaveCSS('background-color', before);
+
+    await touch('touchMove', { x: from.x, y: from.y - 25 });
+
+    // The finger is still down.
+    await expect(look).toHaveCSS('background-color', before);
+  });
+}

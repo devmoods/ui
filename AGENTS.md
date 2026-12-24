@@ -191,6 +191,12 @@ Check all of them when you change exports or the build.
   - Put hover styles in `@media (hover: hover)`, or they stay after a tap.
     Give what can be tapped an `:active` style, as `global.scss` turns off
     the browser's own tap color.
+  - Write it as `:active:not(#{$dragged})` (`src/_press.scss`), or iOS
+    Safari shows it during a whole scroll. The element must be one of
+    `PRESSABLE` in `src/touchDrag.ts`. In a list that scrolls, also use
+    `@include press-delay`, so a finger that lands does not make the item
+    blink. Not on buttons: a fast tap ends before the delay and shows
+    nothing.
 - Keyboard: follow the WAI-ARIA patterns. Escape closes things. Arrow keys
   move inside lists, grids and pickers.
 - Focus:

@@ -1,3 +1,5 @@
+@use 'press' as *;
+
 .alert {
   /* Same as the tint in `statusTextColor` in theme.tsx */
   --alert-tint: 25%;
@@ -84,7 +86,7 @@
     }
   }
 
-  &:active {
+  &:active:not(#{$dragged}) {
     background: color-mix(
       in srgb,
       var(--alert-text) 20%,

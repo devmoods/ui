@@ -1,3 +1,5 @@
+@use 'press' as *;
+
 .root {
   position: relative;
   display: inline-block;
@@ -85,7 +87,12 @@
     }
   }
 
-  &:active:not([data-disabled='true'], [data-selected='true']) {
+  @include press-delay;
+
+  &:active:not(#{$dragged}):not(
+      [data-disabled='true'],
+      [data-selected='true']
+    ) {
     background-color: var(--colors-gray-20);
   }
 
@@ -141,7 +148,7 @@
     background: var(--colors-forms-background-disabled);
   }
 
-  &:active:not(:disabled) {
+  &:active:not(#{$dragged}):not(:disabled) {
     background-color: var(--colors-gray-30);
   }
 
@@ -167,7 +174,7 @@
     }
   }
 
-  &:active {
+  &:active:not(#{$dragged}) {
     background-color: var(--colors-gray-20);
   }
 
