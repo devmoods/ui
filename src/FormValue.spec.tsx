@@ -71,17 +71,15 @@ test('sends a fixed format, and shows the format of the locale', () => {
   ]);
 });
 
-test('the name of a DateRangePicker sends the text in the field', () => {
+test('a DateRangePicker with a name from JavaScript does not send its text', () => {
+  const props = { name: 'dates' } as object;
   render(
     <Form>
-      <DateRangePicker name="dates" startName="from" defaultValue={october} />
+      <DateRangePicker startName="from" defaultValue={october} {...props} />
     </Form>,
   );
 
-  expect(sent()).toEqual([
-    ['dates', '10/01/2026 – 10/05/2026'],
-    ['from', '2026-10-01'],
-  ]);
+  expect(sent()).toEqual([['from', '2026-10-01']]);
 });
 
 test('formatDate changes what the user sees, and not what is sent', () => {

@@ -45,9 +45,10 @@ import { cx, useForkedRef } from './utils';
 
 export interface DateRangePickerProps
   extends
+    // No `name`: each date has a name of its own.
     Omit<
       ComponentProps<typeof Input>,
-      'type' | 'value' | 'defaultValue' | 'onChange'
+      'type' | 'value' | 'defaultValue' | 'onChange' | 'name'
     >,
     Pick<
       CalendarProps,
@@ -76,8 +77,8 @@ export interface DateRangePickerProps
   /** Show a button in the field that clears the range. */
   clearable?: boolean;
   /**
-   * The name of the start date in a form. It is sent like `2026-10-20` in
-   * every locale, and not like the text in the field, which `name` sends.
+   * The name of the start date in a form. It sends the date like
+   * `2026-10-20` in every locale, and not the text in the field.
    */
   startName?: string;
   /** The name of the end date in a form, in the same format as the start. */
@@ -115,9 +116,14 @@ function DateRangePickerContent({
   className,
   style,
   size,
-  ...inputProps
+  ...props
 }: DateRangePickerProps) {
   const t = useText();
+  // Not in the props type, but JavaScript, or a wrapper that spreads its
+  // props, can still pass it. It would send the text in the field.
+  const { name: _name, ...inputProps } = props as typeof props & {
+    name?: string;
+  };
   // `null` is a controlled empty field. Only a missing `value` lets the
   // field keep its own.
   const controlled = valueProp !== undefined;
