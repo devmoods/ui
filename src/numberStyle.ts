@@ -1,3 +1,4 @@
+import { cacheGetOrSet } from './format/cache';
 import { intlLocales, toLanguageTag } from './languageTag';
 
 /** A JavaScript number as text, like `-1.5` or `1e3`. */
@@ -67,16 +68,13 @@ export function numberStyleFor(locale: string | undefined): NumberStyle {
   if (!tag) {
     return DOT_STYLE;
   }
-  let style = numberStyles.get(tag);
-  if (!style) {
+  return cacheGetOrSet(numberStyles, tag, () => {
     const parts = new Intl.NumberFormat(intlLocales(tag)).formatToParts(
       12345.6,
     );
     const decimal = parts.find((part) => part.type === 'decimal')?.value;
     const group = parts.find((part) => part.type === 'group')?.value;
     // Without a group mark, numbers are read without groups.
-    style = makeNumberStyle(decimal === ',' ? ',' : '.', group ?? '');
-    numberStyles.set(tag, style);
-  }
-  return style;
+    return makeNumberStyle(decimal === ',' ? ',' : '.', group ?? '');
+  });
 }

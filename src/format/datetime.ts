@@ -1,5 +1,6 @@
 import { differenceInCalendarDays, format, isValid, parseISO } from 'date-fns';
 
+import { cacheGetOrSet } from './cache.js';
 import {
   clockTimeIn,
   dateTimeFormat,
@@ -64,8 +65,7 @@ const hourFormats = new Map<string, '2-digit' | 'numeric'>();
 // `9` in others, like `en-US` and `fi`. The fields must do the same, so
 // `formatDateTime` and `formatTime` give the same time.
 function hourFormat(locale: string) {
-  let hour = hourFormats.get(locale);
-  if (hour == null) {
+  return cacheGetOrSet(hourFormats, locale, () => {
     // The digits 0-9, like the text it is used for. Other digits, like
     // Chakma ones, can take two UTF-16 code units each.
     const parts = dateTimeFormat(locale, {
@@ -73,10 +73,8 @@ function hourFormat(locale: string) {
       numberingSystem: 'latn',
     }).formatToParts(new Date(2000, 0, 1, 9));
     const digits = parts.find((part) => part.type === 'hour')?.value;
-    hour = digits?.length === 2 ? '2-digit' : 'numeric';
-    hourFormats.set(locale, hour);
-  }
-  return hour;
+    return digits?.length === 2 ? '2-digit' : 'numeric';
+  });
 }
 
 // The digits 0-9 in every locale, like the short date and the pickers, so
@@ -281,12 +279,11 @@ function relativeTimeFormat(
   options: Intl.RelativeTimeFormatOptions,
 ) {
   const cacheKey = `${locale} ${options.style} ${options.numeric}`;
-  let formatter = relativeFormatCache.get(cacheKey);
-  if (formatter == null) {
-    formatter = new Intl.RelativeTimeFormat(intlLocales(locale), options);
-    relativeFormatCache.set(cacheKey, formatter);
-  }
-  return formatter;
+  return cacheGetOrSet(
+    relativeFormatCache,
+    cacheKey,
+    () => new Intl.RelativeTimeFormat(intlLocales(locale), options),
+  );
 }
 
 /**

@@ -1,5 +1,6 @@
 import { createContext, Fragment, type ReactNode, use } from 'react';
 
+import { cacheGetOrSet } from './format/cache';
 import { LocaleContext } from './localeContext';
 import { numberText } from './numberText';
 import { type ComponentTexts, enTexts, type PluralText } from './texts';
@@ -43,13 +44,13 @@ function useFindText(): (key: TextKey) => FoundText {
 const pluralRulesCache = new Map<string, Intl.PluralRules>();
 
 function pluralCategory(locale: string, count: number) {
-  let rules = pluralRulesCache.get(locale);
-  if (rules == null) {
-    // English for a language that is not known, and not the language of the
-    // machine, so the server and the browser agree.
-    rules = new Intl.PluralRules([locale, 'en']);
-    pluralRulesCache.set(locale, rules);
-  }
+  // English for a language that is not known, and not the language of the
+  // machine, so the server and the browser agree.
+  const rules = cacheGetOrSet(
+    pluralRulesCache,
+    locale,
+    () => new Intl.PluralRules([locale, 'en']),
+  );
   return rules.select(count);
 }
 
