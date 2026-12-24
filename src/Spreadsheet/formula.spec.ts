@@ -1084,3 +1084,19 @@ describe('shiftFormula', () => {
     expect(shiftFormula('="open', 1, 0)).toBe('="open');
   });
 });
+
+describe('ROUND with extreme digits', () => {
+  it('handles digits that overflow or underflow 10**digits', () => {
+    const engine = createSpreadsheetEngine([
+      ['=ROUND(1.5, 400)', '=ROUNDUP(1.5, 400)', '=ROUNDDOWN(1.5, 400)'],
+      ['=ROUND(1.5, -400)', '=ROUNDDOWN(1.5, -400)', '=ROUND(1e200, 200)'],
+    ]);
+
+    expect(engine.getValue(0, 0)).toBe(1.5);
+    expect(engine.getValue(0, 1)).toBe(1.5);
+    expect(engine.getValue(0, 2)).toBe(1.5);
+    expect(engine.getValue(1, 0)).toBe(0);
+    expect(engine.getValue(1, 1)).toBe(0);
+    expect(engine.getValue(1, 2)).toBe(1e200);
+  });
+});
