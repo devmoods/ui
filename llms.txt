@@ -1081,9 +1081,10 @@ export function PriceRange() {
   `ø` and `æ` are letters of their own. `clearable` adds a button that clears the value. With `name` the value is
   sent with a form like a native select, and `required` and form reset
   work. A value that is not in `options` is shown as it is, and sent too.
+  Give its label (and icon) in `selectedOptions`, a list like `options`.
   Lists of 10 000 options are fine. When the app can not load all the
-  options first, search on the server with `loadOptions` (see
-  the `OrderCustomer` example). On
+  options first, `options` can be a function that searches on the server
+  (see the `OrderCustomer` example). On
   phones the options open in a sheet from the bottom (`sheet` changes it).
   The sheet fits above the on-screen keyboard while you search. The
   keyboard only opens when the user taps the search field, not on a tap
@@ -1541,10 +1542,10 @@ export function IssueForm() {
 }
 ```
 
-Pick one record from many, like a customer, with `loadOptions(search, signal)`.
-It returns a promise of the options. The picker calls it with an empty text
-each time the list opens, and with the typed text, without spaces at the
-ends, when the user stops typing for a moment:
+Pick one record from many, like a customer. Give `Picker` a function in
+`options`: `(search, signal)`, which returns a promise of the options. The
+picker calls it with an empty text each time the list opens, and with the typed
+text, without spaces at the ends, when the user stops typing for a moment:
 
 - The list shows the result as it is, so the server decides what matches and
   how many to send. Send for example the 20 best.
@@ -1554,13 +1555,14 @@ ends, when the user stops typing for a moment:
   not choose a wrong one. When the promise fails, it shows an error and a "Try
   again" button. `fetch` does not fail on a 404 or 500, so check
   `response.ok`. The error is logged in development only. To send it to your
-  error tracking, catch it in `loadOptions`, report it and throw it again. Do
+  error tracking, catch it in your function, report it and throw it again. Do
   not report it when `signal.aborted` is true: then the picker stopped the
   request itself.
-- `options` is not shown in the list here. It gives the label (and icon) of a
-  value that is chosen from the start. Without it, the field shows the value,
-  like an id. Pass `[]` when nothing is chosen. The picker remembers the
-  labels of options it has loaded.
+- `selectedOptions` gives the label (and icon) of a value that is chosen from
+  the start. Without it, the field shows the value, like an id. It is not shown
+  in the list, and it does not choose anything: that is `value` or
+  `defaultValue`. The picker remembers the labels of options it has loaded, so
+  you do not need to update it when the user chooses another one.
 - Pass `signal` on to `fetch`. It stops a request the user no longer needs.
 
 ```tsx
@@ -1598,8 +1600,8 @@ export function OrderCustomer({ customer }: { customer: Customer | null }) {
     <Picker
       label="Customer"
       name="customerId"
-      options={customer ? [toOption(customer)] : []}
-      loadOptions={searchCustomers}
+      options={searchCustomers}
+      selectedOptions={customer ? [toOption(customer)] : []}
       value={customerId}
       onChange={setCustomerId}
     />

@@ -11,11 +11,11 @@ interface Result {
   failed: boolean;
 }
 
-const noOptions: readonly PickerOption[] = [];
+export const noOptions: readonly PickerOption[] = [];
 
 /**
- * The options of a `Picker` with `loadOptions`: asks for them when the list
- * opens and while the user types. It never returns options for an older
+ * The options of a `Picker` where `options` is a function: asks for them when
+ * the list opens and while the user types. It never returns options for an older
  * search, so Enter can not choose one of them.
  */
 export function useLoadedOptions(
@@ -69,7 +69,7 @@ export function useLoadedOptions(
         // The list only says that it failed. A stopped request is no error.
         if (process.env.NODE_ENV !== 'production' && !signal.aborted) {
           // oxlint-disable-next-line no-console
-          console.warn('Picker: loadOptions failed.', error);
+          console.warn('Picker: could not load the options.', error);
         }
       }
       // An old request, or the list has closed.

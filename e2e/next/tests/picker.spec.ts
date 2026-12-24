@@ -248,8 +248,8 @@ for (const { name, touchPoints } of cases) {
   });
 }
 
-// With `loadOptions`. The page has a server that fails the first search for
-// "broken".
+// With a function in `options`. The page has a server that fails the first
+// search for "broken".
 test('a sheet with options from a server keeps its height, and can try again', async ({
   page,
 }) => {

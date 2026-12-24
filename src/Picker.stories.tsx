@@ -364,11 +364,11 @@ const CUSTOMERS: PickerOption[] = [
 }));
 
 /**
- * The customer on an order. With `loadOptions` the server does the search, so
- * the app does not load thousands of customers first. The value is the
- * customer number, so the two called Fjordlys AS are not mixed up. `options`
- * gives the name of the customer that is chosen from the start. Turn on "No
- * network" and open the list to see the error.
+ * The customer on an order. `options` is a function, so the server does the
+ * search and the app does not load thousands of customers first. The value is
+ * the customer number, so the two called Fjordlys AS are not mixed up.
+ * `selectedOptions` gives the name of the customer that is chosen from the
+ * start. Turn on "No network" and open the list to see the error.
  */
 export function SearchOnTheServer() {
   const [customer, setCustomer] = useState<string | null>('1004');
@@ -395,8 +395,8 @@ export function SearchOnTheServer() {
         <Picker
           label="Customer"
           hint="Search by name or customer number"
-          options={CUSTOMERS.filter(({ value }) => value === '1004')}
-          loadOptions={searchCustomers}
+          options={searchCustomers}
+          selectedOptions={CUSTOMERS.filter(({ value }) => value === '1004')}
           clearable
           value={customer}
           onChange={setCustomer}
