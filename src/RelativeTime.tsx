@@ -6,6 +6,7 @@ import {
   useSyncExternalStore,
 } from 'react';
 
+import { cacheGetOrSet } from './format/cache';
 import { type DateIsh, formatRelativeTime } from './format/datetime';
 import { isDateOnly, isInstant, toTimeZone, zoneSuffix } from './format/intl';
 import { intlLocales } from './languageTag';
@@ -90,16 +91,17 @@ function formatFullDate(
   dateOnly: boolean,
 ) {
   const key = `${locale} ${timeZone ?? ''} ${dateOnly}`;
-  let formatter = fullDateFormats.get(key);
-  if (formatter == null) {
-    // A date without a time gets no time, not a made-up midnight.
-    formatter = new Intl.DateTimeFormat(intlLocales(locale), {
-      dateStyle: 'long',
-      ...(!dateOnly && { timeStyle: 'short' }),
-      ...(timeZone && { timeZone }),
-    });
-    fullDateFormats.set(key, formatter);
-  }
+  // A date without a time gets no time, not a made-up midnight.
+  const formatter = cacheGetOrSet(
+    fullDateFormats,
+    key,
+    () =>
+      new Intl.DateTimeFormat(intlLocales(locale), {
+        dateStyle: 'long',
+        ...(!dateOnly && { timeStyle: 'short' }),
+        ...(timeZone && { timeZone }),
+      }),
+  );
   return formatter.format(time);
 }
 

@@ -51,11 +51,17 @@ export function useHaptic(): HapticHandler {
 // toggled.
 let iosSwitch: HTMLLabelElement | null = null;
 function webHaptic(kind: HapticKind) {
-  if (typeof navigator.vibrate === 'function') {
+  if (
+    typeof navigator !== 'undefined' &&
+    typeof navigator.vibrate === 'function'
+  ) {
     // Chrome blocks it, with a warning, until the user has tapped the page.
     if (navigator.userActivation?.hasBeenActive ?? true) {
       navigator.vibrate(kind === 'impact' ? 8 : 4);
     }
+    return;
+  }
+  if (typeof document === 'undefined' || !document.body) {
     return;
   }
   if (!iosSwitch?.isConnected) {

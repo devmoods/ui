@@ -1932,4 +1932,40 @@ describe('<ImageLightbox zoom />', () => {
       vi.stubGlobal('ResizeObserver', original);
     }
   });
+
+  test('restores the lightbox if onClose throws during swipe-to-dismiss', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const failure = new Error('cannot close');
+    try {
+      render(
+        <ImageLightbox
+          open
+          images={[{ src: 'a.jpg', alt: 'A' }]}
+          currentImage={0}
+          onImageChange={() => {}}
+          onClose={() => {
+            throw failure;
+          }}
+        />,
+      );
+      const dialog = await screen.findByRole('dialog');
+      swipe(dialog, { y: 150 });
+
+      expect(dialog).toHaveAttribute('data-dismissing');
+
+      expect(() => {
+        act(() => {
+          vi.advanceTimersByTime(250);
+        });
+      }).toThrow(failure);
+
+      act(() => {
+        vi.advanceTimersByTime(600);
+      });
+
+      expect(dialog).not.toHaveAttribute('data-dismissing');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

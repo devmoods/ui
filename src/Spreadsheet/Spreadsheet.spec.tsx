@@ -2922,3 +2922,38 @@ test('inline column and lock settings only redraw rows that change', () => {
   expect(cell(2, 1)).toHaveAttribute('aria-readonly', 'true');
   expect(cell(2, 1).style.width).toBe('180px');
 });
+
+test('right-clicking the fill handle or a column resize handle does not start a drag', () => {
+  const onColumnResize = vi.fn();
+  const { container } = render(
+    <Spreadsheet
+      defaultValue={DATA}
+      columns={[{ width: 120 }, { width: 120 }]}
+      onColumnResize={onColumnResize}
+    />,
+  );
+
+  const resize = container.querySelector<HTMLElement>(
+    '[class*="resizeHandle"]',
+  )!;
+  fireEvent.pointerDown(resize, {
+    button: 2,
+    isPrimary: true,
+    pointerId: 1,
+    clientX: 120,
+  });
+  fireEvent.pointerMove(resize, { pointerId: 1, clientX: 200 });
+  fireEvent.pointerUp(document.body, { pointerId: 1, clientX: 200 });
+
+  expect(onColumnResize).not.toHaveBeenCalled();
+
+  const fill = container.querySelector<HTMLElement>('[class*="fillHandle"]')!;
+  const down = new MouseEvent('pointerdown', {
+    bubbles: true,
+    cancelable: true,
+    button: 2,
+  });
+  fireEvent(fill, down);
+
+  expect(down.defaultPrevented).toBe(false);
+});

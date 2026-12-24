@@ -60,3 +60,18 @@ test('<Panel /> does not put the title in an attribute', () => {
   expect(container.firstElementChild).not.toHaveAttribute('data-title');
   expect(screen.getByText('Settings').tagName).toBe('STRONG');
 });
+
+test('<Panel /> treats false and empty string title as absent, but keeps 0', () => {
+  const { container, rerender } = render(<Panel title={false}>Content</Panel>);
+
+  expect(container.firstElementChild!.children).toHaveLength(0);
+
+  rerender(<Panel title="">Content</Panel>);
+
+  expect(container.firstElementChild!.children).toHaveLength(0);
+
+  rerender(<Panel title={0}>Content</Panel>);
+
+  expect(container.firstElementChild!.children).toHaveLength(1);
+  expect(screen.getByText('0')).toBeInTheDocument();
+});

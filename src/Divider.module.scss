@@ -20,17 +20,41 @@
   }
 }
 
+.labeled {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-m);
+  width: 100%;
+  height: 100%;
+
+  .line {
+    border: none;
+    margin: 0;
+    flex: 1;
+  }
+
+  &[data-orientation='horizontal'] {
+    flex-direction: row;
+
+    .line {
+      border-bottom: var(--borders-width) var(--borders-style)
+        var(--divider-color);
+      height: 0;
+    }
+  }
+
+  &[data-orientation='vertical'] {
+    flex-direction: column;
+
+    .line {
+      border-right: var(--borders-width) var(--borders-style)
+        var(--divider-color);
+      width: 0;
+    }
+  }
+}
+
 .title {
-  position: absolute;
-  // The middle of the line, horizontal or vertical.
-  top: 50%;
-  left: 50%;
-  right: 50%;
-  transform: translate(-50%, -50%);
-  background: var(--colors-surface);
-  width: fit-content;
-  padding-inline-start: var(--spacing-m);
-  padding-inline-end: var(--spacing-m);
   white-space: nowrap;
   color: var(--colors-gray-50);
   user-select: none;

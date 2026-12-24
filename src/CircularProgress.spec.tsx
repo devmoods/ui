@@ -168,3 +168,19 @@ test('<CircularProgress /> hides its drawing from screen readers', () => {
     'true',
   );
 });
+
+test('<CircularProgress /> normalizes indeterminate arc length across sizes', () => {
+  const { rerender } = render(<CircularProgress size={22} thickness={2} />);
+  const indicator = () =>
+    screen.getByRole('progressbar').querySelectorAll('circle')[1];
+
+  expect(indicator()).toHaveAttribute('pathLength', '100');
+
+  rerender(<CircularProgress size={64} thickness={4} />);
+
+  expect(indicator()).toHaveAttribute('pathLength', '100');
+
+  rerender(<CircularProgress value={40} size={40} />);
+
+  expect(indicator()).not.toHaveAttribute('pathLength');
+});

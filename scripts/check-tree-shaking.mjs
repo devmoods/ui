@@ -49,7 +49,9 @@ const cases = [
     without: ['dist/theme.js'],
     // The Norwegian texts are in LocaleProvider, not here.
     notIn: ['Lukk'],
-    maxGzip: 5,
+    // Includes the English texts of all components (via CircularProgress ->
+    // useText) and the bounded Intl cache.
+    maxGzip: 5.3,
   },
   {
     code: "export { Input } from '@devmoods/ui';",

@@ -87,25 +87,21 @@
   isolation: isolate;
 }
 
+$own-link: '[data-link-overlay]:not(td [data-link-overlay-holder] *, th [data-link-overlay-holder] *, td table *, th table *)';
+$own-active-link: '[data-link-overlay]:active:not(td [data-link-overlay-holder] *, th [data-link-overlay-holder] *, td table *, th table *)';
+
 // The cells pass clicks and taps through to the overlay, also on sticky
 // cells and on positioned content like an Avatar. Links, buttons and
 // fields take them as usual. So nothing in the row needs to be lifted
 // above the overlay, and fields that stack their own parts, like Picker,
 // Select and SegmentedControl, keep their own order.
 //
-// Not when the link is in a Card or ListGroupItem in a cell: that one holds
-// its own link, and the rest of the row works as usual. A selector can not
-// tell which cell is nearest, so the rows of a table inside a Card in a
-// cell of another table are left out too. There the cells keep their
-// clicks, and the link opens from its text.
-.root
-  > tbody
-  > tr:has(
-    [data-link-overlay]:not(
-      td [data-link-overlay-holder] *,
-      th [data-link-overlay-holder] *
-    )
-  ) {
+// Not when the link is in a Card, ListGroupItem or nested Table in a cell:
+// that one holds its own link, and the rest of the row works as usual. A
+// selector can not tell which cell is nearest, so the rows of a table
+// inside a Card or another table's cell are left out too. There the cells
+// keep their clicks, and the link opens from its text.
+.root > tbody > tr:has(#{$own-link}) {
   // Row headers too, like `<th scope="row">`.
   > :is(td, th) {
     pointer-events: none;
@@ -123,7 +119,9 @@
     audio,
     video,
     [tabindex],
-    [contenteditable]
+    [contenteditable],
+    [data-link-overlay-holder],
+    table
   ) {
     pointer-events: auto;
   }
@@ -131,12 +129,12 @@
 
 // The overlay is below the cells, so a cell with a background would cover
 // its focus ring. The ring is drawn above them, also above sticky cells.
-.root > tbody > tr [data-link-overlay]:focus-visible::after {
+.root > tbody > tr #{$own-link}:focus-visible::after {
   box-shadow: none;
   outline: none;
 }
 
-.root > tbody > tr [data-link-overlay]:focus-visible::before {
+.root > tbody > tr #{$own-link}:focus-visible::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -151,14 +149,7 @@
 
 // Tap targets on touch screens are at least 44px high.
 @media (pointer: coarse) {
-  .root
-    > tbody
-    > tr:has(
-      [data-link-overlay]:not(
-        td [data-link-overlay-holder] *,
-        th [data-link-overlay-holder] *
-      )
-    ) {
+  .root > tbody > tr:has(#{$own-link}) {
     height: max(44px, var(--table-tbody-row-height));
   }
 }
@@ -177,15 +168,7 @@
 
 // Feedback while pressed, also on touch where there is no hover. Not when
 // another button or link in the row is pressed.
-.root
-  > tbody
-  > tr:has(
-    [data-link-overlay]:active:not(
-        td [data-link-overlay-holder] *,
-        th [data-link-overlay-holder] *
-      )
-  )
-  > :is(td, th) {
+.root > tbody > tr:has(#{$own-active-link}) > :is(td, th) {
   background: color-mix(
     in srgb,
     var(--colors-primary) 15%,
@@ -439,7 +422,9 @@ $value-cell: '.cards > tbody > tr > #{$cell}:not(.selectCell, :first-child, .sel
   min-width: pick($cards, 100%, auto);
 }
 
-#{$title-cell} {
+// Row headers (`<th scope="row">`) stay 600 from `.root th` in both layouts.
+.cards > tbody > tr > td:first-child:not(.selectCell),
+.cards > tbody > tr > .selectCell + td {
   font-weight: pick($cards, 600, normal);
 }
 
@@ -516,14 +501,7 @@ $value-cell: '.cards > tbody > tr > #{$cell}:not(.selectCell, :first-child, .sel
 // short title still gets 44px. The same selector as there, and
 // one more class, so this wins.
 @media (pointer: coarse) {
-  .cards.root
-    > tbody
-    > tr:has(
-      [data-link-overlay]:not(
-        td [data-link-overlay-holder] *,
-        th [data-link-overlay-holder] *
-      )
-    ) {
+  .cards.root > tbody > tr:has(#{$own-link}) {
     height: pick($cards, auto, max(44px, var(--table-tbody-row-height)));
     min-height: pick($cards, 44px, auto);
   }

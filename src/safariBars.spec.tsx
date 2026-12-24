@@ -31,7 +31,8 @@ beforeEach(() => {
   running = false;
   document.documentElement.style.backgroundColor = PAGE;
   document.elementsFromPoint = (_, y) => (y === 4 ? hits.top : hits.bottom);
-  Element.prototype.getAnimations = () => (running ? [{} as Animation] : []);
+  Element.prototype.getAnimations = () =>
+    running ? [{ playState: 'running' } as Animation] : [];
 });
 
 afterEach(async () => {
@@ -769,4 +770,49 @@ test('a Modal has the bars only while it is open', async () => {
   unmount();
 
   await waitFor(() => expect(getBars()).toHaveLength(0));
+});
+
+test('stops polling when animations are finished or paused', async () => {
+  addHeader();
+  const backdrop = addBackdrop();
+  Element.prototype.getAnimations = () => [
+    { playState: 'finished', pending: false } as Animation,
+    { playState: 'paused', pending: false } as Animation,
+  ];
+
+  open(backdrop);
+  await frames(15);
+
+  const getStyle = vi.spyOn(window, 'getComputedStyle');
+  await frames(5);
+
+  expect(getStyle).not.toHaveBeenCalled();
+});
+
+test('removes bars when a closed backdrop is detached after polling stopped', async () => {
+  addHeader();
+  const backdrop = addBackdrop();
+  const close = open(backdrop)!;
+
+  await waitFor(() => expect(getBars()).toHaveLength(2));
+
+  close();
+  // Wait past STILL_FRAMES while backdrop stays visible, so polling stops.
+  await frames(15);
+
+  expect(getBars()).toHaveLength(2);
+
+  // Removing the backdrop without mutating its own attributes cleans up.
+  backdrop.remove();
+
+  await waitFor(() => expect(getBars()).toHaveLength(0));
+});
+
+test('reads scientific-notation alpha values', () => {
+  expect(toSafariColor('rgba(0, 0, 0, 1e-5)', PAGE)).toBe(
+    over('rgb(0, 0, 0)', 0, PAGE),
+  );
+  expect(toSafariColor('color(srgb 0 0 0 / 5e-1)', PAGE)).toBe(
+    over('color(srgb 0 0 0)', 50, PAGE),
+  );
 });

@@ -56,3 +56,21 @@ test('without vibrate, it toggles a hidden native switch, once in the page', () 
   // Toggled twice.
   expect(switches[0].checked).toBe(false);
 });
+
+test('does not throw when called without document.body', () => {
+  render(<Probe />);
+  document.querySelector('label[hidden]')?.remove();
+  const originalBody = document.body;
+  Object.defineProperty(document, 'body', {
+    configurable: true,
+    value: null,
+  });
+  try {
+    expect(() => tick('selection')).not.toThrow();
+  } finally {
+    Object.defineProperty(document, 'body', {
+      configurable: true,
+      value: originalBody,
+    });
+  }
+});

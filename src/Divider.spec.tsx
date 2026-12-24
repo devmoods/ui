@@ -47,3 +47,24 @@ test('<Divider /> passes className, style, ref and other props to its root', () 
   expect(root).toHaveAttribute('data-testid', 'divider');
   expect(root).toHaveAttribute('aria-hidden', 'true');
 });
+
+test('<Divider /> renders title={0} as a sibling of the separator and ignores false/empty title', () => {
+  const { container, rerender } = render(<Divider horizontal title={0} />);
+
+  const title = screen.getByText('0');
+  const separator = screen.getByRole('separator');
+
+  expect(title.tagName).toBe('SPAN');
+  // ARIA treats children of role="separator" as presentational, so the
+  // title must stay outside the separator to remain readable.
+  expect(separator).not.toContainElement(title);
+  expect(screen.getAllByRole('separator')).toHaveLength(1);
+
+  rerender(<Divider horizontal title={false} />);
+
+  expect(container.querySelector('span')).toBeNull();
+
+  rerender(<Divider horizontal title="" />);
+
+  expect(container.querySelector('span')).toBeNull();
+});

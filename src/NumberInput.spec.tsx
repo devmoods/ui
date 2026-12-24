@@ -1758,4 +1758,78 @@ describe('NumberInput with text that is not a number', () => {
       read.mockRestore();
     }
   });
+
+  test('treats NaN and empty string min/max as unset limits', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const { rerender } = render(
+      <NumberInput label="Amount" min={NaN} max={NaN} onChange={onChange} />,
+    );
+    const input = screen.getByRole('textbox');
+
+    await user.type(input, '-42');
+    await user.tab();
+
+    expect(input).toHaveValue('-42');
+    expect(lastValue(onChange)).toBe('-42');
+
+    rerender(<NumberInput label="Amount" min="" max="" onChange={onChange} />);
+    await user.clear(input);
+    await user.type(input, '42');
+    await user.tab();
+
+    expect(input).toHaveValue('42');
+    expect(lastValue(onChange)).toBe('42');
+  });
+
+  test('does not clamp or mark unreadable on blur when inside a disabled fieldset', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <fieldset data-testid="fieldset">
+        <NumberInput label="Amount" min={0} max={10} onChange={onChange} />
+        <button type="button">Outside</button>
+      </fieldset>,
+    );
+    const input = screen.getByRole('textbox');
+    await user.type(input, '50');
+    onChange.mockClear();
+
+    const fieldset = screen.getByTestId<HTMLFieldSetElement>('fieldset');
+    act(() => {
+      fieldset.disabled = true;
+    });
+    fireEvent.blur(input);
+
+    expect(input).toHaveValue('50');
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  test('omits input-only attributes when multiline renders a textarea and still submits fixed-format form value', async () => {
+    const user = userEvent.setup();
+    render(
+      <form data-testid="form">
+        <NumberInput
+          label="Amount"
+          name="amount"
+          locale="nb"
+          multiline
+          min={0}
+          max={100}
+        />
+      </form>,
+    );
+    const textarea = screen.getByRole('textbox');
+    const form = screen.getByTestId<HTMLFormElement>('form');
+
+    expect(textarea.tagName).toBe('TEXTAREA');
+    expect(textarea).not.toHaveAttribute('type');
+    expect(textarea).not.toHaveAttribute('pattern');
+    expect(textarea).not.toHaveAttribute('min');
+    expect(textarea).not.toHaveAttribute('max');
+
+    await user.type(textarea, '12,5');
+
+    expect(new FormData(form).get('amount')).toBe('12.5');
+  });
 });

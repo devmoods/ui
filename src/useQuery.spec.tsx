@@ -617,3 +617,10 @@ test.each(['newer pending', 'newer resolved', 'reset'] as const)(
     }
   },
 );
+
+test('hashKey distinguishes objects that differ only in an own __proto__ key', () => {
+  const a = JSON.parse('{"__proto__": 1}');
+  const b = JSON.parse('{"__proto__": 2}');
+
+  expect(hashKey(a)).not.toBe(hashKey(b));
+});

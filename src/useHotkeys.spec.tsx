@@ -193,7 +193,9 @@ describe('useHotkeys', () => {
     press({ key: '?', shiftKey: true });
     press({ key: '/', shiftKey: true, code: 'Digit7' });
     // Norwegian Mac: Option+2. Norwegian Windows: AltGr+2 sets Ctrl and Alt.
+    setPlatform('MacIntel');
     press({ key: '@', altKey: true });
+    setPlatform('Win32');
     press({
       key: '@',
       ctrlKey: true,
@@ -1220,6 +1222,23 @@ describe('useHotkeys', () => {
     );
 
     expect(html).toBe('<p>Page</p>');
+  });
+
+  it('does not let plain non-letter hotkeys match Alt+<key> on Windows or Linux', () => {
+    setPlatform('Win32');
+    const { callback } = setup(['1', 'alt+1']);
+    const event = press({ key: '1', altKey: true });
+
+    expect(callback).toHaveBeenCalledTimes(1);
+    expect(callback.mock.calls[0][1]).toBe('alt+1');
+    expect(event.defaultPrevented).toBe(true);
+  });
+
+  it('does not treat Object.prototype property names as modifiers or aliases', () => {
+    const { callback } = setup('constructor');
+    press({ key: 'constructor' });
+
+    expect(callback).toHaveBeenCalledTimes(1);
   });
 });
 

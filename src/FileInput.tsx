@@ -14,7 +14,7 @@ import {
 } from 'react';
 
 import { sizeText } from './fileSize';
-import { HelperText, Label, TextErrorMessage } from './Form';
+import { Label } from './Form';
 import { LocaleContext } from './localeContext';
 import { useFormReset } from './useFormReset';
 import { useText } from './useText';
@@ -198,6 +198,10 @@ function RefusalMessage({ id, refusal }: { id: string; refusal: Refusal }) {
 export function FileInput({
   onChange,
   onReject,
+  onDragEnter,
+  onDragLeave,
+  onDragOver,
+  onDrop,
   label,
   hint,
   error,
@@ -233,57 +237,86 @@ export function FileInput({
     !!props.disabled || !!inputRef.current?.matches(':disabled');
 
   const handleDragOver: DragEventHandler<HTMLElement> = (e) => {
-    // Always prevented, or the browser opens a dropped file itself.
-    e.preventDefault();
-    e.stopPropagation();
-    // A disabled field shows that it takes no drop, and gets none.
-    if (isDisabled() && e.dataTransfer) {
-      e.dataTransfer.dropEffect = 'none';
+    const disabled = isDisabled();
+    try {
+      if (!disabled) {
+        onDragOver?.(e as unknown as React.DragEvent<HTMLInputElement>);
+      }
+    } finally {
+      // Always prevented, or the browser opens a dropped file itself.
+      e.preventDefault();
+      e.stopPropagation();
+      // A disabled field shows that it takes no drop, and gets none.
+      if (disabled && e.dataTransfer) {
+        e.dataTransfer.dropEffect = 'none';
+      }
     }
   };
 
   const handleDragEnter: DragEventHandler<HTMLElement> = (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    dragCounter.current++;
-    // A disabled field takes no files, so it must not look like it does.
-    if (
-      !isDisabled() &&
-      e.dataTransfer &&
-      e.dataTransfer.items &&
-      e.dataTransfer.items.length > 0
-    ) {
-      setDragging(true);
+    const disabled = isDisabled();
+    try {
+      if (!disabled) {
+        onDragEnter?.(e as unknown as React.DragEvent<HTMLInputElement>);
+      }
+    } finally {
+      e.preventDefault();
+      e.stopPropagation();
+      dragCounter.current++;
+      // A disabled field takes no files, so it must not look like it does.
+      if (
+        !disabled &&
+        e.dataTransfer &&
+        e.dataTransfer.items &&
+        e.dataTransfer.items.length > 0
+      ) {
+        setDragging(true);
+      }
     }
   };
 
   const handleDragLeave: DragEventHandler<HTMLElement> = (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    dragCounter.current--;
+    try {
+      if (!isDisabled()) {
+        onDragLeave?.(e as unknown as React.DragEvent<HTMLInputElement>);
+      }
+    } finally {
+      e.preventDefault();
+      e.stopPropagation();
+      dragCounter.current = Math.max(0, dragCounter.current - 1);
 
-    if (dragCounter.current > 0) {
-      return;
+      if (dragCounter.current === 0) {
+        setDragging(false);
+      }
     }
-
-    setDragging(false);
   };
 
   const handleDrop: DragEventHandler<HTMLElement> = (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setDragging(false);
-    // Reset on every drop, also when it held no files, like dropped text.
-    dragCounter.current = 0;
+    const disabled = isDisabled();
+    let callerPrevented = false;
+    try {
+      if (!disabled) {
+        onDrop?.(e as unknown as React.DragEvent<HTMLInputElement>);
+        callerPrevented = e.defaultPrevented;
+      }
+    } finally {
+      e.preventDefault();
+      e.stopPropagation();
+      setDragging(false);
+      // Reset on every drop, also when it held no files, like dropped text.
+      dragCounter.current = 0;
+    }
+
+    if (disabled || callerPrevented) {
+      return;
+    }
 
     const files = e.dataTransfer?.files;
     if (!files || files.length === 0) {
       return;
     }
 
-    if (!isDisabled()) {
-      takeFiles(files, true);
-    }
+    takeFiles(files, true);
   };
 
   // Put back the files from before the dialog was opened, if it was closed
@@ -419,11 +452,15 @@ export function FileInput({
   );
 
   return (
-    // A span, so a field with only a drop area can be in a paragraph. The
-    // browser closes the paragraph before a div, which breaks hydration.
+    // A span, so a field can be in a paragraph. The browser closes the
+    // paragraph before a div or p, which breaks hydration.
     <span className={cx(styles.root, !label && !hint && styles.bare)}>
       {label && <Label htmlFor={inputId}>{label}</Label>}
-      {hint && <HelperText id={`${inputId}_hint`}>{hint}</HelperText>}
+      {hint && (
+        <span id={`${inputId}_hint`} className={formStyles.helperText}>
+          {hint}
+        </span>
+      )}
 
       <label
         htmlFor={inputId}
@@ -442,9 +479,13 @@ export function FileInput({
       </label>
 
       {error && (
-        <TextErrorMessage id={`${inputId}_error`} role="alert">
+        <span
+          id={`${inputId}_error`}
+          role="alert"
+          className={cx(formStyles.errorText, formStyles.textErrorMessage)}
+        >
           {error}
-        </TextErrorMessage>
+        </span>
       )}
       {refusal && (
         <RefusalMessage

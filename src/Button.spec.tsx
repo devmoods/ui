@@ -507,3 +507,25 @@ test('the SaveForm story keeps focus on Save while it saves', async () => {
   expect(save).toHaveFocus();
   expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
 });
+
+test('<Button color /> sets --Button-activeColor from the custom color', () => {
+  render(<Button color="#16a34a">Save</Button>);
+  const button = screen.getByRole('button', { name: 'Save' });
+
+  expect(button.style.getPropertyValue('--Button-color')).toBe('#16a34a');
+  expect(button.style.getPropertyValue('--Button-hoverColor')).not.toBe('');
+  expect(button.style.getPropertyValue('--Button-activeColor')).not.toBe('');
+});
+
+test('disabled <Button as="a" role="menuitem"> preserves caller role', () => {
+  render(
+    <Button as="a" href="/docs" role="menuitem" disabled>
+      Docs
+    </Button>,
+  );
+
+  expect(screen.getByRole('menuitem', { name: 'Docs' })).toHaveAttribute(
+    'aria-disabled',
+    'true',
+  );
+});

@@ -4,6 +4,11 @@
 }
 
 .root {
+  background: transparent;
+  border: none;
+  cursor: var(--cursor-pointer);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
   padding: 16px;
   margin: -16px;
   border-radius: var(--border-radius-s);

@@ -65,9 +65,10 @@ test('is cancelled on unmount', () => {
   expect(callback).not.toHaveBeenCalled();
 });
 
-test('an Infinity delay never runs', () => {
+test('an Infinity or -Infinity delay never runs', () => {
   const callback = vi.fn();
   renderHook(() => useTimeout(callback, Infinity));
+  renderHook(() => useTimeout(callback, -Infinity));
 
   vi.advanceTimersByTime(2 ** 32);
 

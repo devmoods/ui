@@ -233,7 +233,12 @@ export function hashKey(obj: unknown): string {
       return Object.keys(value)
         .sort()
         .reduce<Record<string, unknown>>((result, item) => {
-          result[item] = value[item];
+          Object.defineProperty(result, item, {
+            value: value[item],
+            writable: true,
+            enumerable: true,
+            configurable: true,
+          });
           return result;
         }, {});
     }

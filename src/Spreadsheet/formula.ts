@@ -742,8 +742,20 @@ const num = (arg: Arg | undefined) => toNumber(scalar(arg));
 const text = (arg: Arg | undefined) => toText(scalar(arg));
 
 function round(value: number, digits: number, mode: 'round' | 'up' | 'down') {
+  if (value === 0) {
+    return 0;
+  }
   const factor = 10 ** Math.trunc(digits);
+  if (!Number.isFinite(factor)) {
+    return value;
+  }
+  if (factor === 0) {
+    return mode === 'up' ? Math.sign(value) * Infinity : 0;
+  }
   const scaled = Math.abs(value) * factor;
+  if (!Number.isFinite(scaled)) {
+    return value;
+  }
   // Fix float noise, so 1.005 rounds to 1.01 like in Excel.
   const fixed = Number(scaled.toPrecision(15));
   const rounded =

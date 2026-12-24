@@ -16,6 +16,7 @@ import {
 } from 'react';
 import { IoMdTime } from 'react-icons/io';
 
+import { getActiveElement } from './activeElement';
 import { Button } from './Button';
 import {
   type DayPeriod,
@@ -477,7 +478,7 @@ function TimePickerContent({
   // Move focus to the input without opening the picker again. When focus is
   // already there, no focus event comes to clear the flag.
   const focusInput = useCallback(() => {
-    if (document.activeElement !== inputRef.current) {
+    if (getActiveElement(inputRef.current) !== inputRef.current) {
       skipOpenOnFocusRef.current = true;
       inputRef.current?.focus();
     }
@@ -1279,7 +1280,7 @@ function TimePickerContent({
             // Only a press while the field has focus is followed by its blur.
             // Otherwise the flag stays set and skips a later commit.
             pressInPopoverRef.current =
-              document.activeElement === inputRef.current;
+              getActiveElement(inputRef.current) === inputRef.current;
             touchInPickerRef.current = event.pointerType !== 'mouse';
             pointerInPickerRef.current = true;
           }}

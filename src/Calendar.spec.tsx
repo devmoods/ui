@@ -1522,3 +1522,94 @@ test('<DateRangeCalendar /> tells screen readers that more days can be selected'
 
   expect(screen.getByRole('grid')).not.toHaveAttribute('aria-multiselectable');
 });
+
+test('<Calendar /> moves keyboard focus across days inside a ShadowRoot', async () => {
+  const host = document.createElement('div');
+  document.body.append(host);
+  const shadow = host.attachShadow({ mode: 'open' });
+  const container = document.createElement('div');
+  shadow.append(container);
+
+  const { unmount } = render(<Calendar value={new Date(2026, 9, 10)} />, {
+    container,
+  });
+  try {
+    const start = shadow.querySelector<HTMLButtonElement>(
+      '[data-date="2026-10-10"]',
+    )!;
+    start.focus();
+
+    expect(shadow.activeElement).toBe(start);
+
+    await userEvent.keyboard('{ArrowRight}');
+
+    const next = shadow.querySelector<HTMLButtonElement>(
+      '[data-date="2026-10-11"]',
+    )!;
+
+    expect(shadow.activeElement).toBe(next);
+  } finally {
+    unmount();
+    host.remove();
+  }
+});
+
+test('<Calendar /> in a ShadowRoot does not steal focus from an outside input when minDate changes', async () => {
+  const host = document.createElement('div');
+  const outsideInput = document.createElement('input');
+  document.body.append(host, outsideInput);
+  const shadow = host.attachShadow({ mode: 'open' });
+  const container = document.createElement('div');
+  shadow.append(container);
+
+  const { rerender, unmount } = render(
+    <Calendar value={new Date(2026, 9, 10)} />,
+    { container },
+  );
+  try {
+    const start = shadow.querySelector<HTMLButtonElement>(
+      '[data-date="2026-10-10"]',
+    )!;
+    start.focus();
+    await userEvent.keyboard('{ArrowRight}');
+
+    outsideInput.focus();
+
+    expect(document.activeElement).toBe(outsideInput);
+    expect(shadow.activeElement).toBeNull();
+
+    rerender(
+      <Calendar
+        value={new Date(2026, 9, 10)}
+        minDate={new Date(2026, 9, 15)}
+      />,
+    );
+
+    expect(document.activeElement).toBe(outsideInput);
+  } finally {
+    unmount();
+    host.remove();
+    outsideInput.remove();
+  }
+});
+
+test('<Calendar /> does not double-render on initial mount with value', () => {
+  let renders = 0;
+  function Tracked() {
+    return (
+      <Calendar
+        value={new Date(2026, 9, 10)}
+        isDateDisabled={() => {
+          renders += 1;
+          return false;
+        }}
+      />
+    );
+  }
+
+  render(<Tracked />);
+
+  // One render pass checks days for one month (<= 42 days); a synchronous
+  // re-render on mount checks twice as many.
+  expect(renders).toBeLessThanOrEqual(45);
+});

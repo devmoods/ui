@@ -1,3 +1,4 @@
+import { cacheGetOrSet } from './cache.js';
 import { intlLocales, toLanguageTag } from './languageTag.js';
 
 const formatterCache = new Map<string, Intl.NumberFormat>();
@@ -27,11 +28,11 @@ export function formatNumber(
     return value.toString();
   }
   const cacheKey = `${locale} ${JSON.stringify(options)}`;
-  let formatter = formatterCache.get(cacheKey);
-  if (formatter == null) {
-    formatter = new Intl.NumberFormat(intlLocales(locale), options);
-    formatterCache.set(cacheKey, formatter);
-  }
+  const formatter = cacheGetOrSet(
+    formatterCache,
+    cacheKey,
+    () => new Intl.NumberFormat(intlLocales(locale), options),
+  );
   // Intl writes `-0` for a number below zero that rounds to zero.
   // signDisplay `negative` leaves the minus out, but throws before Firefox
   // 116, so do the same here. The signed number is formatted, so a rounding

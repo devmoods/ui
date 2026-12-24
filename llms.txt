@@ -407,9 +407,9 @@ export function Features() {
   label on the top edge. Props: `padding`, `elevation` (`'0'`, `'1'`,
   `'2'`), `transparent`.
 - `Divider`: a vertical line by default, for rows like a toolbar. Set
-  `horizontal` for a line between stacked content, and `title` for text in
-  the middle. Other props (`className`, `style`, `ref`, `aria-*`,
-  `data-*`) go on the wrapping `div`.
+  `horizontal` for a line between stacked content, `title` for text in
+  the middle, and `color` for a custom line color. Other props (`className`,
+  `style`, `ref`, `aria-*`, `data-*`) go on the wrapping `div`.
 - `Spacer`: a fixed space, `height` is a spacing token, `horizontal` for
   width. Other props (`className`, `style`, `ref`, `aria-*`, `data-*`) go
   on the `div`.
@@ -417,8 +417,8 @@ export function Features() {
   Give `ListGroupItem` `start` (icon, avatar, checkbox), `title`,
   `description` and `end` (value, badge, button) for a row with two lines
   of text. Rows that can be tapped are at least 44px high: with `start`,
-  `title` or `end`, with a link, button or field in them, or a row that is
-  a link or button itself (`as="a"` in a `ListGroup as="div"`). A row
+  `title`, `description` or `end`, with a link, button or field in them, or
+  a row that is a link or button itself (`as="a"` in a `ListGroup as="div"`). A row
   with only text keeps its own height. `flush` drops the outer border, for
   a list inside a `Card` or `Panel`: put it directly in the card, and the
   dividers reach the edges while the text lines up with the title.
@@ -1104,7 +1104,7 @@ export function PriceRange() {
 - `Combobox`: free text with suggestions. `suggestions` is a list, or an
   async function `(search) => Promise<string[]>`. A list is searched like
   in `Picker`, without case and accents. A function gets the text as
-  typed. It shows at most 50 matches, and the user types to narrow the list. A
+  typed, and is called only while the list is open and editable. It shows at most 50 matches, and the user types to narrow the list. A
   note says how many more there are, also to screen readers. The user can also pick
   the text they typed, unless it is already a suggestion. The list stays
   closed while it has nothing to show. Arrow keys mark a suggestion while
@@ -1219,7 +1219,9 @@ export function PriceRange() {
   all the files of the last choice, and can empty the `FileList` from
   `onChange` too. Keep the files in an array, like in the example, and send
   that array yourself, without a `name` on the field. With a `name`, the form
-  sends the last choice too.
+  sends the last choice too. Drag handlers (`onDragEnter`, `onDragLeave`,
+  `onDragOver`, `onDrop`) run on the drop area when the field is enabled;
+  calling `e.preventDefault()` in `onDrop` cancels the built-in file intake.
 
 ```tsx
 import { FileInput, Stack } from '@devmoods/ui';
@@ -3523,11 +3525,12 @@ export function OrderList({ orders }: { orders: Order[] }) {
   must be a link, a button, a field or a label, or have a `tabIndex`. A
   `Tooltip` on plain text in the row does not show, as the row takes the
   tap. Put it on a button.
-- A `Card` or `ListGroupItem` with a `LinkOverlay` in a cell keeps its
-  own link, and does not make the rest of its row clickable.
-- In a table inside a `Card` or `ListGroupItem` that sits in a cell of
-  another table, the link works from its text, but the rest of the row
-  may not open it, and the row is not made 44px high on touch screens.
+- A `Card`, `ListGroupItem` or nested `Table` with a `LinkOverlay` in a
+  cell keeps its own link, and does not make the rest of its row clickable.
+- In a table placed in a cell (directly, or inside a `Card` or
+  `ListGroupItem` in a cell) of another table, the link works from its
+  text, but the rest of the row may not open it, and the row is not made
+  44px high on touch screens.
 - On touch screens, rows with a link are at least 44px high.
 - Text in the row can not be selected with the mouse, as the link covers
   it. Leave rows plain when users copy from them.

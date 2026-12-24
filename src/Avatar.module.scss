@@ -22,6 +22,20 @@ button.avatar {
   padding: 0;
 }
 
+a.avatar {
+  text-decoration: none;
+
+  &:active {
+    text-decoration: none;
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      text-decoration: none;
+    }
+  }
+}
+
 button.avatar,
 a.avatar {
   cursor: var(--cursor-pointer);

@@ -774,7 +774,10 @@ function keepReadable(scale: Record<string, string>, surface: string) {
       return;
     }
     scale[key] = readableOn(color, [surface], minContrast);
-    minContrast = contrastRatio(parseCssColor(scale[key])!, surfaceRgba);
+    const placed = parseCssColor(scale[key])!;
+    const visible =
+      placed[3] < 1 ? blendColorOver(placed, surfaceRgba) : placed;
+    minContrast = contrastRatio(visible, surfaceRgba);
   }
 }
 

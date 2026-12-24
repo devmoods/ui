@@ -123,6 +123,157 @@ test('<Combobox /> loads suggestions from a function', async () => {
   expect(suggestions).toHaveBeenCalledWith('ki', expect.anything());
 });
 
+test('<Combobox /> does not load async suggestions while closed, disabled or readOnly', async () => {
+  const suggestions = vi.fn(async () => ['kiwi']);
+  const { rerender } = render(
+    <Combobox suggestions={suggestions} onChange={() => {}} value="" />,
+  );
+
+  await act(async () => {});
+
+  expect(suggestions).not.toHaveBeenCalled();
+
+  rerender(
+    <Combobox
+      suggestions={suggestions}
+      onChange={() => {}}
+      value=""
+      disabled
+    />,
+  );
+  await act(async () => {});
+
+  expect(suggestions).not.toHaveBeenCalled();
+
+  rerender(
+    <Combobox
+      suggestions={suggestions}
+      onChange={() => {}}
+      value=""
+      readOnly
+    />,
+  );
+  await userEvent.click(screen.getByRole('combobox'));
+
+  expect(suggestions).not.toHaveBeenCalled();
+});
+
+test('<Combobox /> keeps async suggestions while loading, ignores aborted responses, and clears on error', async () => {
+  const user = userEvent.setup();
+  let rejectNext: ((error: Error) => void) | undefined;
+  let resolveNext: ((items: string[]) => void) | undefined;
+  let resolveSlow: ((items: string[]) => void) | undefined;
+  const suggestions = vi.fn(
+    (search: string) =>
+      new Promise<string[]>((resolve, reject) => {
+        if (search === 'a') {
+          resolve(['apple']);
+          return;
+        }
+        if (search === 'b') {
+          resolveSlow = resolve;
+          rejectNext = reject;
+          return;
+        }
+        resolveNext = resolve;
+      }),
+  );
+
+  function Field() {
+    const [value, setValue] = useState('a');
+    return (
+      <Combobox
+        label="Fruit"
+        suggestions={suggestions}
+        value={value}
+        onChange={setValue}
+      />
+    );
+  }
+
+  render(<Field />);
+  const input = screen.getByRole('combobox', { name: 'Fruit' });
+  await user.click(input);
+
+  expect(await screen.findByRole('option', { name: 'apple' })).toBeVisible();
+
+  await user.clear(input);
+  await user.type(input, 'b');
+
+  // Previous results stay shown while the next search loads, avoiding a
+  // flicker to only the "Create" option on every keystroke.
+  expect(screen.getByRole('option', { name: 'apple' })).toBeVisible();
+
+  await waitFor(() => expect(rejectNext).toBeDefined());
+  act(() => rejectNext!(new Error('network')));
+
+  await waitFor(() =>
+    expect(screen.queryByRole('option', { name: 'apple' })).toBeNull(),
+  );
+
+  await user.type(input, 'a');
+  await waitFor(() =>
+    expect(suggestions).toHaveBeenLastCalledWith('ba', expect.anything()),
+  );
+  act(() => resolveNext!(['banana']));
+
+  expect(await screen.findByRole('option', { name: 'banana' })).toBeVisible();
+
+  // An aborted earlier request resolving late must not overwrite newer data.
+  act(() => resolveSlow!(['blueberry']));
+  await act(async () => {});
+
+  expect(screen.getByRole('option', { name: 'banana' })).toBeVisible();
+  expect(screen.queryByRole('option', { name: 'blueberry' })).toBeNull();
+});
+
+test('<Combobox /> clears old async suggestions when reopening with a different value', async () => {
+  const user = userEvent.setup();
+  let resolveEmpty: ((items: string[]) => void) | undefined;
+  const suggestions = vi.fn(
+    (search: string) =>
+      new Promise<string[]>((resolve) => {
+        if (search === 'ap') {
+          resolve(['apple']);
+          return;
+        }
+        resolveEmpty = resolve;
+      }),
+  );
+
+  function TagField() {
+    const [value, setValue] = useState('ap');
+    return (
+      <Combobox
+        label="Fruit"
+        suggestions={suggestions}
+        value={value}
+        onChange={(next) => setValue(next === 'apple' ? '' : next)}
+      />
+    );
+  }
+
+  render(<TagField />);
+  const input = screen.getByRole('combobox', { name: 'Fruit' });
+  input.checkVisibility = () => true;
+
+  await user.click(input);
+  await user.click(await screen.findByRole('option', { name: 'apple' }));
+
+  expect(input).toHaveValue('');
+  await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+
+  // Reopen after value changed while closed: old "ap" results must not show.
+  await user.click(input);
+
+  expect(screen.queryByRole('option', { name: 'apple' })).toBeNull();
+
+  await waitFor(() => expect(resolveEmpty).toBeDefined());
+  act(() => resolveEmpty!(['banana']));
+
+  expect(await screen.findByRole('option', { name: 'banana' })).toBeVisible();
+});
+
 test.each([
   ['a list', ['Oslo', 'Bergen', 'Oslo']],
   ['a function', async () => ['Oslo', 'Bergen', 'Oslo']],

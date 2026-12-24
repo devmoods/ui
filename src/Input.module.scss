@@ -25,18 +25,6 @@
   }
 }
 
-.root[data-disabled='true'] .inputContainer {
-  border-color: var(--colors-forms-border-disabled);
-  background: var(--colors-forms-background-disabled);
-}
-
-// The same for a field in a disabled <fieldset>. A rule of its own, as
-// browsers before Firefox 121 drop a whole rule with :has() in it.
-.inputContainer:has(.input:disabled) {
-  border-color: var(--colors-forms-border-disabled);
-  background: var(--colors-forms-background-disabled);
-}
-
 .inputContainer:focus-within {
   border-color: var(--colors-forms-border-focus);
   background: var(--colors-forms-background-focus);
@@ -60,6 +48,33 @@
 .root[data-error='true'] .startAdornment,
 .root[data-error='true'] .endAdornment {
   color: var(--colors-forms-text-error);
+}
+
+// Stronger than the error rules above, so a disabled field looks disabled
+// even when it also has an error.
+.root[data-disabled='true'] .inputContainer {
+  border-color: var(--colors-forms-border-disabled);
+  background: var(--colors-forms-background-disabled);
+  color: var(--colors-forms-text-disabled);
+}
+
+.root[data-disabled='true'] .input,
+.root[data-disabled='true'] .startAdornment,
+.root[data-disabled='true'] .endAdornment {
+  color: var(--colors-forms-text-disabled);
+}
+
+// The same for a field in a disabled <fieldset>. A rule of its own, as
+// browsers before Firefox 121 drop a whole rule with :has() in it.
+.inputContainer:has(.input:disabled) {
+  border-color: var(--colors-forms-border-disabled);
+  background: var(--colors-forms-background-disabled);
+  color: var(--colors-forms-text-disabled);
+}
+
+.inputContainer:has(.input:disabled) .startAdornment,
+.inputContainer:has(.input:disabled) .endAdornment {
+  color: var(--colors-forms-text-disabled);
 }
 
 $line-height: calc(22px * var(--typography-scale, 1));
@@ -172,7 +187,7 @@ textarea.autoGrow,
   border: 0;
 }
 
-.input:disabled {
+.root .input:disabled {
   color: var(--colors-forms-text-disabled);
   cursor: not-allowed;
 }

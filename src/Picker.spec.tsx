@@ -3110,3 +3110,33 @@ describe('with a function in options', () => {
     expect(load).toHaveBeenCalledTimes(1);
   });
 });
+
+test('Picker search keys work for a cross-realm HTMLInputElement', async () => {
+  const user = userEvent.setup();
+  render(<Picker label="Item" sheet={false} searchable options={many(120)} />);
+
+  await user.click(screen.getByRole('combobox', { name: 'Item' }));
+  await screen.findByRole('listbox');
+  const search = screen.getByRole('combobox', { name: 'Search' });
+  search.focus();
+
+  // Simulate another realm where the element is not an instance of this
+  // window's HTMLInputElement.
+  vi.stubGlobal('HTMLInputElement', class {});
+  onTestFinished(() => {
+    vi.unstubAllGlobals();
+  });
+
+  // With no active option, Home in the search input must move the caret,
+  // not be intercepted by the list handler.
+  const event = new KeyboardEvent('keydown', {
+    key: 'Home',
+    bubbles: true,
+    cancelable: true,
+  });
+  act(() => {
+    search.dispatchEvent(event);
+  });
+
+  expect(event.defaultPrevented).toBe(false);
+});

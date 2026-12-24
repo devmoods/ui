@@ -1,5 +1,6 @@
 import { format } from 'date-fns';
 
+import { cacheGetOrSet } from './cache.js';
 import { intlLocales } from './languageTag.js';
 
 const formatterCache = new Map<string, Intl.DateTimeFormat>();
@@ -13,17 +14,17 @@ export function dateTimeFormat(
   options: Intl.DateTimeFormatOptions,
 ) {
   const cacheKey = `${locale} ${JSON.stringify(options)}`;
-  let formatter = formatterCache.get(cacheKey);
-  if (formatter == null) {
-    // The calendar grid is Gregorian. Some locales, like `fa-IR` and
-    // `th-TH`, use another calendar by default.
-    formatter = new Intl.DateTimeFormat(intlLocales(locale), {
-      calendar: 'gregory',
-      ...options,
-    });
-    formatterCache.set(cacheKey, formatter);
-  }
-  return formatter;
+  // The calendar grid is Gregorian. Some locales, like `fa-IR` and
+  // `th-TH`, use another calendar by default.
+  return cacheGetOrSet(
+    formatterCache,
+    cacheKey,
+    () =>
+      new Intl.DateTimeFormat(intlLocales(locale), {
+        calendar: 'gregory',
+        ...options,
+      }),
+  );
 }
 
 export const shortDate: Intl.DateTimeFormatOptions = {

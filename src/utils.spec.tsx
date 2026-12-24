@@ -465,3 +465,24 @@ test('assignRef sets callback and object refs', () => {
     'Cannot assign value "3"',
   );
 });
+
+test('groupBy and flatten keep own __proto__ keys without mutating prototype', () => {
+  const grouped = groupBy(
+    [
+      { key: '__proto__', id: 1 },
+      { key: '__proto__', id: 2 },
+    ],
+    (item) => item.key,
+  );
+
+  expect(Object.getPrototypeOf(grouped)).toBe(Object.prototype);
+  expect(Object.hasOwn(grouped, '__proto__')).toBe(true);
+  expect(grouped['__proto__']).toHaveLength(2);
+
+  const input = JSON.parse('{"__proto__": "safe"}') as Record<string, string>;
+  const flattened = flatten(input);
+
+  expect(Object.getPrototypeOf(flattened)).toBe(Object.prototype);
+  expect(Object.hasOwn(flattened, '__proto__')).toBe(true);
+  expect(flattened['__proto__']).toBe('safe');
+});

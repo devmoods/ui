@@ -24,6 +24,7 @@ import {
   plainNumber,
   toFormNumber,
 } from './numberStyle';
+import { isDisabledField } from './useDisabledField';
 import { useFormReset } from './useFormReset';
 import { useLocaleProp } from './useLocaleProp';
 import { useTextBeforeHydration } from './useTextBeforeHydration';
@@ -183,6 +184,14 @@ const patternFor = (style: NumberStyle | undefined) => {
   return `\\s*[+\\-\\u2212]?${number}\\s*`;
 };
 
+const parseLimit = (value?: number | string) => {
+  if (value == null || value === '') {
+    return null;
+  }
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : null;
+};
+
 const NumberInputBase = withAs<
   NumberInputProps<NumberInputField> & { multiline?: boolean },
   'input'
@@ -200,11 +209,13 @@ const NumberInputBase = withAs<
     ref,
     ...props
   }) => {
-    const minimum = +(initialMinimum ?? 0);
-    const maximum = +(initialMaximum ?? Number.MAX_SAFE_INTEGER);
-    // Only a `min` from the user limits the number. Without one, negative
-    // numbers can be typed.
-    const allowsNegative = initialMinimum == null || minimum < 0;
+    const minLimit = parseLimit(initialMinimum);
+    const maxLimit = parseLimit(initialMaximum);
+    const minimum = minLimit ?? 0;
+    const maximum = maxLimit ?? Number.MAX_SAFE_INTEGER;
+    // Only a valid `min` from the user limits the number. Without one,
+    // negative numbers can be typed.
+    const allowsNegative = minLimit == null || minLimit < 0;
 
     const locale = useLocaleProp(localeProp);
     const style = locale ? numberStyleFor(locale) : undefined;
@@ -308,7 +319,11 @@ const NumberInputBase = withAs<
     const handleBlur: FocusEventHandler<HTMLInputElement> = (e) => {
       // The user can not change a read-only or disabled field, so leaving
       // it must not change it either.
-      if (!props.readOnly && !props.disabled) {
+      if (
+        !props.readOnly &&
+        !props.disabled &&
+        !isDisabledField(e.currentTarget)
+      ) {
         fixText(e.currentTarget);
       }
       onBlur?.(e);
@@ -330,7 +345,8 @@ const NumberInputBase = withAs<
         !e.defaultPrevented &&
         !e.nativeEvent.isComposing &&
         !props.readOnly &&
-        !props.disabled
+        !props.disabled &&
+        !isDisabledField(e.currentTarget)
       ) {
         const field = e.currentTarget;
         flushSync(() => fixText(field));
@@ -341,11 +357,11 @@ const NumberInputBase = withAs<
     const fixText = (field: HTMLInputElement) => {
       const parsedValue = readNumber(shownText, style);
       if (typeof parsedValue === 'number') {
-        // Only limits passed in by the user are enforced. The default
+        // Only finite limits passed in by the user are enforced. The default
         // minimum of 0 is not, so negative numbers still work.
         const clampedValue = Math.min(
-          initialMaximum != null ? maximum : Infinity,
-          Math.max(initialMinimum != null ? minimum : -Infinity, parsedValue),
+          maxLimit ?? Infinity,
+          Math.max(minLimit ?? -Infinity, parsedValue),
         );
         const fixedText = formatNumber(clampedValue, style);
         if (clampedValue !== parsedValue) {
@@ -368,19 +384,26 @@ const NumberInputBase = withAs<
       }
     };
 
+    const isTextarea = Boolean(
+      props.multiline || (props as { as?: unknown }).as === 'textarea',
+    );
+
     return (
       <InputWithFormValue
-        type="tel"
+        // Input-only attributes are invalid on a <textarea>.
+        {...(!isTextarea && {
+          type: 'tel',
+          pattern: patternFor(style),
+          min: minimum,
+          max: maximum,
+        })}
         // The decimal keypad on iPhones has no minus key. When a negative
         // number is allowed, show the full keyboard instead.
         inputMode={allowsNegative ? 'text' : 'decimal'}
-        pattern={patternFor(style)}
         autoComplete="off"
         value={shownText}
         onChange={handleChange}
         onBlur={handleBlur}
-        min={minimum}
-        max={maximum}
         {...props}
         // The app's own `aria-invalid` can not hide that the text is not a
         // number. An `error` prop wins in Input.

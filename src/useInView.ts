@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 export interface UseInViewOptions {
   /** The element to measure against. Default: the viewport. */
@@ -72,6 +72,13 @@ export function useInView<T extends Element = Element>({
     done || (measure && measure.entry.target === element) ? measure : null;
 
   useEffect(() => {
+    // Do not keep an old or removed element in memory. A finished `once` stays.
+    setMeasure((previous) =>
+      previous && !previous.done && previous.entry.target !== element
+        ? null
+        : previous,
+    );
+
     if (
       !enabled ||
       done ||
@@ -117,16 +124,10 @@ export function useInView<T extends Element = Element>({
     };
   }, [element, root, rootMargin, thresholdKey, enabled, once, done]);
 
-  const ref = useCallback((node: T | null) => {
-    setElement(node);
-    // A new, removed or put back element is not measured yet, and the old
-    // entry should not keep a removed element in memory. A finished `once`
-    // stays.
-    setMeasure((previous) => (previous?.done ? previous : null));
-  }, []);
-
+  // React can give the same element again, as for an inline ref or
+  // useForkedRef, which keeps the measure.
   return {
-    ref,
+    ref: setElement,
     inView: current ? current.inView : initialInView,
     entry: current ? current.entry : null,
   };

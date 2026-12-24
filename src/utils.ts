@@ -37,7 +37,12 @@ export function flatten<T extends Record<string, any>>(
     if (typeof val === 'object' && val != null) {
       flatten(val, path, result);
     } else {
-      result[path.join('-')] = val;
+      Object.defineProperty(result, path.join('-'), {
+        value: val,
+        writable: true,
+        enumerable: true,
+        configurable: true,
+      });
     }
   }
 
@@ -259,7 +264,12 @@ export function groupBy<T, K extends string | number | symbol>(
   for (const item of collection) {
     const key = groupKey(item);
     if (!Object.prototype.hasOwnProperty.call(result, key)) {
-      result[key] = [];
+      Object.defineProperty(result, key, {
+        value: [],
+        writable: true,
+        enumerable: true,
+        configurable: true,
+      });
     }
     result[key].push(item);
   }

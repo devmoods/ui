@@ -1,5 +1,6 @@
 import { createContext, Fragment, type ReactNode, use } from 'react';
 
+import { cacheGetOrSet } from './format/cache';
 import { LocaleContext } from './localeContext';
 import { numberText } from './numberText';
 import { type ComponentTexts, enTexts, type PluralText } from './texts';
@@ -43,13 +44,13 @@ function useFindText(): (key: TextKey) => FoundText {
 const pluralRulesCache = new Map<string, Intl.PluralRules>();
 
 function pluralCategory(locale: string, count: number) {
-  let rules = pluralRulesCache.get(locale);
-  if (rules == null) {
-    // English for a language that is not known, and not the language of the
-    // machine, so the server and the browser agree.
-    rules = new Intl.PluralRules([locale, 'en']);
-    pluralRulesCache.set(locale, rules);
-  }
+  // English for a language that is not known, and not the language of the
+  // machine, so the server and the browser agree.
+  const rules = cacheGetOrSet(
+    pluralRulesCache,
+    locale,
+    () => new Intl.PluralRules([locale, 'en']),
+  );
   return rules.select(count);
 }
 
@@ -79,7 +80,11 @@ export function useText() {
         : values;
     return splitText(template)
       .map((part, index) =>
-        index % 2 === 0 ? part : (shown[part] ?? `{${part}}`),
+        index % 2 === 0
+          ? part
+          : Object.hasOwn(shown, part)
+            ? (shown[part] ?? `{${part}}`)
+            : `{${part}}`,
       )
       .join('');
   };
@@ -99,7 +104,11 @@ export function RichText({ id, values }: RichTextProps) {
     ) : (
       // The parts of the text are in a fixed order, so the place is the key.
       // oxlint-disable-next-line react/no-array-index-key
-      <Fragment key={index}>{values[part] ?? `{${part}}`}</Fragment>
+      <Fragment key={index}>
+        {Object.hasOwn(values, part)
+          ? (values[part] ?? `{${part}}`)
+          : `{${part}}`}
+      </Fragment>
     ),
   );
 }

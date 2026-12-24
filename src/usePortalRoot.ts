@@ -6,6 +6,7 @@ import {
   createContext,
   use,
   useCallback,
+  useEffect,
   useReducer,
   useRef,
   useState,
@@ -236,6 +237,10 @@ export function usePopupEscape() {
   // The native event, or React's, which Ariakit can also give.
   type Escape = KeyboardEvent | ReactKeyboardEvent;
   const escape = useRef<Escape | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  useEffect(() => () => clearTimeout(timer.current), []);
+
   return {
     onOpenChange: (open: boolean) => {
       const event = escape.current;
@@ -253,8 +258,11 @@ export function usePopupEscape() {
         return false;
       }
       escape.current = event;
-      setTimeout(() => {
-        escape.current = null;
+      clearTimeout(timer.current);
+      timer.current = setTimeout(() => {
+        if (escape.current === event) {
+          escape.current = null;
+        }
       });
       return true;
     },

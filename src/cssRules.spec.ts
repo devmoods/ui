@@ -244,6 +244,7 @@ test.each([
   ['ListGroup.module.scss', '.description'],
   ['Card.module.scss', '.description'],
   ['DescriptionList.module.scss', '.label'],
+  ['DropdownMenu.module.scss', '.listItem'],
 ])('%s: %s wraps long words', (file, selector) => {
   const values: string[] = [];
   getSheet(file).root.walkRules((rule) => {
@@ -316,6 +317,46 @@ test('Input keeps the error border and background with focus', () => {
       expect(props).not.toHaveProperty('border-color');
     }
   }
+});
+
+// Input and FileInput must let disabled styles win over error styles, like
+// Select, Picker, OtpInput, Checkbox, RadioGroup, Switch and Chip.
+test('disabled styles win over error styles in Input and FileInput', () => {
+  const indexOf = (file: string, selector: string) => {
+    let found = -1;
+    let index = 0;
+    getSheet(file).root.walkRules((rule) => {
+      if (
+        !inForcedColors(rule) &&
+        rule.selectors.some((s) => s.replace(/\s+/g, ' ') === selector)
+      ) {
+        found = index;
+      }
+      index += 1;
+    });
+    return found;
+  };
+
+  expect(
+    indexOf('Input.module.scss', '.root[data-disabled=true] .inputContainer'),
+  ).toBeGreaterThan(
+    indexOf('Input.module.scss', '.root[data-error=true] .inputContainer'),
+  );
+  expect(
+    indexOf('Input.module.scss', '.inputContainer:has(.input:disabled)'),
+  ).toBeGreaterThan(
+    indexOf('Input.module.scss', '.root[data-error=true] .inputContainer'),
+  );
+  expect(
+    indexOf('Input.module.scss', '.root[data-disabled=true] .input'),
+  ).toBeGreaterThan(
+    indexOf('Input.module.scss', '.root[data-error=true] .input'),
+  );
+  expect(
+    indexOf('FileInput.module.scss', '.root .dropArea[data-disabled=true]'),
+  ).toBeGreaterThan(
+    indexOf('FileInput.module.scss', '.root .dropArea[data-error=true]'),
+  );
 });
 
 // A toggle group sits next to fields in a form, so it is as tall as Input:
@@ -673,6 +714,31 @@ test.each([
   ]);
 });
 
+// Table row LinkOverlay interaction, active, height, and focus-ring rules
+// must ignore links inside nested Cards, ListGroupItems, and nested Tables.
+// (The bare tr:has([data-link-overlay]) containment rule intentionally
+// matches every row with a link so a nested table's overlay stays in its row.)
+test('Table row LinkOverlay rules exclude nested holders and nested tables', () => {
+  const linkRules: string[] = [];
+  getSheet('Table/Table.module.scss').root.walkRules((rule) => {
+    const selector = rule.selector.replace(/\s+/g, ' ');
+    if (
+      selector.includes('[data-link-overlay]') &&
+      selector !== '.root > tbody > tr:has([data-link-overlay])'
+    ) {
+      linkRules.push(selector);
+    }
+  });
+
+  expect(linkRules.length).toBeGreaterThan(0);
+  for (const selector of linkRules) {
+    expect(selector, selector).toContain('td [data-link-overlay-holder] *');
+    expect(selector, selector).toContain('th [data-link-overlay-holder] *');
+    expect(selector, selector).toContain('td table *');
+    expect(selector, selector).toContain('th table *');
+  }
+});
+
 // The table row holds the overlay of a LinkOverlay in a cell. Without
 // :has(), every row must, or the overlay covers the page. The cells keep
 // their clicks there, so nothing else in the row changes.
@@ -794,6 +860,102 @@ test.each(keyboardFocusOnly)(
   },
 );
 
+// global.scss underlines links on hover and active. An Avatar link draws
+// initials inside a circle, not underlined link text.
+test('Avatar as="a" removes link underline', () => {
+  const decls: string[] = [];
+  getSheet('Avatar.module.scss').root.walkDecls('text-decoration', (decl) => {
+    decls.push(
+      `${selectorOf(decl.parent).replace(/\s+/g, ' ')} { ${decl.value} }`,
+    );
+  });
+
+  expect(decls.some((d) => d.includes('a.avatar') && d.includes('none'))).toBe(
+    true,
+  );
+});
+
+// ListGroupItem rendered directly as a link or button (as="a" / as="button")
+// should look and behave like an interactive list row.
+test('ListGroupItem as="a" or "button" has interactive row styling', () => {
+  const decls: Record<string, string> = {};
+  let hasActive = false;
+  getSheet('ListGroup.module.scss').root.walkRules((rule) => {
+    const sel = rule.selector.replace(/\s+/g, ' ');
+    if (sel.includes(':is(a, button).listGroupItem')) {
+      if (sel.includes(':active')) {
+        hasActive = true;
+      } else if (!sel.includes(':hover') && !sel.includes(':focus')) {
+        rule.walkDecls((decl) => {
+          decls[decl.prop] = decl.value;
+        });
+      }
+    }
+  });
+
+  expect(decls).toMatchObject({
+    width: '100%',
+    'text-align': 'start',
+    'text-decoration': 'none',
+    color: 'inherit',
+  });
+  expect(hasActive).toBe(true);
+});
+
+// SegmentedControl leaves room for a count badge only when a count renders,
+// so a large count font-size token does not shrink controls without counts.
+test('SegmentedControl reserves count height only when a count is present', () => {
+  const decls: Record<string, string> = {};
+  getSheet('SegmentedControl.module.scss').root.walkDecls(
+    '--SegmentedControl-content-height',
+    (decl) => {
+      decls[selectorOf(decl.parent).replace(/\s+/g, ' ')] = decl.value.replace(
+        /\s+/g,
+        ' ',
+      );
+    },
+  );
+
+  expect(decls['.track']).toBe('var(--SegmentedControl-line-height)');
+  expect(decls['.track:has(.count)']).toContain(
+    '--segmented-control-count-font-size',
+  );
+});
+
+// Expanded AccordionRow styles must target only its own heading/header,
+// not collapsed nested Accordions inside its content.
+test('AccordionRow expanded rules do not leak into nested Accordions', () => {
+  const expandedSelectors: string[] = [];
+  getSheet('Accordion.module.scss').root.walkRules((rule) => {
+    if (rule.selector.includes('data-expanded=true')) {
+      expandedSelectors.push(rule.selector.replace(/\s+/g, ' '));
+    }
+  });
+
+  expect(expandedSelectors.length).toBeGreaterThan(0);
+  for (const selector of expandedSelectors) {
+    expect(selector).toContain('> .accordionHeading > .accordionHeader');
+  }
+});
+
+// Dark-mode Modal sets border on all four sides with specificity (0,3,0).
+// Bottom sheets must remove the bottom border with at least that specificity.
+test('Modal bottom sheet removes bottom border in dark mode too', () => {
+  let matched = false;
+  getSheet('Modal.module.scss').root.walkRules((rule) => {
+    if (!rule.selector.includes('.sheet')) {
+      return;
+    }
+    rule.walkDecls('border-bottom-width', (decl) => {
+      if (decl.value === '0' && classCount(rule.selector) >= 3) {
+        matched = true;
+      }
+    });
+  });
+
+  expect(matched).toBe(true);
+});
+
 // global.scss turns off the tap color of the browser, so what can be tapped
 // needs its own :active style, or a tap shows nothing.
 const tapTargets = [
@@ -864,6 +1026,7 @@ test.each([
   expect(declarations[`${popup} { max-height }`]).toContain(
     '--popover-available-height',
   );
+  expect(declarations[`${popup} { max-width }`]).toContain('100vw');
   // The padding and border are inside the max height.
   expect(declarations[`${popup} { box-sizing }`]).toBe('border-box');
   expect(declarations[`${scroller} { overflow-y }`]).toBe('auto');
@@ -1482,4 +1645,57 @@ test('the browser fallback check finds what is missing', () => {
         @supports (${prop}: inline-start) { .a { ${prop}: var(--side); } }`),
     ).toEqual([]);
   }
+});
+
+// HamburgerButton resets browser button chrome itself so it renders cleanly
+// even when an app imports styles.css without global.css.
+test('HamburgerButton resets native button styling on .root', () => {
+  const decls: Record<string, string> = {};
+  getSheet('HamburgerButton.module.scss').root.walkRules((rule) => {
+    if (rule.selectors.includes('.root')) {
+      rule.walkDecls((decl) => {
+        decls[decl.prop] = decl.value;
+      });
+    }
+  });
+
+  expect(decls).toMatchObject({
+    background: 'transparent',
+    border: 'none',
+    cursor: 'var(--cursor-pointer)',
+    'touch-action': 'manipulation',
+    '-webkit-tap-highlight-color': 'transparent',
+  });
+});
+
+// Responsive card tables bold the first td in card layout and reset it in
+// table layout, but must not reset `<th scope="row">` back to normal weight.
+test('responsive Table does not reset th font-weight to normal', () => {
+  const thNormalRules: string[] = [];
+  getSheet('Table/Table.module.scss').root.walkDecls('font-weight', (decl) => {
+    const rule = decl.parent as Rule;
+    if (decl.value.includes('normal') && /\bth\b/.test(rule.selector)) {
+      thNormalRules.push(rule.selector.replace(/\s+/g, ' '));
+    }
+  });
+
+  expect(thNormalRules).toEqual([]);
+});
+
+// Vertical cards place media only at the top, so the last child of .body
+// still touches both bottom corners even when media is present.
+test('vertical Card keeps bottom edge radius when media is present', () => {
+  const selectors: string[] = [];
+  getSheet('Card.module.scss').root.walkDecls(
+    '--edge-radius-bottom',
+    (decl) => {
+      if (decl.value === 'var(--card-edge-radius)') {
+        selectors.push((decl.parent as Rule).selector.replace(/\s+/g, ' '));
+      }
+    },
+  );
+
+  expect(selectors).toContain(
+    '.card[data-horizontal=false] > .body > :last-child',
+  );
 });

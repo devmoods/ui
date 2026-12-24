@@ -835,3 +835,131 @@ test('the receipt story says why a file was left out, and empties the input on r
 
   expect(input.files).toHaveLength(0);
 });
+
+test('<FileInput /> uses only phrasing elements inside its span root', () => {
+  const { container } = render(
+    <FileInput label="Receipt" hint="PDF or PNG" error="Add a file">
+      Drop here
+    </FileInput>,
+  );
+
+  expect(container.querySelector('span div, span p')).toBeNull();
+});
+
+test('<FileInput /> clamps stray dragleave and forwards caller drag handlers', () => {
+  const onDragEnter = vi.fn();
+  const onDragLeave = vi.fn();
+  const onDragOver = vi.fn();
+  const onDrop = vi.fn();
+  render(
+    <FileInput
+      onDragEnter={onDragEnter}
+      onDragLeave={onDragLeave}
+      onDragOver={onDragOver}
+      onDrop={onDrop}
+    >
+      <span>Drop here</span>
+    </FileInput>,
+  );
+  const area = dropArea();
+  const child = screen.getByText('Drop here');
+
+  // A stray dragleave before any dragenter must not make the counter negative.
+  fireEvent.dragLeave(area);
+  fireEvent.dragEnter(area, { dataTransfer: { items: [pdf], files: [pdf] } });
+  fireEvent.dragEnter(child, { dataTransfer: { items: [pdf], files: [pdf] } });
+  fireEvent.dragLeave(child);
+
+  expect(area).toHaveAttribute('data-dragging', 'true');
+
+  fireEvent.dragOver(area, { dataTransfer: { items: [pdf], files: [pdf] } });
+  fireEvent.drop(area, { dataTransfer: { files: [pdf] } });
+
+  expect(area).toHaveAttribute('data-dragging', 'false');
+  expect(onDragEnter).toHaveBeenCalledTimes(2);
+  expect(onDragLeave).toHaveBeenCalledTimes(2);
+  expect(onDragOver).toHaveBeenCalledTimes(1);
+  expect(onDrop).toHaveBeenCalledTimes(1);
+});
+
+test('<FileInput /> skips caller onDrop when disabled and respects defaultPrevented in onDrop', () => {
+  const onDrop = vi.fn();
+  const onChange = vi.fn();
+  const { rerender } = render(
+    <FileInput disabled onDrop={onDrop} onChange={onChange}>
+      Drop here
+    </FileInput>,
+  );
+
+  drop(dropArea(), [pdf]);
+
+  expect(onDrop).not.toHaveBeenCalled();
+  expect(onChange).not.toHaveBeenCalled();
+
+  const cancelDrop = vi.fn((e: React.DragEvent<HTMLInputElement>) => {
+    e.preventDefault();
+  });
+  rerender(
+    <FileInput onDrop={cancelDrop} onChange={onChange}>
+      Drop here
+    </FileInput>,
+  );
+
+  drop(dropArea(), [pdf]);
+
+  expect(cancelDrop).toHaveBeenCalledTimes(1);
+  expect(onChange).not.toHaveBeenCalled();
+});
+
+test('<FileInput /> still prevents default and clears dragging if caller drag handlers throw', () => {
+  const onDragOver = vi.fn(() => {
+    throw new Error('dragOver failed');
+  });
+  const onDrop = vi.fn(() => {
+    throw new Error('drop failed');
+  });
+  render(
+    <FileInput onDragOver={onDragOver} onDrop={onDrop}>
+      Drop here
+    </FileInput>,
+  );
+  const area = dropArea();
+  fireEvent.dragEnter(area, { dataTransfer: { items: [pdf], files: [pdf] } });
+
+  expect(area).toHaveAttribute('data-dragging', 'true');
+
+  const dragOverEvent = new Event('dragover', {
+    bubbles: true,
+    cancelable: true,
+  });
+  const suppressError = (event: ErrorEvent) => event.preventDefault();
+  window.addEventListener('error', suppressError);
+  try {
+    act(() => {
+      try {
+        area.dispatchEvent(dragOverEvent);
+      } catch {
+        // Expected from throwing onDragOver.
+      }
+    });
+
+    expect(dragOverEvent.defaultPrevented).toBe(true);
+
+    const dropEvent = new Event('drop', { bubbles: true, cancelable: true });
+    Object.defineProperty(dropEvent, 'dataTransfer', {
+      value: { files: [pdf] },
+    });
+    act(() => {
+      try {
+        area.dispatchEvent(dropEvent);
+      } catch {
+        // Expected from throwing onDrop.
+      }
+    });
+
+    expect(dropEvent.defaultPrevented).toBe(true);
+    expect(area).toHaveAttribute('data-dragging', 'false');
+  } finally {
+    window.removeEventListener('error', suppressError);
+  }
+});

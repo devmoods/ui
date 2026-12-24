@@ -18,7 +18,7 @@ export function useTimeout(callback: () => void, delay: number | null) {
   }, [callback]);
 
   useEffect(() => {
-    if (delay == null || Number.isNaN(delay) || delay === Infinity) {
+    if (delay == null || !Number.isFinite(delay)) {
       return;
     }
 

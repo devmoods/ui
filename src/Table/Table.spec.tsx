@@ -54,6 +54,67 @@ test('<TableContainer /> keeps its own class and the given one', () => {
   expect(container.className.split(' ')).toHaveLength(2);
 });
 
+test('<TableContainer /> observes a child mounted later and updates tabIndex', async () => {
+  const observed = new Set<Element>();
+  let resizeCallback: ResizeObserverCallback | undefined;
+  const originalResizeObserver = globalThis.ResizeObserver;
+
+  class MockResizeObserver {
+    constructor(callback: ResizeObserverCallback) {
+      resizeCallback = callback;
+    }
+
+    observe(target: Element) {
+      observed.add(target);
+    }
+
+    unobserve(target: Element) {
+      observed.delete(target);
+    }
+
+    disconnect() {
+      observed.clear();
+    }
+  }
+
+  globalThis.ResizeObserver =
+    MockResizeObserver as unknown as typeof ResizeObserver;
+
+  try {
+    const { rerender } = render(<TableContainer data-testid="container" />);
+    const container = screen.getByTestId('container');
+    let scrollWidth = 200;
+    Object.defineProperty(container, 'clientWidth', {
+      configurable: true,
+      get: () => 200,
+    });
+    Object.defineProperty(container, 'scrollWidth', {
+      configurable: true,
+      get: () => scrollWidth,
+    });
+
+    expect(container).not.toHaveAttribute('tabindex');
+
+    rerender(
+      <TableContainer data-testid="container">
+        <table data-testid="late-table" />
+      </TableContainer>,
+    );
+    const lateTable = screen.getByTestId('late-table');
+
+    await waitFor(() => expect(observed.has(lateTable)).toBe(true));
+
+    scrollWidth = 500;
+    act(() => {
+      resizeCallback?.([], {} as ResizeObserver);
+    });
+
+    expect(container).toHaveAttribute('tabindex', '0');
+  } finally {
+    globalThis.ResizeObserver = originalResizeObserver;
+  }
+});
+
 test('<Table /> renders the header and a row per item', () => {
   const ref = createRef<HTMLTableElement>();
   render(

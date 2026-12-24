@@ -58,13 +58,15 @@ export const isWebKit = () => navigator.vendor.startsWith('Apple');
 function splitAlpha(color: string) {
   // The alpha is the 4th value of rgba() and hsla(), and comes after a
   // slash in other color functions, like `color(srgb 0 0 0.5 / 0.9)`.
-  const legacy = /^(rgb|hsl)a\((.*),\s*([\d.]+)(%?)\s*\)$/.exec(color);
+  const legacy = /^(rgb|hsl)a\((.*),\s*([\d.]+(?:e[+-]?\d+)?)(%?)\s*\)$/i.exec(
+    color,
+  );
   if (legacy) {
     const alpha = Number(legacy[3]) / (legacy[4] ? 100 : 1);
     return { solid: `${legacy[1]}(${legacy[2]})`, alpha };
   }
 
-  const modern = /^(.*?)\s*\/\s*([\d.]+)(%?)\s*\)$/.exec(color);
+  const modern = /^(.*?)\s*\/\s*([\d.]+(?:e[+-]?\d+)?)(%?)\s*\)$/i.exec(color);
   if (modern) {
     const alpha = Number(modern[2]) / (modern[3] ? 100 : 1);
     return { solid: `${modern[1]})`, alpha };
@@ -132,8 +134,24 @@ export function dimSafariBars(backdrop: HTMLElement) {
     observePage();
   }
 
-  popupObserver ??= new MutationObserver(start);
+  popupObserver ??= new MutationObserver((records) => {
+    const isDimBar = (node: Node) =>
+      node === bars?.top || node === bars?.bottom;
+    const changed = records.some(
+      (record) =>
+        record.type === 'attributes' ||
+        [...record.addedNodes, ...record.removedNodes].some(
+          (node) => !isDimBar(node),
+        ),
+    );
+    if (changed) {
+      start();
+    }
+  });
   popupObserver.observe(backdrop, { attributes: true });
+  if (backdrop.parentElement) {
+    popupObserver.observe(backdrop.parentElement, { childList: true });
+  }
   start();
 
   return () => {
@@ -402,7 +420,13 @@ function update() {
   // Goes on while a transition runs, else stops after a few frames without
   // change, like while a finger rests on a sheet. A new move starts it again.
   still += 1;
-  const running = visible.some((element) => element.getAnimations().length > 0);
+  const running = visible.some((element) =>
+    element
+      .getAnimations()
+      .some(
+        (animation) => animation.playState === 'running' || animation.pending,
+      ),
+  );
   if (running || still < STILL_FRAMES) {
     frame = requestAnimationFrame(update);
   }

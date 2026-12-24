@@ -108,15 +108,17 @@ export function Counter({
     setInputValue(value);
   }
 
-  // Without `value`, a form reset goes back to `defaultValue`.
+  // Without `value`, a form reset goes back to `defaultValue`. With `value`,
+  // it drops unfinished text like `"-"` and shows the parent's value again.
+  const resetValue = (isControlled ? value : defaultValue) ?? '';
   useFormReset(
     inputRef,
     () => {
       typed.current = false;
-      setInputValue(defaultValue ?? '');
+      setInputValue(resetValue);
     },
-    !isControlled,
-    String(toText(defaultValue ?? '')),
+    true,
+    String(toText(resetValue)),
   );
 
   const max = Number(_max);

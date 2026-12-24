@@ -13,15 +13,23 @@
   border: 0;
 }
 
-.accordionRow[data-expanded='true'] .accordionRowArrow svg {
+.accordionRow[data-expanded='true']
+  > .accordionHeading
+  > .accordionHeader
+  > .accordionRowArrow
+  svg {
   transform: rotate(-180deg);
 }
 
-.accordionRow[data-expanded='false'] .accordionRowArrow svg {
+.accordionRow[data-expanded='false']
+  > .accordionHeading
+  > .accordionHeader
+  > .accordionRowArrow
+  svg {
   transform: rotate(0);
 }
 
-.accordionRow[data-expanded='true'] .accordionHeader {
+.accordionRow[data-expanded='true'] > .accordionHeading > .accordionHeader {
   font-weight: 600;
 }
 

@@ -1,6 +1,7 @@
 import { addDays, format, type Locale } from 'date-fns';
 import { enUS } from 'date-fns/locale/en-US';
 
+import { cacheGetOrSet } from './format/cache';
 import { dateTimeFormat, formatShortDate, shortDate } from './format/intl';
 
 export { formatShortDate };
@@ -228,8 +229,7 @@ export function getDayPeriods(locale: string | undefined): DayPeriods {
   if (!locale) {
     return englishDayPeriods;
   }
-  let periods = dayPeriodCache.get(locale);
-  if (periods == null) {
+  return cacheGetOrSet(dayPeriodCache, locale, () => {
     const formatter = dateTimeFormat(locale, {
       hour: 'numeric',
       minute: '2-digit',
@@ -259,21 +259,18 @@ export function getDayPeriods(locale: string | undefined): DayPeriods {
     const between = first
       ? pmParts.slice(periodIndex + 1, hourIndex)
       : pmParts.slice(minuteIndex + 1, periodIndex);
-    periods =
-      am && pm && am !== pm
-        ? {
-            names: { AM: am, PM: pm },
-            first,
-            separator: between.some((part) =>
-              /\s/.test(part.value.replace(directionMarks, '')),
-            )
-              ? ' '
-              : '',
-          }
-        : englishDayPeriods;
-    dayPeriodCache.set(locale, periods);
-  }
-  return periods;
+    return am && pm && am !== pm
+      ? {
+          names: { AM: am, PM: pm },
+          first,
+          separator: between.some((part) =>
+            /\s/.test(part.value.replace(directionMarks, '')),
+          )
+            ? ' '
+            : '',
+        }
+      : englishDayPeriods;
+  });
 }
 
 /**
@@ -334,7 +331,7 @@ export function parseTypedTime(
       [normalizePeriod(periods.names.AM)]: 'AM',
       [normalizePeriod(periods.names.PM)]: 'PM',
     };
-    period = known[periodText] ?? null;
+    period = Object.hasOwn(known, periodText) ? known[periodText] : null;
     if (!period) {
       return null;
     }

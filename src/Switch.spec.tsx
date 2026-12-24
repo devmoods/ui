@@ -195,3 +195,12 @@ test('<Switch /> does not tick when its onChange stops the change in a group', a
   expect(onGroupChange).toHaveBeenCalledTimes(1);
   expect(haptic).toHaveBeenCalledExactlyOnceWith('selection');
 });
+
+test('<Switch /> uses only phrasing elements inside its label', () => {
+  const { container } = render(
+    <Switch description="Every Sunday">Weekly summary</Switch>,
+  );
+  const label = container.querySelector('label')!;
+
+  expect(label.querySelector('div, p')).toBeNull();
+});

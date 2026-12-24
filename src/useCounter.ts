@@ -16,7 +16,13 @@ export function useCounter(
     [step],
   );
 
-  const reset = useCallback(() => setCount(initialCount), [initialCount]);
+  const reset = useCallback(
+    () =>
+      setCount(() =>
+        typeof initialCount === 'function' ? initialCount() : initialCount,
+      ),
+    [initialCount],
+  );
 
   return {
     value: count,

@@ -70,6 +70,26 @@ describe('useCounter', () => {
 
     expect(result.current.value).toEqual(1);
   });
+
+  test('reset calls a lazy initializer with no arguments', () => {
+    const init = vi.fn((value = 10) => value);
+    const { result } = renderHook(() => useCounter(init));
+
+    expect(result.current.value).toBe(10);
+
+    act(() => {
+      result.current.increase();
+    });
+
+    expect(result.current.value).toBe(11);
+
+    act(() => {
+      result.current.reset();
+    });
+
+    expect(result.current.value).toBe(10);
+    expect(init).toHaveBeenLastCalledWith();
+  });
 });
 
 describe('useCycle', () => {

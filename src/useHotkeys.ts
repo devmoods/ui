@@ -78,14 +78,16 @@ function parse(text: string): Hotkey | null {
 
   for (const part of text.trim().toLowerCase().split('+')) {
     const name = part.trim();
-    const modifier = MODIFIERS[name];
+    const modifier = Object.hasOwn(MODIFIERS, name)
+      ? MODIFIERS[name]
+      : undefined;
     if (modifier) {
       hotkey[modifier] = true;
     } else if (name === '' || hotkey.key) {
       // `ctrl+`, `a+b`, or an empty string.
       return null;
     } else {
-      hotkey.key = ALIASES[name] ?? name;
+      hotkey.key = Object.hasOwn(ALIASES, name) ? ALIASES[name] : name;
     }
   }
   return hotkey.key ? hotkey : null;
@@ -116,7 +118,9 @@ function matches(hotkey: Hotkey, event: KeyboardEvent, apple: boolean) {
   if (key === wanted && wanted.length === 1 && !/[\p{L} ]/u.test(wanted)) {
     return (
       (!hotkey.shift || event.shiftKey) &&
-      (!hotkey.alt || event.altKey) &&
+      (apple || altGraph
+        ? !hotkey.alt || event.altKey
+        : event.altKey === hotkey.alt) &&
       event.metaKey === meta &&
       (event.ctrlKey && !altGraph) === ctrl
     );

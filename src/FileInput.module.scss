@@ -75,12 +75,12 @@
   }
 }
 
-.dropArea[data-disabled='true'] {
+.root .dropArea[data-disabled='true'] {
   @include disabledDropArea;
 }
 
 // Separate so browsers without :has keep the disabled prop styles.
-.dropArea:has(input:disabled) {
+.root .dropArea:has(input:disabled) {
   @include disabledDropArea;
 }
 
@@ -89,6 +89,12 @@
   border-style: solid;
   border-color: var(--colors-forms-border-hover);
   background: var(--colors-forms-background-hover);
+}
+
+// Hint, error, and refusal use spans so FileInput stays phrasing content
+// inside a paragraph while still stacking as blocks.
+.root > span {
+  display: block;
 }
 
 // A file name can be long, with no place to break it.
