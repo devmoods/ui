@@ -13,7 +13,7 @@ import {
   type ChangeEventHandler,
 } from 'react';
 
-import { HelperText, Label, TextErrorMessage } from './Form';
+import { Label } from './Form';
 import { formatNumber } from './format/number';
 import { LocaleContext } from './localeContext';
 import { useFormReset } from './useFormReset';
@@ -438,11 +438,18 @@ export function FileInput({
   );
 
   return (
-    // A span, so a field with only a drop area can be in a paragraph. The
-    // browser closes the paragraph before a div, which breaks hydration.
+    // A span, so a field can be in a paragraph. The browser closes the
+    // paragraph before a div or p, which breaks hydration.
     <span className={cx(styles.root, !label && !hint && styles.bare)}>
       {label && <Label htmlFor={inputId}>{label}</Label>}
-      {hint && <HelperText id={`${inputId}_hint`}>{hint}</HelperText>}
+      {hint && (
+        <span
+          id={`${inputId}_hint`}
+          className={cx(formStyles.helperText, styles.message)}
+        >
+          {hint}
+        </span>
+      )}
 
       <label
         htmlFor={inputId}
@@ -461,9 +468,17 @@ export function FileInput({
       </label>
 
       {error && (
-        <TextErrorMessage id={`${inputId}_error`} role="alert">
+        <span
+          id={`${inputId}_error`}
+          role="alert"
+          className={cx(
+            formStyles.errorText,
+            formStyles.textErrorMessage,
+            styles.message,
+          )}
+        >
           {error}
-        </TextErrorMessage>
+        </span>
       )}
       {refusal && (
         <RefusalMessage

@@ -835,3 +835,13 @@ test('the receipt story says why a file was left out, and empties the input on r
 
   expect(input.files).toHaveLength(0);
 });
+
+test('<FileInput /> uses only phrasing elements inside its span root', () => {
+  const { container } = render(
+    <FileInput label="Receipt" hint="PDF or PNG" error="Add a file">
+      Drop here
+    </FileInput>,
+  );
+
+  expect(container.querySelector('span div, span p')).toBeNull();
+});

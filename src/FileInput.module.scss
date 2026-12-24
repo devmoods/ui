@@ -91,6 +91,10 @@
   background: var(--colors-forms-background-hover);
 }
 
+.message {
+  display: block;
+}
+
 // A file name can be long, with no place to break it.
 .refusal {
   display: block;
