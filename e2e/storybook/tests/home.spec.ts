@@ -63,6 +63,29 @@ for (const theme of canaryThemes) {
   });
 }
 
+for (const width of [600, 768, 1023, 1024]) {
+  test(`the logo and the sign in link fit in the header at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/');
+    const text = page
+      .getByRole('link', { name: '@devmoods/ui' })
+      .getByText('@devmoods/ui');
+    const signIn = page.getByRole('link', { name: 'Sign in' });
+
+    await expect(text).toBeVisible();
+    await expect(signIn).toBeVisible();
+
+    await page.evaluate(() => document.fonts.ready);
+    const hidden = await text.evaluate((el) => el.scrollWidth - el.clientWidth);
+    const box = await signIn.boundingBox();
+
+    expect(hidden).toBe(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+  });
+}
+
 test('a logo that does not fit in the header is cut with "…" and keeps its mark', async ({
   page,
 }) => {
