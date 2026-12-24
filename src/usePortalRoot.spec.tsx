@@ -57,3 +57,48 @@ test('a popup receiving React keyboard events leaves composing Escape to the inp
 
   expect(close).toHaveBeenCalledOnce();
 });
+
+test('usePopupEscape cancels earlier timers and cleans up on unmount', () => {
+  const callbacks: (() => void)[] = [];
+  const cleared: unknown[] = [];
+  let nextId = 1;
+  const setSpy = vi
+    .spyOn(globalThis, 'setTimeout')
+    .mockImplementation((fn: TimerHandler) => {
+      callbacks.push(fn as () => void);
+      return nextId++ as unknown as ReturnType<typeof setTimeout>;
+    });
+  const clearSpy = vi
+    .spyOn(globalThis, 'clearTimeout')
+    .mockImplementation((id) => {
+      cleared.push(id);
+    });
+  try {
+    const { result, unmount } = renderHook(usePopupEscape);
+    const first = new KeyboardEvent('keydown', {
+      key: 'Escape',
+      cancelable: true,
+    });
+    const second = new KeyboardEvent('keydown', {
+      key: 'Escape',
+      cancelable: true,
+    });
+
+    result.current.hideOnEscape(first);
+    result.current.hideOnEscape(second);
+
+    // Even if the first timer callback runs late, it must not clear `second`.
+    callbacks[0]();
+    result.current.onOpenChange(false);
+
+    expect(second.defaultPrevented).toBe(true);
+    expect(cleared).toContain(1);
+
+    unmount();
+
+    expect(cleared).toContain(2);
+  } finally {
+    setSpy.mockRestore();
+    clearSpy.mockRestore();
+  }
+});
