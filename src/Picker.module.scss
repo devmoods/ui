@@ -355,6 +355,29 @@
   color: var(--colors-gray-50);
 }
 
+// With options from a server, the popup keeps its height, so it does not
+// jump each time the list is loaded. The status is in the empty space.
+.loader {
+  height: 360px;
+
+  .list:empty {
+    flex: none;
+    padding: 0;
+  }
+}
+
+.loadStatus {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-s);
+  padding: 12px;
+  text-align: center;
+  color: var(--colors-gray-50);
+}
+
 /*
  * Bottom sheet on phones
  */
@@ -398,6 +421,10 @@
 
   &[data-enter] {
     transform: translateY(0);
+  }
+
+  &.loader {
+    height: 85dvh;
   }
 
   // Fills the gap below the sheet when it is pulled up.

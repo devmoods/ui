@@ -9,11 +9,26 @@ const options = Array.from({ length: 40 }, (_, index) => ({
   label: `Option ${index + 1}`,
 }));
 
+// A server that takes a moment, and fails the first search for "broken".
+let failed = false;
+
+async function searchOptions(search: string) {
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  if (search === 'broken' && !failed) {
+    failed = true;
+    throw new Error('No network');
+  }
+  return search === 'broken'
+    ? options.slice(0, 1)
+    : options.filter(({ label }) => label.includes(search));
+}
+
 // Pickers in a real browser. tests/picker.spec.ts taps options in the sheet
 // on a phone, also in WebKit, which moves focus in its own way on a tap.
 export default function Page() {
   const [value, setValue] = useState<string | null>('option-2');
   const [values, setValues] = useState<string[]>(['option-1']);
+  const [loaded, setLoaded] = useState<string | null>('option-3');
   return (
     <Stack padding="m" spacing="m">
       <Picker
@@ -31,6 +46,14 @@ export default function Page() {
         onChange={setValues}
       />
       <output aria-label="Chosen options">{values.join(',')}</output>
+      <Picker
+        label="From server"
+        options={options.slice(2, 3)}
+        loadOptions={searchOptions}
+        value={loaded}
+        onChange={setLoaded}
+      />
+      <output aria-label="Chosen from server">{loaded}</output>
     </Stack>
   );
 }

@@ -17,6 +17,7 @@ export const props = {
   OrdersHeader: { error: 'Could not load the orders.' },
   ProductGrid: { products, onClear: noop },
   Members: { onRemove: noop },
+  OrderCustomer: { customer: { id: 1, name: 'Fjordlys AS', city: 'Bergen' } },
   AppShell: { children: <p>Inside AppShell</p> },
   Actions: { onDelete: noop },
   DeleteButton: { onDelete: noop },

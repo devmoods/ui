@@ -341,6 +341,84 @@ export function TenThousandOptions() {
   );
 }
 
+const CUSTOMERS: PickerOption[] = [
+  ['Bakeriet på hjørnet AS', 'Bergen'],
+  ['Bergen Sykkelservice AS', 'Bergen'],
+  ['Fjordlys AS', 'Bergen'],
+  ['Fjordlys AS', 'Tromsø'],
+  ['Fjordlys Eiendom AS', 'Oslo'],
+  ['Havbris Restaurant AS', 'Stavanger'],
+  ['Kaffebrenneriet Nord AS', 'Bodø'],
+  ['Lofoten Turselskap AS', 'Svolvær'],
+  ['Midtbyen Tannlegesenter AS', 'Trondheim'],
+  ['Nordlys Bryggeri AS', 'Tromsø'],
+  ['Nordvik Bygg AS', 'Ålesund'],
+  ['Oslo Blomster AS', 'Oslo'],
+  ['Polar Regnskap AS', 'Tromsø'],
+  ['Solberg & Dahl Advokater AS', 'Oslo'],
+  ['Vestland Rør AS', 'Bergen'],
+].map(([label, city], index) => ({
+  value: String(1001 + index),
+  label: label!,
+  description: `${city}, customer ${1001 + index}`,
+}));
+
+/**
+ * The customer on an order. With `loadOptions` the server does the search, so
+ * the app does not load thousands of customers first. The value is the
+ * customer number, so the two called Fjordlys AS are not mixed up. `options`
+ * gives the name of the customer that is chosen from the start. Turn on "No
+ * network" and open the list to see the error.
+ */
+export function SearchOnTheServer() {
+  const [customer, setCustomer] = useState<string | null>('1004');
+  const [offline, setOffline] = useState(false);
+  const [askFirst, setAskFirst] = useState(false);
+
+  async function searchCustomers(text: string) {
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    if (offline) {
+      throw new Error('No network');
+    }
+    if (text === '' && askFirst) {
+      return [];
+    }
+    const search = text.toLocaleLowerCase('nb');
+    return CUSTOMERS.filter(({ label, value }) =>
+      `${label} ${value}`.toLocaleLowerCase('nb').includes(search),
+    );
+  }
+
+  return (
+    <Card className={styles.narrow} title="New order">
+      <Stack spacing="m" marginTop="s">
+        <Picker
+          label="Customer"
+          hint="Search by name or customer number"
+          options={CUSTOMERS.filter(({ value }) => value === '1004')}
+          loadOptions={searchCustomers}
+          clearable
+          value={customer}
+          onChange={setCustomer}
+        />
+        <span className={styles.muted}>Value: {customer ?? 'null'}</span>
+        <Switch
+          checked={offline}
+          onChange={(e) => setOffline(e.currentTarget.checked)}
+        >
+          No network
+        </Switch>
+        <Switch
+          checked={askFirst}
+          onChange={(e) => setAskFirst(e.currentTarget.checked)}
+        >
+          Show nothing before the user types
+        </Switch>
+      </Stack>
+    </Card>
+  );
+}
+
 const SIZES: PickerOption[] = ['XS', 'S', 'M', 'L', 'XL'].map((size) => ({
   value: size,
   label: size,

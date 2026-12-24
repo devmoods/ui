@@ -248,6 +248,74 @@ for (const { name, touchPoints } of cases) {
   });
 }
 
+// With `loadOptions`. The page has a server that fails the first search for
+// "broken".
+test('a sheet with options from a server keeps its height, and can try again', async ({
+  page,
+}) => {
+  await expectCleanHydration(page, '/picker');
+  const { sheet, list, search } = await openSheet(page, 'From server');
+  const height = async () => Math.round((await sheet.boundingBox())!.height);
+  const fullHeight = await height();
+
+  await expect(list.getByRole('option')).toHaveCount(40);
+  expect(await height()).toBe(fullHeight);
+
+  await search.tap();
+  await page.keyboard.type('broken');
+  const tryAgain = sheet.getByRole('button', { name: 'Try again' });
+
+  await expect(tryAgain).toBeVisible();
+  await expect(list.getByRole('option')).toHaveCount(0);
+  expect(await height()).toBe(fullHeight);
+
+  // The edge of a 44px tap area, outside the button that shows.
+  const button = (await tryAgain.boundingBox())!;
+  await page.touchscreen.tap(
+    button.x + button.width / 2,
+    button.y + button.height / 2 + 20,
+  );
+
+  await expect(list.getByRole('option')).toHaveText(['Option 1']);
+  await expect(sheet).toBeVisible();
+  expect(await height()).toBe(fullHeight);
+
+  await tapInList(page, list, 'Option 1');
+
+  await expect(sheet).toBeHidden();
+  await expect(
+    page.getByRole('status', { name: 'Chosen from server' }),
+  ).toHaveText('option-1');
+  await expect(page.getByRole('combobox', { name: 'From server' })).toHaveText(
+    'Option 1',
+  );
+});
+
+test('Enter right after typing waits for the result from a server', async ({
+  page,
+}) => {
+  await expectCleanHydration(page, '/picker');
+  const { sheet, list, search } = await openSheet(page, 'From server');
+  const chosen = page.getByRole('status', { name: 'Chosen from server' });
+
+  await expect(list.getByRole('option')).toHaveCount(40);
+
+  await search.focus();
+  await page.keyboard.type('Option 2');
+  await page.keyboard.press('Enter');
+
+  await expect(chosen).toHaveText('option-3');
+
+  // Option 2, and 20 to 29.
+  await expect(list.getByRole('option')).toHaveCount(11);
+  await expect(list.locator('[data-active-item]')).toHaveText('Option 2');
+
+  await page.keyboard.press('Enter');
+
+  await expect(chosen).toHaveText('option-2');
+  await expect(sheet).toBeHidden();
+});
+
 test('TimePicker follows a viewport resize with the field focused', async ({
   page,
 }) => {

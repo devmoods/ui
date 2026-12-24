@@ -221,6 +221,9 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   not blur the search field first, and a hardware keyboard right after a
   tap types in the search field (also a capital letter after Shift, and
   Backspace), and Enter toggles the tapped option.
+  With `loadOptions`, the sheet keeps its height while it loads and when
+  it fails, "Try again" has a 44px tap area, and Enter right after typing
+  does not choose an older option.
 - `tests/lightbox.spec.ts`: touch in `ImageLightbox`: the thumbnail strip
   scrolls with a swipe, a drag down closes it, and deleting photos while
   it is open shows the nearest one and gives focus back. With `zoom`, a

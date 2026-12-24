@@ -1,6 +1,7 @@
 import {
   act,
   fireEvent,
+  getConfig,
   render,
   screen,
   waitFor,
@@ -13,7 +14,12 @@ import { onTestFinished } from 'vitest';
 
 import { Modal } from './Modal';
 import { Panel } from './Panel';
-import { Picker, type PickerOption, type PickerProps } from './Picker';
+import {
+  Picker,
+  type PickerLoadOptions,
+  type PickerOption,
+  type PickerProps,
+} from './Picker';
 import { Popover } from './Popover';
 import { watchDialogEscape } from './testDialogEscape';
 import { createTheme } from './theme';
@@ -2649,4 +2655,332 @@ test('resets to defaultValue even when form onReset stops propagation', async ()
 
   await user.click(screen.getByRole('button', { name: 'Reset' }));
   await waitFor(() => expect(field).toHaveTextContent('Apple'));
+});
+
+describe('with loadOptions', () => {
+  const customers: PickerOption[] = [
+    { value: '1', label: 'Fjordlys AS', description: 'Bergen' },
+    { value: '2', label: 'Fjordlys AS', description: 'Oslo' },
+    { value: '3', label: 'Nordvik Bygg' },
+  ];
+
+  const find = (search: string) =>
+    customers.filter((customer) =>
+      customer.label.toLowerCase().includes(search.toLowerCase()),
+    );
+
+  // Ariakit marks an option on the next paint, outside act(). The wrapper
+  // of `waitFor` allows that.
+  const settle = (answer: () => void) =>
+    getConfig().asyncWrapper(async () => {
+      answer();
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+
+  // A server that answers when the test says so.
+  function slowServer() {
+    const requests: {
+      search: string;
+      signal: AbortSignal;
+      answer: (options: PickerOption[]) => Promise<void>;
+      fail: () => Promise<void>;
+    }[] = [];
+
+    const loadOptions = vi.fn<PickerLoadOptions>(
+      (search, signal) =>
+        new Promise((resolve, reject) => {
+          requests.push({
+            search,
+            signal,
+            answer: (options) => settle(() => resolve(options)),
+            fail: () => settle(() => reject(new Error('No network'))),
+          });
+        }),
+    );
+
+    const request = (search: string) =>
+      waitFor(() => {
+        const last = requests.at(-1);
+        expect(last?.search).toBe(search);
+        return last!;
+      });
+
+    return { loadOptions, requests, request };
+  }
+
+  const status = () => screen.getByRole('status');
+  const searchField = () => screen.getByRole('combobox', { name: 'Search' });
+
+  test('asks for nothing until it opens, then shows the first options', async () => {
+    const { loadOptions, request } = slowServer();
+    const { user, field } = renderPicker({ options: [], loadOptions });
+
+    expect(loadOptions).not.toHaveBeenCalled();
+
+    await user.click(field);
+    const first = await request('');
+
+    expect(status()).toHaveTextContent('Loading');
+    expect(await listbox()).toHaveAttribute('aria-busy', 'true');
+
+    await first.answer(customers);
+
+    expect(screen.getAllByRole('option')).toHaveLength(3);
+    expect(status()).toBeEmptyDOMElement();
+    expect(screen.getByRole('listbox')).not.toHaveAttribute('aria-busy');
+    expect(loadOptions).toHaveBeenCalledTimes(1);
+  });
+
+  test('searches with the typed text, and gives the value and not the text', async () => {
+    const onChange = vi.fn();
+    const loadOptions = vi.fn(async (search: string) => find(search));
+    const { user, field } = renderPicker({
+      options: [],
+      loadOptions,
+      onChange,
+    });
+
+    await user.click(field);
+    await screen.findByRole('option', { name: 'Nordvik Bygg' });
+    await user.type(searchField(), ' fjord ');
+    await user.click(
+      await screen.findByRole('option', { name: 'Fjordlys ASOslo' }),
+    );
+
+    expect(onChange).toHaveBeenCalledExactlyOnceWith('2');
+    // One request when it opens, and one for all the letters.
+    expect(loadOptions.mock.calls.map(([search]) => search)).toEqual([
+      '',
+      'fjord',
+    ]);
+  });
+
+  test('shows the result as it is, also when the label does not have the text', async () => {
+    const { user, field } = renderPicker({
+      options: [],
+      loadOptions: async (search) => (search === '99887766' ? customers : []),
+    });
+
+    await user.click(field);
+    await user.type(searchField(), '99887766');
+
+    expect(await screen.findAllByRole('option')).toHaveLength(3);
+  });
+
+  test('shows no options for an older search, and Enter chooses none of them', async () => {
+    const onChange = vi.fn();
+    const { loadOptions, request } = slowServer();
+    const { user, field } = renderPicker({
+      options: [],
+      loadOptions,
+      onChange,
+    });
+
+    await user.click(field);
+    await (await request('')).answer(customers);
+    await user.type(searchField(), 'nord{Enter}');
+
+    expect(screen.queryByRole('option')).toBeNull();
+    expect(status()).toHaveTextContent('Loading');
+    expect(onChange).not.toHaveBeenCalled();
+
+    await (await request('nord')).answer(find('nord'));
+    await waitFor(() =>
+      expect(option('Nordvik Bygg')).toHaveAttribute('data-active-item'),
+    );
+    await user.keyboard('{Enter}');
+
+    expect(onChange).toHaveBeenCalledExactlyOnceWith('3');
+  });
+
+  test('stops an old request, and ignores its answer', async () => {
+    const { loadOptions, request } = slowServer();
+    const { user, field } = renderPicker({ options: [], loadOptions });
+
+    await user.click(field);
+    const old = await request('');
+    await user.type(searchField(), 'nord');
+
+    expect(old.signal.aborted).toBe(true);
+
+    await (await request('nord')).answer(find('nord'));
+    await old.answer(customers);
+
+    expect(screen.getAllByRole('option')).toHaveLength(1);
+  });
+
+  test('closing stops the request, and it loads again when it opens', async () => {
+    const { loadOptions, request, requests } = slowServer();
+    const { user, field } = renderPicker({ options: [], loadOptions });
+
+    await user.click(field);
+    const first = await request('');
+    await user.keyboard('{Escape}');
+
+    expect(first.signal.aborted).toBe(true);
+
+    await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+    await user.click(field);
+    await waitFor(() => expect(requests).toHaveLength(2));
+    await requests[1]!.answer(customers);
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+    await user.click(field);
+
+    // The options from the last time can be old.
+    expect(screen.queryByRole('option')).toBeNull();
+
+    await waitFor(() => expect(requests).toHaveLength(3));
+  });
+
+  test('says when it fails, and loads again with "Try again"', async () => {
+    const { loadOptions, request, requests } = slowServer();
+    const { user, field } = renderPicker({ options: [], loadOptions });
+
+    await user.click(field);
+    await (await request('')).fail();
+
+    expect(status()).toHaveTextContent('Could not load the options');
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+
+    expect(status()).toHaveTextContent('Loading');
+    expect(searchField()).toHaveFocus();
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+
+    await waitFor(() => expect(requests).toHaveLength(2));
+    await requests[1]!.answer(customers);
+
+    expect(screen.getAllByRole('option')).toHaveLength(3);
+  });
+
+  test('"Try again" after a tap leaves the search field alone', async () => {
+    const { loadOptions, request } = slowServer();
+    const { user, field } = renderPicker({ options: [], loadOptions });
+
+    await user.click(field);
+    await (await request('')).fail();
+    const button = screen.getByRole('button', { name: 'Try again' });
+    fireEvent.pointerDown(button, { pointerType: 'touch' });
+    fireEvent.click(button);
+
+    expect(field).toHaveFocus();
+    expect(await listbox()).toBeInTheDocument();
+  });
+
+  test('also fails when loadOptions throws at once', async () => {
+    const { user, field } = renderPicker({
+      options: [],
+      loadOptions: () => {
+        throw new Error('No session');
+      },
+    });
+
+    await user.click(field);
+
+    expect(
+      await screen.findByText('Could not load the options'),
+    ).toBeInTheDocument();
+  });
+
+  test('asks the user to type when an empty search has no options', async () => {
+    const { user, field } = renderPicker({
+      options: [],
+      loadOptions: async () => [],
+    });
+
+    await user.click(field);
+    await waitFor(() => expect(status()).toHaveTextContent('Type to search'));
+    await user.type(searchField(), 'x');
+    await waitFor(() => expect(status()).toHaveTextContent('No matches'));
+  });
+
+  test('without a search field, an empty result is "No matches"', async () => {
+    const { user, field } = renderPicker({
+      options: [],
+      searchable: false,
+      loadOptions: async () => [],
+    });
+
+    await user.click(field);
+    await waitFor(() => expect(status()).toHaveTextContent('No matches'));
+  });
+
+  test('options gives the label of the first value, and is not in the list', async () => {
+    const { user, field } = renderPicker({
+      options: [{ value: '9', label: 'Havbris' }],
+      defaultValue: '9',
+      loadOptions: async () => customers,
+    });
+
+    expect(field).toHaveTextContent('Havbris');
+
+    await user.click(field);
+    await screen.findByRole('option', { name: 'Nordvik Bygg' });
+
+    expect(screen.queryByRole('option', { name: 'Havbris' })).toBeNull();
+  });
+
+  test('chosen options keep their labels when they are not in a new result', async () => {
+    const { user, field, container } = renderPicker({
+      options: [],
+      multiple: true,
+      name: 'customer',
+      loadOptions: async (search) => find(search),
+    });
+
+    await user.click(field);
+    await user.click(
+      await screen.findByRole('option', { name: 'Nordvik Bygg' }),
+    );
+    await user.type(searchField(), 'fjord');
+    await user.click(
+      await screen.findByRole('option', { name: 'Fjordlys ASBergen' }),
+    );
+
+    expect(field).toHaveTextContent('Nordvik Bygg, Fjordlys AS');
+
+    const select = container.querySelector('select')!;
+
+    expect(Array.from(select.selectedOptions, (o) => o.value).sort()).toEqual([
+      '1',
+      '3',
+    ]);
+  });
+
+  test('typing on the closed field opens it with that search', async () => {
+    const loadOptions = vi.fn(async (search: string) => find(search));
+    const { user, field } = renderPicker({ options: [], loadOptions });
+
+    act(() => field.focus());
+    await user.keyboard('n');
+    await screen.findByRole('option', { name: 'Nordvik Bygg' });
+
+    expect(loadOptions).toHaveBeenCalledExactlyOnceWith(
+      'n',
+      expect.any(AbortSignal),
+    );
+  });
+
+  test('an inline function does not load again on every render', async () => {
+    const load = vi.fn(async () => customers);
+    const picker = () => (
+      <Picker
+        label="Customer"
+        sheet={false}
+        options={[]}
+        loadOptions={() => load()}
+      />
+    );
+    const user = userEvent.setup();
+    const { rerender } = render(picker());
+
+    await user.click(screen.getByRole('combobox', { name: 'Customer' }));
+    await screen.findAllByRole('option');
+    rerender(picker());
+    rerender(picker());
+    await act(() => new Promise((resolve) => setTimeout(resolve, 300)));
+
+    expect(load).toHaveBeenCalledTimes(1);
+  });
 });
