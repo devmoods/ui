@@ -22,13 +22,9 @@
     calc(22px * var(--typography-scale, 1)),
     1.375em
   );
-  // The taller of the line of the label and the line of the count. The
-  // count is `0.8em` of the segment by default. createTheme makes a `%`
-  // in the token an `em`, as a `%` here would count from the width.
-  --SegmentedControl-content-height: max(
-    var(--SegmentedControl-line-height),
-    calc(1.6 * var(--segmented-control-count-font-size, 0.8em))
-  );
+  // By default only the label line; when a count renders, .track:has(.count)
+  // below widens it to fit the count too.
+  --SegmentedControl-content-height: var(--SegmentedControl-line-height);
   // The height of the control. By default the same as Input and Select
   // next to it: the line, and the forms padding and border.
   --SegmentedControl-height: var(
@@ -58,6 +54,20 @@
   align-self: var(--SegmentedControl-align, flex-start);
   width: var(--SegmentedControl-width, auto);
   align-items: stretch;
+}
+
+// The taller of the line of the label and the line of the count, only when
+// a count actually renders. The count is `0.8em` of the segment by default.
+// createTheme makes a `%` in the token an `em`, as a `%` here would count
+// from the width.
+.track:has(.count) {
+  --SegmentedControl-content-height: max(
+    var(--SegmentedControl-line-height),
+    calc(1.6 * var(--segmented-control-count-font-size, 0.8em))
+  );
+}
+
+.track {
   gap: var(--SegmentedControl-inset);
   box-sizing: border-box;
   max-width: 100%;

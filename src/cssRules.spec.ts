@@ -922,6 +922,26 @@ test('ListGroupItem as="a" or "button" has interactive row styling', () => {
   expect(hasActive).toBe(true);
 });
 
+// SegmentedControl leaves room for a count badge only when a count renders,
+// so a large count font-size token does not shrink controls without counts.
+test('SegmentedControl reserves count height only when a count is present', () => {
+  const decls: Record<string, string> = {};
+  getSheet('SegmentedControl.module.scss').root.walkDecls(
+    '--SegmentedControl-content-height',
+    (decl) => {
+      decls[selectorOf(decl.parent).replace(/\s+/g, ' ')] = decl.value.replace(
+        /\s+/g,
+        ' ',
+      );
+    },
+  );
+
+  expect(decls['.track']).toBe('var(--SegmentedControl-line-height)');
+  expect(decls['.track:has(.count)']).toContain(
+    '--segmented-control-count-font-size',
+  );
+});
+
 // global.scss turns off the tap color of the browser, so what can be tapped
 // needs its own :active style, or a tap shows nothing.
 const tapTargets = [
