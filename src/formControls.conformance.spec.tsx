@@ -397,6 +397,31 @@ const controls: FormControl[] = [
     },
   },
   {
+    name: 'Radio',
+    render: (props) => (
+      <Radio name="solo" value="a" {...props}>
+        Accept
+      </Radio>
+    ),
+    shown: checked,
+    controlled: { checked: false, onChange: () => {} },
+    valueProp: 'checked',
+    uncontrolled: { defaultChecked: false },
+    change: (user, field) => user.click(field),
+    tries: async (user, field) => {
+      await user.click(field);
+      await user.click(screen.getByText('Accept'));
+      field.focus();
+      await user.keyboard(' ');
+    },
+    error: 'boolean',
+    notApplicable: {
+      readOnly: 'HTML has no read-only radio. Use disabled.',
+      prevented:
+        'A lone radio has no behavior of its own. RadioGroup checks it for a group.',
+    },
+  },
+  {
     name: 'RadioGroup',
     render: ({
       value,
@@ -795,6 +820,7 @@ test('every form field is checked', () => {
     'Checkbox',
     'CheckboxGroup',
     'Switch',
+    'Radio',
     'RadioGroup',
     'SegmentedControl',
     'ThemePicker',
@@ -852,6 +878,23 @@ describe.each(controls)('$name', (control) => {
     const user = userEvent.setup({ pointerEventsCheck: 0 });
     const onChange = vi.fn();
     await renderControl({ ...valueProps, onChange, [prop]: true });
+    const before = control.shown(field());
+
+    await control.tries(user, field());
+
+    expect(control.shown(field())).toBe(before);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  test('a field in a disabled fieldset can not be changed', async () => {
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    const onChange = vi.fn();
+    render(
+      <fieldset disabled>
+        {control.render({ 'data-testid': 'field', ...valueProps, onChange })}
+      </fieldset>,
+    );
+    await act(async () => {});
     const before = control.shown(field());
 
     await control.tries(user, field());
