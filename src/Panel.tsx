@@ -43,7 +43,9 @@ export const Panel = withAs<PanelProps, 'div'>(function Panel({
       data-transparent={transparent}
       data-list-group-bleed
     >
-      {title != null && <div className={styles.title}>{title}</div>}
+      {title != null && typeof title !== 'boolean' && title !== '' && (
+        <div className={styles.title}>{title}</div>
+      )}
       {children}
     </Component>
   );

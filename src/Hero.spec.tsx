@@ -44,3 +44,22 @@ test('<Hero centered tinted /> centers the text when there is no media', () => {
   expect(container.firstChild).not.toHaveAttribute('data-centered');
   expect(container.firstChild).not.toHaveAttribute('data-tinted');
 });
+
+test('<Hero /> treats false and empty string in optional slots as absent', () => {
+  const { container } = render(
+    <Hero
+      title="Hi"
+      centered
+      eyebrow={false}
+      description=""
+      actions={false}
+      media={false}
+    />,
+  );
+  const hero = container.firstChild as HTMLElement;
+
+  expect(hero).toHaveAttribute('data-centered', 'true');
+  expect(hero).not.toHaveAttribute('data-media');
+  expect(hero.firstElementChild!.children).toHaveLength(1);
+  expect(hero.querySelector('h1')!.parentElement!.children).toHaveLength(1);
+});

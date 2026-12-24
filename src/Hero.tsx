@@ -19,6 +19,9 @@ export interface HeroProps {
   tinted?: boolean;
 }
 
+const hasSlot = (value: ReactNode) =>
+  value != null && typeof value !== 'boolean' && value !== '';
+
 /**
  * The top of a front page: a big title, a short text, the main actions and
  * an image. The layout follows the width of the hero itself, so it is right
@@ -36,24 +39,26 @@ export const Hero = withAs<HeroProps, 'section'>(function Hero({
   tinted = false,
   ...props
 }) {
+  const hasMedia = hasSlot(media);
+
   return (
     <Component
       {...props}
       className={cx(styles.hero, className)}
-      data-centered={(centered && media == null) || undefined}
+      data-centered={(centered && !hasMedia) || undefined}
       data-tinted={tinted || undefined}
-      data-media={media != null || undefined}
+      data-media={hasMedia || undefined}
     >
       <div className={styles.inner}>
         <div className={styles.text}>
-          {eyebrow != null && <div className={styles.eyebrow}>{eyebrow}</div>}
+          {hasSlot(eyebrow) && <div className={styles.eyebrow}>{eyebrow}</div>}
           <h1 className={styles.title}>{title}</h1>
-          {description != null && (
+          {hasSlot(description) && (
             <div className={styles.description}>{description}</div>
           )}
-          {actions != null && <div className={styles.actions}>{actions}</div>}
+          {hasSlot(actions) && <div className={styles.actions}>{actions}</div>}
         </div>
-        {media != null && <div className={styles.media}>{media}</div>}
+        {hasMedia && <div className={styles.media}>{media}</div>}
       </div>
     </Component>
   );
