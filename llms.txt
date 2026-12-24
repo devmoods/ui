@@ -1283,8 +1283,9 @@ export function PhotoUpload() {
   locale, like `20.10.2026` or `2:30 PM`. When a server reads the form, add
   `submitFormat="iso"`. The user sees the same text, but `DatePicker` sends
   `2026-10-20` and `TimePicker` sends `14:30` (`14:30:00` with
-  `showSeconds`), in every locale. An empty field sends an empty text. See
-  the `TripSearch` example.
+  `showSeconds`), in every locale. An empty field sends an empty text. Until
+  JavaScript has loaded, a form sends the default value, and not a date the
+  user has typed. See the `TripSearch` example.
   `TimePicker` `min` and `max` (`"HH:mm"` or
   `"HH:mm:ss"`) disable the times outside them, and the picker opens at
   the nearest allowed time. `step` is in seconds (`300` shows every fifth

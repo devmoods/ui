@@ -40,6 +40,7 @@ import { useLocaleProp } from './useLocaleProp';
 import { usePopupEscape, usePortalRoot } from './usePortalRoot';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { useText } from './useText';
+import { useTextBeforeHydration } from './useTextBeforeHydration';
 import { cx, useForkedRef } from './utils';
 
 export interface DateRangePickerProps
@@ -296,6 +297,12 @@ function DateRangePickerContent({
   const themeScope = use(ThemeScopeContext);
   const portalRoot = usePortalRoot(popover);
 
+  const handleTyping = (text: string) => {
+    setHasUserInput(true);
+    setTextValue(text);
+  };
+  useTextBeforeHydration(inputRef, formattedValue, handleTyping);
+
   // Move focus to the input without opening the picker again. When focus is
   // already there, no focus event comes to clear the flag.
   const focusInput = () => {
@@ -484,10 +491,7 @@ function DateRangePickerContent({
             openPicker(false);
           }
         }}
-        onChange={(event) => {
-          setHasUserInput(true);
-          setTextValue(event.currentTarget.value);
-        }}
+        onChange={(event) => handleTyping(event.currentTarget.value)}
         onBlur={(event) => {
           // A press in the calendar, like on a day, keeps the typed text.
           // It is saved when the calendar closes.

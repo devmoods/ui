@@ -1,7 +1,7 @@
 // Date and time fields that send a fixed format in a plain form.
 import { expect, type Page, test } from '@playwright/test';
 
-import { expectCleanHydration } from './helpers';
+import { expectCleanHydration, waitForHydration } from './helpers';
 
 const field = (page: Page, name: string) =>
   page.getByRole('combobox', { name, exact: true });
@@ -28,6 +28,35 @@ test.describe('before JavaScript has loaded', () => {
       from: '',
       to: '',
     });
+  });
+});
+
+test('text typed while the page loads is kept and sent', async ({ page }) => {
+  let load = () => {};
+  const typed = new Promise<void>((resolve) => {
+    load = resolve;
+  });
+  await page.route('**/*.js*', async (route) => {
+    await typed;
+    await route.continue();
+  });
+  await page.goto('/date-form', { waitUntil: 'commit' });
+
+  await field(page, 'Day').fill('3.4.2026');
+  await field(page, 'Time').fill('9:05');
+  await field(page, 'Period').fill('1.10.2026 - 5.10.2026');
+  load();
+  await waitForHydration(page);
+
+  await expect(field(page, 'Day')).toHaveValue('3.4.2026');
+
+  await search(page);
+
+  await expectSent(page, {
+    day: '2026-04-03',
+    time: '09:05',
+    from: '2026-10-01',
+    to: '2026-10-05',
   });
 });
 

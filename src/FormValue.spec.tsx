@@ -2,6 +2,7 @@
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { cloneElement, type ReactNode, useState } from 'react';
+import { renderToString } from 'react-dom/server';
 
 import { DatePicker } from './DatePicker';
 import { DateRangePicker } from './DateRangePicker';
@@ -201,6 +202,25 @@ describe.each(fields)('$name', ({ element, text, values }) => {
     expect(onSend.mock.calls).toEqual([[values]]);
   });
 
+  test('sends text that was typed before the page was hydrated', async () => {
+    const onSend = vi.fn();
+    const page = <Form onSend={onSend}>{element}</Form>;
+    const container = document.createElement('div');
+    container.innerHTML = renderToString(page);
+    document.body.append(container);
+    onTestFinished(() => container.remove());
+    // Without an event, as React is not there yet.
+    field().value = text;
+
+    render(page, { container, hydrate: true });
+
+    expect(field()).toHaveValue(text);
+
+    act(() => formElement().requestSubmit());
+
+    expect(onSend.mock.calls).toEqual([[values]]);
+  });
+
   test('is not sent when it is required and the typed text can not be used', async () => {
     const user = userEvent.setup();
     const onSend = vi.fn();
@@ -228,6 +248,7 @@ describe.each(fields)('$name', ({ element, text, values }) => {
     rerender(<Form>{cloneElement(element)}</Form>);
 
     expect(sent()).toEqual(empty);
+    expect(field()).toHaveValue('');
 
     await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
 

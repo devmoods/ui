@@ -85,7 +85,7 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   `DateRangePicker` in a search form without state, in all three
   browsers. The form sends dates and times in a fixed format, also before
   JavaScript has loaded, right after a reset, and with typed text that is
-  not saved yet.
+  not saved yet, or was typed while the page loaded.
 - `tests/field-layout.spec.ts` checks touch targets, slider feedback,
   multi-touch release, slow and fast pulls, native scroll handling, taps
   and fill drags in narrow spreadsheet columns, disabled checkmarks, RTL

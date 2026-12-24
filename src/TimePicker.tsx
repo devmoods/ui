@@ -38,6 +38,7 @@ import { useLocaleProp } from './useLocaleProp';
 import { usePopupEscape, usePortalRoot } from './usePortalRoot';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { useText } from './useText';
+import { useTextBeforeHydration } from './useTextBeforeHydration';
 import { cx, useForkedRef } from './utils';
 import { ViewActiveContext } from './viewActiveContext';
 
@@ -466,6 +467,12 @@ function TimePickerContent({
       setSelectedPeriod(parsedValue.hours >= 12 ? 'PM' : 'AM');
     }
   }
+
+  const handleTyping = (text: string) => {
+    setHasUserInput(true);
+    setTextValue(text);
+  };
+  useTextBeforeHydration(inputRef, formattedValue, handleTyping);
 
   // Move focus to the input without opening the picker again. When focus is
   // already there, no focus event comes to clear the flag.
@@ -1573,12 +1580,13 @@ function TimePickerContent({
         aria-expanded={open}
         aria-controls={open ? `${labelId}-popup` : undefined}
         value={
-          hasUserInput && !isResetting(resets) ? textValue : formattedValue
+          isResetting(resets)
+            ? resetText
+            : hasUserInput
+              ? textValue
+              : formattedValue
         }
-        onChange={(event) => {
-          setHasUserInput(true);
-          setTextValue(event.currentTarget.value);
-        }}
+        onChange={(event) => handleTyping(event.currentTarget.value)}
         onBlur={(event) => {
           const inPopover =
             pressInPopoverRef.current ||
