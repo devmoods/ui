@@ -3553,3 +3553,27 @@ test.each([
     ).toBeGreaterThanOrEqual(4.5);
   },
 );
+
+test('convertToDarkTheme blends translucent gray steps over surface before keeping contrast monotonic', () => {
+  const light = createTheme({
+    colors: {
+      surface: '#ffffff',
+      gray: {
+        50: 'rgba(0, 0, 0, 0.6)',
+        60: '#475569',
+        70: '#334155',
+        80: '#1e293b',
+        90: '#0f172a',
+        95: '#020617',
+      },
+    },
+  });
+  const dark = convertToDarkTheme(light);
+
+  // Translucent gray-50 (~60% alpha) has ~5.7:1 visible contrast, not 21:1,
+  // so darker/lighter steps after it keep their distinct hierarchy instead of
+  // collapsing to pure black or pure white.
+  expect(dark.tokens.colors.gray[60]).not.toBe('#ffffff');
+  expect(dark.tokens.colors.gray[70]).not.toBe('#ffffff');
+  expect(dark.tokens.colors.gray[60]).not.toBe(dark.tokens.colors.gray[95]);
+});
