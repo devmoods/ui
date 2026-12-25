@@ -30,12 +30,16 @@
   line-height: 1.5;
 
   :global(.token.punctuation),
-  :global(.token.operator) {
-    color: var(--colors-gray-50);
+  :global(.token.operator),
+  :global(.token.comment) {
+    color: color-mix(
+      in srgb,
+      var(--colors-gray-50) 75%,
+      var(--colors-primary-text)
+    );
   }
 
   :global(.token.comment) {
-    color: var(--colors-gray-50);
     font-style: italic;
   }
 

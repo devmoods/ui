@@ -11,6 +11,7 @@ import {
 
 import {
   canaryThemes,
+  guidePages,
   knownProblems,
   type Problems,
   saveProblems,
@@ -1725,7 +1726,8 @@ test('the filter panel has the padding of the theme', async ({ page }) => {
 
 // Everything that can be tapped in the story frames of a page that is
 // smaller than 44px, as `<tag> "<name>" <width>x<height>`. It runs in the
-// page, so it must not use anything from outside.
+// page, so it must not use anything from outside. `areas` is a selector for
+// the parts of the page to look in.
 //
 // What is measured is the box the finger hits. A text field is its
 // visible box (the `_inputContainer_` of Input, 44px with its border), not
@@ -1736,7 +1738,7 @@ test('the filter panel has the padding of the theme', async ({ page }) => {
 // to 1px, like `dmk-visually-hidden`, or moved off the page) are left out, as
 // a finger can not tap them. Links in running text are left out too, as WCAG
 // allows.
-function smallTapTargets(): string[] {
+function smallTapTargets(areas: string): string[] {
   const size = 44;
   const selector = [
     'button',
@@ -1826,10 +1828,8 @@ function smallTapTargets(): string[] {
 
   const found: string[] = [];
 
-  for (const viewport of document.querySelectorAll(
-    'main [class*="_viewport_"]',
-  )) {
-    for (const control of viewport.querySelectorAll(selector)) {
+  for (const area of document.querySelectorAll(areas)) {
+    for (const control of area.querySelectorAll(selector)) {
       if (control.closest('[inert], [aria-hidden="true"]')) {
         continue;
       }
@@ -1881,6 +1881,9 @@ function smallTapTargets(): string[] {
   }
   return found;
 }
+
+// Only the stories themselves, not their titles and source around them.
+const storyAreas = 'main [class*="_viewport_"]';
 
 // The check itself, on a page made for it: it finds the small ones and
 // leaves out what only looks small to a test.
@@ -1957,7 +1960,7 @@ test('the tap targets check finds small ones and nothing else', async ({
     scroller.scrollLeft = 400;
   });
 
-  const found = await page.evaluate(smallTapTargets);
+  const found = await page.evaluate(smallTapTargets, storyAreas);
 
   expect(found.map((target) => target.replace(/ \d+x\d+$/, ''))).toEqual([
     'button "Small"',
@@ -1969,20 +1972,36 @@ test('the tap targets check finds small ones and nothing else', async ({
   ]);
 });
 
-// Everything that can be tapped in a story is at least 44px tall and
-// wide, also when the box is smaller and a larger area around it takes the
-// tap. Stacked menu links in a sidebar are allowed to be smaller
+// Everything that can be tapped in a story or a guide is at least 44px tall
+// and wide, also when the box is smaller and a larger area around it takes
+// the tap. Stacked menu links in a sidebar are allowed to be smaller
 // (AGENTS.md). Known ones are in known-problems.json, like the problems in
 // themes.spec.ts.
-for (const story of storyPages) {
+const tapTargetPages = [
+  ...guidePages.map(({ title, path }) => ({
+    story: title,
+    path,
+    areas: 'main article',
+  })),
+  ...storyPages.map((story) => ({
+    story,
+    path: `/components/${story}`,
+    areas: storyAreas,
+  })),
+];
+
+for (const { story, path, areas } of tapTargetPages) {
   test(`tap targets in ${story} are 44px`, async ({ page }) => {
-    await page.goto(`/components/${story}`);
+    await page.goto(path);
 
     await expect(page.locator('main h1').first()).toHaveText(story);
 
+    // Without this, a selector that finds nothing would pass.
+    await expect(page.locator(areas).first()).toBeAttached();
+
     await page.waitForLoadState('networkidle');
 
-    const small = await page.evaluate(smallTapTargets);
+    const small = await page.evaluate(smallTapTargets, areas);
 
     const key = `phone tap-target ${story}`;
     const problems: Problems =
@@ -2002,7 +2021,7 @@ for (const story of storyPages) {
 
 // A finger on a sidebar link may start a scroll, and the browser only knows
 // after pointerdown. So touch does not load a story early: only the tap
-// does (usePreloadStory in src/storybook/App.tsx).
+// does (usePreloadPage in src/storybook/App.tsx).
 test('scrolling the sidebar with a finger loads no stories, and a tap opens one', async ({
   page,
 }) => {

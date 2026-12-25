@@ -42,6 +42,7 @@ worktree's own port. Components are at `/components/<Name>`, for example
 - `src/format/`: date and currency helpers.
 - `src/storybook/`: the Storybook and demo app. Not published.
 - `src/storybook/themes.tsx`: the example themes (about 30).
+- `src/storybook/guides/`: the guides in the sidebar. See "Guides".
 - `public/`: the icons of the Storybook. `favicon.svg` is the source. When
   you change it, make the others again from it: `favicon.ico` (16 and 32px)
   and `apple-touch-icon.png` (180px, square corners and no transparency, as
@@ -264,6 +265,22 @@ Check all of them when you change exports or the build.
 - Every button and field in a story must have a name.
   `src/storybook/storyNames.spec.tsx` renders all stories and fails when
   one has no name.
+
+## Guides
+
+- The guides at `/guides/<slug>` teach one task each, with short text and
+  examples that run. `llms.txt` is the full guide. When you change
+  something a guide tells about, update both.
+- To add one, put its slug, title and description in `guides/list.ts`,
+  make a file that exports `Content`, and add it to `guides/index.ts`.
+  Give it a title that no component has, as tests and screen reader users
+  find the sidebar links by name.
+- Put an example in `guides/examples/` and show it with `Example`, which
+  runs it and shows the same file as code (`?raw`). Import the library from
+  `../../../index`, which is shown as `@devmoods/ui`. People copy it into an
+  app with the version on npm, so do not use a prop that is not released yet.
+- `guides/guides.spec.tsx` opens every guide and checks its links, code and
+  names. The browser tests in `e2e/storybook` read `guides/list.ts` too.
 
 ## Testing
 

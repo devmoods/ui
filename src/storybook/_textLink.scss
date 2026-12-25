@@ -1,0 +1,19 @@
+@use '../press' as *;
+
+// A link in a line of text on Home and in the guides. Underlined, so it is
+// not only a color that shows it.
+@mixin text-link {
+  color: var(--colors-primary-text);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+
+  @media (hover: hover) {
+    &:hover {
+      text-decoration-thickness: 2px;
+    }
+  }
+
+  &:active:not(#{$dragged}) {
+    text-decoration-thickness: 2px;
+  }
+}

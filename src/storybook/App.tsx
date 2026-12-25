@@ -47,6 +47,8 @@ import {
 import categories from 'virtual:story-categories';
 
 import { useAuth, useEmailPasswordLoginMutation } from './auth';
+import { guides } from './guides';
+import { GuidePage } from './guides/GuidePage';
 import { Home } from './Home';
 import {
   DefaultThemeStore,
@@ -60,9 +62,11 @@ import {
   type StoryLoader,
   type StoryLoadResult,
   type StoryModule,
+  type StoryModuleLoader,
 } from './storyLoader';
 import { orderStories } from './storyOrder';
 import {
+  PageLoadError,
   StoryRouteView,
   useStoryNavigation,
   useStoryPending,
@@ -140,43 +144,40 @@ const storyPages = new Map(
     }),
 );
 
-// Start to download a story when the pointer or focus stays on its link,
-// or the link is pressed with a mouse or pen. The click comes a moment later, and the page is
-// often ready by then. The browser keeps the module, so the page gets it
-// from there. A failed download is tried again when the page opens, and
-// shows the error there.
-function preloadStory(name: string) {
-  storyPages
-    .get(name)
-    ?.load()
-    .catch(() => {});
+// Start to download a page, a story or a guide, when the pointer or focus
+// stays on its link, or the link is pressed with a mouse or pen. The click
+// comes a moment later, and the page is often ready by then. The browser
+// keeps the module, so the page gets it from there. A failed download is
+// tried again when the page opens, and shows the error there.
+function preloadPage(load: StoryModuleLoader) {
+  load().catch(() => {});
 }
 
-// How long the pointer or focus must stay on a link before its story loads.
+// How long the pointer or focus must stay on a link before its page loads.
 // Moving over the list or tabbing through it loads nothing on the way.
 // Tabbing is slower than moving the mouse, so focus waits longer.
 const PRELOAD_HOVER_DELAY = 100;
 const PRELOAD_FOCUS_DELAY = 300;
 
 // One timer for the whole list: a new link replaces the one before.
-function usePreloadStory() {
+function usePreloadPage() {
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const cancel = () => clearTimeout(timer.current);
 
-  const later = (name: string, delay: number) => {
+  const later = (load: StoryModuleLoader, delay: number) => {
     cancel();
-    timer.current = setTimeout(() => preloadStory(name), delay);
+    timer.current = setTimeout(() => preloadPage(load), delay);
   };
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  return (name: string) => ({
+  return (load: StoryModuleLoader) => ({
     onPointerEnter: (e: PointerEvent) => {
       if (e.pointerType !== 'touch') {
-        later(name, PRELOAD_HOVER_DELAY);
+        later(load, PRELOAD_HOVER_DELAY);
       }
     },
     onPointerLeave: cancel,
-    onFocus: () => later(name, PRELOAD_FOCUS_DELAY),
+    onFocus: () => later(load, PRELOAD_FOCUS_DELAY),
     onBlur: cancel,
     // A mouse or pen press is sure: load at once. A finger on the list may
     // start a scroll, and the browser only knows after pointerdown, so
@@ -184,7 +185,7 @@ function usePreloadStory() {
     onPointerDown: (e: PointerEvent) => {
       cancel();
       if (e.pointerType !== 'touch') {
-        preloadStory(name);
+        preloadPage(load);
       }
     },
   });
@@ -400,7 +401,7 @@ function SettingsPage() {
 function Sidebar() {
   const search = useInputState('');
   const searchValue = useDeferredValue(search.value);
-  const preloadProps = usePreloadStory();
+  const preloadProps = usePreloadPage();
 
   const groupByCategory = GroupByCategoryStore.useValue();
 
@@ -418,7 +419,7 @@ function Sidebar() {
     <>
       <BreakpointTester />
       <ResponsiveSidebarAppSidebarSection
-        title="Guide"
+        title="Guides"
         className="dmk-margin-top-m"
       >
         <ul className="dmk-margin-top-s">
@@ -427,6 +428,17 @@ function Sidebar() {
               Home
             </ResponsiveSidebarAppSidebarMenuItem>
           </li>
+          {guides.map(({ slug, title, load }) => (
+            <li key={slug}>
+              <ResponsiveSidebarAppSidebarMenuItem
+                as={NavLink}
+                to={`/guides/${slug}`}
+                {...preloadProps(load)}
+              >
+                {title}
+              </ResponsiveSidebarAppSidebarMenuItem>
+            </li>
+          ))}
         </ul>
       </ResponsiveSidebarAppSidebarSection>
 
@@ -451,7 +463,7 @@ function Sidebar() {
                 <ResponsiveSidebarAppSidebarMenuItem
                   as={NavLink}
                   to={`/components/${name}`}
-                  {...preloadProps(name)}
+                  {...preloadProps(storyPages.get(name)!.load)}
                 >
                   {name}
                 </ResponsiveSidebarAppSidebarMenuItem>
@@ -755,11 +767,7 @@ function StoryPageContent({
 }) {
   const { action } = useActions();
   if (!result.ok) {
-    return (
-      <Alert intent="error" title={`Could not load ${component}`}>
-        <Button onClick={() => window.location.reload()}>Reload page</Button>
-      </Alert>
-    );
+    return <PageLoadError name={component} />;
   }
 
   const {
@@ -889,6 +897,10 @@ export function App() {
             <Route
               path="/components/:component"
               element={<ComponentStories loader={loader} suspend={suspend} />}
+            />
+            <Route
+              path="/guides/:guide"
+              element={<GuidePage loader={loader} suspend={suspend} />}
             />
             <Route
               path="/settings"

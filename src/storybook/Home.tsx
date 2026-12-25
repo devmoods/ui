@@ -1,19 +1,18 @@
 import styles from './storybook.module.scss';
 
 import { useState } from 'react';
-import { LuCodeXml, LuCopy, LuGithub } from 'react-icons/lu';
+import { LuCodeXml, LuGithub } from 'react-icons/lu';
 import { Link } from 'react-router';
 
+import { CopyableCode, toAppSource } from './CopyableCode';
 import { Shop } from './Shop';
 import shopSource from './Shop.tsx?raw';
-import { CodeBlock } from './StorySource';
 import { ThemeGallery } from './ThemeGallery';
 
 import { Button } from '../Button';
 import { Hero } from '../Hero';
 import { Stack } from '../Layout';
 import { Modal, useModal } from '../Modal';
-import { useCopyableText } from '../useCopyableText';
 
 // Show the same shop that runs here, with the imports and providers an app needs.
 const example = `'use client';
@@ -21,9 +20,7 @@ const example = `'use client';
 import '@devmoods/ui/global.css';
 import '@devmoods/ui/styles.css';
 import { ThemeProvider, ToastProvider } from '@devmoods/ui';
-${shopSource
-  .replace("'../index'", "'@devmoods/ui'")
-  .replace("'../format'", "'@devmoods/ui/format'")}
+${toAppSource(shopSource)}
 export default function App() {
   return (
     <ThemeProvider allowDarkMode respectDefaultDarkMode>
@@ -35,30 +32,11 @@ export default function App() {
 }`;
 
 function ShopCode() {
-  const { isCopied, onCopy } = useCopyableText(example);
-  const [failed, setFailed] = useState(false);
   return (
     <Stack spacing="m">
       <p>Install the package in a React 19.2 or newer app.</p>
       <code>pnpm add @devmoods/ui react-icons</code>
-      <Stack
-        horizontal
-        alignItems="center"
-        justifyContent="space-between"
-        spacing="s"
-      >
-        <strong>App.tsx</strong>
-        <Button
-          startIcon={<LuCopy />}
-          onClick={async () => setFailed(!(await onCopy()))}
-        >
-          {isCopied ? 'Copied' : 'Copy code'}
-        </Button>
-      </Stack>
-      {failed && (
-        <p role="alert">Select the code below and copy it manually.</p>
-      )}
-      <CodeBlock code={example} />
+      <CopyableCode title="App.tsx" code={example} buttonVariant="contained" />
     </Stack>
   );
 }
@@ -79,7 +57,8 @@ export function Home() {
             <Link to="/components/Table">tables</Link> and{' '}
             <Link to="/components/Layout">responsive layouts</Link> that work
             with touch and keyboard. In the sample shop, search for a product
-            and select it to edit its price.
+            and select it to edit its price. New here? Read{' '}
+            <Link to="/guides/getting-started">Getting started</Link>.
           </p>
         }
         actions={

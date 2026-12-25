@@ -5,6 +5,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from '@testing-library/react';
 import { type UserEvent, userEvent } from '@testing-library/user-event';
 import { StrictMode, type ReactNode } from 'react';
@@ -212,6 +213,45 @@ test('navigating from Home to a component page never flashes a blank loading sta
   } finally {
     tracker.disconnect();
   }
+});
+
+test('guides open from the sidebar and lead on to the next one', async () => {
+  const user = userEvent.setup();
+  renderApp('/');
+
+  expect(await findPageHeading('A UI kit for React')).toBeInTheDocument();
+
+  const sidebar = within(screen.getByRole('complementary'));
+  await clickAndLoad(
+    user,
+    sidebar.getByRole('link', { name: 'Getting started' }),
+  );
+
+  expect(await findPageHeading('Getting started')).toBeInTheDocument();
+
+  const main = within(screen.getByRole('main'));
+
+  expect(main.queryByRole('link', { name: /^Previous/ })).toBeNull();
+
+  const tracker = observeBlankOrLoader(screen.getByRole('main'));
+  try {
+    await clickAndLoad(
+      user,
+      main.getByRole('link', { name: 'Next: Building layouts' }),
+    );
+
+    expect(await findPageHeading('Building layouts')).toBeInTheDocument();
+    expect(tracker.sawBlankOrLoader()).toBe(false);
+  } finally {
+    tracker.disconnect();
+  }
+
+  expect(
+    sidebar.getByRole('link', { name: 'Building layouts' }),
+  ).toHaveAttribute('aria-current', 'page');
+  expect(
+    main.getByRole('link', { name: 'Previous: Getting started' }),
+  ).toHaveAttribute('href', '/guides/getting-started');
 });
 
 test('unknown component routes show an error alert with a link back to Home', async () => {
