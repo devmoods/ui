@@ -65,7 +65,7 @@
   }
 }
 
-// Only the main part, big, from the top.
+// Only the main part, in the middle, or from the top when it is too tall.
 .scene[data-tile] {
   padding: 28px;
 
@@ -92,7 +92,11 @@
   align-items: center;
   gap: 8px;
   padding: 4px 4px 4px 8px;
-  background: linear-gradient(90deg, var(--colors-primary), #1084d0);
+  background: linear-gradient(
+    90deg,
+    var(--colors-primary),
+    color-mix(in srgb, var(--colors-primary), var(--colors-secondary))
+  );
   color: var(--colors-on-primary);
 
   span {

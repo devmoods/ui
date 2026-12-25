@@ -4,6 +4,9 @@ Images for posts about `@devmoods/ui` on X and other places. Each one is
 2400 x 1350 (16:9), and shows real components in one of the example themes.
 `collage.png` has all the themes in one image.
 
+The npm package has only the default theme of these. The others are examples
+built with `createTheme`, so do not write that they come with the package.
+
 X takes up to four images in one post. Use the collage alone, or the collage
 and three others. The rest fit as replies in a thread.
 

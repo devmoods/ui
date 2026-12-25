@@ -37,11 +37,6 @@ function loadChromium() {
 /** Waits for the scene in a page or a tile, with the fonts of its theme. */
 async function waitForScene(frame) {
   await frame.waitForSelector('main');
-  await frame.waitForFunction(() =>
-    [...document.querySelectorAll('link[rel=stylesheet]')].every(
-      (link) => link.sheet != null,
-    ),
-  );
 
   const missing = await frame.evaluate(async () => {
     const style = getComputedStyle(document.documentElement);
@@ -61,7 +56,9 @@ async function waitForScene(frame) {
   });
 
   if (missing.length > 0) {
-    throw new Error(`Fonts did not load: ${missing.join(', ')}`);
+    throw new Error(
+      `Fonts did not load: ${missing.join(', ')}. They come from fonts.googleapis.com, so check your network, and the links in promo/index.html.`,
+    );
   }
 }
 
@@ -74,6 +71,9 @@ async function takeImage(browser, url, name) {
     // No picture in the middle of an animation.
     reducedMotion: 'reduce',
   });
+
+  // Else a scene that throws is only a timeout.
+  page.on('pageerror', (error) => console.error(error));
 
   await page.goto(`${url}promo/?${isCollage ? 'collage' : `scene=${name}`}`);
   await page.waitForLoadState('networkidle');

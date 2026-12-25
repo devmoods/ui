@@ -17,6 +17,7 @@ import {
   LuX,
 } from 'react-icons/lu';
 
+import { type DateRange } from '../../Calendar';
 import {
   Accordion,
   AccordionRow,
@@ -110,17 +111,11 @@ function Choice({
 /* Default: invoices */
 
 const invoices = [
-  { id: 1, customer: 'Ada Berg', total: 4200, status: 'Paid' },
-  { id: 2, customer: 'Jonas Lie', total: 1850, status: 'Sent' },
-  { id: 3, customer: 'Mia Solheim', total: 960, status: 'Late' },
-  { id: 4, customer: 'Omar Haddad', total: 7300, status: 'Paid' },
-];
-
-const invoiceIntents = {
-  Paid: 'success',
-  Sent: 'none',
-  Late: 'danger',
-} as const;
+  { customer: 'Ada Berg', total: 4200, status: 'Paid', intent: 'success' },
+  { customer: 'Jonas Lie', total: 1850, status: 'Sent', intent: 'none' },
+  { customer: 'Mia Solheim', total: 960, status: 'Late', intent: 'danger' },
+  { customer: 'Omar Haddad', total: 7300, status: 'Paid', intent: 'success' },
+] as const;
 
 function Invoices() {
   return (
@@ -147,19 +142,12 @@ function Invoices() {
         <ListGroup flush aria-label="Invoices">
           {invoices.map((invoice) => (
             <ListGroupItem
-              key={invoice.id}
+              key={invoice.customer}
               start={<Avatar name={invoice.customer} size={36} aria-hidden />}
               title={invoice.customer}
               end={
                 <Stack horizontal inline alignItems="center" spacing="s">
-                  <Badge
-                    pill
-                    intent={
-                      invoiceIntents[
-                        invoice.status as keyof typeof invoiceIntents
-                      ]
-                    }
-                  >
+                  <Badge pill intent={invoice.intent}>
                     {invoice.status}
                   </Badge>
                   <Dollars value={invoice.total} />
@@ -662,7 +650,7 @@ function DiskFull() {
 const may = (day: number) => new Date(2027, 4, day);
 
 function Stay() {
-  const [stay, setStay] = useState<{ start: Date; end: Date } | null>({
+  const [stay, setStay] = useState<DateRange | null>({
     start: may(12),
     end: may(20),
   });
@@ -673,7 +661,7 @@ function Stay() {
         aria-label="Your stay"
         style={{ marginInline: 'auto' }}
         value={stay}
-        onChange={(value) => setStay(value as typeof stay)}
+        onChange={setStay}
       />
     </Panel>
   );
