@@ -91,7 +91,7 @@ runs the tests. Arguments go to `playwright test`, like
   A sheet closes when swiped down and
   opens again at once, a long press on a link shows its tooltip without
   following the link, pull to refresh loads new items, and everything that
-  can be tapped in a story or a guide example is at least 44px. The check
+  can be tapped in a story or a guide is at least 44px. The check
   measures what the finger hits: the visible box of a text field, and the
   labels of a small or hidden checkbox, radio or file input. It leaves out
   what can not be tapped: visually hidden elements, like a skip link, and elements off the page.
