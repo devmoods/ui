@@ -3,9 +3,11 @@ import styles from './promo.module.scss';
 import { useState, type ComponentType, type ReactNode } from 'react';
 import {
   LuCloudSun,
+  LuFileText,
   LuFlag,
   LuFolder,
   LuHardDrive,
+  LuImage,
   LuLamp,
   LuMusic,
   LuPlus,
@@ -57,7 +59,6 @@ import {
   TabPanel,
   Tabs,
   Text,
-  UploadList,
 } from '../../index';
 import { type ThemeKey } from '../themes';
 
@@ -592,30 +593,27 @@ function Window({
   );
 }
 
-function UploadFiles() {
+const files = [
+  { name: 'homework.doc', state: 'Copied', icon: LuFileText },
+  { name: 'mixtape.mp3', state: '62%', icon: LuMusic },
+  { name: 'holiday.bmp', state: 'Waiting', icon: LuImage },
+];
+
+function CopyFiles() {
   return (
-    <Window title="Uploading 3 items" icon={LuFolder}>
+    <Window title="Copying 3 items" icon={LuFolder}>
       <Stack spacing="m">
-        <UploadList
-          aria-label="Files"
-          items={[
-            { id: 1, name: 'homework.doc', size: 48_000, status: 'done' },
-            {
-              id: 2,
-              name: 'mixtape.mp3',
-              size: 3_900_000,
-              status: 'uploading',
-              progress: 0.62,
-            },
-            {
-              id: 3,
-              name: 'holiday.bmp',
-              size: 1_200_000,
-              status: 'uploading',
-              progress: 0.2,
-            },
-          ]}
-        />
+        <ListGroup aria-label="Items">
+          {files.map((file) => (
+            <ListGroupItem
+              key={file.name}
+              start={<file.icon aria-hidden size={24} />}
+              title={file.name}
+              end={file.state}
+            />
+          ))}
+        </ListGroup>
+        <ProgressBar value={0.54} aria-label="Copied" />
         <Stack horizontal justifyContent="flex-end" spacing="s">
           <Button variant="outlined">Pause</Button>
           <Button>Hide</Button>
@@ -875,7 +873,7 @@ function FloorPlan() {
           className={styles.floorPlan}
           viewBox="0 0 360 168"
           role="img"
-          aria-label="Floor plan with three rooms"
+          aria-label="Floor plan with four rooms"
         >
           <path d="M8 8H352V160H232M192 160H8V8M136 8V60M136 96V160M136 96H60M24 96H8M248 8V84M248 128V160" />
           <path d="M192 160A40 40 0 0 1 232 120V160M136 60A36 36 0 0 1 100 96M24 96A36 36 0 0 1 60 60V96" />
@@ -968,7 +966,7 @@ export const scenes: readonly PromoScene[] = [
     theme: 'retro-os',
     columns: '1.15fr 1fr',
     zoom: 1.12,
-    Main: UploadFiles,
+    Main: CopyFiles,
     Aside: DiskFull,
   },
   {

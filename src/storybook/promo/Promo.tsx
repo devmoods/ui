@@ -83,7 +83,7 @@ export function CollagePage() {
         ))}
         <div className={styles.title}>
           <h1>
-            Same React components. <span>{collageOrder.length} themes.</span>
+            Same React components. <span>Any theme.</span>
           </h1>
           <code>pnpm add @devmoods/ui</code>
         </div>

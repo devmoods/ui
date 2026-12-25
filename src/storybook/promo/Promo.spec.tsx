@@ -48,7 +48,7 @@ test('a tile has only the main part of the scene', () => {
   expect(screen.queryByText('@devmoods/ui')).not.toBeInTheDocument();
 });
 
-test('the collage has every scene once, and the right number', () => {
+test('the collage has every scene once', () => {
   const { container } = render(<Promo search="?collage" />);
 
   const tiles = [...container.querySelectorAll('iframe')].map((iframe) =>
@@ -57,9 +57,6 @@ test('the collage has every scene once, and the right number', () => {
 
   expect(tiles).toHaveLength(themes.length);
   expect(new Set(tiles)).toEqual(new Set<string | null>(themes));
-  expect(screen.getByRole('heading')).toHaveTextContent(
-    `Same React components. ${themes.length} themes.`,
-  );
 });
 
 test.each(['', '?scene=nope', '?scene=toString'])(
