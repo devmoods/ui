@@ -24,6 +24,7 @@ and how to ship the work safely.
 | Library build          | `pnpm build`              |
 | Storybook build        | `pnpm build:storybook`    |
 | Check guide examples   | `pnpm check:docs`         |
+| Promo images           | `pnpm promo`              |
 
 In a Hagos worktree, `hagos dev` starts the dev server on the
 worktree's own port. Components are at `/components/<Name>`, for example
@@ -45,6 +46,8 @@ worktree's own port. Components are at `/components/<Name>`, for example
   you change it, make the others again from it: `favicon.ico` (16 and 32px)
   and `apple-touch-icon.png` (180px, square corners and no transparency, as
   iOS rounds them itself).
+- `promo/`: images for social posts. `pnpm promo` makes them from the
+  scenes in `src/storybook/promo/`. See `promo/README.md`. Not published.
 - `vite.config.ts`: Vite and Vitest config.
 - `llms.txt`: the usage guide for app builders, shipped in the package.
 - `scripts/check-docs.mjs`: type-checks the examples in `llms.txt`.
