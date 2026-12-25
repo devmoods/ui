@@ -13,6 +13,7 @@ import {
 } from './Guide';
 
 import { Switch } from '../../Switch';
+import { CopyableCode } from '../CopyableCode';
 
 const members = ['kari@example.com'];
 
@@ -100,6 +101,40 @@ export function Content() {
         />
         <Prose>
           <ComponentLink name="Forms" /> shows them all together.
+        </Prose>
+      </Section>
+
+      <Section title="Make the form from a schema">
+        <Prose>
+          For a big form, use our library{' '}
+          <a href="https://www.npmjs.com/package/@devmoods/forms">
+            @devmoods/forms
+          </a>
+          . You write one JSON Schema, and it gives you the fields, the
+          validation and the type of the values.{' '}
+          <a href="https://www.npmjs.com/package/@devmoods/forms-ui">
+            @devmoods/forms-ui
+          </a>{' '}
+          has widgets made with the components here.
+        </Prose>
+        <CopyableCode
+          title="Terminal"
+          language="text"
+          code="pnpm add @devmoods/forms @devmoods/forms-ui"
+        />
+        <Prose>It is a good choice when:</Prose>
+        <Points>
+          <li>the form has many fields, or fields that only show sometimes</li>
+          <li>the form has steps, like a wizard</li>
+          <li>the schema comes from a server</li>
+        </Points>
+        <Prose>
+          For a few fields, like the invite form, the components alone are
+          simpler.
+        </Prose>
+        <Prose>
+          The two packages have the license GPL-3.0, not MIT like this library,
+          so check that your app can use them.
         </Prose>
       </Section>
     </>

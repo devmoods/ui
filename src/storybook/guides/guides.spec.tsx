@@ -159,6 +159,19 @@ test('the theme maker writes the chosen values in the code', async () => {
   expect(code).toHaveTextContent("formsBorderRadius: '0px'");
 });
 
+test('the forms guide tells about our schema forms library', async () => {
+  renderGuide('forms');
+  await findTitle('Building forms');
+
+  expect(screen.getByRole('link', { name: '@devmoods/forms' })).toHaveAttribute(
+    'href',
+    'https://www.npmjs.com/package/@devmoods/forms',
+  );
+  expect(
+    screen.getByText('pnpm add @devmoods/forms @devmoods/forms-ui'),
+  ).toBeVisible();
+});
+
 describe('the invite form', () => {
   async function invite(email: string, sendInvite: () => Promise<void>) {
     const user = userEvent.setup();
