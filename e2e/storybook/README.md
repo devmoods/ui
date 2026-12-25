@@ -50,12 +50,12 @@ runs the tests. Arguments go to `playwright test`, like
   It also compiles and runs the app with the published release pinned in
   this project and Vite's CSS types. The test checks that the app rejects
   an out-of-range price and saves a grouped one.
-- `tests/themes.spec.ts` opens Home and every story in the canary themes from
-  AGENTS.md (`default`, `retro-os`, `tron-legacy`, `wall-street`, and
-  `default` in dark mode). It checks the system color scheme takes effect
-  on a first visit before axe-core checks accessibility and color
-  contrast (WCAG 2.1 A and AA), and on a phone the page must not scroll
-  sideways. On the Forms page, the fields in a row have the same height.
+- `tests/themes.spec.ts` opens Home, every guide and every story in the
+  canary themes from AGENTS.md (`default`, `retro-os`, `tron-legacy`,
+  `wall-street`, and `default` in dark mode). It checks the system color
+  scheme takes effect on a first visit before axe-core checks accessibility
+  and color contrast (WCAG 2.1 A and AA), and on a phone the page must not
+  scroll sideways. On the Forms page, the fields in a row have the same height.
 - `tests/toggleGroup.spec.ts` checks that the icon-only `LayoutPicker` keeps
   a selection stroke of at least 3:1 with hover and focus elsewhere (Default
   light and GitHub dark), that pressing a checked toggle or an unchecked
@@ -91,10 +91,10 @@ runs the tests. Arguments go to `playwright test`, like
   A sheet closes when swiped down and
   opens again at once, a long press on a link shows its tooltip without
   following the link, pull to refresh loads new items, and everything that
-  can be tapped in a story is at least 44px. The check measures what the
-  finger hits: the visible box of a text field, and the labels of a small
-  or hidden checkbox, radio or file input. It leaves out what can not be tapped:
-  visually hidden elements, like a skip link, and elements off the page.
+  can be tapped in a story or a guide example is at least 44px. The check
+  measures what the finger hits: the visible box of a text field, and the
+  labels of a small or hidden checkbox, radio or file input. It leaves out
+  what can not be tapped: visually hidden elements, like a skip link, and elements off the page.
   A test page with a 32px button checks the check itself.
   MobileNavigationStack slides over a stationary list in both directions,
   handles interrupted slides, and restores focus, drafts and list scrolling.

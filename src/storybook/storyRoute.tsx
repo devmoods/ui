@@ -14,6 +14,9 @@ import {
   type StoryModuleLoader,
 } from './storyLoader';
 
+import { Alert } from '../Alert';
+import { Button } from '../Button';
+
 export function useStoryPending(loader: StoryLoader) {
   return useSyncExternalStore(
     loader.subscribePending,
@@ -37,6 +40,15 @@ export function useStoryNavigation() {
   }, [loader, locationKey, initialLocationKey]);
 
   return { loader, locationKey, suspend };
+}
+
+/** Shown when the code of a page could not be downloaded. */
+export function PageLoadError({ name }: { name: string }) {
+  return (
+    <Alert intent="error" title={`Could not load ${name}`}>
+      <Button onClick={() => window.location.reload()}>Reload page</Button>
+    </Alert>
+  );
 }
 
 export interface StoryRouteViewProps {

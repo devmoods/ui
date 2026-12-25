@@ -1,17 +1,7 @@
+@use './textLink' as *;
+
 .intro a {
-  color: var(--colors-primary-text);
-  text-decoration: underline;
-  text-underline-offset: 0.15em;
-
-  @media (hover: hover) {
-    &:hover {
-      text-decoration-thickness: 2px;
-    }
-  }
-
-  &:active {
-    text-decoration-thickness: 2px;
-  }
+  @include text-link;
 }
 
 .viewport {

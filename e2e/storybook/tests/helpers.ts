@@ -3,6 +3,8 @@ import path from 'node:path';
 
 import { type Page } from '@playwright/test';
 
+import { guideList } from '../../../src/storybook/guides/list';
+
 const root = path.join(import.meta.dirname, '../../..');
 
 /** The pages of the Storybook: one per `*.stories.tsx` file. */
@@ -11,6 +13,12 @@ export const storyPages = fs
   .filter((file) => !file.startsWith('src/storybook/'))
   .map((file) => path.basename(file, '.stories.tsx'))
   .sort();
+
+/** The guides of the Storybook. Their names are unlike the story pages. */
+export const guidePages = guideList.map(({ slug, title }) => ({
+  title,
+  path: `/guides/${slug}`,
+}));
 
 interface CanaryTheme {
   name: string;

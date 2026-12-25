@@ -1,0 +1,65 @@
+// Colors come from the theme, so the guides look right in every theme.
+
+@use '../textLink' as *;
+
+.prose,
+.points {
+  max-width: 65ch;
+  line-height: 1.6;
+
+  a {
+    @include text-link;
+  }
+
+  // A line must not end in the middle of a name, like after `--`.
+  code {
+    white-space: nowrap;
+  }
+}
+
+.points {
+  padding-left: var(--spacing-l);
+  list-style: disc;
+
+  > li + li {
+    margin-top: var(--spacing-xs);
+  }
+}
+
+// The frame around a running example. The tap target test in
+// e2e/storybook finds the examples by the name of this class.
+.viewport {
+  padding: var(--spacing-m);
+  border: var(--borders-width) var(--borders-style) var(--colors-border);
+  border-radius: var(--border-radius-m);
+  background: var(--colors-surface);
+}
+
+.choices {
+  line-height: 1.6;
+
+  a {
+    @include text-link;
+  }
+
+  > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--spacing-s) 0;
+    border-bottom: 1px solid
+      color-mix(in srgb, var(--colors-primary-text) 15%, var(--colors-surface));
+
+    @media (min-width: 600px) {
+      grid-template-columns: 240px minmax(0, 1fr);
+      column-gap: var(--spacing-m);
+    }
+  }
+
+  dt {
+    font-weight: 600;
+  }
+
+  dd {
+    margin: 0;
+  }
+}

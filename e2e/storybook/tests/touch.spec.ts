@@ -11,6 +11,7 @@ import {
 
 import {
   canaryThemes,
+  guidePages,
   knownProblems,
   type Problems,
   saveProblems,
@@ -1969,14 +1970,19 @@ test('the tap targets check finds small ones and nothing else', async ({
   ]);
 });
 
-// Everything that can be tapped in a story is at least 44px tall and
+// Everything that can be tapped in an example is at least 44px tall and
 // wide, also when the box is smaller and a larger area around it takes the
 // tap. Stacked menu links in a sidebar are allowed to be smaller
 // (AGENTS.md). Known ones are in known-problems.json, like the problems in
 // themes.spec.ts.
-for (const story of storyPages) {
+const tapTargetPages = [
+  ...guidePages.map(({ title, path }) => ({ story: title, path })),
+  ...storyPages.map((story) => ({ story, path: `/components/${story}` })),
+];
+
+for (const { story, path } of tapTargetPages) {
   test(`tap targets in ${story} are 44px`, async ({ page }) => {
-    await page.goto(`/components/${story}`);
+    await page.goto(path);
 
     await expect(page.locator('main h1').first()).toHaveText(story);
 
@@ -2002,7 +2008,7 @@ for (const story of storyPages) {
 
 // A finger on a sidebar link may start a scroll, and the browser only knows
 // after pointerdown. So touch does not load a story early: only the tap
-// does (usePreloadStory in src/storybook/App.tsx).
+// does (usePreloadPage in src/storybook/App.tsx).
 test('scrolling the sidebar with a finger loads no stories, and a tap opens one', async ({
   page,
 }) => {

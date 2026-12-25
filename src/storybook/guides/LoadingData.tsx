@@ -1,0 +1,107 @@
+import { useState } from 'react';
+import { Link } from 'react-router';
+
+import { Orders, type Order } from './examples/Orders';
+import ordersSource from './examples/Orders.tsx?raw';
+import { wait } from './fakeServer';
+import { ComponentLink, Example, Points, Prose, Section } from './Guide';
+
+import { SegmentedControl } from '../../SegmentedControl';
+
+const orders: Order[] = [
+  { id: 1042, customer: 'Kari Nordmann', total: 249 },
+  { id: 1041, customer: 'Ola Nordmann', total: 89.5 },
+  { id: 1040, customer: 'Ingrid Moe', total: 1200 },
+];
+
+type Answer = 'orders' | 'empty' | 'error';
+
+async function getOrders(answer: string) {
+  await wait(1200);
+  if (answer === 'error') {
+    throw new Error('The server is down');
+  }
+  return answer === 'empty' ? [] : orders;
+}
+
+function OrdersDemo() {
+  const [answer, setAnswer] = useState<Answer>('orders');
+
+  return (
+    <>
+      <SegmentedControl
+        aria-label="Answer from the server"
+        value={answer}
+        onChange={setAnswer}
+        options={[
+          { value: 'orders', label: 'Orders' },
+          { value: 'empty', label: 'Empty' },
+          { value: 'error', label: 'Error' },
+        ]}
+      />
+      <Example file="Orders.tsx" source={ordersSource}>
+        {/* A new instance, so it starts without the orders from before. */}
+        <Orders key={answer} shopId={answer} getOrders={getOrders} />
+      </Example>
+    </>
+  );
+}
+
+export function Content() {
+  return (
+    <>
+      <Section title="Show all four states">
+        <Prose>
+          A list from an API can be loading, empty, wrong or full. Choose what
+          the server answers and see each one. <code>getOrders</code> is your
+          own function, often a <code>fetch</code>.
+        </Prose>
+        <OrdersDemo />
+      </Section>
+
+      <Section title="How useQuery works">
+        <Points>
+          <li>
+            It loads again when a value in the list changes, here{' '}
+            <code>shopId</code>. Call <code>refetch</code> to load again
+            yourself.
+          </li>
+          <li>
+            It keeps the last data while new data loads, so the page does not
+            jump.
+          </li>
+          <li>
+            Pass <code>signal</code> to <code>fetch</code>, and old requests are
+            stopped.
+          </li>
+          <li>Only fetch and return in it. Do not set state.</li>
+        </Points>
+      </Section>
+
+      <Section title="Change data">
+        <Prose>
+          Use <code>useMutation</code> to save or delete. It gives{' '}
+          <code>mutate</code>, <code>isPending</code> and <code>error</code>.
+          The form in <Link to="/guides/forms">Building forms</Link> uses it.
+          Call <code>refetch</code> on the query after, so the list is right.
+        </Prose>
+      </Section>
+
+      <Section title="Long lists">
+        <Points>
+          <li>
+            <ComponentLink name="Table" /> can sort, filter and select rows.
+          </li>
+          <li>
+            <ComponentLink name="PaginationControls" /> splits a list into
+            pages.
+          </li>
+          <li>
+            <ComponentLink name="PullToRefresh" /> loads again when the user
+            pulls down on a phone.
+          </li>
+        </Points>
+      </Section>
+    </>
+  );
+}

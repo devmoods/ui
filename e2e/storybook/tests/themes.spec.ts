@@ -1,5 +1,5 @@
-// Opens every story page in the canary themes from AGENTS.md, on a desktop
-// and on a phone, and checks:
+// Opens Home, every guide and every story page in the canary themes from
+// AGENTS.md, on a desktop and on a phone, and checks:
 // - accessibility and color contrast with axe-core
 // - that the page does not scroll sideways on a phone
 // - that fields next to each other have the same height
@@ -12,6 +12,7 @@ import { expect, type Page, test } from '@playwright/test';
 
 import {
   canaryThemes,
+  guidePages,
   knownProblems,
   type Problems,
   saveProblems,
@@ -88,6 +89,11 @@ async function findProblems(page: Page, phone: boolean) {
 
 const pages = [
   { story: 'Home', path: '/', heading: 'A UI kit for React' },
+  ...guidePages.map(({ title, path }) => ({
+    story: title,
+    path,
+    heading: title,
+  })),
   ...storyPages.map((story) => ({
     story,
     path: `/components/${story}`,

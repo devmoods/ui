@@ -4,7 +4,7 @@ React components, hooks and themes for building forms, tables and responsive
 layouts. Try the sample shop to search for a product and edit its price.
 The editor opens as a dialog on desktop and a swipeable sheet on phones.
 
-**[Try the shop and copy the code](https://devmoods.com/)** · [Forms](https://devmoods.com/components/Forms) · [Tables](https://devmoods.com/components/Table) · [Layouts](https://devmoods.com/components/Layout) · [App guide](llms.txt)
+**[Try the shop and copy the code](https://devmoods.com/)** · [Getting started](https://devmoods.com/guides/getting-started) · [Forms](https://devmoods.com/components/Forms) · [Tables](https://devmoods.com/components/Table) · [Layouts](https://devmoods.com/components/Layout) · [App guide](llms.txt)
 
 ## Quick start
 

@@ -71,19 +71,28 @@ export function StoryDescription({ text }: { text: string }) {
   );
 }
 
-/** TSX code with syntax highlighting in the theme colors. */
+/** `text` is for what is not TSX, like a shell command. */
+export type CodeLanguage = 'tsx' | 'text';
+
+/** Code in the theme colors. TSX gets syntax highlighting. */
 export function CodeBlock({
   code,
+  language = 'tsx',
   className,
 }: {
   code: string;
+  language?: CodeLanguage;
   className?: string;
 }) {
   return (
     // Scrollable code blocks must be keyboard focusable (WCAG 2.1.1).
     // oxlint-disable-next-line jsx_a11y/no-noninteractive-tabindex
     <pre tabIndex={0} className={cx(styles.source, className)}>
-      <Tokens tokens={Prism.tokenize(code, Prism.languages['tsx'])} />
+      {language === 'tsx' ? (
+        <Tokens tokens={Prism.tokenize(code, Prism.languages['tsx'])} />
+      ) : (
+        code
+      )}
     </pre>
   );
 }
