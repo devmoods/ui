@@ -132,10 +132,18 @@ export function Content() {
           For a few fields, like the invite form, the components alone are
           simpler.
         </Prose>
-        <Prose>
-          The two packages have the license GPL-3.0, not MIT like this library,
-          so check that your app can use them.
-        </Prose>
+        <Prose>Before you start:</Prose>
+        <Points>
+          <li>The two packages need React 19.3 or newer.</li>
+          <li>
+            In Next.js, use <code>Form</code> in a file that starts with{' '}
+            <code>&apos;use client&apos;</code>, as it takes functions as props.
+          </li>
+          <li>
+            Their license is GPL-3.0, not MIT like this library. Check that your
+            app can use them.
+          </li>
+        </Points>
       </Section>
     </>
   );

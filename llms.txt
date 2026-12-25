@@ -4062,8 +4062,9 @@ To move an app from the old `@devmoods/ui/forms`:
 - In custom widgets, `useSchemaWidget(props).$bitiforms` is now
   `.xForm`, and the type `BitiformsExtras` is now `XFormExtras`.
 - The text `submissionErrors.title` is now `submission.errorTitle`.
-- The new packages do not set `'use client'`. In the Next.js App Router,
-  render `FormConfigProvider` and `Form` from a `'use client'` file.
+- In the Next.js App Router, render `FormConfigProvider` and `Form` from a
+  `'use client'` file, as they take functions and components as props.
+- The new packages need React 19.3 or newer.
 - The new packages have the license GPL-3.0, not MIT like this package.
   Check that your app may use it.
 
