@@ -274,7 +274,8 @@ Check all of them when you change exports or the build.
   find the sidebar links by name.
 - Put an example in `guides/examples/` and show it with `Example`, which
   runs it and shows the same file as code (`?raw`). Import the library from
-  `../../../index`, which is shown as `@devmoods/ui`.
+  `../../../index`, which is shown as `@devmoods/ui`. People copy it into an
+  app with the version on npm, so do not use a prop that is not released yet.
 - `guides/guides.spec.tsx` opens every guide and checks its links, code and
   names. The browser tests in `e2e/storybook` read `guides/list.ts` too.
 

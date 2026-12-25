@@ -33,7 +33,7 @@ export function Content() {
       <Section title="Add styles and providers">
         <Prose>
           Put this around your app, once. It sets the theme, dark mode and
-          language, and lets you show toasts and ask the user to confirm.
+          language, and lets you show toasts, questions and action sheets.
         </Prose>
         <CopyableCode title="Providers.tsx" code={providers} />
         <Prose>

@@ -39,7 +39,7 @@ export function ComponentLink({ name }: { name: string }) {
 
 /** Runs an example without its code. */
 export function Demo({ children }: { children: ReactNode }) {
-  return <div className={styles.viewport}>{children}</div>;
+  return <div className={styles.demo}>{children}</div>;
 }
 
 /**

@@ -26,9 +26,8 @@
   }
 }
 
-// The frame around a running example. The tap target test in
-// e2e/storybook finds the examples by the name of this class.
-.viewport {
+// The frame around a running example.
+.demo {
   padding: var(--spacing-m);
   border: var(--borders-width) var(--borders-style) var(--colors-border);
   border-radius: var(--border-radius-m);

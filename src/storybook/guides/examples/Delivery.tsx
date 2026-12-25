@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 import {
   DatePicker,
   Money,
@@ -11,6 +13,7 @@ import {
 const placed = new Date(Date.now() - 3 * 24 * 60 * 60 * 1000);
 
 export function Delivery() {
+  const [date, setDate] = useState<Date | null>(new Date(2027, 4, 17));
   const pagination = usePaginationControls(1250);
 
   return (
@@ -18,7 +21,7 @@ export function Delivery() {
       <Text>
         <Money value={12499.5} currency="EUR" />, <RelativeTime date={placed} />
       </Text>
-      <DatePicker label="Delivery" defaultValue={new Date(2027, 4, 17)} />
+      <DatePicker label="Delivery" value={date} onChange={setDate} />
       <PaginationControls {...pagination.props} />
     </Stack>
   );

@@ -1,6 +1,7 @@
 import { type ReactNode } from 'react';
 
 import {
+  ActionSheetProvider,
   ConfirmProvider,
   LocaleProvider,
   ThemeProvider,
@@ -15,7 +16,9 @@ export function Providers({ children }: { children: ReactNode }) {
     <LocaleProvider locale="en-US">
       <ThemeProvider theme={theme} allowDarkMode respectDefaultDarkMode>
         <ToastProvider>
-          <ConfirmProvider>{children}</ConfirmProvider>
+          <ConfirmProvider>
+            <ActionSheetProvider>{children}</ActionSheetProvider>
+          </ConfirmProvider>
         </ToastProvider>
       </ThemeProvider>
     </LocaleProvider>
