@@ -121,6 +121,7 @@ export default function Page() {
   const [released, setReleased] = useState(false);
   const [message, setMessage] = useState(false);
   const [updated, setUpdated] = useState(false);
+  const [searching, setSearching] = useState(false);
   return (
     <ThemeScope theme={theme}>
       <ResponsiveSidebarAppLayout
@@ -138,6 +139,9 @@ export default function Page() {
             </ResponsiveSidebarAppSidebarSection>
             <MenuModal />
             <MenuRequests />
+            <button type="button" onClick={() => setSearching(true)}>
+              Search everything
+            </button>
             <button type="button" onClick={() => setReleased(true)}>
               Release control
             </button>
@@ -169,6 +173,12 @@ export default function Page() {
           )}
         </div>
       </ResponsiveSidebarAppLayout>
+      <CommandPalette
+        aria-label="Search everything"
+        isOpen={searching}
+        onDismiss={() => setSearching(false)}
+        items={[{ id: 'orders', label: 'All orders' }]}
+      />
       <button type="button" id="released" inert={!released}>
         Released
       </button>

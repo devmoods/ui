@@ -17,10 +17,10 @@ import {
 import { IoIosSearch } from 'react-icons/io';
 
 import { Backdrop } from './Backdrop';
+import { useModalStack } from './modalStack';
 import { OverlayPortal } from './OverlayPortal';
 import { searchText } from './searchText';
 import { ThemeScopeContext } from './themeScopeContext';
-import { getToastRegions } from './toastRegion';
 import { useKeyboardInset } from './useKeyboardInset';
 import {
   PortalPlaceContext,
@@ -163,6 +163,7 @@ export function CommandPalette({
   const place = usePortalPlace();
   const escape = usePopupEscape();
   const dialogRef = useRef<HTMLDivElement>(null);
+  const stack = useModalStack(isOpen, dialogRef, place.finalFocus);
   const inputRef = useRef<HTMLInputElement>(null);
   // The height of the screen above the on-screen keyboard, so the list
   // ends above it.
@@ -229,7 +230,6 @@ export function CommandPalette({
             ref={forkedRef}
             open={isOpen}
             initialFocus={inputRef}
-            finalFocus={place.finalFocus}
             onClose={(event) => {
               // Only `isOpen` closes it, like Modal.
               event.preventDefault();
@@ -240,7 +240,7 @@ export function CommandPalette({
             modal
             // useHotkeys waits while it is open.
             data-dmk-modal=""
-            getPersistentElements={() => getToastRegions(dialogRef.current)}
+            {...stack}
             hideOnEscape={escape.hideOnEscape}
             className={cx(styles.dialog, themeScope?.className, className)}
             style={{

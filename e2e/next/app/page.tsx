@@ -38,6 +38,7 @@ const pages = [
   '/mobile-layout',
   '/mobile-layout/long',
   '/mobile-menu',
+  '/modal-stack',
   '/navigation-stack',
   '/navigation-stack-focus',
   '/popup-styles',

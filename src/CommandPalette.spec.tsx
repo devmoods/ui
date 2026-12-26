@@ -364,7 +364,7 @@ test('an item can open a modal', async () => {
     expect(modal).toContainElement(document.activeElement as HTMLElement),
   );
 
-  expect(isOpen()).toBeNull();
+  await waitFor(() => expect(isOpen()).toBeNull());
 });
 
 test('runs the item when the app keeps it open', async () => {

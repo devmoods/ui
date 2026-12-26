@@ -21,6 +21,7 @@ import { IoIosArrowDown } from 'react-icons/io';
 import { useClientOnly } from './ClientOnly';
 import { HamburgerButton } from './HamburgerButton';
 import { Stack } from './Layout';
+import { getModalPortals } from './modalStack';
 import { PullToRefresh } from './PullToRefresh';
 import { responsiveCss, responsiveToggle } from './responsiveCss';
 import { isWebKit, toSafariColor } from './safariBars';
@@ -91,7 +92,8 @@ function lockPage() {
   };
 }
 
-// Keep the paths to the drawer, its portals and the toast regions open.
+// Keep the paths to the drawer, its portals, the modals and the toast
+// regions open.
 // Watch just the siblings on those paths. A new sibling next to a nested
 // ToastProvider must not become a way into the page behind the drawer.
 function blockOutsideMenu(
@@ -123,6 +125,8 @@ function blockOutsideMenu(
       overlay,
       ...portals,
       ...getToastRegions(panel),
+      // One beside the layout can be opened by a button in the menu.
+      ...getModalPortals(panel),
     ]);
     const parents = new Set<Element>();
 

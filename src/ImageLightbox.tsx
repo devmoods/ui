@@ -38,9 +38,9 @@ import {
   scaleAround,
   zoomAround,
 } from './imageZoom';
+import { useModalStack } from './modalStack';
 import { OverlayPortal } from './OverlayPortal';
 import { ThemeScopeContext } from './themeScopeContext';
-import { getToastRegions } from './toastRegion';
 import { useFormat } from './useFormat';
 import { usePopupEscape, usePortalPlace } from './usePortalRoot';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
@@ -216,6 +216,7 @@ export function ImageLightbox({
   const isMounted = Ariakit.useStoreState(dialog, 'mounted');
   const showThumbnails = isMounted && thumbnails && hasMany;
   const containerRef = useRef<HTMLDivElement>(null);
+  const stack = useModalStack(open, containerRef);
   const trackRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
@@ -1057,8 +1058,7 @@ export function ImageLightbox({
             modal
             // useHotkeys waits while it is open.
             data-dmk-modal=""
-            // A toast shown while it is open can be read and clicked.
-            getPersistentElements={() => getToastRegions(containerRef.current)}
+            {...stack}
             hideOnEscape={(event) =>
               !isDismissing() && escape.hideOnEscape(event)
             }
