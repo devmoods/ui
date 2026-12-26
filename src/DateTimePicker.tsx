@@ -255,9 +255,7 @@ function DateTimePickerContent({
 
   const setFormValueRef = useRef<(value: string) => void>(null);
   const markSaved = useSaveBeforeSubmit(dateRef, isTyping, () => {
-    // One at a time, as the second is joined with the first.
-    flushSync(() => dateText.textRef.current?.save());
-    flushSync(() => timeText.textRef.current?.save());
+    flushSync(() => changeTogether({}, [dateText, timeText]));
   });
 
   const commit = (next: Date | null, shown: Parts) => {
@@ -297,6 +295,43 @@ function DateTimePickerContent({
     setDraft(left);
     if (value) {
       commit(null, left);
+    }
+  };
+
+  // Typed text in both pickers is one change, so the app never gets the new
+  // date with the old time. What they save is put in `togetherRef` first.
+  const togetherRef = useRef<Partial<Parts> | null>(null);
+  const changeTogether = (
+    changed: Partial<Parts>,
+    texts: ReturnType<typeof useTextOf>[],
+  ) => {
+    const together = { ...changed };
+    togetherRef.current = together;
+    try {
+      for (const { textRef } of texts) {
+        textRef.current?.save();
+      }
+    } finally {
+      togetherRef.current = null;
+    }
+    if (Object.keys(together).length > 0) {
+      change(together);
+    }
+  };
+
+  const changePart = (
+    changed: Partial<Parts>,
+    other: ReturnType<typeof useTextOf>,
+    otherRef: RefObject<HTMLInputElement | null>,
+  ) => {
+    if (togetherRef.current) {
+      Object.assign(togetherRef.current, changed);
+    } else if (otherRef.current!.matches(':focus')) {
+      // The user is still typing there.
+      change(changed);
+    } else {
+      // The other one can have text from before the page was hydrated.
+      changeTogether(changed, [other]);
     }
   };
 
@@ -375,7 +410,7 @@ function DateTimePickerContent({
               // oxlint-disable-next-line jsx-a11y/no-autofocus
               autoFocus={autoFocus}
               value={parts.date}
-              onChange={(date) => change({ date })}
+              onChange={(date) => changePart({ date }, timeText, timeRef)}
               minDate={min ?? undefined}
               maxDate={max ?? undefined}
               isDateDisabled={isDayDisabled}
@@ -390,7 +425,7 @@ function DateTimePickerContent({
               aria-label={t('dateTimePicker.time')}
               className={styles.time}
               value={parts.time}
-              onChange={(time) => change({ time })}
+              onChange={(time) => changePart({ time }, dateText, dateRef)}
               min={times?.first}
               max={times?.last}
               step={step}

@@ -552,19 +552,29 @@ describe('text typed before the page was hydrated', () => {
     { name: 'an empty', start: null },
     { name: 'a filled in', start: newYear },
   ])(
-    'the date and the time of $name DateTimePicker are joined',
+    'the date and the time of $name DateTimePicker are one change',
     async ({ start }) => {
       const onChange = vi.fn();
       function Controlled() {
         const [value, setValue] = useState<Date | null>(start);
         return (
-          <DateTimePicker
-            value={value}
-            onChange={(next) => {
-              onChange(next);
-              setValue(next);
+          <form
+            data-testid="form"
+            onSubmit={(event) => {
+              event.preventDefault();
+              onSend(sent());
             }}
-          />
+          >
+            <DateTimePicker
+              name="it"
+              value={value}
+              onChange={(next) => {
+                onChange(next);
+                setValue(next);
+                formElement().requestSubmit();
+              }}
+            />
+          </form>
         );
       }
       const part = (name: string) =>
@@ -575,7 +585,8 @@ describe('text typed before the page was hydrated', () => {
       });
       await waitForTimers();
 
-      expect(onChange).toHaveBeenLastCalledWith(new Date(2026, 3, 3, 9, 5));
+      expect(onChange.mock.calls).toEqual([[new Date(2026, 3, 3, 9, 5)]]);
+      expect(onSend.mock.calls).toEqual([[[['it', '2026-04-03T09:05']]]]);
       expect(part('Date')).toHaveValue('2026-04-03');
       expect(part('Time')).toHaveValue('09:05');
     },
@@ -627,6 +638,7 @@ describe('numbers', () => {
   test('belong to the form named with form', () => {
     render(
       <>
+      const onSend = vi.fn();
         <form data-testid="form" id="other" />
         <NumberInput name="a" form="other" defaultValue={1} />
         <Counter name="b" form="other" defaultValue={2} />
@@ -652,6 +664,38 @@ describe('numbers', () => {
       render(
         <LocaleProvider locale="nb">
           <form data-testid="form" onChange={() => inForm(sent())}>
+
+  test('a DateTimePicker leaves the time the user is typing', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const part = (name: string) =>
+      screen.getByRole<HTMLInputElement>('combobox', { name });
+    function Controlled() {
+      const [value, setValue] = useState<Date | null>(newYear);
+      return (
+        <DateTimePicker
+          value={value}
+          onChange={(next) => {
+            onChange(next);
+            setValue(next);
+          }}
+        />
+      );
+    }
+    hydrate(<Controlled />, () => {
+      part('Date').value = '2026-04-03';
+      part('Time').focus();
+      part('Time').value = '9:0';
+    });
+    await waitForTimers();
+
+    expect(part('Time')).toHaveValue('9:0');
+
+    await user.keyboard('5');
+    await user.tab();
+
+    expect(onChange).toHaveBeenLastCalledWith(new Date(2026, 3, 3, 9, 5));
+  });
             <Field
               aria-label="Amount"
               name="amount"
