@@ -13,7 +13,9 @@ import {
 
 import { useClientOnly } from './ClientOnly';
 import { adjustColor, parseHexColor } from './color';
+import { ListGroupAppearanceContext } from './listGroupAppearance';
 import { breakpointsCss } from './responsiveCss';
+import { ThemeScopeContext } from './themeScopeContext';
 import { getThemeVariables } from './themeVariables';
 import { watchTouchDrags } from './touchDrag';
 import { useMedia } from './useMedia';
@@ -197,6 +199,15 @@ export interface ThemeDefinition {
      * a title to the left and a close button on a soft circle.
      */
     appearance?: 'default' | 'native';
+  };
+  listGroup?: {
+    /**
+     * The look of `ListGroup`. `grouped` is the iOS look: rows in a card with
+     * round corners and a soft shadow. `default` is the default.
+     */
+    appearance?: 'default' | 'grouped';
+    /** The corners of the card in the grouped look. Default: `20px`. */
+    radius?: string;
   };
   /**
    * The look of `SegmentedControl`. Every token is a CSS value, and each
@@ -1599,6 +1610,14 @@ export function ThemeProvider({
     [currentTheme, darkMode, setDarkMode],
   );
 
+  // The variables of a ThemeScope around this provider win over the ones on
+  // the page root, so its look does too.
+  const isInScope = use(ThemeScopeContext) != null;
+  const scopeAppearance = use(ListGroupAppearanceContext);
+  const listGroupAppearance = isInScope
+    ? scopeAppearance
+    : (currentTheme.tokens as ThemeDefinition).listGroup?.appearance;
+
   return (
     <ThemeDepthContext value={depth}>
       <ThemeContext value={value}>
@@ -1617,7 +1636,9 @@ export function ThemeProvider({
           breakpoints={currentTheme.breakpoints}
           nonce={nonce}
         >
-          {children}
+          <ListGroupAppearanceContext value={listGroupAppearance}>
+            {children}
+          </ListGroupAppearanceContext>
         </BreakpointsProvider>
       </ThemeContext>
     </ThemeDepthContext>

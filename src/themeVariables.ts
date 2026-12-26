@@ -29,6 +29,7 @@ export function getThemeVariables(
   variables['theme-hero-title-weight'] ??= 'initial';
   variables['button-contained-shadow'] ??= 'none';
   variables['button-contained-active-shadow'] ??= 'none';
+  variables['list-group-radius'] ??= 'initial';
   // A nested theme without a SegmentedControl look gets the default look,
   // not the one of the theme around it.
   for (const name of segmentedControlVariables) {
