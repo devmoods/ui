@@ -125,6 +125,8 @@ export function Rating({
               id={`${id}-${i}`}
               name={groupName}
               aria-label={starName(i)}
+              // The first visible star draws the focus ring for zero.
+              tabIndex={starCount === 0 ? -1 : undefined}
               value={i}
               onChange={handleChange}
               disabled={disabled}
