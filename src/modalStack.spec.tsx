@@ -237,6 +237,7 @@ test.each([true, false])(
 
 test('the work to open one of many modals grows evenly with their number', async () => {
   const contains = vi.spyOn(Node.prototype, 'contains');
+
   const countFor = async (count: number) => {
     const page = (openIndex: number) =>
       Array.from({ length: count }, (_, index) => (
@@ -245,11 +246,13 @@ test('the work to open one of many modals grows evenly with their number', async
         </Modal>
       ));
     const { rerender, unmount } = render(page(-1));
-    contains.mockClear();
 
+    // Only the work to open the first one.
+    contains.mockClear();
     rerender(page(0));
     await screen.findByRole('dialog', { name: 'Row 0' });
     const calls = contains.mock.calls.length;
+
     unmount();
     return calls;
   };

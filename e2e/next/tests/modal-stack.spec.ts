@@ -127,22 +127,31 @@ test.describe('in a native dialog in a shadow root', () => {
   });
 
   test('a Dialog beside an open Modal can be used', async ({ page }) => {
+    const edit = page.getByRole('button', { name: 'Edit Nora' });
+    const modal = page.getByRole('dialog', { name: 'Nora', exact: true });
     const dialog = page.getByRole('dialog', { name: 'Delete Nora?' });
-    await page.getByRole('button', { name: 'Edit Nora' }).press('Enter');
-    const remove = page
-      .getByRole('dialog', { name: 'Nora', exact: true })
-      .getByRole('button', { name: 'Delete' });
+    const remove = modal.getByRole('button', { name: 'Delete' });
+
+    await edit.press('Enter');
     await remove.press('Enter');
+
+    await expect(dialog).toBeVisible();
+
+    // Only the dialog closes.
     await dialog.getByRole('button', { name: 'Cancel' }).click();
 
     await expect(dialog).toBeHidden();
     await expect(remove).toBeFocused();
 
     await remove.press('Enter');
+
+    await expect(dialog).toBeVisible();
+
+    // Both close at once.
     await dialog.getByRole('button', { name: 'Confirm' }).click();
 
     await expect(dialog).toBeHidden();
-    await expect(page.getByRole('button', { name: 'Edit Nora' })).toBeFocused();
+    await expect(edit).toBeFocused();
   });
 
   test('a question from a menu gives focus to the menu button', async ({

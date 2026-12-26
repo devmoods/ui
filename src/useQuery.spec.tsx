@@ -535,9 +535,14 @@ test.each([false, true])(
       );
       return strict ? <StrictMode>{view}</StrictMode> : view;
     };
+
     const { rerender } = render(page('visible'));
+
+    // Hiding it cancels the request.
     rerender(page('hidden'));
     await act(async () => {});
+
+    // Shown again, it starts a new one.
     rerender(page('visible'));
 
     expect(screen.getByText('Loading')).toBeVisible();
