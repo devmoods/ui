@@ -86,7 +86,9 @@ const cases = [
     uses: 'dist/useQuery.js',
     // Not free of side effects, so bundlers keep it once it is imported.
     without: ['node_modules/classnames/'],
-    maxGzip: 2.6,
+    // Checking nested query results for fresh downloads brings the import
+    // to about 2.64 KB gzip on Node 24 and 26.
+    maxGzip: 2.7,
   },
   {
     code: "export { useIsStandalone } from '@devmoods/ui';",

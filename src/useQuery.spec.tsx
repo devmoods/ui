@@ -290,6 +290,23 @@ test('useQuery checks downloads inside maps and arrays', async () => {
   expect(result.current.data?.get('files')?.[0].bytes).toBe(bytes);
 });
 
+test('useQuery does not walk the result again when a cache returns the same object', async () => {
+  const read = vi.fn(() => 'Ola');
+  const cached = {
+    get name() {
+      return read();
+    },
+  };
+  const { result } = renderHook(() => useQuery(async () => cached, []));
+  await waitFor(() => expect(result.current.resolvedCount).toBe(1));
+
+  act(() => result.current.refetch());
+  await waitFor(() => expect(result.current.resolvedCount).toBe(2));
+
+  expect(read).not.toHaveBeenCalled();
+  expect(result.current.data).toBe(cached);
+});
+
 test('useQuery keeps the same object when the data is equal', async () => {
   const { result } = renderHook(() =>
     useQuery(async () => ({ name: 'Ola' }), []),

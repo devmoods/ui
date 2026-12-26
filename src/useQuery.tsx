@@ -67,8 +67,8 @@ export function useQuery<T>(
 
   // Keep the last data while a new request loads. It is taken from `result`,
   // which only holds data from the latest request, so a slow old request
-  // can never overwrite newer data. The old object is kept when the new
-  // data is equal, so it is safe to use in dependency arrays.
+  // can never overwrite newer data. Keep equal JSON results stable for
+  // dependency arrays. A cache hit needs no further inspection.
   const [last, setLast] = useState<{ data: T | null; resolvedCount: number }>({
     data: null,
     resolvedCount: 0,
@@ -77,7 +77,8 @@ export function useQuery<T>(
     setLast({
       resolvedCount: result.resolvedCount,
       data:
-        isDeepEqual(result.data, last.data) && !hasOpaqueData(result.data)
+        result.data === last.data ||
+        (isDeepEqual(result.data, last.data) && !hasOpaqueData(result.data))
           ? last.data
           : result.data,
     });
