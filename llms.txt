@@ -2502,7 +2502,11 @@ export function Commands({ navigate }: { navigate: (path: string) => void }) {
   the page and change its text.
 - `Badge`: `intent` `danger`, `warning`, `success`, `none`; `pill` for
   round ends. The text shows in capitals; `uppercase={false}` keeps the
-  case you wrote. In a `Button` it is smaller, with a bit of room before
+  case you wrote. `variant="tinted"` is a small quiet tag, for a list where
+  a row can have more than one: text in the color of the intent on a light
+  tint of it. It keeps the case you wrote, has room for an icon before the
+  text, and a long text wraps. A `color` in `style` changes both the text
+  and the tint; check that it is readable. In a `Button` it is smaller, with a bit of room before
   it, for a count after the text:
   `<Button startIcon={<HiOutlineAdjustmentsHorizontal />}>Filters<Badge pill>2</Badge></Button>`.
   `NotificationBadge` puts a `count` on its child, with `max` (shows `99+`

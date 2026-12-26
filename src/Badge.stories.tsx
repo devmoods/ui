@@ -2,12 +2,20 @@ import { useState } from 'react';
 import {
   HiOutlineBell,
   HiOutlineChatBubbleLeftRight,
+  HiOutlineCheckCircle,
+  HiOutlineClock,
+  HiOutlineExclamationTriangle,
   HiOutlineInbox,
   HiOutlineShoppingBag,
   HiOutlineUsers,
 } from 'react-icons/hi2';
 
-import { Badge, type BadgeIntent, NotificationBadge } from './Badge';
+import {
+  Badge,
+  type BadgeIntent,
+  type BadgeVariant,
+  NotificationBadge,
+} from './Badge';
 import { Button } from './Button';
 import { Stack } from './Layout';
 import { LinkOverlay } from './LinkOverlay';
@@ -33,15 +41,24 @@ const LABELS: Record<BadgeIntent, string> = {
 
 export function Playground() {
   const [intent, setIntent] = useState<BadgeIntent>('success');
+  const [variant, setVariant] = useState<BadgeVariant>('solid');
   const [pill, setPill] = useState(false);
   const [uppercase, setUppercase] = useState(true);
+  // A tinted badge keeps the case without the prop.
+  const isDefaultCase = uppercase === (variant === 'solid');
+
+  const changeVariant = (next: BadgeVariant) => {
+    setVariant(next);
+    setUppercase(next === 'solid');
+  };
 
   const code = jsx(
     'Badge',
     [
+      variant !== 'solid' && `variant="${variant}"`,
       intent !== 'none' && `intent="${intent}"`,
       pill && 'pill',
-      !uppercase && 'uppercase={false}',
+      !isDefaultCase && (uppercase ? 'uppercase' : 'uppercase={false}'),
     ],
     LABELS[intent],
   );
@@ -51,13 +68,25 @@ export function Playground() {
       <Intro>
         A Badge is a short label for a status or a count: paid, overdue, new,
         12. Keep the text to one or two words. The text is in capitals; set{' '}
-        <code>uppercase={'{false}'}</code> to keep it as you wrote it. Use{' '}
+        <code>uppercase={'{false}'}</code> to keep it as you wrote it. A tinted
+        badge is quieter, and keeps the case by default. Use{' '}
         <code>NotificationBadge</code> to put a count on an icon.
       </Intro>
       <PlaygroundLayout
         code={code}
         controls={
           <>
+            <Control label="Variant">
+              <Toggles
+                name="variant"
+                value={variant}
+                onChange={changeVariant}
+                options={[
+                  ['solid', 'Solid'],
+                  ['tinted', 'Tinted'],
+                ]}
+              />
+            </Control>
             <Control label="Intent">
               <Toggles
                 name="intent"
@@ -87,7 +116,12 @@ export function Playground() {
           </>
         }
       >
-        <Badge intent={intent} pill={pill} uppercase={uppercase}>
+        <Badge
+          variant={variant}
+          intent={intent}
+          pill={pill}
+          uppercase={uppercase}
+        >
           {LABELS[intent]}
         </Badge>
       </PlaygroundLayout>
@@ -304,6 +338,46 @@ export function InLists() {
           title="Intervals"
           description="6 × 1 km, Thursday"
           end={<Badge pill>Planned</Badge>}
+        />
+      </ListGroup>
+    </Panel>
+  );
+}
+
+/**
+ * Tinted badges are quiet, so a row can have more than one. They have room
+ * for an icon, and a long text wraps. A color in `style` changes both the text
+ * and the tint. Check that it is readable in your themes.
+ */
+export function Tinted() {
+  return (
+    <Panel style={{ maxWidth: 520 }}>
+      <ListGroup flush>
+        <ListGroupItem
+          title="Fix the login page"
+          description={
+            <Stack as="span" horizontal spacing="xs" wrap>
+              <Badge variant="tinted" intent="success">
+                <HiOutlineCheckCircle aria-hidden />
+                Approved
+              </Badge>
+              <Badge variant="tinted">#432</Badge>
+            </Stack>
+          }
+        />
+        <ListGroupItem
+          title="Faster search"
+          description={
+            <Stack as="span" horizontal spacing="xs" wrap>
+              <Badge variant="tinted" intent="warning">
+                <HiOutlineClock aria-hidden />
+                Waits for review
+              </Badge>
+              <Badge variant="tinted" intent="danger">
+                <HiOutlineExclamationTriangle aria-hidden />2 tests failed
+              </Badge>
+            </Stack>
+          }
         />
       </ListGroup>
     </Panel>

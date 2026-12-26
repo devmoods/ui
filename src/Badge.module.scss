@@ -39,6 +39,49 @@
   color: var(--colors-on-success);
 }
 
+// The background is a tint of the text color, so a color set on the badge
+// changes both. The tint takes some contrast from the status colors, so they
+// get a bit of the text color.
+.badge-tinted {
+  --tint: var(--colors-primary-text);
+
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  padding: var(--Badge-padding, 3px 7px);
+  border-radius: 7px;
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  color: color-mix(in srgb, var(--tint) 80%, var(--colors-primary-text));
+  font-size: var(--Badge-fontSize, calc(11.5px * var(--typography-scale, 1)));
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  white-space: normal;
+
+  &.badge-danger {
+    --tint: var(--colors-danger-text);
+  }
+
+  &.badge-warning {
+    --tint: var(--colors-warning-text);
+  }
+
+  &.badge-success {
+    --tint: var(--colors-success-text);
+  }
+
+  &.badge-pill {
+    padding: var(--Badge-padding, 3px 10px);
+  }
+
+  // An icon next to the text.
+  > svg {
+    flex-shrink: 0;
+    width: 1.2em;
+    height: 1.2em;
+  }
+}
+
 .badge-keepCase {
   text-transform: none;
 }
