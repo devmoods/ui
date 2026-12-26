@@ -6,6 +6,8 @@
 // browser never waits for those before it scrolls. The row has
 // `touch-action: pan-y`, so the browser leaves sideways moves to us.
 
+import { isAtBackEdge } from './backEdge';
+
 // How far the finger must move before we decide between swipe and scroll.
 // The same as in touchDrag.ts, which then takes the pressed look away.
 const START_DISTANCE = 10;
@@ -65,6 +67,8 @@ interface Gesture {
   dragging: boolean;
   /** A tap there presses a button. */
   onButtons: boolean;
+  /** At the edge of a navigation stack, where a swipe goes back. */
+  atBackEdge: boolean;
   /** Where the row was when the drag started. */
   base: number;
   samples: { time: number; offset: number }[];
@@ -457,9 +461,9 @@ export function createRowSwipe(row: HTMLElement, options: RowSwipeOptions) {
         return;
       }
       // Up and down is a scroll. A closed row leaves a swipe back to the
-      // navigation stack.
-      const isMoved = isOpen || offset > 0;
-      if (Math.abs(dy) >= Math.abs(dx) || (!isMoved && dx * direction() < 0)) {
+      // navigation stack, and an open one too when it starts at the edge.
+      const isKept = (isOpen || offset > 0) && !current.atBackEdge;
+      if (Math.abs(dy) >= Math.abs(dx) || (!isKept && dx * direction() < 0)) {
         endGesture();
         return;
       }
@@ -540,12 +544,14 @@ export function createRowSwipe(row: HTMLElement, options: RowSwipeOptions) {
     const point = { x: event.clientX, y: event.clientY };
     const listeners = new AbortController();
     const listen = { capture: true, signal: listeners.signal };
+    const stackView = row.closest('[data-swipe-back]');
     gesture = {
       pointerId: event.pointerId,
       startX: point.x,
       startY: point.y,
       dragging: false,
       onButtons: panel?.contains(target) ?? false,
+      atBackEdge: stackView !== null && isAtBackEdge(stackView, point.x),
       base: 0,
       samples: [],
       holdTimer:
