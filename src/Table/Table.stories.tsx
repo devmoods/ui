@@ -284,6 +284,7 @@ export function RowSelection() {
             <tr>
               <th style={{ width: 48 }}>
                 <Checkbox
+                  style={{ minWidth: 44 }}
                   aria-label="Select all products"
                   checked={selection.length > 0}
                   onChange={selection.toggleAll}
@@ -300,6 +301,7 @@ export function RowSelection() {
             <tr key={product.id}>
               <td>
                 <Checkbox
+                  style={{ minWidth: 44 }}
                   aria-label={`Select ${product.name}`}
                   value={product.id}
                   checked={selection.has(product.id)}
