@@ -51,6 +51,12 @@ const NO_SWIPE = [
 
 export type SwipeDirection = 'left' | 'right' | 'up' | 'down';
 
+/** An element that moves with the panel, and its styles right now. */
+export type SwipeFollower = [
+  element: HTMLElement,
+  styles: { transform?: string; opacity?: string },
+];
+
 export interface UseSwipeToCloseOptions {
   enabled: boolean;
   onClose: () => unknown;
@@ -84,6 +90,28 @@ export interface UseSwipeToCloseOptions {
    * between them, and closes from the smallest.
    */
   sizes?: SwipeSizes;
+  /**
+   * Close when the panel is let go past this part of its size, like 0.5 for
+   * half. Without it, 80px is enough on every screen. A flick closes too.
+   */
+  closeFraction?: number;
+  /**
+   * Leave a drag that starts the other way to the content, like a row that
+   * is swiped open to the left.
+   */
+  forwardOnly?: boolean;
+  /**
+   * Let the browser scroll until the drag is surely a swipe, as blocking the
+   * first move stops the whole scroll. For a swipe that can start anywhere on
+   * a page.
+   */
+  waitForSwipe?: boolean;
+  /**
+   * The elements that move with the panel, like the page under it in a
+   * stack. `progress` is 0 when the panel is in place, and 1 when it is out.
+   * They get the same curve as the panel when it is let go.
+   */
+  follow?: (progress: number) => SwipeFollower[];
 }
 
 export interface SwipeSizes {
@@ -148,6 +176,10 @@ export function useSwipeToClose({
   rubberBand = false,
   locked = false,
   sizes,
+  closeFraction,
+  forwardOnly = false,
+  waitForSwipe = false,
+  follow,
 }: UseSwipeToCloseOptions) {
   const gesture = useRef<Gesture | null>(null);
   const directions = useRef<SwipeDirection[]>([]);
@@ -341,14 +373,28 @@ export function useSwipeToClose({
       return;
     }
 
+    // Pulling the wrong way does not fade the overlay.
+    const distance = isAllowed(axis, offset) ? Math.abs(offset) : 0;
+    const progress =
+      overlay || follow ? Math.min(1, distance / getCloseDistance(axis)) : 0;
     markStyled(panel, overlay);
     panel?.style.setProperty('transition', 'none');
     panel?.style.setProperty('transform', translate(axis, `${offset}px`));
     if (overlay) {
-      // Pulling the wrong way does not fade it.
-      const distance = isAllowed(axis, offset) ? Math.abs(offset) : 0;
       overlay.style.transition = 'none';
-      overlay.style.opacity = `${1 - Math.min(1, distance / getCloseDistance(axis))}`;
+      overlay.style.opacity = `${1 - progress}`;
+    }
+    moveFollowers(progress, 'none');
+  };
+
+  // Without a transition they keep the one they have.
+  const moveFollowers = (progress: number, transition?: string) => {
+    for (const [element, followerStyles] of follow?.(progress) ?? []) {
+      markStyled(element);
+      if (transition) {
+        element.style.transition = transition;
+      }
+      Object.assign(element.style, followerStyles);
     }
   };
 
@@ -364,6 +410,13 @@ export function useSwipeToClose({
     const panel = panelRef.current;
     const size = axis === 'x' ? panel?.offsetWidth : panel?.offsetHeight;
     return (size || 1) + closeInset;
+  };
+
+  const getSwipeDistance = (axis: 'x' | 'y') => {
+    const panel = panelRef.current;
+    const size = axis === 'x' ? panel?.offsetWidth : panel?.offsetHeight;
+    // No size when nothing is laid out, like in the tests of an app.
+    return closeFraction && size ? closeFraction * size : CLOSE_DISTANCE;
   };
 
   // Ends the drag with an animation that starts at the speed of the finger,
@@ -416,6 +469,7 @@ export function useSwipeToClose({
           : `opacity ${easing}${keepVisible}`;
       overlay.style.opacity = closing ? '0' : '1';
     }
+    moveFollowers(closing ? 1 : 0, `transform ${easing}, opacity ${easing}`);
 
     stopRelease();
     if (closing && onParkedChange) {
@@ -696,6 +750,12 @@ export function useSwipeToClose({
       // No swipe that way, or a scroll area takes it, so the user is
       // scrolling. Until the move is long enough to be sure, the touch
       // listener above stops the browser only for moves the panel takes.
+      const delta = axis === 'x' ? dx : dy;
+      const isSure =
+        Math.abs(dx) >= START_DISTANCE || Math.abs(dy) >= START_DISTANCE;
+      if (waitForSwipe && !isSure) {
+        return;
+      }
       // A panel that can grow does that before its content scrolls.
       if (sizes && axis === 'y' && dy < 0) {
         current.canGrow ??= canGrow(sizes);
@@ -703,9 +763,10 @@ export function useSwipeToClose({
       const grows = axis === 'y' && dy < 0 && current.canGrow === true;
       const isSwipe =
         canSwipeAlong(axis) &&
-        (grows || !canScroll(current, axis, axis === 'x' ? dx : dy));
+        (!forwardOnly || isAllowed(axis, delta)) &&
+        (grows || !canScroll(current, axis, delta));
       current.blocksScroll = isSwipe && (dx !== 0 || dy !== 0);
-      if (Math.abs(dx) < START_DISTANCE && Math.abs(dy) < START_DISTANCE) {
+      if (!isSure) {
         return;
       }
       if (!isSwipe) {
@@ -808,7 +869,7 @@ export function useSwipeToClose({
     const shouldClose =
       isAllowed(current.axis, current.offset) &&
       outwards > -RETURN_VELOCITY &&
-      (distance >= CLOSE_DISTANCE ||
+      (distance >= getSwipeDistance(current.axis) ||
         (distance >= MIN_FLICK_DISTANCE && outwards >= CLOSE_VELOCITY));
 
     if (distance === 0) {
@@ -850,6 +911,7 @@ export function useSwipeToClose({
       const panel = panelRef.current;
       if (releasing.current === held && panel) {
         panel.style.transform = translate(held.axis, '0px');
+        moveFollowers(0);
         await transformTransition(panel)?.finished;
       }
     };

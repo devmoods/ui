@@ -53,6 +53,8 @@ export default defineConfig({
     // stack tests run in all three.
     // Safari opens the keyboard only for a field that gets focus in the tap,
     // so the prompt tests run in WebKit too.
+    // Browsers differ in their events and state for Back and Forward, so the
+    // stack history test runs in all three.
     // The useQuery tests use each engine's native ImageBitmap and AudioBuffer.
     // The remaining tests run in Chromium only.
     {
@@ -74,6 +76,7 @@ export default defineConfig({
         'file-input.spec.ts',
         'upload-list.spec.ts',
         'form-values.spec.ts',
+        'stack-history.spec.ts',
       ],
       use: { ...devices['Desktop Firefox'] },
     },
@@ -102,6 +105,7 @@ export default defineConfig({
         'file-input.spec.ts',
         'upload-list.spec.ts',
         'form-values.spec.ts',
+        'stack-history.spec.ts',
         'navigation-stack-focus.spec.ts',
         'date-time.spec.ts',
         'prompt.spec.ts',

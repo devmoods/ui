@@ -12,7 +12,8 @@ test.beforeEach(async ({ page }) => {
   await expectCleanHydration(page, '/navigation-stack');
 });
 
-async function drag(page: Page, y: number, start = 10, end = 190, dy = 0) {
+// Ends past half the width, so it goes back also when it is slow.
+async function drag(page: Page, y: number, start = 10, end = 230, dy = 0) {
   const cdp = await page.context().newCDPSession(page);
   const touch = (
     type: 'touchStart' | 'touchMove' | 'touchEnd' | 'touchCancel',

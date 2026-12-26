@@ -18,6 +18,7 @@ import {
   type ListGroupItemAction,
 } from './ListGroup';
 import { LocaleProvider } from './LocaleProvider';
+import { MobileNavigationStack } from './MobileNavigationStack';
 
 const ROW_WIDTH = 400;
 const BUTTONS_WIDTH = 159;
@@ -186,6 +187,37 @@ describe('a swipe', () => {
     expect(isOpen('Kari')).toBe(false);
     expect(onMove).not.toHaveBeenCalled();
   });
+
+  test.each([
+    ['from the edge', true, 5, 200, 1, true],
+    ['from the edge, the other way,', true, 20, -60, 0, true],
+    ['from the middle', true, 100, 200, 0, false],
+    ['from the edge, with no swipe back,', false, 5, 200, 0, false],
+  ])(
+    'on an open row in a navigation stack %s goes to the right one',
+    (_, swipeBack, from, dx, backs, staysOpen) => {
+      const onBack = vi.fn();
+      render(
+        <MobileNavigationStack
+          views={[
+            { key: 'home', content: 'Home' },
+            { key: 'list', content: <Messages onSelect={() => {}} /> },
+          ]}
+          onBack={onBack}
+          swipeBack={swipeBack}
+          swipeArea="screen"
+        />,
+      );
+      drag(screen.getByText('Kari'), OPEN);
+
+      expect(isOpen('Kari')).toBe(true);
+
+      drag(screen.getByText('Kari'), dx, { from });
+
+      expect(onBack).toHaveBeenCalledTimes(backs);
+      expect(isOpen('Kari')).toBe(staysOpen);
+    },
+  );
 
   test('is mirrored in right to left', () => {
     render(
