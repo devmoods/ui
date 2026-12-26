@@ -63,3 +63,25 @@ test('a CommandPalette beside an open Modal takes the typing', async ({
   await expect(search).toHaveValue('osl');
   await expect(page.getByRole('option', { name: 'Oslo' })).toBeVisible();
 });
+
+for (const end of ['Escape', 'Confirm']) {
+  test(`${end} on a question from a menu gives focus to the menu button`, async ({
+    page,
+  }) => {
+    const actions = page.getByRole('button', { name: 'Actions' });
+    const question = page.getByRole('dialog', { name: 'Remove the file?' });
+    await actions.press('Enter');
+    await page.getByRole('menuitem', { name: 'Remove' }).press('Enter');
+
+    await expect(question).toBeVisible();
+
+    if (end === 'Escape') {
+      await page.keyboard.press('Escape');
+    } else {
+      await question.getByRole('button', { name: end }).click();
+    }
+
+    await expect(question).toBeHidden();
+    await expect(actions).toBeFocused();
+  });
+}

@@ -712,6 +712,59 @@ test('asked from a menu in a native <dialog>, it shows in the dialog', async () 
   await waitFor(() => expect(answers).toEqual([true]));
 });
 
+test.each(['Escape', 'Confirm'])(
+  'asked from a menu, %s gives focus back to the button of the menu',
+  async (end) => {
+    // A removed item can not take focus.
+    vi.spyOn(Element.prototype, 'getClientRects').mockImplementation(function (
+      this: Element,
+    ) {
+      const shown = this.isConnected && !this.closest('[hidden]');
+      return (shown ? [{}] : []) as unknown as DOMRectList;
+    });
+    const user = userEvent.setup();
+    function Actions() {
+      const confirm = useConfirm();
+      return (
+        <DropdownMenu
+          label="Actions"
+          items={[
+            {
+              label: 'Delete',
+              action: () => void confirm({ title: 'Delete the file?' }),
+            },
+          ]}
+        />
+      );
+    }
+    render(
+      <ConfirmProvider>
+        <Actions />
+      </ConfirmProvider>,
+    );
+    screen.getByRole('button', { name: 'Actions' }).focus();
+    await user.keyboard('{Enter}');
+    await screen.findByRole('menuitem', { name: 'Delete' });
+    await user.keyboard('{Enter}');
+    const dialog = await screen.findByRole('dialog');
+    await waitFor(() =>
+      expect(
+        within(dialog).getByRole('button', { name: 'Cancel' }),
+      ).toHaveFocus(),
+    );
+
+    if (end === 'Escape') {
+      await user.keyboard('{Escape}');
+    } else {
+      await user.click(within(dialog).getByRole('button', { name: end }));
+    }
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Actions' })).toHaveFocus(),
+    );
+  },
+);
+
 test('asked from a click that gives no focus, like in Safari, it shows where it was clicked', async () => {
   function AskOnClick() {
     const confirm = useConfirm();

@@ -121,9 +121,9 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   hidden element, moves too.
 - `tests/mobile-menu.spec.ts` checks focus and theme styles in the mobile
   drawer in Chromium and WebKit. It covers mounted dialogs, also one beside
-  the layout, confirmations, action sheets, late toast providers and changes to inert controls. It
-  checks the styles that keep a finger from scrolling or bouncing the
-  drawer sideways, and in Chromium that a swipe on an item that is too wide
+  the layout, confirmations, action sheets, late toast providers and changes
+  to inert controls. It checks the styles that keep a finger from scrolling
+  or bouncing the drawer sideways, and in Chromium that a swipe on an item that is too wide
   closes it. It also checks disabled commands in Chromium and resizing the
   command list as the highlighted option disappears. A section heading is
   not pressed at once when a finger lands, nor during a swipe, and Space
@@ -274,7 +274,8 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
 - `tests/modal-stack.spec.ts`: a `Dialog` or `CommandPalette` beside an
   open `Modal`, not inside it, is on top and can be clicked. Escape, Cancel
   and a click on the backdrop close only the one on top, and focus goes
-  back, also when both close at once. Runs in Chromium, Firefox and WebKit.
+  back, also when both close at once. After `useConfirm` from a menu, focus
+  goes to the button of the menu. Runs in Chromium, Firefox and WebKit.
 - `tests/toast-overlays.spec.ts`: toasts shown while a `Modal`, a native
   `<dialog>` or `ImageLightbox` is open can be clicked, popups opened from
   a toast and `useConfirm` show on top, and a toast that fades out lets
