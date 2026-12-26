@@ -51,6 +51,17 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   with and without motion, portaled dialogs and sheets covered mid-drag.
   Swiping the outer view hides the inner view's focus ring until the
   next key, even if the swipe is cancelled.
+- `tests/navigation-stack-swipe.spec.ts`: a swipe back that can start anywhere
+  on the page. The page under follows the finger and the curve in both
+  directions, and half the width decides. A `ListGroupItem` with actions
+  opens and closes further in, and goes back from the edge, also when it is
+  open. Charts, carousels and text fields keep their own drags, and a finger
+  that shakes still scrolls. The stack stays over the keyboard, also when it is held at
+  the bottom, and the focused field stays over a sticky bar.
+- `tests/stack-history.spec.ts`: `createStackHistory` in all three browsers.
+  Back, Forward and reload keep the pages, a link has the pages above it,
+  and a Back that is turned around slides in again. Forward shows the pages
+  Back goes to, also when one below was replaced.
 - `tests/navigation-stack-focus.spec.ts` checks focus in nested stacks in
   Chromium and WebKit. After tapping Back, the inner view shows a focus
   ring only when you press a key. Tapping the view hides the ring again.
@@ -283,7 +294,8 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   also over the keyboard, and what gets focus is not behind the bars. A pull
   under a short page refreshes. A tap on the status bar leaves the page under
   a sheet alone. Content that scrolls itself keeps away from the notch, also
-  in columns. A hidden page does not take the tap. `useStickToEnd` keeps a
+  in columns. A hidden page does not take the tap. In a stack with
+  `avoidKeyboard` the toolbar is lifted only once. `useStickToEnd` keeps a
   chat at its end, but not while the user reads further up, unfolds something
   or has a finger on it. Runs in Chromium and WebKit, the touch gestures only
   in Chromium.

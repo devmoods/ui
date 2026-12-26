@@ -606,3 +606,80 @@ test('a hidden page is gone, and leaves the status bar to the other one', async 
   await expect.poll(() => top(letter)).toBe(0);
   expect(await top(mail)).toBe(250);
 });
+
+test.describe('in a stack that makes room for the keyboard', () => {
+  test.beforeEach(async ({ page }) => {
+    await expectCleanHydration(page, '/mobile-page/stack');
+  });
+
+  test('the toolbar is right over the keyboard, and the field over the toolbar', async ({
+    page,
+  }) => {
+    const field = page.getByRole('textbox', { name: 'Field 9', exact: true });
+    const toolbar = page.getByRole('button', { name: 'Chat' }).locator('..');
+    const bar = page.locator('header').first();
+
+    // The keyboard comes over the field.
+    await field.focus();
+    expect((await rectOf(field)).bottom).toBeGreaterThan(508);
+    await openKeyboard(page, 336);
+    await waitForFrames(page);
+
+    expect((await rectOf(toolbar)).bottom).toBeCloseTo(508, 0);
+    expect((await rectOf(field)).bottom).toBeLessThanOrEqual(
+      (await rectOf(toolbar)).top,
+    );
+    expect((await rectOf(field)).top).toBeGreaterThanOrEqual(
+      (await rectOf(bar)).bottom,
+    );
+
+    await openKeyboard(page, 0);
+    await waitForFrames(page);
+    expect((await rectOf(toolbar)).bottom).toBeCloseTo(844, 0);
+  });
+
+  test('content that scrolls itself ends at the toolbar over the keyboard', async ({
+    page,
+  }) => {
+    await page.getByRole('button', { name: 'Chat' }).tap();
+    const log = page.getByRole('log');
+    const field = page.getByRole('textbox', { name: 'Message' });
+    await expect.poll(async () => (await rectOf(log)).left).toBe(0);
+    const before = await rectOf(log);
+
+    await field.focus();
+    await openKeyboard(page, 336);
+    await waitForFrames(page);
+
+    const after = await rectOf(log);
+    expect(after.top).toBeCloseTo(before.top, 0);
+    expect(before.bottom - after.bottom).toBeCloseTo(336, 0);
+    expect((await rectOf(field)).bottom).toBeLessThanOrEqual(508);
+  });
+
+  test('a swipe back can start on the content of the page', async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName !== 'chromium', 'Touch through Chrome');
+    await page.getByRole('button', { name: 'Chat' }).tap();
+    const log = page.getByRole('log');
+    await expect.poll(async () => (await rectOf(log)).left).toBe(0);
+
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', x = 0) =>
+      cdp.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: type === 'touchEnd' ? [] : [{ x, y: 400, id: 1 }],
+      });
+    await touch('touchStart', 80);
+    for (let x = 90; x <= 350; x += 20) {
+      await touch('touchMove', x);
+      await page.waitForTimeout(16);
+    }
+    await touch('touchEnd');
+
+    await expect(log).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Chat' })).toBeVisible();
+  });
+});
