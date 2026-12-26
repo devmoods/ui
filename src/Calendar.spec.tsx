@@ -39,12 +39,12 @@ test.each(['day', 'range'])(
         <DateRangeCalendar value={{ start: value, end: null }} {...props} />
       ),
     );
-    const day = screen.getByText('17');
+    const selectedDay = screen.getByText('17');
 
-    await user.click(day);
+    await user.click(selectedDay);
     await user.keyboard('{ArrowRight}{Enter}');
 
-    expect(day).toHaveFocus();
+    expect(selectedDay).toHaveFocus();
     expect(props.onChange).not.toHaveBeenCalled();
 
     for (const name of ['Next month', 'Previous month']) {

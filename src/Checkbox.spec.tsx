@@ -175,7 +175,9 @@ test('a canceled uncontrolled click keeps a previous edit and the next change wo
     <Checkbox
       onChange={onChange}
       onClick={(e) => {
-        if (cancel) e.preventDefault();
+        if (cancel) {
+          e.preventDefault();
+        }
       }}
     >
       Daily

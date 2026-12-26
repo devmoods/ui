@@ -250,7 +250,9 @@ test('a canceled radio click keeps the old selection until the next click', asyn
           <Radio
             value="coffee"
             onClick={(e) => {
-              if (cancel) e.preventDefault();
+              if (cancel) {
+                e.preventDefault();
+              }
             }}
           >
             Coffee
