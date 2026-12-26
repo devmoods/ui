@@ -188,3 +188,22 @@ test('<Slider /> track follows a form reset in a shadow root', async () => {
 
   await waitFor(() => expect(track(slider)).toBe('20%'));
 });
+
+// Browsers move the value when it does not fit any more. jsdom does not, so
+// the test does it. `e2e/next/tests/slider.spec.ts` checks real browsers.
+test.each([
+  ['step', { step: 30 }, '90'],
+  ['max', { max: 50 }, '45'],
+  ['min', { min: 85 }, '95'],
+])('without a value, the track follows a new %s', (_, props, moved) => {
+  const { rerender } = render(<Slider aria-label="Speed" defaultValue={80} />);
+  const slider = screen.getByRole<HTMLInputElement>('slider');
+  slider.value = moved;
+
+  rerender(<Slider aria-label="Speed" defaultValue={80} {...props} />);
+
+  const { min = 0, max = 100 } = props as { min?: number; max?: number };
+  const share = (Number(moved) - min) / (max - min);
+
+  expect(parseFloat(track(slider))).toBeCloseTo(share * 100);
+});

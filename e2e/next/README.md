@@ -273,6 +273,8 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   the trigger, including a button inside a shadow root. Search keeps
   focus across a resize and Enter leaves the surrounding form alone.
   Runs in Chromium, Firefox and WebKit.
+- `tests/slider.spec.ts`: the colored track of a `Slider` without a `value`
+  follows the value when new limits or a new step move it.
 - `tests/modal-stack.spec.ts`: a `Dialog` or `CommandPalette` beside an
   open `Modal`, not inside it, is on top and can be clicked. Escape, Cancel
   and a click on the backdrop close only the one on top, and focus goes

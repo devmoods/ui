@@ -14,6 +14,7 @@ const pages = [
   '/audio-buffer',
   '/chips',
   '/segmented',
+  '/slider',
   '/toggle-group',
   '/hotkeys',
   '/error-styles',
