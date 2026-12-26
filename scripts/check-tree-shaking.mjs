@@ -62,13 +62,15 @@ const cases = [
     maxGzip: 2.8,
   },
   // Ariakit and date-fns. Only what the picker uses. About 0.5 KB is for
-  // `name`: the fixed format in a form, and saving typed text first. It has
-  // the English texts of all components, so new texts make it bigger. Node 24
-  // in CI gives about 0.2 KB more than Node 26.
+  // `name`: the fixed format in a form, and saving typed text first. About
+  // 0.4 KB is for Tab out of the calendar, focus and presses on a phone, and
+  // a new time zone. It has the English texts of all components, so new
+  // texts make it bigger. It is ~51.2 KB on Node 26, and Node 24 in CI gives
+  // 0.2 KB more.
   {
     code: "export { DatePicker } from '@devmoods/ui';",
     uses: 'dist/DatePicker.js',
-    maxGzip: 51,
+    maxGzip: 52,
   },
   // The two providers share request handling. Each dialog ships separately.
   {
@@ -87,7 +89,7 @@ const cases = [
     // Not free of side effects, so bundlers keep it once it is imported.
     without: ['node_modules/classnames/'],
     // Comparing nested downloads without reading lazy properties
-    // brings the import to about 2.76 KB gzip on Node 24 and 26.
+    // brings the import to about 2.78 KB gzip on Node 24 and 26.
     maxGzip: 2.8,
   },
   {
@@ -119,8 +121,8 @@ const cases = [
   },
   // With DateTimePicker, UploadList, the limits and messages of FileInput and
   // the options Picker loads from a server, the full library gzips to
-  // ~192.5 KB on Node 26. Node 24 in CI gives about 0.7 KB more.
-  { code: "export * from '@devmoods/ui';", maxGzip: 195 },
+  // ~196.9 KB on Node 26. Node 24 in CI gives about 0.7 KB more.
+  { code: "export * from '@devmoods/ui';", maxGzip: 198 },
 ];
 
 // Dependencies are bundled, like in an app, so the check also sees a

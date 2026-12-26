@@ -323,6 +323,23 @@ describe('on a phone', () => {
     expect(screen.getByText('Other').closest('[inert]')).not.toBeNull();
   });
 
+  test('a closed Modal beside the layout can be opened from the menu', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <App />
+        <Modal title="Beside" isOpen={false}>
+          Text
+        </Modal>
+        <button type="button">Other</button>
+      </>,
+    );
+    await openMobileMenu(user);
+
+    expect(screen.getByText('Beside').closest('[inert]')).toBeNull();
+    expect(screen.getByText('Other').closest('[inert]')).not.toBeNull();
+  });
+
   test('<ResponsiveSidebarAppLayout /> starts with the menu closed', () => {
     render(<App />);
 
@@ -1909,6 +1926,7 @@ test('<ResponsiveSidebarAppLayout /> ignores Escape during IME composition', asy
   expect(sidebar).toHaveAttribute('data-open', 'true');
 
   fireEvent.keyDown(sidebar, { key: 'Escape', isComposing: true });
+  fireEvent.keyDown(sidebar, { key: 'Escape', keyCode: 229 });
 
   expect(sidebar).toHaveAttribute('data-open', 'true');
 

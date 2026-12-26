@@ -47,11 +47,12 @@ export function Slider(props: SliderProps) {
   };
 
   // A new `defaultValue` moves the input too, until the user has moved it.
+  // New limits or a new step can move it at any time.
   useEffect(() => {
     if (!isControlled) {
       followInput(inputRef.current!);
     }
-  }, [isControlled, defaultValue]);
+  }, [isControlled, defaultValue, min, max, props.step]);
 
   // A form reset moves the input back to `defaultValue`. The listener is on
   // the document, or the shadow root the input is in, so it follows the

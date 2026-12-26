@@ -1,6 +1,7 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, useState } from 'react';
+import { renderToString } from 'react-dom/server';
 
 import { Modal } from './Modal';
 import { SearchInput, type SearchInputProps } from './SearchInput';
@@ -125,6 +126,19 @@ test('Escape empties the field and calls onKeyDown', async () => {
   expect(onKeyDown).toHaveBeenCalledTimes(5);
   expect(ref.current).toBe(input);
 });
+
+test.each([{ isComposing: true }, { keyCode: 229 }])(
+  'Escape of an input method keeps the text: %o',
+  (composing) => {
+    render(<StatefulSearch />);
+    const input = screen.getByRole('searchbox');
+    fireEvent.change(input, { target: { value: 'にほん' } });
+
+    fireEvent.keyDown(input, { key: 'Escape', ...composing });
+
+    expect(input).toHaveValue('にほん');
+  },
+);
 
 test('the clear button is hidden without a value', () => {
   render(<SearchInput aria-label="Search" />);
@@ -320,4 +334,20 @@ test('<SearchInput multiline /> clears the textarea without throwing', async () 
       target: expect.objectContaining({ value: '' }),
     }),
   );
+});
+
+test('text typed before hydration can be cleared', async () => {
+  const user = userEvent.setup();
+  const element = <SearchInput aria-label="Search" />;
+  const container = document.createElement('div');
+  container.innerHTML = renderToString(element);
+  container.querySelector('input')!.value = 'kiwi';
+  document.body.append(container);
+  render(element, { container, hydrate: true });
+
+  await user.click(screen.getByRole('button', { name: 'Clear search' }));
+
+  expect(screen.getByRole('searchbox')).toHaveValue('');
+
+  container.remove();
 });

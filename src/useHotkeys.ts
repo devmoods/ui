@@ -8,7 +8,7 @@ export interface UseHotkeysOptions {
   /**
    * Stop what the browser does with the key, like the save dialog for
    * `mod+s`, or a `/` typed into the search field the shortcut focuses.
-   * Default: `true`.
+   * Also for as long as the key is held. Default: `true`.
    */
   preventDefault?: boolean;
   /**
@@ -147,6 +147,14 @@ function matches(hotkey: Hotkey, event: KeyboardEvent, apple: boolean) {
   // a Mac, Shift+1 types `!`, and a Russian layout types `л`. Then use the
   // place of the key. A layout with Latin letters, like Dvorak, uses `key`.
   if (isAscii(wanted) && !isAscii(key)) {
+    // A French layout has the comma on the M key, and Dvorak has it on W.
+    // The user pressed a comma, not that letter. Digits are different: a
+    // French layout types them with Shift. So is Option on a Mac, which can
+    // type a `@` for L.
+    const typed = !(apple && event.altKey) && /^[!-~]$/.test(key);
+    if (typed && /[a-z]/.test(wanted)) {
+      return false;
+    }
     return (
       event.code ===
       (/[0-9]/.test(wanted) ? `Digit${wanted}` : `Key${wanted.toUpperCase()}`)
@@ -234,6 +242,37 @@ interface Listener {
 
 const listeners = new Set<Listener>();
 
+// The keys that are held after a hook stopped what the browser does with them.
+const stoppedKeys = new Set<string>();
+
+const keyId = (event: KeyboardEvent) => event.code || event.key;
+
+/**
+ * Listens on the window while there is a hook, and until the stopped keys are
+ * released, as a hook can go away or be turned off by its own key.
+ */
+function updateWindow() {
+  const isNeeded = listeners.size > 0 || stoppedKeys.size > 0;
+  const update = isNeeded ? 'addEventListener' : 'removeEventListener';
+  // Adding the same function again does nothing.
+  window[update]('keydown', dispatch);
+  window[update]('keyup', onKeyUp);
+  window[update]('blur', onWindowBlur);
+}
+
+// On a Mac, no keyup comes for a key released while Command is held. So the
+// next press of the key is also a release, in `dispatch`.
+function onKeyUp(event: Event) {
+  stoppedKeys.delete(keyId(event as KeyboardEvent));
+  updateWindow();
+}
+
+// The key can be released in another window.
+function onWindowBlur() {
+  stoppedKeys.clear();
+  updateWindow();
+}
+
 /**
  * One listener on the window for every hook. The window is after React's
  * onKeyDown on its root and after components that listen on the document,
@@ -245,6 +284,10 @@ function dispatch(event: Event) {
   // autofill suggestion. It has no key and no getModifierState.
   if (typeof (event as KeyboardEvent).getModifierState !== 'function') {
     return;
+  }
+  const keyEvent = event as KeyboardEvent;
+  if (!keyEvent.repeat) {
+    stoppedKeys.delete(keyId(keyEvent));
   }
   const path = event.composedPath();
   const ranked: [Listener, number][] = [];
@@ -260,8 +303,14 @@ function dispatch(event: Event) {
   for (const [listener] of ranked) {
     // A callback can stop another hook.
     if (listeners.has(listener)) {
-      listener.handle(event as KeyboardEvent, path);
+      listener.handle(keyEvent, path);
     }
+  }
+  // Still the same press, also when it opened a modal, moved focus out of the
+  // target or turned off its hook. Else a held `/` is typed into the field it
+  // gave focus to.
+  if (keyEvent.repeat && stoppedKeys.has(keyId(keyEvent))) {
+    event.preventDefault();
   }
 }
 
@@ -345,6 +394,7 @@ export function useHotkeys(
       }
       if (preventDefault) {
         event.preventDefault();
+        stoppedKeys.add(keyId(event));
       }
       callback(event, text);
     },
@@ -372,15 +422,11 @@ export function useHotkeys(
       target: scoped ? () => getTarget() ?? null : () => undefined,
       handle: (event, path) => onKeyDown(event, path),
     };
-    if (listeners.size === 0) {
-      window.addEventListener('keydown', dispatch);
-    }
     listeners.add(listener);
+    updateWindow();
     return () => {
       listeners.delete(listener);
-      if (listeners.size === 0) {
-        window.removeEventListener('keydown', dispatch);
-      }
+      updateWindow();
     };
   }, [listening, scoped]);
 }

@@ -14,6 +14,11 @@ import {
   type ReactNode,
 } from 'react';
 
+import {
+  isComposingKey,
+  isCopyOfComposingKey,
+  isCopyOfKey,
+} from './isComposingKey';
 import { SearchInput } from './SearchInput';
 import { searchText } from './searchText';
 import { isDisabledField, useOnDisabled } from './useDisabledField';
@@ -122,7 +127,8 @@ function useComboboxSuggestions(
   // Each suggestion once, as two options with the same text would look the
   // same and share a key.
   if (!isAsync) {
-    const search = searchText(searchValue);
+    // Phones put a space after a word picked from the keyboard.
+    const search = searchText(searchValue.trim());
     return unique(
       searchable
         .filter(({ text }) => text.includes(search))
@@ -242,7 +248,7 @@ export function Combobox({
             open &&
             hasOptions &&
             !event.defaultPrevented &&
-            !event.nativeEvent.isComposing
+            !isComposingKey(event.nativeEvent)
           ) {
             event.preventDefault();
             setOpen(false);
@@ -293,16 +299,17 @@ export function Combobox({
           // on to a parent, like a menu that closes on Escape, as the input
           // handles the real one.
           onKeyDown={(event) => {
-            const inputKey = inputKeyRef.current;
-            // The key press on the input is still being handled, so this
-            // is the copy.
             if (
               event.key === 'Escape' &&
-              inputKey &&
-              inputKey !== event.nativeEvent &&
-              inputKey.eventPhase !== Event.NONE
+              isCopyOfKey(event.nativeEvent, inputKeyRef.current)
             ) {
               event.stopPropagation();
+            }
+          }}
+          // The keys of an input method are not for the suggestions.
+          onKeyDownCapture={(event) => {
+            if (isCopyOfComposingKey(event.nativeEvent, inputKeyRef.current)) {
+              event.preventDefault();
             }
           }}
           className={styles.combobox}

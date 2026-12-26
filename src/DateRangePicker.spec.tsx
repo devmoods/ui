@@ -659,14 +659,17 @@ test('<DateRangePicker /> ignores Enter, Escape and ArrowDown during IME composi
   await user.keyboard('{Control>}a{/Control}2026');
 
   fireEvent.keyDown(input, { key: 'ArrowDown', isComposing: true });
+  fireEvent.keyDown(input, { key: 'ArrowDown', keyCode: 229 });
 
   expect(screen.queryByRole('dialog')).toBeNull();
 
   fireEvent.keyDown(input, { key: 'Enter', isComposing: true });
+  fireEvent.keyDown(input, { key: 'Enter', keyCode: 229 });
 
   expect(onChange).not.toHaveBeenCalled();
 
   fireEvent.keyDown(input, { key: 'Escape', isComposing: true });
+  fireEvent.keyDown(input, { key: 'Escape', keyCode: 229 });
 
   expect(input).toHaveValue('2026');
 
@@ -1104,6 +1107,7 @@ test('<DateRangePicker /> does not move or pick days with keys of an input metho
   await waitFor(() => expect(start).toHaveFocus());
   for (const key of ['ArrowDown', 'Enter', 'Enter']) {
     fireEvent.keyDown(start, { key, isComposing: true });
+    fireEvent.keyDown(start, { key, keyCode: 229 });
   }
 
   expect(start).toHaveFocus();
@@ -1387,4 +1391,192 @@ test('an uncontrolled range shows the default during a reset blur', async () => 
   await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
 
   expect(dates()).toBe(before);
+});
+
+// Focus stays in the field, so no blur ends the press.
+describe.each([
+  ['a finger scrolled the days', true],
+  ['a press that did not move focus', false],
+])('<DateRangePicker /> after %s', (_, canceled) => {
+  const renderPressed = async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <>
+        <DateRangePicker
+          label="Date"
+          defaultValue={october}
+          onChange={onChange}
+        />
+        <input aria-label="Note" />
+      </>,
+    );
+    const input = screen.getByLabelText('Date');
+    await user.click(input);
+    const grid = screen.getByRole('grid');
+    fireEvent.pointerDown(grid, { pointerType: 'touch' });
+
+    if (canceled) {
+      fireEvent.pointerCancel(grid, { pointerType: 'touch' });
+    }
+
+    return { user, onChange, input };
+  };
+
+  test.each(['Tab', 'a click'])('%s saves typed text', async (leave) => {
+    const { user, onChange, input } = await renderPressed();
+    await user.clear(input);
+    await user.keyboard('2026-11-05 – 2026-11-07');
+
+    if (leave === 'Tab') {
+      await user.tab();
+    } else {
+      await user.click(screen.getByLabelText('Note'));
+    }
+
+    expect(onChange).toHaveBeenLastCalledWith({
+      start: new Date(2026, 10, 5),
+      end: new Date(2026, 10, 7),
+    });
+  });
+
+  test('text typed after Escape is saved when focus leaves the field', async () => {
+    const { user, onChange, input } = await renderPressed();
+    await user.keyboard('{Escape}');
+    await waitForClose();
+    await user.clear(input);
+    await user.keyboard('2026-11-05 – 2026-11-07');
+
+    expect(screen.queryByRole('grid')).toBeNull();
+
+    await user.click(screen.getByLabelText('Note'));
+
+    expect(onChange).toHaveBeenLastCalledWith({
+      start: new Date(2026, 10, 5),
+      end: new Date(2026, 10, 7),
+    });
+  });
+});
+
+// The browser blurs the field when the user goes to another tab or app, and
+// focuses it again on the way back. It is the active element all the time.
+test('<DateRangePicker /> does not open when the user comes back to the tab', async () => {
+  const user = userEvent.setup();
+  render(
+    <DateRangePicker label="Date" defaultValue={october} onChange={() => {}} />,
+  );
+  const input = screen.getByLabelText('Date');
+  await user.click(input);
+  await user.keyboard('{Escape}');
+  await waitForClose();
+
+  fireEvent.blur(input);
+  fireEvent.focus(input);
+
+  expect(input).toHaveFocus();
+  expect(input).toHaveAttribute('aria-expanded', 'false');
+
+  // Focus that the user moves there opens it, as before.
+  await user.tab();
+  await user.tab({ shift: true });
+
+  expect(input).toHaveAttribute('aria-expanded', 'true');
+});
+
+describe('<DateRangePicker /> Tab in the calendar', () => {
+  const renderOpen = async (props = {}) => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <>
+        <input aria-label="Before" />
+        <DateRangePicker
+          label="Date"
+          defaultValue={october}
+          onChange={onChange}
+          {...props}
+        />
+        <input aria-label="Note" />
+      </>,
+    );
+    const input = screen.getByLabelText('Date');
+    await user.click(input);
+    return { user, onChange, input };
+  };
+
+  test('from a day closes it and saves typed text, and the next Tab goes on', async () => {
+    const { user, onChange, input } = await renderOpen();
+    await user.clear(input);
+    await user.keyboard('2026-11-05 – 2026-11-07{ArrowDown}');
+    await waitFor(() =>
+      expect(document.activeElement).toHaveAttribute('role', 'gridcell'),
+    );
+
+    await user.tab();
+
+    expect(input).toHaveFocus();
+    expect(input).toHaveAttribute('aria-expanded', 'false');
+    expect(onChange).toHaveBeenLastCalledWith({
+      start: new Date(2026, 10, 5),
+      end: new Date(2026, 10, 7),
+    });
+
+    await user.tab();
+
+    expect(screen.getByLabelText('Note')).toHaveFocus();
+  });
+
+  test('with Shift from the first button goes to the field', async () => {
+    const { user, input } = await renderOpen();
+    act(() => screen.getByRole('button', { name: 'Previous month' }).focus());
+
+    await user.tab({ shift: true });
+
+    expect(input).toHaveFocus();
+    expect(input).toHaveAttribute('aria-expanded', 'true');
+
+    await user.tab({ shift: true });
+
+    expect(screen.getByLabelText('Before')).toHaveFocus();
+  });
+
+  test('from the last button closes it when no day can be picked', async () => {
+    const { user, input } = await renderOpen({ isDateDisabled: () => true });
+    act(() => screen.getByRole('button', { name: 'Next month' }).focus());
+
+    await user.tab();
+
+    expect(input).toHaveFocus();
+    expect(input).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  test('moves between the buttons and the days as before', async () => {
+    const { user } = await renderOpen();
+    act(() => screen.getByRole('button', { name: 'Previous month' }).focus());
+
+    await user.tab();
+
+    expect(screen.getByRole('button', { name: 'Next month' })).toHaveFocus();
+
+    await user.tab();
+
+    expect(document.activeElement).toHaveAttribute('role', 'gridcell');
+  });
+});
+
+test('<DateRangePicker /> keeps the range when typed text is changed back', async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  // Without an end, the same text would be read as a range of one day.
+  render(
+    <Controlled
+      initial={{ start: october.start, end: null }}
+      onChange={onChange}
+    />,
+  );
+
+  await user.type(screen.getByLabelText('Dates'), 'x{Backspace}');
+  await user.tab();
+
+  expect(onChange).not.toHaveBeenCalled();
 });

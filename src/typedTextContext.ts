@@ -30,6 +30,9 @@ export const TypedTextContext = createContext<TypedTextContextValue | null>(
   null,
 );
 
+/** Whether the picker is a part of a field that saves its text for it. */
+export const useIsPartOfField = () => use(TypedTextContext) !== null;
+
 /**
  * For a picker that can be a part of another field. Returns whether an event
  * is a press on the clear button of that field. The popup must not close on

@@ -49,6 +49,8 @@ export default defineConfig({
     // three. So does the form with values, as it needs the browser to reset,
     // check and send it. Browsers differ in what they do when the element
     // with focus is removed, so the UploadList test runs in all three.
+    // Focus on a button and `inert` differ between browsers, so the modal
+    // stack tests run in all three.
     // The useQuery tests use each engine's native ImageBitmap and AudioBuffer.
     // The remaining tests run in Chromium only.
     {
@@ -62,6 +64,7 @@ export default defineConfig({
         'toast.spec.ts',
         'toast-overlays.spec.ts',
         'top-layer.spec.ts',
+        'modal-stack.spec.ts',
         'element-size.spec.ts',
         'table-selection.spec.ts',
         'table-row-links.spec.ts',
@@ -83,6 +86,7 @@ export default defineConfig({
         'toast.spec.ts',
         'toast-overlays.spec.ts',
         'top-layer.spec.ts',
+        'modal-stack.spec.ts',
         'sidebar-safari-bars.spec.ts',
         'popup-safari-bars.spec.ts',
         'element-size.spec.ts',

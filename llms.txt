@@ -91,7 +91,8 @@ export function Providers({ children }: { children: ReactNode }) {
 - Right-to-left languages, like Arabic and Hebrew, are not supported. Their
   dates, times and numbers are right, but the layout, arrow keys, swipes
   and back and forward icons stay left to right, also with `dir="rtl"` on
-  the page.
+  the page. Only `Slider` and the slide and swipe of `MobileNavigationStack`
+  follow it.
 - The default font is Inter, with Plus Jakarta Sans for headings. The
   library does not load fonts. Load them yourself (for example from Google
   Fonts), or set `fonts.base` in the theme. Without Plus Jakarta Sans,
@@ -864,7 +865,7 @@ From `global.css`:
 - Spacing: `dmk-margin-{side}-{token}` and `dmk-padding-{side}-{token}`,
   where side is `top`, `bottom`, `left`, `right`, `x`, `y`, or left out for all
   sides. Short forms: `dmk-mt-m`, `dmk-px-l`, `dmk-py-s`, …
-- `dmk-line-clamp-{n}` cuts text after n lines. `dmk-visually-hidden` hides
+- `dmk-line-clamp-{n}` cuts text after n lines, from 1 to 5. `dmk-visually-hidden` hides
   content but keeps it for screen readers (or use `VisuallyHidden`).
   `dmk-visually-hidden-focusable` (or `<VisuallyHidden focusable>`) is
   hidden until it has focus. Use it for a skip link, and give it your own
@@ -1378,7 +1379,9 @@ export function Attachments() {
   it away, and a time saved from the columns replaces it. After OK,
   Now, Clear, Enter or Escape, focus goes back to the field (not after a
   tap or a pen, so no on-screen keyboard opens). `DatePicker` does the
-  same when a day is picked. Enter in the field does
+  same when a day is picked. In `DatePicker` and `DateRangePicker`, Tab from
+  the days closes the calendar and goes back to the field, and Shift+Tab from
+  its first button goes to the field too. Enter in the field does
   not submit the form. In `DatePicker`, Enter saves a typed date and does
   not submit the form either. Without typed text it submits as usual.
   A form reset discards unfinished typing and restores the controlled text,
@@ -1517,7 +1520,9 @@ It also takes `defaultValue` instead of `value`: the field then keeps its
 own range, and a form reset goes back to the default. In a form, give the two
 dates a name each with `startName` and `endName`. They are sent like
 `2026-10-20` in every locale, and as empty texts for an empty field. There
-is no `name` for the whole range. To show the dates in another format, pass
+is no `name` for the whole range. When `onChange` of a date or time picker
+runs, the form already has the new value, so a filter can send its form from
+there. To show the dates in another format, pass
 both `formatRange` and `parseInput`.
 
 ```tsx
@@ -1620,22 +1625,24 @@ a `Date` in the time zone of the browser, or `null`. The two fields work like
 
 ```tsx
 import { Button, DateTimePicker, Stack } from '@devmoods/ui';
-import { type SubmitEvent, useState } from 'react';
+import { useState } from 'react';
 
 export function PublishForm() {
   const [publishAt, setPublishAt] = useState<Date | null>(null);
   const [submitted, setSubmitted] = useState(false);
 
-  const submit = (event: SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setSubmitted(true);
-    if (publishAt) {
-      // Send publishAt.toISOString() to your API.
-    }
-  };
-
   return (
-    <Stack as="form" noValidate onSubmit={submit}>
+    <Stack
+      as="form"
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault();
+        setSubmitted(true);
+        if (publishAt) {
+          // Send publishAt.toISOString() to your API.
+        }
+      }}
+    >
       <DateTimePicker
         label="Publish"
         value={publishAt}
@@ -1775,7 +1782,7 @@ Log in with a code. The form is sent when the last digit is in.
 
 ```tsx
 import { Button, OtpInput, Stack, useInputState } from '@devmoods/ui';
-import { useRef, type SubmitEvent } from 'react';
+import { useRef } from 'react';
 
 export function CodeForm({
   email,
@@ -1787,13 +1794,15 @@ export function CodeForm({
   const form = useRef<HTMLFormElement>(null);
   const code = useInputState('');
 
-  const submit = (event: SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    void logIn(code.value);
-  };
-
   return (
-    <Stack as="form" ref={form} onSubmit={submit}>
+    <Stack
+      as="form"
+      ref={form}
+      onSubmit={(event) => {
+        event.preventDefault();
+        void logIn(code.value);
+      }}
+    >
       <OtpInput
         label={`The code we sent to ${email}`}
         name="code"
@@ -2069,7 +2078,8 @@ export function TaskList() {
 - `useToast()`: `toast({ title, description, intent, duration, action })`.
   Only `title` is needed: `toast({ title: 'Saved' })` is a short toast.
   `duration` is in ms (default 10000). `duration: Infinity` keeps the
-  toast until the user closes it. Toasts can be swiped away.
+  toast until the user closes it. At most five toasts show at once: a sixth
+  removes the oldest, also one with `Infinity`. Toasts can be swiped away.
   `action: { label: 'Undo', onClick }` adds a button, and the toast closes
   when it is clicked. To delete something, delete it at once and offer Undo
   in a toast, rather than asking first. Screen readers read new toasts.
@@ -2946,14 +2956,16 @@ export function MessageList({ onSave }: { onSave: () => void }) {
   runs on Windows and Linux. Use a–z or 0–9 with `alt+`.
 - When a modifier or the layout changes a letter or digit (Option+K
   types `˚` on a Mac, and a Russian layout types `л`), the place of the
-  key counts: `alt+k` still runs.
+  key counts: `alt+k` still runs. When the layout types punctuation there,
+  like a comma on the M key of a French keyboard, the comma counts.
 - Options: `enabled` (default `true`), `preventDefault` (default
   `true`, so `mod+s` does not open the save dialog and `/` is not typed
   into the field it focuses), `ignoreInputs` (default `true`: skip keys
   pressed in any `<input>`, `<textarea>`, `<select>`, editable content
   and inside a shadow root, so typing, Space on a checkbox, arrows in a
   radio group and web components keep working), `repeat` (default
-  `false`: a held key runs once) and `target`.
+  `false`: a held key runs once, and the browser does not act on it
+  either) and `target`.
 - Without `target` it listens on the whole page. With `target`, a ref,
   only keys pressed while focus is inside that element count. The ref
   is read at each key, so the element can come later or change.
@@ -3043,12 +3055,20 @@ export function Todos({ userId }: { userId: number }) {
   const todos = useQuery(
     async (signal) => {
       const response = await fetch(`/api/users/${userId}/todos`, { signal });
+      if (!response.ok) {
+        throw new Error(`Loading failed: ${response.status}`);
+      }
       return (await response.json()) as Todo[];
     },
     [userId],
   );
   const clear = useMutation(async () => {
-    await fetch(`/api/users/${userId}/todos`, { method: 'DELETE' });
+    const response = await fetch(`/api/users/${userId}/todos`, {
+      method: 'DELETE',
+    });
+    if (!response.ok) {
+      throw new Error(`Clearing failed: ${response.status}`);
+    }
   });
 
   if (todos.error) {
@@ -3071,7 +3091,12 @@ export function Todos({ userId }: { userId: number }) {
         variant="outlined"
         isPending={clear.isPending}
         onClick={async () => {
-          await clear.mutate(undefined);
+          try {
+            await clear.mutate(undefined);
+          } catch {
+            toast({ intent: 'error', title: 'Could not clear the todos' });
+            return;
+          }
           todos.refetch();
           toast({ title: 'Cleared', description: 'All todos are done.' });
         }}
@@ -3083,6 +3108,8 @@ export function Todos({ userId }: { userId: number }) {
 }
 ```
 
+- `fetch` does not throw for an answer like 404 or 500. Check `response.ok`
+  and throw, so `error` is set.
 - `useQuery(get, deps)` runs `get` again when `deps` change. Numbers,
   `BigInt`, strings, plain
   objects, arrays, `Date`, `URL`, `URLSearchParams`, `Headers`, `FormData`,
@@ -3105,7 +3132,8 @@ export function Todos({ userId }: { userId: number }) {
 - `useMutation(fn)` gives `mutate`, `isPending`, `error` and `reset`.
   `mutate` and `reset` keep the same identity across renders, so they are
   safe in dependency arrays. `mutate` always calls the latest `fn`.
-  Each call returns its own promise. Only the latest call updates `data`,
+  Each call returns its own promise, which rejects when `fn` throws, so catch
+  it where you call `mutate`. Only the latest call updates `data`,
   `error` and `isPending`. A `reset()` clears them and ignores any calls
   still in flight.
 - `useStorageState(key, default)` is like `useState`, but saved in
@@ -3195,6 +3223,7 @@ tab.
 
 ```tsx
 import {
+  Alert,
   Button,
   PullToRefresh,
   Stack,
@@ -3206,6 +3235,9 @@ export function Inbox() {
   const standalone = useIsStandalone();
   const messages = useQuery(async (signal) => {
     const response = await fetch('/api/messages', { signal });
+    if (!response.ok) {
+      throw new Error(`Loading failed: ${response.status}`);
+    }
     return (await response.json()) as { id: number; text: string }[];
   }, []);
 
@@ -3219,6 +3251,9 @@ export function Inbox() {
         onRefresh={messages.refetch}
         refreshing={messages.loading && messages.data != null}
       >
+        {messages.error && (
+          <Alert intent="error" title="Could not load the messages" />
+        )}
         {messages.data?.map((message) => (
           <p key={message.id}>{message.text}</p>
         ))}

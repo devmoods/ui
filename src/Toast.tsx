@@ -38,7 +38,7 @@ interface ToastOptions {
   description?: ReactNode;
   /**
    * How long the toast shows, in ms. Default 10000. `Infinity` keeps it
-   * until the user closes it.
+   * until the user closes it, or until five newer toasts have come.
    */
   duration?: number;
   intent?: AlertProps['intent'];

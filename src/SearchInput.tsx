@@ -10,7 +10,9 @@ import {
 import { IoIosClose, IoIosSearch } from 'react-icons/io';
 
 import { Input } from './Input';
+import { isComposingKey } from './isComposingKey';
 import { useFormReset } from './useFormReset';
+import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { useText } from './useText';
 import { useForkedRef } from './utils';
 
@@ -44,6 +46,10 @@ export function SearchInput({
   const [hasText, setHasText] = useState(
     () => `${props.defaultValue ?? ''}`.length > 0,
   );
+  // Text typed or filled in while the page loaded, before React was there.
+  useSafeLayoutEffect(() => {
+    setHasText(!!internalRef.current?.value);
+  }, []);
   const onChange = (e: ChangeEvent<HTMLInputElement>) => {
     setHasText(e.currentTarget.value.length > 0);
     props.onChange?.(e);
@@ -83,7 +89,7 @@ export function SearchInput({
     props.onKeyDown?.(e);
     if (
       e.key === 'Escape' &&
-      !e.nativeEvent.isComposing &&
+      !isComposingKey(e.nativeEvent) &&
       !e.defaultPrevented &&
       !props.readOnly &&
       !props.disabled &&

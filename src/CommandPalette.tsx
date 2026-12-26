@@ -17,10 +17,12 @@ import {
 import { IoIosSearch } from 'react-icons/io';
 
 import { Backdrop } from './Backdrop';
+import { isComposingKey, isCopyOfComposingKey } from './isComposingKey';
+import { isEmptyNode } from './isEmptyNode';
+import { useModalStack } from './modalStack';
 import { OverlayPortal } from './OverlayPortal';
 import { searchText } from './searchText';
 import { ThemeScopeContext } from './themeScopeContext';
-import { getToastRegions } from './toastRegion';
 import { useKeyboardInset } from './useKeyboardInset';
 import {
   PortalPlaceContext,
@@ -97,12 +99,6 @@ const isGroup = (
   entry: CommandPaletteItem | CommandPaletteGroup,
 ): entry is CommandPaletteGroup => 'items' in entry;
 
-// Safari ends an input-method composition with a keydown whose isComposing
-// is already false and only keyCode is 229.
-const isComposingKey = (event: KeyboardEvent) =>
-  // oxlint-disable-next-line typescript/no-deprecated
-  event.isComposing || event.keyCode === 229;
-
 function firstEnabled(
   entries: readonly (CommandPaletteItem | CommandPaletteGroup)[],
 ) {
@@ -163,6 +159,7 @@ export function CommandPalette({
   const place = usePortalPlace();
   const escape = usePopupEscape();
   const dialogRef = useRef<HTMLDivElement>(null);
+  const stack = useModalStack(isOpen, dialogRef, place.finalFocus);
   const inputRef = useRef<HTMLInputElement>(null);
   // The height of the screen above the on-screen keyboard, so the list
   // ends above it.
@@ -229,7 +226,6 @@ export function CommandPalette({
             ref={forkedRef}
             open={isOpen}
             initialFocus={inputRef}
-            finalFocus={place.finalFocus}
             onClose={(event) => {
               // Only `isOpen` closes it, like Modal.
               event.preventDefault();
@@ -240,7 +236,7 @@ export function CommandPalette({
             modal
             // useHotkeys waits while it is open.
             data-dmk-modal=""
-            getPersistentElements={() => getToastRegions(dialogRef.current)}
+            {...stack}
             hideOnEscape={escape.hideOnEscape}
             className={cx(styles.dialog, themeScope?.className, className)}
             style={{
@@ -421,10 +417,8 @@ function Commands({
     return () => observer.disconnect();
   }, [isOpen, defaultActiveId]);
 
-  // Ariakit passes Enter on to the active item as a new key press, which
-  // no longer says that an input method is composing text. Enter that picks
-  // a candidate must not also run the item.
-  const composing = useRef(false);
+  // The last key press in the search field.
+  const inputKeyRef = useRef<globalThis.KeyboardEvent | null>(null);
 
   // The same function on every render, so typing only renders the items that
   // change (see Item). It calls the newest `onChoose`.
@@ -443,7 +437,6 @@ function Commands({
       item={item}
       defaultActive={item === defaultActiveItem}
       onChoose={chooseItem}
-      composing={composing}
     />
   );
 
@@ -467,7 +460,7 @@ function Commands({
           onFocus={() => setInputFocused(true)}
           onBlur={() => setInputFocused(false)}
           onKeyDownCapture={(event) => {
-            composing.current = isComposingKey(event.nativeEvent);
+            inputKeyRef.current = event.nativeEvent;
           }}
           onKeyDown={(event) => {
             // On touch Safari Ariakit turns virtualFocus off and leaves
@@ -500,6 +493,12 @@ function Commands({
         alwaysVisible
         className={styles.list}
         aria-busy={loading || undefined}
+        // The keys of an input method are not for the items.
+        onKeyDownCapture={(event) => {
+          if (isCopyOfComposingKey(event.nativeEvent, inputKeyRef.current)) {
+            event.preventDefault();
+          }
+        }}
       >
         {shown.map((entry) =>
           isGroup(entry) ? (
@@ -576,18 +575,16 @@ const Item = memo(function Item({
   item,
   defaultActive,
   onChoose,
-  composing,
 }: {
   item: CommandPaletteItem;
   defaultActive: boolean;
   onChoose: (item: CommandPaletteItem) => void;
-  composing: RefObject<boolean>;
 }) {
   const store = Ariakit.useComboboxContext()!;
   const id = useId();
   const describedBy = [
-    item.description != null && `${id}-description`,
-    item.shortcut != null && `${id}-shortcut`,
+    !isEmptyNode(item.description) && `${id}-description`,
+    !isEmptyNode(item.shortcut) && `${id}-shortcut`,
   ]
     .filter(Boolean)
     .join(' ');
@@ -609,23 +606,18 @@ const Item = memo(function Item({
           '(hover: hover)',
         ).matches;
       }}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter' && composing.current) {
-          event.preventDefault();
-        }
-      }}
       aria-describedby={describedBy || undefined}
       // Ariakit does not click a disabled item.
       onClick={() => onChoose(item)}
     >
-      {item.icon != null && (
+      {!isEmptyNode(item.icon) && (
         <span className={styles.icon} aria-hidden>
           {item.icon}
         </span>
       )}
       <span className={styles.text}>
         {item.label}
-        {item.description != null && (
+        {!isEmptyNode(item.description) && (
           // Read once as a description, apart from the name.
           <span
             aria-hidden
@@ -636,7 +628,7 @@ const Item = memo(function Item({
           </span>
         )}
       </span>
-      {item.shortcut != null && (
+      {!isEmptyNode(item.shortcut) && (
         // Read as a description, so the name is only the label.
         <kbd aria-hidden id={`${id}-shortcut`} className={styles.shortcut}>
           {item.shortcut}

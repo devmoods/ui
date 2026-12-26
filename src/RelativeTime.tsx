@@ -1,14 +1,19 @@
 import { format as formatDate, parseISO } from 'date-fns';
 import {
   type ComponentPropsWithRef,
-  useMemo,
   useRef,
   useSyncExternalStore,
 } from 'react';
 
 import { cacheGetOrSet } from './format/cache';
 import { type DateIsh, formatRelativeTime } from './format/datetime';
-import { isDateOnly, isInstant, toTimeZone, zoneSuffix } from './format/intl';
+import {
+  isDateOnly,
+  isInstant,
+  machineZoneKey,
+  toTimeZone,
+  zoneSuffix,
+} from './format/intl';
 import { intlLocales } from './languageTag';
 import { useLocaleProp } from './useLocaleProp';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
@@ -46,8 +51,6 @@ function subscribeToClock(listener: () => void) {
     }
   };
 }
-
-const noSubscribe = () => () => {};
 
 // A number, so a new `Date` with the same time does not render again.
 // `NaN` when the date is missing or not valid.
@@ -90,7 +93,7 @@ function formatFullDate(
   timeZone: string | undefined,
   dateOnly: boolean,
 ) {
-  const key = `${locale} ${timeZone ?? ''} ${dateOnly}`;
+  const key = `${locale} ${timeZone ?? machineZoneKey()} ${dateOnly}`;
   // A date without a time gets no time, not a made-up midnight.
   const formatter = cacheGetOrSet(
     fullDateFormats,
@@ -167,23 +170,19 @@ export function RelativeTime({
   }, [text]);
 
   // The full date depends on the time zone, which can be another one on the
-  // server. It is only added in the browser, after hydration.
-  const hydrated = useSyncExternalStore(
-    noSubscribe,
-    () => true,
-    () => false,
+  // server. It is only added in the browser, after hydration. The machine can
+  // get a new time zone while the page is open, so it is read with the clock.
+  const machineZone = useSyncExternalStore(
+    subscribeToClock,
+    machineZoneKey,
+    () => null,
   );
+  const hasFullDate = machineZone !== null && valid && title === undefined;
   const timeZone =
-    hydrated && valid && title === undefined && isInstant(date!)
-      ? toTimeZone(timeZoneProp)
-      : undefined;
-  const fullDate = useMemo(
-    () =>
-      hydrated && valid && title === undefined
-        ? formatFullDate(time, locale ?? 'en', timeZone, dateOnly)
-        : undefined,
-    [hydrated, valid, title, time, locale, timeZone, dateOnly],
-  );
+    hasFullDate && isInstant(date!) ? toTimeZone(timeZoneProp) : undefined;
+  const fullDate = hasFullDate
+    ? formatFullDate(time, locale ?? 'en', timeZone, dateOnly)
+    : undefined;
 
   const dateTime = valid ? toHtmlDateTime(date, time) : undefined;
 

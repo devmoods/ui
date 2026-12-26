@@ -836,6 +836,35 @@ describe('<Counter /> in a form', () => {
     },
   );
 
+  test.each([{ isComposing: true }, { keyCode: 229 }])(
+    'Enter of an input method does not fix the number: %o',
+    async (composing) => {
+      const user = userEvent.setup();
+      render(<Order min={1} max={10} />);
+      await user.type(input(), '50');
+
+      fireEvent.keyDown(input(), { key: 'Enter', ...composing });
+
+      expect(input()).toHaveValue('50');
+    },
+  );
+
+  test.each(
+    ['ArrowUp', 'ArrowDown', 'Home', 'End'].flatMap((key) => [
+      { key, isComposing: true },
+      { key, keyCode: 229 },
+    ]),
+  )('a key in the list of an input method is left alone: %o', (keyEvent) => {
+    const onChange = vi.fn();
+    render(<Order min={1} max={10} defaultValue={5} onChange={onChange} />);
+
+    const notPrevented = fireEvent.keyDown(input(), keyEvent);
+
+    expect(notPrevented).toBe(true);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(input()).toHaveValue('5');
+  });
+
   test('Enter leaves a number within the limits, and a prevented Enter, alone', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();

@@ -6,7 +6,15 @@ import {
   waitFor,
 } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { Activity, createRef, useRef, useState } from 'react';
+import {
+  Activity,
+  createRef,
+  type ReactElement,
+  StrictMode,
+  useRef,
+  useState,
+} from 'react';
+import { renderToString } from 'react-dom/server';
 import { onTestFinished } from 'vitest';
 
 import { useInputState } from './Input';
@@ -204,6 +212,21 @@ test('marks the box at the caret while focused, with a caret in an empty box', a
 
   expect(container.querySelector('[data-active]')).toBeNull();
 });
+
+test.each(['altKey', 'ctrlKey', 'metaKey'])(
+  'an arrow key with %s in a full code is left to the browser',
+  async (modifier) => {
+    const user = userEvent.setup();
+    render(<OtpInput label="Code" length={4} defaultValue="1234" />);
+    const input = screen.getByLabelText('Code');
+    await user.click(input);
+
+    expect(fireEvent.keyDown(input, { key: 'ArrowLeft' })).toBe(false);
+    expect(
+      fireEvent.keyDown(input, { key: 'ArrowLeft', [modifier]: true }),
+    ).toBe(true);
+  },
+);
 
 test('marks every selected box', async () => {
   const user = userEvent.setup();
@@ -867,4 +890,124 @@ test('a form reset in a shadow root goes back to the default', async () => {
   await waitFor(() => expect(shown(container)).toBe('12____'));
 
   expect(input).toHaveValue('12');
+});
+
+describe('before hydration', () => {
+  // The server HTML, filled in before React is there.
+  const hydrateAfter = async (
+    element: ReactElement,
+    fill: (input: HTMLInputElement) => void,
+  ) => {
+    const container = document.body.appendChild(document.createElement('div'));
+    onTestFinished(() => container.remove());
+    container.innerHTML = renderToString(element);
+    fill(container.querySelector('input')!);
+    await act(async () => {
+      render(element, { container, hydrate: true });
+    });
+    return container;
+  };
+
+  function Controlled(props: { onComplete?: (code: string) => void }) {
+    const [code, setCode] = useState('');
+    return (
+      <OtpInput
+        label="Code"
+        length={4}
+        value={code}
+        onChange={(event) => setCode(event.currentTarget.value)}
+        {...props}
+      />
+    );
+  }
+
+  test.each([
+    ['without value', OtpInput],
+    ['with value', Controlled],
+  ])('a code filled in is kept and reported once, %s', async (_, Field) => {
+    const onComplete = vi.fn();
+
+    const container = await hydrateAfter(
+      <StrictMode>
+        <Field label="Code" length={4} onComplete={onComplete} />
+      </StrictMode>,
+      (input) => {
+        input.value = '12-34';
+      },
+    );
+
+    expect(shown(container)).toBe('1234');
+    expect(screen.getByLabelText('Code')).toHaveValue('1234');
+    expect(onComplete).toHaveBeenCalledExactlyOnceWith('1234');
+  });
+
+  test('typing goes on after the first digits', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const container = await hydrateAfter(
+      <OtpInput label="Code" length={4} onChange={onChange} />,
+      (input) => {
+        input.focus();
+        input.value = '12';
+      },
+    );
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(shown(container)).toBe('12__');
+    // The box for the next digit is marked.
+    expect(boxes(container)[2]).toHaveAttribute('data-active');
+
+    await user.keyboard('3');
+
+    expect(shown(container)).toBe('123_');
+  });
+
+  test.each([
+    { text: '12-34', caret: [5, 5], active: 3, next: '1239' },
+    { text: '1-23', caret: [2, 3], active: 1, next: '193' },
+    { text: '1-23', caret: [2, 2], active: 1, next: '1923' },
+  ] as const)(
+    'typing goes on from the caret: %o',
+    async ({ text, caret, active, next }) => {
+      const user = userEvent.setup();
+      const onComplete = vi.fn();
+      const container = await hydrateAfter(
+        <OtpInput label="Code" length={4} onComplete={onComplete} />,
+        (input) => {
+          input.focus();
+          input.value = text;
+          input.setSelectionRange(caret[0], caret[1]);
+        },
+      );
+      const marked = [...boxes(container)].findIndex((box) =>
+        box.hasAttribute('data-active'),
+      );
+
+      expect(marked).toBe(active);
+
+      await user.keyboard('9');
+
+      expect(screen.getByLabelText('Code')).toHaveValue(next);
+      expect(shown(container)).toBe(next.padEnd(4, '_'));
+      // Each whole code once.
+      const codes = [text.replace('-', ''), next];
+      expect(onComplete.mock.calls.flat()).toEqual(
+        codes.filter((code) => code.length === 4),
+      );
+    },
+  );
+
+  test('text without a digit is removed, and calls nothing', async () => {
+    const onChange = vi.fn();
+
+    await hydrateAfter(
+      <OtpInput label="Code" length={4} onChange={onChange} />,
+      (input) => {
+        input.value = 'ab';
+      },
+    );
+
+    expect(screen.getByLabelText('Code')).toHaveValue('');
+    expect(onChange).not.toHaveBeenCalled();
+  });
 });

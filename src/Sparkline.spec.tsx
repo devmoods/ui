@@ -166,6 +166,32 @@ test('a hovered point leaves a handled Escape and a nested dialog alone', async 
   expect(closed).toEqual([false, true, true]);
 });
 
+test.each([{ isComposing: true }, { keyCode: 229 }])(
+  'a hovered point leaves Escape to an input method: %o',
+  async (composing) => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <input />
+        <Sparkline data={[10, 20]} aria-label="Chart" />
+      </>,
+    );
+    const chart = screen.getByRole('img');
+    stubWidth(chart);
+    await user.hover(chart);
+
+    expect(chart).toHaveAccessibleDescription('10');
+
+    const input = screen.getByRole('textbox');
+
+    // Not prevented, so the input method gets the key.
+    expect(fireEvent.keyDown(input, { key: 'Escape', ...composing })).toBe(
+      true,
+    );
+    expect(chart).toHaveAccessibleDescription('10');
+  },
+);
+
 test('<Sparkline /> moves between values with the arrow keys', async () => {
   const user = userEvent.setup();
   render(<Sparkline data={[1, 3, 2]} aria-label="Chart" />);

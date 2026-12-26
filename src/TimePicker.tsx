@@ -14,6 +14,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { flushSync } from 'react-dom';
 import { IoMdTime } from 'react-icons/io';
 
 import { getActiveElement } from './activeElement';
@@ -27,17 +28,19 @@ import {
 } from './dateLocale';
 import { FormValue } from './FormValue';
 import { Input } from './Input';
+import { isComposingKey } from './isComposingKey';
 import { isControlled } from './isControlled';
 import { LocaleTexts } from './LocaleTexts';
 import { OverlayPortal } from './OverlayPortal';
 import { revealFocusInPopup } from './revealInPopup';
 import { ThemeScopeContext } from './themeScopeContext';
-import { useTypedText } from './typedTextContext';
+import { useIsPartOfField, useTypedText } from './typedTextContext';
 import { isDisabledField, useOnDisabled } from './useDisabledField';
 import { isResetting, useDeferBlurOnReset, useFormReset } from './useFormReset';
 import { useLocaleProp } from './useLocaleProp';
 import { usePopupEscape, usePortalRoot } from './usePortalRoot';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
+import { useSaveBeforeSubmit } from './useSaveBeforeSubmit';
 import { useText } from './useText';
 import { useTextBeforeHydration } from './useTextBeforeHydration';
 import { cx, useForkedRef } from './utils';
@@ -303,24 +306,11 @@ function TimePickerContent({
     null,
   );
   const mergedRef = useForkedRef(ref, inputRef, setInputElement);
-  // A <fieldset> around the field can be disabled while the picker is
-  // open. The picker is in a portal, outside the fieldset, so a choice
-  // made then is ignored, and the picker is closed.
-  const change = useCallback(
-    (next: string | null) => {
-      if (!isDisabledField(inputRef.current)) {
-        if (!controlled) {
-          setOwnValue(next);
-        }
-        try {
-          onChange?.(next);
-        } catch (error) {
-          setOpen(false);
-          throw error;
-        }
-      }
-    },
-    [controlled, onChange],
+  const [hasUserInput, setHasUserInput] = useState(false);
+  const setFormValueRef = useRef<(value: string) => void>(null);
+  const isPart = useIsPartOfField();
+  const markSaved = useSaveBeforeSubmit(inputRef, hasUserInput && !isPart, () =>
+    flushSync(saveTyping),
   );
   useOnDisabled(inputRef, open, () => closePicker(false));
 
@@ -399,8 +389,32 @@ function TimePickerContent({
     [formatter, parsedValue],
   );
 
+  // A <fieldset> around the field can be disabled while the picker is
+  // open. The picker is in a portal, outside the fieldset, so a choice
+  // made then is ignored, and the picker is closed.
+  const change = useCallback(
+    (next: string | null) => {
+      if (!isDisabledField(inputRef.current)) {
+        if (!controlled) {
+          setOwnValue(next);
+        }
+        // Before onChange, so a form that is read, checked or sent there has
+        // the new time.
+        inputRef.current!.value = formatter(parseTime(next));
+        setFormValueRef.current?.(next ?? '');
+        markSaved();
+        try {
+          onChange?.(next);
+        } catch (error) {
+          setOpen(false);
+          throw error;
+        }
+      }
+    },
+    [controlled, onChange, markSaved, formatter],
+  );
+
   // Track user text input state
-  const [hasUserInput, setHasUserInput] = useState(false);
   const [textValue, setTextValue] = useState(formattedValue);
 
   // Without `value`, a form reset goes back to `defaultValue`.
@@ -468,7 +482,9 @@ function TimePickerContent({
   }
 
   const handleTyping = (text: string) => {
-    setHasUserInput(true);
+    // Text that is changed back is not typed text. Reading it would lose what
+    // it does not show, like the seconds.
+    setHasUserInput(text !== formattedValue);
     setTextValue(text);
   };
   useTextBeforeHydration(inputRef, formattedValue, handleTyping, () =>
@@ -1157,7 +1173,7 @@ function TimePickerContent({
     // The user's handler runs first, and it or a parent can stop what the
     // keys do here.
     onKeyDown?.(event);
-    if (event.defaultPrevented || event.nativeEvent.isComposing) {
+    if (event.defaultPrevented || isComposingKey(event.nativeEvent)) {
       return;
     }
     if (event.key === 'ArrowDown') {
@@ -1594,6 +1610,15 @@ function TimePickerContent({
           } else if (hasUserInput) {
             commitFromText();
           }
+          // Still the active element, so the user went to another tab or app.
+          // The browser gives focus back on return, and a closed picker
+          // stays closed then.
+          if (
+            !open &&
+            getActiveElement(inputRef.current) === inputRef.current
+          ) {
+            skipOpenOnFocusRef.current = true;
+          }
           onBlur?.(event);
         }}
         onFocus={(event) => {
@@ -1635,8 +1660,7 @@ function TimePickerContent({
           disabled={inputProps.disabled}
           value={toFormTime(parsedValue)}
           resetValue={toFormTime(resetTime)}
-          isTyping={hasUserInput}
-          save={saveTyping}
+          ref={setFormValueRef}
         />
       )}
 

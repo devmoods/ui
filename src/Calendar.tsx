@@ -3,8 +3,8 @@ import styles from './Calendar.module.scss';
 import {
   addDays,
   addMonths,
+  differenceInCalendarDays,
   endOfMonth,
-  endOfWeek,
   format,
   isAfter,
   isBefore,
@@ -42,6 +42,7 @@ import {
   validDate,
   type WeekDay,
 } from './dateLocale';
+import { machineZoneKey } from './format/intl';
 import { LocaleTexts } from './LocaleTexts';
 import { useLocaleProp } from './useLocaleProp';
 import { type MonthStep, useSwipeMonth } from './useSwipeMonth';
@@ -141,7 +142,7 @@ function subscribeToToday(onChange: () => void) {
   let timer: ReturnType<typeof setTimeout>;
   const waitForNextDay = () => {
     const now = new Date();
-    const nextDay = addDays(normalizeDay(now), 1);
+    const nextDay = normalizeDay(addDays(now, 1));
     timer = setTimeout(() => {
       onChange();
       waitForNextDay();
@@ -257,6 +258,16 @@ function nearestAllowedDay(
   return start;
 }
 
+// The day `days` after `date`, or the one before it when that day is missing.
+// Samoa had no 30 December 2011, and `addDays` gives the 31st for it. That is
+// right only for a move to later days.
+function addDaysOrBefore(date: Date, days: number) {
+  const next = addDays(date, days);
+  return differenceInCalendarDays(next, date) === days
+    ? next
+    : addDays(date, days - 1);
+}
+
 // The day a navigation key moves keyboard focus to, or `null` for other
 // keys. Disabled days are skipped in the direction of the move. When no day
 // that way is allowed, focus stays where it is.
@@ -274,7 +285,7 @@ function dayForKey(
   let direction: 1 | -1 | undefined;
   switch (event.key) {
     case 'ArrowLeft':
-      nextDate = addDays(focusedDate, -1);
+      nextDate = addDaysOrBefore(focusedDate, -1);
       direction = -1;
       break;
     case 'ArrowRight':
@@ -282,7 +293,7 @@ function dayForKey(
       direction = 1;
       break;
     case 'ArrowUp':
-      nextDate = addDays(focusedDate, -7);
+      nextDate = addDaysOrBefore(focusedDate, -7);
       direction = -1;
       break;
     case 'ArrowDown':
@@ -300,7 +311,10 @@ function dayForKey(
       direction = 1;
       break;
     case 'End':
-      nextDate = endOfWeek(focusedDate, { weekStartsOn });
+      nextDate = addDaysOrBefore(
+        focusedDate,
+        (weekStartsOn + 6 - focusedDate.getDay()) % 7,
+      );
       direction = -1;
       break;
     default:
@@ -398,6 +412,12 @@ function useAllowedFocus(
   );
 }
 
+// The place of a day that is not in this time zone. Keeps the days after it
+// under the right weekday.
+const MissingDay = () => (
+  <div role="gridcell" className={styles.placeholderDay} />
+);
+
 // Always six weeks, the most a month can need, from the first day of the
 // week. So the calendar keeps its height when the month changes.
 function getWeeks(
@@ -405,25 +425,31 @@ function getWeeks(
   weekStartsOn: WeekDay,
   locale: DateLocale | undefined,
 ) {
-  const start = startOfWeek(startOfMonth(month), { weekStartsOn });
-  const end = addDays(start, 6 * 7 - 1);
+  // Counted in UTC, which has every day at midnight. In a time zone, a day
+  // can be missing, or start at 01:00 when summer time starts, like in Cairo.
+  const first = new Date(0);
+  first.setUTCFullYear(month.getFullYear(), month.getMonth(), 1);
+  const daysBefore = (first.getUTCDay() - weekStartsOn + 7) % 7;
 
-  const days: DayCell[] = [];
-  let current = start;
+  const days = Array.from({ length: 6 * 7 }, (_, index): DayCell | null => {
+    const day = new Date(first);
+    day.setUTCDate(1 + index - daysBefore);
+    const date = new Date(0, 0);
+    date.setFullYear(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate());
+    // Samoa had no 30 December 2011. The browser gives the 31st for it.
+    if (date.getDate() !== day.getUTCDate()) {
+      return null;
+    }
+    return {
+      date,
+      key: dayKey(date),
+      isOutsideMonth: !isSameMonth(date, month),
+      label: formatCalendarText(date, 'day', locale),
+      dayOfMonth: String(date.getDate()),
+    };
+  });
 
-  while (current <= end) {
-    days.push({
-      date: current,
-      key: dayKey(current),
-      isOutsideMonth: !isSameMonth(current, month),
-      label: formatCalendarText(current, 'day', locale),
-      dayOfMonth: String(current.getDate()),
-    });
-    current = addDays(current, 1);
-  }
-
-  const weeks: DayCell[][] = [];
-
+  const weeks: (DayCell | null)[][] = [];
   for (let i = 0; i < days.length; i += 7) {
     weeks.push(days.slice(i, i + 7));
   }
@@ -609,6 +635,8 @@ function CalendarContent({
   }
   return (
     <SingleCalendar
+      // The days are local, so they start again in a new time zone.
+      key={machineZoneKey()}
       value={value}
       onChange={onChange}
       minDate={minDate}
@@ -841,7 +869,11 @@ function SingleCalendar({
         // A row is its place in the month grid.
         // oxlint-disable-next-line react/no-array-index-key
         <div key={weekIndex} className={styles.gridRow} role="row">
-          {week.map(({ date, key, isOutsideMonth, label, dayOfMonth }) => {
+          {week.map((day) => {
+            if (!day) {
+              return <MissingDay key="missing" />;
+            }
+            const { date, key, isOutsideMonth, label, dayOfMonth } = day;
             const isToday = today !== null && isSameDay(date, today);
             const selected = selectedDate && isSameDay(date, selectedDate);
             const disabled = isDisabled(date, minDate, maxDate, isDateDisabled);
@@ -1033,6 +1065,8 @@ function DateRangeCalendarContent({
   }
   return (
     <RangeCalendar
+      // The days are local, so they start again in a new time zone.
+      key={machineZoneKey()}
       value={value}
       onChange={onChange}
       minDate={minDate}
@@ -1376,7 +1410,11 @@ function RangeCalendar({
         // A row is its place in the month grid.
         // oxlint-disable-next-line react/no-array-index-key
         <div key={weekIndex} className={styles.gridRow} role="row">
-          {week.map(({ date, key, isOutsideMonth, label, dayOfMonth }) => {
+          {week.map((day) => {
+            if (!day) {
+              return <MissingDay key="missing" />;
+            }
+            const { date, key, isOutsideMonth, label, dayOfMonth } = day;
             const isToday = today !== null && isSameDay(date, today);
             const disabled = isDisabled(date, minDate, maxDate, isDateDisabled);
             const isFocused =

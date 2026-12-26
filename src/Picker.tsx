@@ -18,6 +18,7 @@ import {
   useEffect,
   useId,
   useMemo,
+  useReducer,
   useRef,
   useState,
 } from 'react';
@@ -26,6 +27,8 @@ import { HiCheck, HiChevronUpDown, HiXMark } from 'react-icons/hi2';
 import { Backdrop } from './Backdrop';
 import { Button } from './Button';
 import { HelperText, Label, TextErrorMessage } from './Form';
+import { isComposingKey, isCopyOfComposingKey } from './isComposingKey';
+import { isEmptyNode } from './isEmptyNode';
 import { OverlayPortal } from './OverlayPortal';
 import { SearchInput } from './SearchInput';
 import { searchText } from './searchText';
@@ -316,6 +319,30 @@ export function Picker(props: PickerProps) {
   // `multiple` can change. The value then gets the new shape.
   const value = toStoreValue(isControlled ? props.value : innerValue, multiple);
 
+  // Before onChange, so a form that is read, checked or sent there has the
+  // new value. The next render sets the select from `value` again, also when
+  // the app did not take the change.
+  const [, rerender] = useReducer((count: number) => count + 1, 0);
+  const addedOptions = useRef<HTMLOptionElement[]>([]);
+  const chooseInSelect = (next: StoreValue) => {
+    const select = hiddenSelectRef.current;
+    if (!select) {
+      return;
+    }
+    const chosen = new Set(Array.isArray(next) ? next : [next]);
+
+    for (const option of select.options) {
+      option.selected = chosen.delete(option.value);
+    }
+    // Options from a server are not in the select before they are chosen.
+    for (const missing of chosen) {
+      const option = new Option(missing, missing, false, true);
+      select.add(option);
+      addedOptions.current.push(option);
+    }
+    rerender();
+  };
+
   const setValue = (next: StoreValue) => {
     // A <fieldset> around the field can be disabled while the list is open.
     // The list is in a portal, outside the fieldset, so a choice made then
@@ -327,6 +354,7 @@ export function Picker(props: PickerProps) {
     if (!isControlled) {
       setInnerValue(next);
     }
+    chooseInSelect(next);
     if (multiple) {
       (props as PickerMultipleProps).onChange?.(next as string[]);
     } else {
@@ -651,8 +679,16 @@ export function Picker(props: PickerProps) {
     setWindowStart(clampStart(index - WINDOW_SIZE / 2, total));
   };
 
+  // The last key press in the search field.
+  const searchKeyRef = useRef<globalThis.KeyboardEvent | null>(null);
+
   const onListKeyDown = (e: KeyboardEvent<HTMLElement>) => {
     byTouch.current = false;
+    // The keys of an input method are not for the options.
+    if (isCopyOfComposingKey(e.nativeEvent, searchKeyRef.current)) {
+      e.preventDefault();
+      return;
+    }
     const isInput =
       e.target != null &&
       typeof e.target === 'object' &&
@@ -664,6 +700,12 @@ export function Picker(props: PickerProps) {
     if (e.key === 'Escape' && isInput) {
       e.stopPropagation();
       return;
+    }
+    if (isInput) {
+      searchKeyRef.current = e.nativeEvent;
+      if (isComposingKey(e.nativeEvent)) {
+        return;
+      }
     }
     const { activeId } = store.getState();
     const activeIndex = shownOptions.findIndex(
@@ -873,6 +915,12 @@ export function Picker(props: PickerProps) {
       ),
     ),
   ];
+  // React has its own options for them now. First, as the next effect selects
+  // the ones that stay.
+  useSafeLayoutEffect(() => {
+    addedOptions.current.forEach((option) => option.remove());
+    addedOptions.current = [];
+  });
   useSafeLayoutEffect(() => {
     const select = hiddenSelectRef.current;
     if (!select) {
@@ -983,14 +1031,14 @@ export function Picker(props: PickerProps) {
             {isSelected && <HiCheck />}
           </span>
         )}
-        {option.icon != null && (
+        {!isEmptyNode(option.icon) && (
           <span className={styles.icon} aria-hidden="true">
             {option.icon}
           </span>
         )}
         <span className={styles.itemText}>
           <span className={styles.itemLabel}>{option.label}</span>
-          {option.description != null && (
+          {!isEmptyNode(option.description) && (
             <span className={styles.description}>{option.description}</span>
           )}
         </span>

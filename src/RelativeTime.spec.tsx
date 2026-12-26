@@ -5,6 +5,7 @@ import { renderToString } from 'react-dom/server';
 
 import { LocaleProvider } from './LocaleProvider';
 import { RelativeTime } from './RelativeTime';
+import { mockMachineZone } from './testMachineZone';
 
 const NOW = new Date('2026-11-30T12:00:00Z');
 const MINUTE = 60_000;
@@ -98,18 +99,22 @@ test('shows the full date in the time zone given', () => {
   warn.mockRestore();
 });
 
+/** The formatters made for dates, and not the lookup of the time zone. */
+const dateFormatters = (spy: { mock: { calls: unknown[][] } }) =>
+  spy.mock.calls.filter(([locale]) => locale !== undefined);
+
 test('makes no date formatter for a title prop', () => {
   const DateTimeFormat = vi.spyOn(Intl, 'DateTimeFormat');
   const { rerender } = render(
     <RelativeTime date={NOW} locale="it" title="Sent by Kari" />,
   );
 
-  expect(DateTimeFormat).not.toHaveBeenCalled();
+  expect(dateFormatters(DateTimeFormat)).toEqual([]);
   expect(screen.getByText('ora')).toHaveAttribute('title', 'Sent by Kari');
 
   rerender(<RelativeTime date={NOW} locale="it" />);
 
-  expect(DateTimeFormat).toHaveBeenCalledTimes(1);
+  expect(dateFormatters(DateTimeFormat)).toHaveLength(1);
   expect(screen.getByText('ora').title).toMatch(/novembre 2026/);
 
   DateTimeFormat.mockRestore();
@@ -125,8 +130,7 @@ test('makes one date formatter per locale', () => {
   );
   const fullDate = { dateStyle: 'long', timeStyle: 'short' };
 
-  expect(DateTimeFormat).toHaveBeenCalledTimes(1);
-  expect(DateTimeFormat).toHaveBeenCalledWith(['fr', 'en'], fullDate);
+  expect(dateFormatters(DateTimeFormat)).toEqual([[['fr', 'en'], fullDate]]);
 
   rerender(
     <LocaleProvider locale="de">
@@ -135,10 +139,32 @@ test('makes one date formatter per locale', () => {
     </LocaleProvider>,
   );
 
-  expect(DateTimeFormat).toHaveBeenCalledTimes(2);
-  expect(DateTimeFormat).toHaveBeenLastCalledWith(['de', 'en'], fullDate);
+  expect(dateFormatters(DateTimeFormat)).toEqual([
+    [['fr', 'en'], fullDate],
+    [['de', 'en'], fullDate],
+  ]);
 
   DateTimeFormat.mockRestore();
+});
+
+test('the tooltip follows the machine to a new time zone', async () => {
+  const machine = mockMachineZone('Europe/Oslo');
+  const date = '2026-10-20T00:30:00Z';
+
+  try {
+    const { rerender } = render(
+      <RelativeTime date={date} data-testid="time" />,
+    );
+
+    expect(screen.getByTestId('time').title).toContain('October 20');
+
+    await machine.travelTo('America/Los_Angeles');
+    rerender(<RelativeTime date={date} data-testid="time" />);
+
+    expect(screen.getByTestId('time').title).toContain('October 19');
+  } finally {
+    machine.restore();
+  }
 });
 
 test('follows the clock while the page is open', async () => {
@@ -290,6 +316,31 @@ test('the clock starts again after the last one was unmounted', async () => {
   await act(() => vi.advanceTimersByTimeAsync(MINUTE));
 
   expect(screen.getByText('1 minute ago')).toBeInTheDocument();
+});
+
+test('the full date follows the machine when the user comes back to the tab', async () => {
+  const machine = mockMachineZone('Europe/Oslo');
+  onTestFinished(machine.restore);
+  const date = new Date('2026-10-20T00:30:00Z');
+  render(
+    <>
+      <RelativeTime date={date} />
+      <RelativeTime date={date} timeZone="Europe/Oslo" />
+    </>,
+  );
+  const [local, oslo] = Array.from(document.querySelectorAll('time'));
+  const { textContent } = local;
+
+  expect(local.title).toMatch(/^October 20, 2026/);
+
+  await machine.travelTo('America/Los_Angeles');
+  act(() => {
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+
+  expect(local).toHaveTextContent(textContent);
+  expect(local.title).toMatch(/^October 19, 2026/);
+  expect(oslo.title).toMatch(/^October 20, 2026/);
 });
 
 test('shows a date without a time as a day, with no time in the tooltip', async () => {

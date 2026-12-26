@@ -1,4 +1,18 @@
-import { type RefObject, useEffect, useEffectEvent } from 'react';
+import {
+  type RefObject,
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useReducer,
+  useRef,
+} from 'react';
+
+import { useSafeLayoutEffect } from './useSafeLayoutEffect';
+
+function stop(event: Event) {
+  event.preventDefault();
+  event.stopImmediatePropagation();
+}
 
 /**
  * Saves typed text before the form of `fieldRef` is sent. A form can be sent
@@ -8,26 +22,45 @@ import { type RefObject, useEffect, useEffectEvent } from 'react';
  *
  * The browser has checked the form by then, so it is checked again: the
  * text can have been thrown away, or have emptied a required field.
+ *
+ * Returns a function to call right before `onChange`. An app can send the
+ * form from there, before the render that knows the text is saved, and it
+ * must not be saved twice.
+ *
+ * Write the new text in the field before that too, so the browser checks the
+ * new value and not the old one. The function also renders again, which sets
+ * the field back when the app does not take the change.
  */
 export function useSaveBeforeSubmit(
-  fieldRef: RefObject<HTMLInputElement | HTMLTextAreaElement | null>,
+  fieldRef: RefObject<HTMLInputElement | null>,
   isTyping: boolean,
   save: () => void,
 ) {
+  const [, rerender] = useReducer((count: number) => count + 1, 0);
+  const isSavedRef = useRef(false);
+  useSafeLayoutEffect(() => {
+    isSavedRef.current = false;
+  });
+
   const handleSubmit = useEffectEvent((event: Event) => {
     const form = fieldRef.current?.form;
-    if (!isTyping || !form || event.target !== form) {
+    if (!isTyping || isSavedRef.current || !form || event.target !== form) {
       return;
     }
-    save();
+    try {
+      save();
+    } catch (error) {
+      // The browser reports it and goes on to send the form.
+      stop(event);
+      throw error;
+    }
 
     const { submitter } = event as SubmitEvent;
     const isChecked =
       !form.noValidate &&
       !(submitter as HTMLButtonElement | null)?.formNoValidate;
     if (isChecked && !form.reportValidity()) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
+      stop(event);
     }
   });
 
@@ -37,4 +70,9 @@ export function useSaveBeforeSubmit(
     page.addEventListener('submit', handleSubmit, true);
     return () => page.removeEventListener('submit', handleSubmit, true);
   }, [fieldRef]);
+
+  return useCallback(() => {
+    isSavedRef.current = true;
+    rerender();
+  }, []);
 }

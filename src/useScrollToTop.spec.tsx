@@ -9,7 +9,11 @@ beforeEach(() => {
 test('scrolls to the top on mount', () => {
   renderHook(() => useScrollToTop());
 
-  expect(window.scrollTo).toHaveBeenCalledWith(0, 0);
+  expect(window.scrollTo).toHaveBeenCalledWith({
+    top: 0,
+    left: 0,
+    behavior: 'instant',
+  });
 });
 
 test('does not scroll again on rerender', () => {
@@ -22,6 +26,10 @@ test('does not scroll again on rerender', () => {
 test('ScrollToTop scrolls and renders nothing', () => {
   const { container } = render(<ScrollToTop />);
 
-  expect(window.scrollTo).toHaveBeenCalledWith(0, 0);
+  expect(window.scrollTo).toHaveBeenCalledWith({
+    top: 0,
+    left: 0,
+    behavior: 'instant',
+  });
   expect(container).toBeEmptyDOMElement();
 });

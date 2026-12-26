@@ -18,10 +18,12 @@ import { Button } from './Button';
 import { localeCode, validDate } from './dateLocale';
 import { DatePicker, type DatePickerProps } from './DatePicker';
 import { HelperText, TextErrorMessage } from './Form';
+import { FormValue } from './FormValue';
 import { LocaleTexts } from './LocaleTexts';
 import { TimePicker, type TimePickerProps } from './TimePicker';
 import { type TypedText, TypedTextContext } from './typedTextContext';
 import { useFormReset } from './useFormReset';
+import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { useSaveBeforeSubmit } from './useSaveBeforeSubmit';
 import { useText } from './useText';
 import { cx, useForkedRef } from './utils';
@@ -198,6 +200,7 @@ function DateTimePickerContent({
   const rootRef = useRef<HTMLDivElement>(null);
   const mergedRef = useForkedRef(ref, rootRef);
   const dateRef = useRef<HTMLInputElement>(null);
+  const timeRef = useRef<HTMLInputElement>(null);
   const clearButtonRef = useRef<HTMLButtonElement>(null);
   const dateText = useTextOf(clearButtonRef);
   const timeText = useTextOf(clearButtonRef);
@@ -219,7 +222,6 @@ function DateTimePickerContent({
     ? { date: value, time: timeOf(value) }
     : (draft ?? empty);
   const isEmpty = !parts.date && !parts.time && !isTyping;
-  const isHalfFilled = !parts.date !== !parts.time;
 
   // A form reset shows the value of the app again.
   useFormReset(dateRef, () => setDraft(null));
@@ -238,6 +240,39 @@ function DateTimePickerContent({
     // It can have been turned off after the date was picked.
     !isDayDisabled(startOfDay(moment));
 
+  // Like a native `datetime-local` field, the browser does not send a form
+  // with only a date or only a time.
+  const isHalf = ({ date, time }: Parts) => !date !== !time;
+  const isRequired = required || isHalf(parts);
+  const setRequired = (isHalfFilled: boolean) => {
+    for (const field of [dateRef.current!, timeRef.current!]) {
+      field.required = required || isHalfFilled;
+    }
+  };
+  // React only writes it when it changed since the last render, and `commit`
+  // can have written it since then.
+  useSafeLayoutEffect(() => setRequired(isHalf(parts)));
+
+  const setFormValueRef = useRef<(value: string) => void>(null);
+  const markSaved = useSaveBeforeSubmit(dateRef, isTyping, () => {
+    flushSync(() => changeTogether({}, [dateText, timeText]));
+  });
+
+  const commit = (next: Date | null, shown: Parts) => {
+    // Before onChange, so a form that is read, checked or sent there has the
+    // new date. The picker that changed already shows its new text.
+    if (!shown.date) {
+      dateRef.current!.value = '';
+    }
+    if (!shown.time) {
+      timeRef.current!.value = '';
+    }
+    setRequired(isHalf(shown));
+    setFormValueRef.current?.(next ? toFormValue(next) : '');
+    markSaved();
+    onChange?.(next);
+  };
+
   const change = (changed: Partial<Parts>) => {
     const { date, time } = { ...parts, ...changed };
     if (date && time) {
@@ -249,16 +284,54 @@ function DateTimePickerContent({
       const moment = momentsOf(date, time).find(isAllowed);
       if (moment) {
         setDraft(null);
-        onChange?.(moment);
+        commit(moment, { date, time });
         return;
       }
     }
 
     // When the two do not fit together, only the new one is kept, so the
     // user sees that the other must be picked again.
-    setDraft(date && time ? { ...empty, ...changed } : { date, time });
+    const left = date && time ? { ...empty, ...changed } : { date, time };
+    setDraft(left);
     if (value) {
-      onChange?.(null);
+      commit(null, left);
+    }
+  };
+
+  // Typed text in both pickers is one change, so the app never gets the new
+  // date with the old time. What they save is put in `togetherRef` first.
+  const togetherRef = useRef<Partial<Parts> | null>(null);
+  const changeTogether = (
+    changed: Partial<Parts>,
+    texts: ReturnType<typeof useTextOf>[],
+  ) => {
+    const together = { ...changed };
+    togetherRef.current = together;
+    try {
+      for (const { textRef } of texts) {
+        textRef.current?.save();
+      }
+    } finally {
+      togetherRef.current = null;
+    }
+    if (Object.keys(together).length > 0) {
+      change(together);
+    }
+  };
+
+  const changePart = (
+    changed: Partial<Parts>,
+    other: ReturnType<typeof useTextOf>,
+    otherRef: RefObject<HTMLInputElement | null>,
+  ) => {
+    if (togetherRef.current) {
+      Object.assign(togetherRef.current, changed);
+    } else if (otherRef.current!.matches(':focus')) {
+      // The user is still typing there.
+      change(changed);
+    } else {
+      // The other one can have text from before the page was hydrated.
+      changeTogether(changed, [other]);
     }
   };
 
@@ -273,15 +346,9 @@ function DateTimePickerContent({
 
     setDraft(null);
     if (value) {
-      onChange?.(null);
+      commit(null, empty);
     }
   };
-
-  useSaveBeforeSubmit(dateRef, isTyping, () => {
-    // One at a time, as the second is joined with the first.
-    flushSync(() => dateText.textRef.current?.save());
-    flushSync(() => timeText.textRef.current?.save());
-  });
 
   // Not the buttons, as only the date and the time tell when they lose
   // focus. With `autoFocus`, the date gets focus before the ref is set.
@@ -293,9 +360,7 @@ function DateTimePickerContent({
     disabled,
     readOnly,
     form,
-    // Like a native `datetime-local` field, the browser does not send a
-    // form with only a date or only a time.
-    required: required || isHalfFilled,
+    required: isRequired,
     'aria-invalid': error ? true : ariaInvalid,
     'aria-describedby':
       cx(describedBy, !!hint && `${id}-hint`, !!error && `${id}-error`) ||
@@ -345,7 +410,7 @@ function DateTimePickerContent({
               // oxlint-disable-next-line jsx-a11y/no-autofocus
               autoFocus={autoFocus}
               value={parts.date}
-              onChange={(date) => change({ date })}
+              onChange={(date) => changePart({ date }, timeText, timeRef)}
               minDate={min ?? undefined}
               maxDate={max ?? undefined}
               isDateDisabled={isDayDisabled}
@@ -356,10 +421,11 @@ function DateTimePickerContent({
           <TypedTextContext value={timeText.context}>
             <TimePicker
               {...fieldProps}
+              ref={timeRef}
               aria-label={t('dateTimePicker.time')}
               className={styles.time}
               value={parts.time}
-              onChange={(time) => change({ time })}
+              onChange={(time) => changePart({ time }, dateText, dateRef)}
               min={times?.first}
               max={times?.last}
               step={step}
@@ -395,12 +461,13 @@ function DateTimePickerContent({
       )}
 
       {name && (
-        <input
-          type="hidden"
+        <FormValue
           name={name}
           form={form}
           disabled={disabled}
           value={value ? toFormValue(value) : ''}
+          resetValue={value ? toFormValue(value) : ''}
+          ref={setFormValueRef}
         />
       )}
     </div>

@@ -87,19 +87,24 @@ test.each([
   ['CAFÉ', 'café'],
   ['sao paulo', 'São Paulo'],
   ['alesund', 'Ålesund'],
-])('<Combobox /> search ignores accents: %s finds %s', async (value, found) => {
-  render(
-    <Combobox
-      suggestions={[found, 'Tromsø', 'Oslo']}
-      onChange={() => {}}
-      value={value}
-    />,
-  );
-  await userEvent.click(screen.getByRole('combobox'));
+  // Phones put a space after a word from the keyboard.
+  ['malmö ', 'Malmö'],
+])(
+  '<Combobox /> search ignores accents and spaces around: "%s" finds %s',
+  async (value, found) => {
+    render(
+      <Combobox
+        suggestions={[found, 'Tromsø', 'Oslo']}
+        onChange={() => {}}
+        value={value}
+      />,
+    );
+    await userEvent.click(screen.getByRole('combobox'));
 
-  expect(screen.getByRole('option', { name: found })).toBeInTheDocument();
-  expect(screen.queryByRole('option', { name: 'Oslo' })).toBeNull();
-});
+    expect(screen.getByRole('option', { name: found })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'Oslo' })).toBeNull();
+  },
+);
 
 test('<Combobox /> ø is a letter of its own, not an o', async () => {
   render(
@@ -721,11 +726,75 @@ test('<Combobox /> keeps the list open on Escape during IME composition', async 
   expect(await screen.findByRole('listbox')).toBeInTheDocument();
 
   fireEvent.keyDown(input, { key: 'Escape', isComposing: true });
+  fireEvent.keyDown(input, { key: 'Escape', keyCode: 229 });
   await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
 
   expect(screen.getByRole('listbox')).toBeInTheDocument();
   expect(input).toHaveValue('k');
 });
+
+// Chrome and Firefox mark the key that ends the composing. Safari only gives
+// it keyCode 229.
+describe.each([{ isComposing: true }, { keyCode: 229 }])(
+  '<Combobox /> with a key of an input method (%o)',
+  (composing) => {
+    test.each([
+      ['a suggestion', 'ap', 'Apple'],
+      ['the create option', 'apx', 'apx'],
+    ])('does not choose %s', async (_name, text, chosen) => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      const onSubmit = vi.fn();
+      function Stateful() {
+        const [value, setValue] = useState('');
+        return (
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              onSubmit();
+            }}
+          >
+            <Combobox
+              label="Fruit"
+              suggestions={['Apple', 'Apricot']}
+              value={value}
+              onChange={(next) => {
+                onChange(next);
+                setValue(next);
+              }}
+            />
+          </form>
+        );
+      }
+      render(<Stateful />);
+      const input = screen.getByRole('combobox', { name: 'Fruit' });
+      // As in a browser, focus stays in the input.
+      input.checkVisibility = () => true;
+      await user.type(input, text);
+      await screen.findByRole('listbox');
+      await user.keyboard('{ArrowDown}');
+      await waitFor(() =>
+        expect(input).toHaveAttribute('aria-activedescendant'),
+      );
+      const active = input.getAttribute('aria-activedescendant');
+      onChange.mockClear();
+
+      fireEvent.keyDown(input, { key: 'ArrowDown', ...composing });
+      fireEvent.keyDown(input, { key: 'Enter', ...composing });
+      await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+
+      expect(onChange).not.toHaveBeenCalled();
+      expect(onSubmit).not.toHaveBeenCalled();
+      expect(screen.getByRole('listbox')).toBeInTheDocument();
+      expect(input).toHaveAttribute('aria-activedescendant', active);
+
+      await user.keyboard('{Enter}');
+
+      expect(input).toHaveValue(chosen);
+      await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+    });
+  },
+);
 
 test('<Combobox /> in a Modal: Escape closes the list, clears the text, then closes the Modal', async () => {
   const user = userEvent.setup();

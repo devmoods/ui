@@ -2,7 +2,8 @@ import { useEffect } from 'react';
 
 export function useScrollToTop() {
   useEffect(() => {
-    window.scrollTo(0, 0);
+    // At once, also when `global.css` makes scrolling smooth.
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   }, []);
 }
 

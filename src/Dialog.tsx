@@ -67,12 +67,27 @@ export function Dialog({
   const isSheet = useResponsiveValue(sheet);
   const cancelRef = useRef<HTMLButtonElement>(null);
   const [isPending, setPending] = useState(false);
+  // onConfirm can close the dialog before its promise settles. Opened again,
+  // it asks a new question, and the old promise does not count.
+  const latestRun = useRef(0);
+  const [wasOpen, setWasOpen] = useState(isOpen);
+  if (isOpen !== wasOpen) {
+    setWasOpen(isOpen);
+    if (isOpen) {
+      setPending(false);
+    }
+  }
 
   const confirm = () => {
+    const run = ++latestRun.current;
     const result = onConfirm?.();
     if (isPromiseLike(result)) {
       setPending(true);
-      const done = () => setPending(false);
+      const done = () => {
+        if (run === latestRun.current) {
+          setPending(false);
+        }
+      };
       Promise.resolve(result).then(done, done);
     }
   };

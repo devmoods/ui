@@ -13,6 +13,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { flushSync } from 'react-dom';
 import { IoIosCalendar, IoIosClose } from 'react-icons/io';
 
 import { getActiveElement } from './activeElement';
@@ -32,6 +33,8 @@ import {
 } from './dateLocale';
 import { FormValue } from './FormValue';
 import { Input } from './Input';
+import { isComposingKey } from './isComposingKey';
+import { isPopupEdge } from './isPopupEdge';
 import { LocaleTexts } from './LocaleTexts';
 import { OverlayPortal } from './OverlayPortal';
 import { revealFocusInPopup } from './revealInPopup';
@@ -41,6 +44,7 @@ import { isResetting, useDeferBlurOnReset, useFormReset } from './useFormReset';
 import { useLocaleProp } from './useLocaleProp';
 import { usePopupEscape, usePortalRoot } from './usePortalRoot';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
+import { useSaveBeforeSubmit } from './useSaveBeforeSubmit';
 import { useText } from './useText';
 import { useTextBeforeHydration } from './useTextBeforeHydration';
 import { cx, useForkedRef } from './utils';
@@ -188,7 +192,9 @@ function DateRangePickerContent({
       return `${write(start)} – ${write(end)}`.trim();
     };
   }, [formatRange, code]);
-  const formattedValue = useMemo(() => formatter(value), [formatter, value]);
+  // Written again in each render. The day of a date is another one when the
+  // machine gets a new time zone.
+  const formattedValue = formatter(value);
 
   const [hasUserInput, setHasUserInput] = useState(false);
   const [textValue, setTextValue] = useState(formattedValue);
@@ -227,6 +233,13 @@ function DateRangePickerContent({
   const pressInCalendarRef = useRef(false);
   // Typed text that the blur did not save, as focus went into the calendar.
   const saveOnCloseRef = useRef(false);
+  // A press that no blur came after ends when the calendar closes. Else the
+  // next blur would not save the text typed after that.
+  useSafeLayoutEffect(() => {
+    if (!open) {
+      pressInCalendarRef.current = false;
+    }
+  }, [open]);
   const [focusAfterPick, setFocusAfterPick] = useState(false);
   // A new calendar when focus comes back to the input while it is open. A
   // calendar the user has used moves focus to its day when the value
@@ -239,10 +252,25 @@ function DateRangePickerContent({
   const isLocked = () => locked || isDisabledField(inputRef.current);
   useOnDisabled(inputRef, open, () => closeCalendar(false));
 
+  const setFormStartRef = useRef<(value: string) => void>(null);
+  const setFormEndRef = useRef<(value: string) => void>(null);
+  const markSaved = useSaveBeforeSubmit(inputRef, hasUserInput, () =>
+    flushSync(() => {
+      saveOnCloseRef.current = false;
+      finishTyping();
+    }),
+  );
+
   const commit = (next: DateRange | null) => {
     if (!controlled) {
       setOwnValue(next);
     }
+    // Before onChange, so a form that is read, checked or sent there has the
+    // new dates.
+    inputRef.current!.value = formatter(next);
+    setFormStartRef.current?.(toFormDate(next?.start));
+    setFormEndRef.current?.(toFormDate(next?.end));
+    markSaved();
     onChange?.(next);
   };
 
@@ -306,7 +334,9 @@ function DateRangePickerContent({
   const portalRoot = usePortalRoot(popover);
 
   const handleTyping = (text: string) => {
-    setHasUserInput(true);
+    // Text that is changed back is not typed text. Reading it would lose what
+    // it does not show, like the time of a date.
+    setHasUserInput(text !== formattedValue);
     setTextValue(text);
   };
   useTextBeforeHydration(inputRef, formattedValue, handleTyping, () =>
@@ -421,7 +451,7 @@ function DateRangePickerContent({
     if (event.defaultPrevented) {
       return;
     }
-    if (event.nativeEvent.isComposing) {
+    if (isComposingKey(event.nativeEvent)) {
       return;
     }
     if (event.key === 'ArrowDown') {
@@ -519,6 +549,15 @@ function DateRangePickerContent({
             finishTyping();
           }
           pressInCalendarRef.current = false;
+          // Still the active element, so the user went to another tab or app.
+          // The browser gives focus back on return, and a closed picker
+          // stays closed then.
+          if (
+            !open &&
+            getActiveElement(inputRef.current) === inputRef.current
+          ) {
+            skipOpenOnFocusRef.current = true;
+          }
           onBlur?.(event);
         }}
         onKeyDown={handleInputKeyDown}
@@ -587,11 +626,7 @@ function DateRangePickerContent({
               disabled={inputProps.disabled}
               value={toFormDate(value?.[part])}
               resetValue={toFormDate(resetValue?.[part])}
-              isTyping={hasUserInput}
-              save={() => {
-                saveOnCloseRef.current = false;
-                finishTyping();
-              }}
+              ref={part === 'start' ? setFormStartRef : setFormEndRef}
             />
           )
         );
@@ -658,7 +693,7 @@ function DateRangePickerContent({
           onKeyDownCapture={(event) => {
             // A key that picks a word in an input method does not move
             // between days or pick one. It still does what it does there.
-            if (event.nativeEvent.isComposing) {
+            if (isComposingKey(event.nativeEvent)) {
               event.stopPropagation();
               return;
             }
@@ -668,7 +703,33 @@ function DateRangePickerContent({
           onPointerDown={(event) => {
             touchInCalendarRef.current = event.pointerType !== 'mouse';
             pointerInCalendarRef.current = true;
-            pressInCalendarRef.current = true;
+            // Only a press while the field has focus is followed by its blur.
+            pressInCalendarRef.current =
+              getActiveElement(inputRef.current) === inputRef.current;
+          }}
+          onKeyDown={(event) => {
+            if (
+              event.key !== 'Tab' ||
+              event.defaultPrevented ||
+              !isPopupEdge(event.currentTarget, event.target, event.shiftKey)
+            ) {
+              return;
+            }
+            event.preventDefault();
+            if (event.shiftKey) {
+              inputRef.current?.focus();
+              return;
+            }
+            // Back to the field, so the next Tab goes to the next one.
+            try {
+              closeCalendar(true);
+            } finally {
+              focusInput();
+            }
+          }}
+          // The browser took the finger to scroll or swipe, so no blur comes.
+          onPointerCancel={() => {
+            pressInCalendarRef.current = false;
           }}
         >
           <CalendarPopupContext value>

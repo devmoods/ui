@@ -589,9 +589,11 @@ describe('in a form', () => {
     function Form({
       start,
       noValidate,
+      onChange,
       onSend,
     }: {
       start?: Date;
+      onChange?: () => void;
       noValidate?: boolean;
       onSend: (at: unknown) => void;
     }) {
@@ -604,7 +606,7 @@ describe('in a form', () => {
             onSend(new FormData(event.currentTarget).get('at'));
           }}
         >
-          <Field name="at" start={start} />
+          <Field name="at" start={start} onChange={onChange} />
           <button type="submit">Save</button>
           <button type="submit" formNoValidate>
             Save draft
@@ -642,6 +644,27 @@ describe('in a form', () => {
       send();
 
       expect(onSend.mock.calls).toEqual([['2026-10-20T15:00']]);
+    });
+
+    test('has the new value when the app sends it from onChange', async () => {
+      const user = userEvent.setup();
+      const onSend = vi.fn();
+      // Once, as jsdom has no stop for a submit in a submit.
+      const onChange = vi.fn().mockImplementationOnce(() => send());
+      render(
+        <Form
+          start={new Date(2026, 9, 20, 14, 30)}
+          onChange={onChange}
+          onSend={onSend}
+        />,
+      );
+
+      await user.clear(timeField());
+      await user.type(timeField(), '17:00');
+      await user.tab();
+
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(onSend.mock.calls).toEqual([['2026-10-20T17:00']]);
     });
 
     test('is not sent with only a date', async () => {

@@ -19,9 +19,11 @@ import { IoIosClose } from 'react-icons/io';
 
 import { Backdrop } from './Backdrop';
 import { handleHoverEscape } from './hoverEscape';
+import { isComposingKey } from './isComposingKey';
+import { isEmptyNode } from './isEmptyNode';
+import { useModalStack } from './modalStack';
 import { OverlayPortal } from './OverlayPortal';
 import { ThemeScopeContext } from './themeScopeContext';
-import { getToastRegions } from './toastRegion';
 import { useKeyboardInset } from './useKeyboardInset';
 import {
   PortalPlaceContext,
@@ -116,6 +118,7 @@ export function Modal({
   const escape = usePopupEscape();
 
   const dialogRef = useRef<HTMLDivElement>(null);
+  const stack = useModalStack(isOpen, dialogRef, place.finalFocus);
   // A popup inside the modal gets Escape first. Without a dismiss handler
   // prevent the browser from closing the surrounding native dialog.
   useEffect(() => {
@@ -129,10 +132,7 @@ export function Modal({
       if (
         event.key !== 'Escape' ||
         event.defaultPrevented ||
-        event.isComposing ||
-        // Safari may only report keyCode 229 at the end of composition.
-        // oxlint-disable-next-line typescript/no-deprecated
-        event.keyCode === 229
+        isComposingKey(event)
       ) {
         return;
       }
@@ -234,7 +234,6 @@ export function Modal({
               : {})}
             ref={forkedRef}
             initialFocus={initialFocusRef}
-            finalFocus={place.finalFocus}
             open={isOpen}
             onClose={(e) => {
               // Only `isOpen` closes the modal. Without this it closes and opens
@@ -258,8 +257,7 @@ export function Modal({
             modal
             // useHotkeys waits while it is open.
             data-dmk-modal=""
-            // A toast shown while the modal is open can be read and clicked.
-            getPersistentElements={() => getToastRegions(dialogRef.current)}
+            {...stack}
             hideOnInteractOutside={hideOnInteractOutside}
             hideOnEscape={onDismiss ? escape.hideOnEscape : false}
             className={cx(
@@ -336,10 +334,6 @@ export function Modal({
       )}
     </>
   );
-}
-
-function isEmptyNode(node: ReactNode) {
-  return node == null || typeof node === 'boolean' || node === '';
 }
 
 // A keyboard can shorten the scroll area after the browser has already

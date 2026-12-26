@@ -322,6 +322,12 @@ function replaceColors(
 const darkestFlippedLightness = 7;
 const liftedUpTo = 20;
 
+/** A saturated color that is not a light tint. */
+function isAccent(rgba: RGBA) {
+  const [, s, l] = RGBAToHSLA(...rgba);
+  return s >= 35 && l <= 75;
+}
+
 /**
  * Flips the lightness of a color. With `keepLightAccents`, saturated colors
  * (except light tints) never get darker, and get lighter until they are
@@ -329,7 +335,7 @@ const liftedUpTo = 20;
  */
 function invertColor(rgba: RGBA, keepLightAccents = true) {
   const [h, s, l, a] = RGBAToHSLA(...rgba);
-  if (!keepLightAccents || s < 35 || l > 75) {
+  if (!keepLightAccents || !isAccent(rgba)) {
     const flipped =
       100 - l >= liftedUpTo
         ? 100 - l
@@ -418,6 +424,7 @@ export function convertToDarkTheme(theme: ThemeWithOptionalSelection): Theme {
   }
   const colors: Record<string, any> = darkTheme.tokens.colors;
   const lightColors: Record<string, any> = theme.tokens.colors;
+  darkenNeutrals(colors, lightColors);
   liftFieldsOffSurface(colors, lightColors);
 
   // The surfaces to measure other colors on. One that can not be read,
@@ -625,6 +632,115 @@ export function convertToDarkTheme(theme: ThemeWithOptionalSelection): Theme {
   }
 
   return darkTheme;
+}
+
+// Lines and backgrounds that `createTheme` takes from the gray scale.
+const grayTokens = [
+  'border',
+  'formsBorder',
+  'formsBorderHover',
+  'formsBorderDisabled',
+  'formsBackgroundDisabled',
+];
+
+// The gray steps that are backgrounds under the primary text, like a Badge.
+// The steps after them are lines and text.
+const grayBackgrounds = ['05', '10', '20', '30'];
+
+/** Makes a color darker, and keeps its hue, until `isDarkEnough`. */
+function darkenUntil(rgba: RGBA, isDarkEnough: (rgba: RGBA) => boolean) {
+  const [h, s, l, a] = RGBAToHSLA(...rgba);
+  let lightness = l;
+  let result = rgba;
+
+  while (!isDarkEnough(result) && lightness > 0) {
+    lightness = Math.max(lightness - 1, 0);
+    const [r, g, b] = HSLToRGB(h, s, lightness).map(Math.round);
+    result = [r, g, b, a];
+  }
+  return result;
+}
+
+/**
+ * Flips the lightness of a strong color. Yellow and green look brighter
+ * than gray with the same lightness, so they get darker than that.
+ */
+function darkNeutral(rgba: RGBA) {
+  const [h, s, l, a] = RGBAToHSLA(...rgba);
+  const limit = relativeLuminance(HSLToRGB(0, 0, 100 - l));
+  const [r, g, b] = HSLToRGB(h, s * 0.9, 100 - l);
+  return darkenUntil(
+    [r, g, b, a],
+    (color) => relativeLuminance(color) <= limit,
+  );
+}
+
+/**
+ * The surface and the gray scale are no accents, also when they have a
+ * strong color, like a yellow page or sand grays. As accents they stay
+ * bright, under text that turns light. A color in the middle is still in the
+ * middle when it is flipped, so it gets darker too.
+ */
+function darkenNeutrals(
+  colors: Record<string, any>,
+  lightColors: Record<string, any>,
+) {
+  const lightSurface = parseSurfaceColor(String(lightColors.surface));
+  if (lightSurface != null) {
+    const flipped = isAccent(lightSurface)
+      ? darkNeutral(lightSurface)
+      : parseCssColor(colors.surface)!;
+    colors.surface = RGBAArrayToHex(
+      darkenUntil(flipped, (rgba) => relativeLuminance(rgba) <= 0.05),
+    );
+  }
+
+  const lightGray: unknown = lightColors.gray;
+  if (lightGray == null || typeof lightGray !== 'object') {
+    return;
+  }
+  const surface = parseCssColor(String(colors.surface));
+  const isReadable = (background: RGBA, text: unknown) => {
+    const seen =
+      background[3] < 1 && surface
+        ? blendColorOver(background, surface)
+        : background;
+    const textRgba = visibleOverSurface(text, seen);
+    return textRgba == null || contrastRatio(textRgba, seen) >= 4.5;
+  };
+  const darkened = new Map<unknown, string>();
+
+  for (const [step, value] of Object.entries(lightGray)) {
+    const rgba = parseCssColor(String(value));
+    if (rgba == null) {
+      continue;
+    }
+    const isBackground = grayBackgrounds.includes(step);
+    const flipped = parseCssColor(colors.gray[step])!;
+    let dark = flipped;
+    // The dark steps are text, and already turn light.
+    if (isAccent(rgba) && (isBackground || RGBAToHSLA(...rgba)[2] > 50)) {
+      dark = darkNeutral(rgba);
+    }
+    if (isBackground) {
+      dark = darkenUntil(
+        dark,
+        (color) =>
+          isReadable(color, colors.primaryText) &&
+          // The initials in an Avatar.
+          (step !== '30' || isReadable(color, colors.gray[80])),
+      );
+    }
+    if (dark !== flipped) {
+      colors.gray[step] = RGBAArrayToHex(dark);
+      darkened.set(value, colors.gray[step]);
+    }
+  }
+  for (const key of grayTokens) {
+    if (darkened.has(lightColors[key])) {
+      colors[key] = darkened.get(lightColors[key]);
+    }
+  }
 }
 
 /**
@@ -1916,7 +2032,9 @@ function linkTextColor(
       return readable;
     }
   }
-  return primary;
+  // No color is both readable and clearly different from the text, like on
+  // a green surface. Readable comes first.
+  return readableOn(primary, [surface]);
 }
 
 /**

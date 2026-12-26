@@ -2619,11 +2619,13 @@ test('<TimePicker /> ignores ArrowDown, Enter and Escape during IME composition'
   expect(input).toHaveValue('오후');
 
   fireEvent.keyDown(input, { key: 'Enter', isComposing: true });
+  fireEvent.keyDown(input, { key: 'Enter', keyCode: 229 });
 
   expect(input).toHaveValue('오후');
   expect(onChange).not.toHaveBeenCalled();
 
   fireEvent.keyDown(input, { key: 'Escape', isComposing: true });
+  fireEvent.keyDown(input, { key: 'Escape', keyCode: 229 });
 
   expect(input).toHaveValue('오후');
   expect(screen.getByRole('dialog')).toBeInTheDocument();
@@ -2781,6 +2783,40 @@ test('does not treat Object.prototype property names as valid AM/PM periods', as
 
   await user.clear(input);
   await user.type(input, '9:00 __proto__{Enter}');
+
+  expect(onChange).not.toHaveBeenCalled();
+});
+
+// The browser blurs the field when the user goes to another tab or app, and
+// focuses it again on the way back. It is the active element all the time.
+test('<TimePicker /> does not open when the user comes back to the tab', async () => {
+  const user = userEvent.setup();
+  render(<TimePicker label="Time" defaultValue="09:30" onChange={() => {}} />);
+  const input = screen.getByLabelText('Time');
+  await user.click(input);
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+  fireEvent.blur(input);
+  fireEvent.focus(input);
+
+  expect(input).toHaveFocus();
+  expect(input).toHaveAttribute('aria-expanded', 'false');
+
+  // Focus that the user moves there opens it, as before.
+  await user.tab();
+  await user.tab({ shift: true });
+
+  expect(input).toHaveAttribute('aria-expanded', 'true');
+});
+
+test('<TimePicker /> keeps the seconds when typed text is changed back', async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  render(<TimePicker label="Time" value="09:30:15" onChange={onChange} />);
+
+  await user.type(screen.getByLabelText('Time'), 'x{Backspace}');
+  await user.tab();
 
   expect(onChange).not.toHaveBeenCalled();
 });

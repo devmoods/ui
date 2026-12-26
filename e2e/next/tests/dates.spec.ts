@@ -54,6 +54,177 @@ test.describe('in Pacific/Pago_Pago', () => {
   });
 });
 
+test.describe('in Pacific/Apia', () => {
+  test.use({ timezoneId: 'Pacific/Apia' });
+
+  test('the month where Samoa skipped a day has each day once', async ({
+    page,
+  }) => {
+    // Samoa went from Thursday 29 to Saturday 31 December 2011.
+    await page.clock.setFixedTime('2011-12-15T10:00:00Z');
+    await page.goto('/dates');
+    await page.waitForFunction(
+      () => document.documentElement.dataset.hydrated === 'true',
+    );
+
+    for (const calendar of [0, 1]) {
+      const week = page
+        .getByRole('grid')
+        .nth(calendar)
+        .getByRole('row')
+        .filter({ hasText: '29' })
+        .last();
+
+      // The week starts on Monday, so the 31st is number six.
+      await expect(week.getByRole('gridcell')).toHaveText([
+        '26',
+        '27',
+        '28',
+        '29',
+        '',
+        '31',
+        '1',
+      ]);
+    }
+  });
+});
+
+test.describe('in Pacific/Apia, in January 2012', () => {
+  test.use({ timezoneId: 'Pacific/Apia' });
+
+  test.beforeEach(async ({ page }) => {
+    await page.clock.setFixedTime('2012-01-15T10:00:00Z');
+    await page.goto('/dates-samoa');
+    await page.waitForFunction(
+      () => document.documentElement.dataset.hydrated === 'true',
+    );
+  });
+
+  test('a grid that starts on the skipped day has each day under its name', async ({
+    page,
+  }) => {
+    for (const name of ['One day', 'Two days']) {
+      const calendar = page.getByTestId(name);
+      const cells = calendar.getByRole('row').first().getByRole('gridcell');
+      // The names of the weekdays are before the grid, or first in it.
+      const weekdays = calendar.getByText(
+        /^(Fri?|Sa?t?|Su?n?|Mo?n?|Tu?e?|We?d?|Th?u?)$/,
+      );
+
+      await expect(weekdays).toHaveText([
+        /^F/,
+        /^S/,
+        /^S/,
+        /^M/,
+        /^T/,
+        /^W/,
+        /^T/,
+      ]);
+      // 1 January 2012 was a Sunday.
+      await expect(cells).toHaveText(['', '31', '1', '2', '3', '4', '5']);
+    }
+  });
+
+  test('the arrow keys go past the skipped day', async ({ page }) => {
+    for (const name of ['One day', 'Two days']) {
+      const calendar = page.getByTestId(name);
+      const day = (date: RegExp) =>
+        calendar.getByRole('gridcell', { name: date });
+
+      // Up from the Friday after it.
+      await day(/January 6, 2012/).focus();
+      await page.keyboard.press('ArrowUp');
+
+      await expect(day(/December 29, 2011/)).toBeFocused();
+
+      await page.keyboard.press('ArrowRight');
+
+      await expect(day(/December 31, 2011/)).toBeFocused();
+
+      await page.keyboard.press('ArrowLeft');
+
+      await expect(day(/December 29, 2011/)).toBeFocused();
+    }
+  });
+});
+
+test('what is on the page follows the machine to a new time zone', async ({
+  browser,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'only Chromium can change the zone');
+  // Not the zone of the config, as Playwright holds on to it.
+  const context = await browser.newContext({ timezoneId: undefined });
+  const page = await context.newPage();
+  const session = await context.newCDPSession(page);
+  const travelTo = async (timezoneId: string) => {
+    // One zone has to be taken away before the next is set.
+    await session.send('Emulation.setTimezoneOverride', { timezoneId: '' });
+    await session.send('Emulation.setTimezoneOverride', { timezoneId });
+  };
+  await travelTo('Europe/Oslo');
+  await page.clock.setFixedTime('2026-10-21T10:00:00Z');
+  await page.goto('/travel');
+  await page.waitForFunction(
+    () => document.documentElement.dataset.hydrated === 'true',
+  );
+  const day = page.getByLabel('Day', { exact: true });
+  const trip = page.getByLabel('Trip', { exact: true });
+
+  await expect(day).toHaveValue('20.10.2026');
+
+  await travelTo('America/Los_Angeles');
+  // The time is read again when the user comes back to the tab.
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event('visibilitychange')),
+  );
+
+  await expect(page.getByTestId('time')).toHaveAttribute(
+    'title',
+    /^October 19, 2026/,
+  );
+
+  await page.getByRole('button', { name: 'Render' }).click();
+
+  await expect(day).toHaveValue('19.10.2026');
+  await expect(trip).toHaveValue('19.10.2026 – 24.10.2026');
+
+  // The form sends the days that are shown.
+  await page.getByRole('button', { name: 'Send' }).click();
+
+  await expect(page.getByTestId('sent')).toHaveText(
+    '2026-10-19 2026-10-19 2026-10-24',
+  );
+
+  // And the calendar gives the day that is clicked.
+  await page.getByRole('gridcell').filter({ hasText: /^22$/ }).click();
+
+  await expect(page.getByTestId('picked')).toHaveText('Thu Oct 22 2026');
+
+  await context.close();
+});
+
+test.describe('in Africa/Cairo', () => {
+  test.use({ timezoneId: 'Africa/Cairo' });
+
+  test('the month where summer time starts at midnight has all its days', async ({
+    page,
+  }) => {
+    // 24 April 2026 starts at 01:00.
+    await page.clock.setFixedTime('2026-04-10T10:00:00Z');
+    await page.goto('/dates');
+    await page.waitForFunction(
+      () => document.documentElement.dataset.hydrated === 'true',
+    );
+
+    for (const calendar of [0, 1]) {
+      await expect(
+        page.getByRole('grid').nth(calendar).getByRole('gridcell'),
+      ).toHaveCount(42);
+    }
+  });
+});
+
 test('a prerendered calendar hydrates on a later day (#20)', async ({
   page,
 }) => {
@@ -411,6 +582,42 @@ test.describe('layout', () => {
         () => !!document.activeElement?.closest('[role=dialog]'),
       ),
     ).toBe(false);
+  });
+
+  test('Tab and Shift+Tab out of the calendar go to the field', async ({
+    page,
+  }) => {
+    await page.goto('/dates');
+    await page.waitForFunction(
+      () => document.documentElement.dataset.hydrated === 'true',
+    );
+
+    for (const name of ['Date', 'Period']) {
+      const input = page.getByRole('combobox', { name, exact: true });
+      await input.click();
+      const popup = page.locator(
+        `[id="${await input.getAttribute('aria-controls')}"]`,
+      );
+      await input.press('ArrowDown');
+
+      await expect(popup.locator('[role="gridcell"]:focus')).toHaveCount(1);
+
+      await page.keyboard.press('Tab');
+
+      await expect(popup).toBeHidden();
+      await expect(input).toBeFocused();
+
+      await input.press('ArrowDown');
+
+      await expect(popup.locator('[role="gridcell"]:focus')).toHaveCount(1);
+
+      await popup.getByRole('button', { name: 'Previous month' }).focus();
+      await page.keyboard.press('Shift+Tab');
+
+      await expect(input).toBeFocused();
+
+      await input.press('Escape');
+    }
   });
 
   test('Tab after typing in the date field goes on, also after the calendar was used', async ({

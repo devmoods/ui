@@ -638,6 +638,17 @@ describe('link text', () => {
     expect(colors.linkText).toBe('var(--brand)');
   });
 
+  test.each([
+    ['#16a34a', '#2563eb'],
+    ['#ec4899', '#7c3aed'],
+  ])('is readable on a strong surface, like %s', (surface, primary) => {
+    const { colors } = createTheme({ colors: { surface, primary } }).tokens;
+
+    expect(contrast(colors.linkText, colors.surface)).toBeGreaterThanOrEqual(
+      4.5,
+    );
+  });
+
   test('keeps a link color set by the theme', () => {
     const { colors } = createTheme({
       colors: { primary: '#111111', linkText: '#7c3aed' },
@@ -1157,6 +1168,121 @@ describe('convertToDarkTheme', () => {
     expect(lightness(colors.gray[10])).toBeGreaterThan(
       lightness(colors.gray['05']),
     );
+  });
+
+  test.each(['#fde047', '#7dd3fc', '#86efac', '#f4a261'])(
+    'makes a page with the strong color %s dark',
+    (surface) => {
+      const dark = convertToDarkTheme(createTheme({ colors: { surface } }));
+      const { colors } = dark.tokens;
+
+      expect(isDarkTheme(dark)).toBe(true);
+
+      for (const text of [
+        colors.primaryText,
+        colors.gray[50],
+        colors.gray[70],
+        colors.linkText,
+        colors.dangerText,
+      ]) {
+        expect(contrast(text, colors.surface)).toBeGreaterThanOrEqual(4.5);
+      }
+      expect(
+        contrast(colors.formsText, colors.formsBackground),
+      ).toBeGreaterThanOrEqual(4.5);
+    },
+  );
+
+  test('keeps a strong primary color bright', () => {
+    const { colors } = convertToDarkTheme(
+      createTheme({ colors: { primary: '#fde047', surface: '#fde047' } }),
+    ).tokens;
+
+    expect(contrast(colors.primary, colors.surface)).toBeGreaterThanOrEqual(
+      4.5,
+    );
+  });
+
+  test('makes tinted grays dark, and the lines made from them', () => {
+    const { colors } = convertToDarkTheme(
+      createTheme({
+        colors: {
+          surface: '#fbf3e0',
+          gray: { 20: '#e6cfa1', 30: '#d9bc85', 40: '#c9a35c' },
+        },
+      }),
+    ).tokens;
+
+    // The initials in an Avatar, and text on a hovered item.
+    expect(contrast(colors.gray[80], colors.gray[30])).toBeGreaterThanOrEqual(
+      4.5,
+    );
+    expect(contrast(colors.primaryText, colors.gray[20])).toBeGreaterThan(4.5);
+    expect(colors.border).toBe(colors.gray[20]);
+    expect(colors.formsBorder).toBe(colors.gray[30]);
+    expect(colors.formsBorderHover).toBe(colors.gray[40]);
+  });
+
+  test.each(['#559955', '#8f8f8f', '#77aa77', '#9a7b55'])(
+    'makes a page with the color %s, from the middle, dark',
+    (surface) => {
+      const light = createTheme({ colors: { surface } });
+      const dark = convertToDarkTheme(light);
+      const { colors } = dark.tokens;
+
+      expect(isDarkTheme(light)).toBe(false);
+      expect(isDarkTheme(dark)).toBe(true);
+
+      for (const text of [
+        colors.primaryText,
+        colors.gray[50],
+        colors.linkText,
+      ]) {
+        expect(contrast(text, colors.surface)).toBeGreaterThanOrEqual(4.5);
+      }
+    },
+  );
+
+  test.each(['#cfa340', '#bfa336', '#888888', '#7d8f5a'])(
+    'makes the grays that are backgrounds dark, also when they are %s',
+    (gray) => {
+      const { colors } = convertToDarkTheme(
+        createTheme({
+          colors: { gray: { '05': gray, 10: gray, 20: gray, 30: gray } },
+        }),
+      ).tokens;
+
+      // Like a Badge, and a hovered item.
+      for (const background of [
+        colors.gray['05'],
+        colors.gray[10],
+        colors.gray[20],
+        colors.gray[30],
+      ]) {
+        expect(contrast(colors.primaryText, background)).toBeGreaterThanOrEqual(
+          4.5,
+        );
+      }
+      // The initials in an Avatar.
+      expect(contrast(colors.gray[80], colors.gray[30])).toBeGreaterThanOrEqual(
+        4.5,
+      );
+      expect(colors.border).toBe(colors.gray[20]);
+    },
+  );
+
+  test('measures a see-through gray as it is seen on the surface', () => {
+    const { colors } = convertToDarkTheme(
+      createTheme({ colors: { gray: { 20: 'rgb(210 180 120 / 0.9)' } } }),
+    ).tokens;
+    const [r, g, b, a] = hexToRGBA(colors.gray[20]);
+    const [sr, sg, sb] = hexToRGBA(colors.surface);
+    const mix = (color: number, under: number) =>
+      Math.round(color * a + under * (1 - a));
+    const seen = RGBAToHex(`rgb(${mix(r, sr)} ${mix(g, sg)} ${mix(b, sb)})`);
+
+    expect(a).toBeCloseTo(0.9, 2);
+    expect(contrast(colors.primaryText, seen)).toBeGreaterThanOrEqual(4.45);
   });
 
   test('keeps fields that differ from the light surface', () => {

@@ -2,8 +2,8 @@
 
 A small Next.js app that uses `@devmoods/ui` the way an app does, and
 Playwright tests that check server rendering (SSR) and hydration in
-Chromium. The hotkeys, Input, FileInput, UploadList, Spreadsheet, toast, toast
-overlay, top layer and table selection tests also run in Firefox and WebKit.
+Chromium. Some of them also run in Firefox and WebKit: the lists are in
+`playwright.config.ts`.
 Background: issue #16.
 
 ```sh
@@ -57,6 +57,9 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   Tabbing into the stack from an iframe shows the ring immediately.
 - `tests/dates.spec.ts`: `Calendar` and `DateRangeCalendar` with the server
   in another time zone, and a prerendered page opened on a later day (#20).
+  A month where summer time starts at midnight, in Cairo, has all its days,
+  and the day that Samoa skipped has an empty place. The page follows the
+  machine to a new time zone.
   The popups of `DatePicker` and `DateRangePicker` fit a 320px phone.
 - `tests/images.spec.ts`: `Image` with a broken `src` (#31).
 - `tests/bitmap.spec.ts` switches records in a query that returns an
@@ -90,6 +93,7 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   state, in all three browsers. The form sends dates, times and numbers in a
   fixed format, also before JavaScript has loaded, right after a reset, and
   with typed text that is not saved yet, or was typed while the page loaded.
+  A one-time code and a search typed then are kept too.
   It also checks a canceled checkbox or switch click followed by a normal
   click or a synchronous form reset. If the app cancels the change and
   updates `checked`, the next click, accessible state and form follow it.
@@ -120,10 +124,10 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   not scrolled back shows it at the top. A header in a `<header>`, after a
   hidden element, moves too.
 - `tests/mobile-menu.spec.ts` checks focus and theme styles in the mobile
-  drawer in Chromium and WebKit. It covers mounted dialogs, confirmations,
-  action sheets, late toast providers and changes to inert controls. It
-  checks the styles that keep a finger from scrolling or bouncing the
-  drawer sideways, and in Chromium that a swipe on an item that is too wide
+  drawer in Chromium and WebKit. It covers mounted dialogs, also one beside
+  the layout, confirmations, action sheets, late toast providers and changes
+  to inert controls. It checks the styles that keep a finger from scrolling
+  or bouncing the drawer sideways, and in Chromium that a swipe on an item that is too wide
   closes it. It also checks disabled commands in Chromium and resizing the
   command list as the highlighted option disappears. A section heading is
   not pressed at once when a finger lands, nor during a swipe, and Space
@@ -271,6 +275,18 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   the trigger, including a button inside a shadow root. Search keeps
   focus across a resize and Enter leaves the surrounding form alone.
   Runs in Chromium, Firefox and WebKit.
+- `tests/pull-to-refresh.spec.ts`: a pull in the app layouts refreshes, also
+  on the empty space under a short page. A box that keeps its
+  own scrolling and a drag in a multiline field do not. Touch, in Chromium.
+- `tests/slider.spec.ts`: the colored track of a `Slider` without a `value`
+  follows the value when new limits or a new step move it.
+- `tests/modal-stack.spec.ts`: a `Dialog` or `CommandPalette` beside an
+  open `Modal`, not inside it, is on top and can be clicked. Escape, Cancel
+  and a click on the backdrop close only the one on top, and focus goes
+  back, also when both close at once, the `Modal` is removed or one modal
+  is swapped for another. After `useConfirm` from a menu, focus goes to the
+  button of the menu. The same in a shadow root, and with a modal that opens
+  again under another one. Runs in Chromium, Firefox and WebKit.
 - `tests/toast-overlays.spec.ts`: toasts shown while a `Modal`, a native
   `<dialog>` or `ImageLightbox` is open can be clicked, popups opened from
   a toast and `useConfirm` show on top, and a toast that fades out lets

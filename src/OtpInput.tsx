@@ -15,6 +15,7 @@ import {
 import { HelperText, Label, TextErrorMessage } from './Form';
 import { useFormReset } from './useFormReset';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
+import { useTextBeforeHydration } from './useTextBeforeHydration';
 import { cx, useForkedRef, withAs } from './utils';
 
 export interface OtpInputProps {
@@ -180,6 +181,49 @@ export const OtpInput = withAs<OtpInputProps, 'input'>(function OtpInput({
     }
   };
 
+  // A code can be typed or filled in while the page loads, before React is
+  // there. It goes the same way as one typed later.
+  const [selectionBefore, setSelectionBefore] = useState<
+    [number, number] | null
+  >(null);
+  useTextBeforeHydration(
+    inputRef,
+    code,
+    (text) => {
+      const input = inputRef.current!;
+      const place = (end: number) => clean(text.slice(0, end)).length;
+      setSelectionBefore([
+        place(input.selectionStart!),
+        place(input.selectionEnd!),
+      ]);
+      // React only calls onChange for text it has not seen in the field.
+      input.value = code;
+      setNativeValue(input, text);
+    },
+    () => {},
+  );
+
+  // Focus from before React, also from `autoFocus`, sent no event to it.
+  useSafeLayoutEffect(() => {
+    const input = inputRef.current!;
+    if (input.matches(':focus')) {
+      setFocused(true);
+      readSelection(input);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // After the render that writes the code in the field, as that moves the
+  // caret to the end.
+  useSafeLayoutEffect(() => {
+    const input = inputRef.current!;
+    if (selectionBefore && input.matches(':focus')) {
+      input.setSelectionRange(...selectionBefore);
+      readSelection(input);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectionBefore]);
+
   // onComplete runs after the render with the new value, not in the change
   // handler. Then a parent that keeps the value in state has it too, and a
   // form sent from onComplete with `requestSubmit` sees the full code.
@@ -311,6 +355,10 @@ export const OtpInput = withAs<OtpInputProps, 'input'>(function OtpInput({
             if (
               e.defaultPrevented ||
               e.shiftKey ||
+              // Like Alt+Left, which goes back a page in the browser.
+              e.altKey ||
+              e.ctrlKey ||
+              e.metaKey ||
               input.value.length < length ||
               input.selectionEnd! - from !== 1
             ) {

@@ -10,9 +10,11 @@ import {
   useState,
 } from 'react';
 
+import { focusedElement } from './activeElement';
 import { LocaleContext } from './localeContext';
 import { ThemeScopeContext } from './themeScopeContext';
 import {
+  closestComposed,
   composedAncestors,
   PortalPlaceContext,
   portalRootOf,
@@ -44,16 +46,6 @@ export type Ask<Options, Result> = (
 ) => Promise<Result>;
 
 type RequestContext<Options, Result> = Context<Ask<Options, Result> | null>;
-
-// The element with focus, also inside a shadow root. Not the body.
-function focusedElement() {
-  let element = globalThis.document?.activeElement;
-
-  while (element?.shadowRoot?.activeElement) {
-    element = element.shadowRoot.activeElement;
-  }
-  return element === element?.ownerDocument.body ? null : element;
-}
 
 // The element the user just pressed with a pointer. Safari does not focus a
 // button that is clicked, so focus can be on the body, or still somewhere
@@ -116,6 +108,31 @@ function askedFrom() {
   return focused && isShown(focused) ? focused : null;
 }
 
+// The buttons of the popups around the element, the closest first, like the
+// one of a menu for its items.
+function popupButtons(element: Element) {
+  const buttons: HTMLElement[] = [];
+  let popup = closestComposed(element, '[data-dialog]');
+
+  while (popup) {
+    const { id } = popup;
+    // An id counts in its own shadow root.
+    const root = popup.getRootNode() as Document | ShadowRoot;
+    const button = Array.from(
+      root.querySelectorAll<HTMLElement>('[aria-controls]'),
+    ).find((node) =>
+      node.getAttribute('aria-controls')!.split(/\s+/).includes(id),
+    );
+    if (!button || buttons.includes(button)) {
+      break;
+    }
+    buttons.push(button);
+    // The button can be an item in a menu too.
+    popup = closestComposed(button, '[data-dialog]');
+  }
+  return buttons;
+}
+
 // A pointer can land on an icon inside a button. Keep the button itself,
 // even when Safari leaves focus elsewhere or the button is in a shadow root.
 function returnFocusRef(field: Element) {
@@ -126,11 +143,22 @@ function returnFocusRef(field: Element) {
         node.hasAttribute('tabindex') ||
         node.isContentEditable)
     ) {
+      // A menu fades out when it closes, and is then removed from the page
+      // with the item that asked. Then its button gets focus. Found now, as
+      // the button does not point at a closed menu.
+      const places = [node, ...popupButtons(node)];
+      const isInClosedPopup = (place: Element) =>
+        closestComposed(place, '[data-dialog]:not([data-open])') != null;
       return {
         // A sheet action can open a confirmation, then disappear. Fall
-        // back to Ariakit's disclosure when the trigger is gone or hidden.
+        // back to Ariakit's disclosure when they are all gone or hidden.
         get current() {
-          return node.isConnected && isShown(node) ? node : null;
+          return (
+            places.find(
+              (place) =>
+                place.isConnected && isShown(place) && !isInClosedPopup(place),
+            ) ?? null
+          );
         },
       };
     }

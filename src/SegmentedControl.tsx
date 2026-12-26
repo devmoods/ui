@@ -14,6 +14,7 @@ import {
   useState,
 } from 'react';
 
+import { isEmptyNode } from './isEmptyNode';
 import { responsiveCss } from './responsiveCss';
 import { useFormReset } from './useFormReset';
 import { type ResponsiveValue } from './useResponsiveValue';
@@ -347,7 +348,7 @@ export function Segment({
         }}
       />
       <span className={styles.label}>{children}</span>
-      {count != null && (
+      {!isEmptyNode(count) && (
         <>
           {/* A space, so a screen reader says "Open 3", not "Open3". */}{' '}
           <span className={styles.count}>{count}</span>

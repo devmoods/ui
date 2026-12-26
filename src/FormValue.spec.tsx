@@ -10,7 +10,7 @@ import {
 import { renderToString } from 'react-dom/server';
 
 import { Counter } from './Counter';
-import { DatePicker } from './DatePicker';
+import { DatePicker, type DatePickerProps } from './DatePicker';
 import { DateRangePicker } from './DateRangePicker';
 import { DateTimePicker } from './DateTimePicker';
 import { LocaleProvider } from './LocaleProvider';
@@ -200,6 +200,8 @@ const fields = [
 ];
 
 describe.each(fields)('$name', ({ element, text, values }) => {
+  const Field = element.type as ComponentType<Record<string, unknown>>;
+
   // Focus is still in the field, like when a keyboard shortcut sends the
   // form.
   test('sends text that was just typed', async () => {
@@ -214,6 +216,60 @@ describe.each(fields)('$name', ({ element, text, values }) => {
     act(() => formElement().requestSubmit());
 
     expect(onSend.mock.calls).toEqual([[values]]);
+  });
+
+  // Like a filter that sends its form at once.
+  test('a form sent from onChange has the new value, and onChange runs once', async () => {
+    const user = userEvent.setup();
+    const onSend = vi.fn();
+    // Once, as jsdom has no stop for a submit in a submit.
+    const onChange = vi
+      .fn()
+      .mockImplementationOnce(() => formElement().requestSubmit());
+    render(
+      <Form onSend={onSend}>
+        {cloneElement(element, { onChange })}
+        <input aria-label="Next" />
+      </Form>,
+    );
+
+    await user.type(field(), text);
+    await user.click(screen.getByLabelText('Next'));
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onSend.mock.calls).toEqual([[values]]);
+  });
+
+  test('a value the app does not take is not sent later', async () => {
+    const user = userEvent.setup();
+    const onSend = vi.fn();
+    render(
+      <Form onSend={onSend}>
+        {cloneElement(element, { value: null, required: false })}
+        <input aria-label="Next" />
+      </Form>,
+    );
+
+    await user.type(field(), text);
+    await user.click(screen.getByLabelText('Next'));
+    act(() => formElement().requestSubmit());
+
+    expect(sent().map(([, value]) => value)).toEqual(values.map(() => ''));
+  });
+
+  test('without a name, text that was just typed reaches the app before the submit', async () => {
+    const user = userEvent.setup();
+    const calls: string[] = [];
+    render(
+      <Form onSend={() => calls.push('submit')}>
+        <Field label="Field" required onChange={() => calls.push('change')} />
+      </Form>,
+    );
+
+    await user.type(field(), text);
+    act(() => formElement().requestSubmit());
+
+    expect(calls).toEqual(['change', 'submit']);
   });
 
   test('sends text that was typed before the page was hydrated', () => {
@@ -280,6 +336,78 @@ describe.each(fields)('$name', ({ element, text, values }) => {
     await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
 
     expect(sent()).toEqual(values);
+  });
+});
+
+describe('a form is not sent when the typed text can not be saved', () => {
+  const failOnce = () => {
+    let failed = false;
+    return () => {
+      if (!failed) {
+        failed = true;
+        throw new Error('No connection');
+      }
+    };
+  };
+  const cases: Record<string, () => Partial<DatePickerProps>> = {
+    'onChange throws': () => ({ name: 'it', onChange: failOnce() }),
+    'onChange throws, and it has no name': () => ({ onChange: failOnce() }),
+    'parseInput throws': () => {
+      const fail = failOnce();
+      return {
+        name: 'it',
+        parseInput: () => {
+          fail();
+          return october.start;
+        },
+      };
+    },
+  };
+
+  test.each(Object.entries(cases))('%s', async (_name, props) => {
+    const user = userEvent.setup();
+    const onSend = vi.fn();
+    const errors: string[] = [];
+    // The browser reports the error, and vitest would fail on it.
+    const onError = (event: ErrorEvent) => {
+      event.preventDefault();
+      errors.push(event.message);
+    };
+    window.addEventListener('error', onError);
+    onTestFinished(() => window.removeEventListener('error', onError));
+    const picker = props();
+
+    function Controlled() {
+      const [value, setValue] = useState<Date | null>(null);
+      return (
+        <Form onSend={onSend}>
+          <DatePicker
+            label="Field"
+            required
+            {...picker}
+            value={value}
+            onChange={(next) => {
+              picker.onChange?.(next);
+              setValue(next);
+            }}
+          />
+        </Form>
+      );
+    }
+    render(<Controlled />);
+
+    await user.type(field(), '10/1/2026');
+    act(() => formElement().requestSubmit());
+
+    expect(errors).toEqual([expect.stringContaining('No connection')]);
+    expect(onSend).not.toHaveBeenCalled();
+
+    await user.clear(field());
+    await user.type(field(), '10/1/2026');
+    act(() => formElement().requestSubmit());
+
+    expect(onSend).toHaveBeenCalledOnce();
+    expect(field()).toHaveValue('10/01/2026');
   });
 });
 
@@ -496,19 +624,30 @@ describe('text typed before the page was hydrated', () => {
     { name: 'an empty', start: null },
     { name: 'a filled in', start: newYear },
   ])(
-    'the date and the time of $name DateTimePicker are joined',
+    'the date and the time of $name DateTimePicker are one change',
     async ({ start }) => {
       const onChange = vi.fn();
+      const onSend = vi.fn();
       function Controlled() {
         const [value, setValue] = useState<Date | null>(start);
         return (
-          <DateTimePicker
-            value={value}
-            onChange={(next) => {
-              onChange(next);
-              setValue(next);
+          <form
+            data-testid="form"
+            onSubmit={(event) => {
+              event.preventDefault();
+              onSend(sent());
             }}
-          />
+          >
+            <DateTimePicker
+              name="it"
+              value={value}
+              onChange={(next) => {
+                onChange(next);
+                setValue(next);
+                formElement().requestSubmit();
+              }}
+            />
+          </form>
         );
       }
       const part = (name: string) =>
@@ -519,11 +658,44 @@ describe('text typed before the page was hydrated', () => {
       });
       await waitForTimers();
 
-      expect(onChange).toHaveBeenLastCalledWith(new Date(2026, 3, 3, 9, 5));
+      expect(onChange.mock.calls).toEqual([[new Date(2026, 3, 3, 9, 5)]]);
+      expect(onSend.mock.calls).toEqual([[[['it', '2026-04-03T09:05']]]]);
       expect(part('Date')).toHaveValue('2026-04-03');
       expect(part('Time')).toHaveValue('09:05');
     },
   );
+
+  test('a DateTimePicker leaves the time the user is typing', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const part = (name: string) =>
+      screen.getByRole<HTMLInputElement>('combobox', { name });
+    function Controlled() {
+      const [value, setValue] = useState<Date | null>(newYear);
+      return (
+        <DateTimePicker
+          value={value}
+          onChange={(next) => {
+            onChange(next);
+            setValue(next);
+          }}
+        />
+      );
+    }
+    hydrate(<Controlled />, () => {
+      part('Date').value = '2026-04-03';
+      part('Time').focus();
+      part('Time').value = '9:0';
+    });
+    await waitForTimers();
+
+    expect(part('Time')).toHaveValue('9:0');
+
+    await user.keyboard('5');
+    await user.tab();
+
+    expect(onChange).toHaveBeenLastCalledWith(new Date(2026, 3, 3, 9, 5));
+  });
 });
 
 describe('numbers', () => {
@@ -680,6 +852,29 @@ describe('numbers', () => {
     expect(onChange).not.toHaveBeenCalled();
   });
 
+  test('a Counter has the number typed before the page was hydrated when it changes', () => {
+    const counter = () => screen.getByLabelText<HTMLInputElement>('Field');
+    const states: unknown[] = [];
+    hydrate(
+      <Form>
+        <Counter
+          label="Field"
+          name="it"
+          required
+          onChange={() => {
+            states.push([counter().value, counter().checkValidity(), sent()]);
+          }}
+        />
+      </Form>,
+      () => {
+        counter().value = '23';
+      },
+    );
+
+    expect(states).toEqual([['23', true, [['it', '23']]]]);
+    expect(counter()).toHaveValue('23');
+  });
+
   test('a Counter button the app does not follow sends the old number', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
@@ -689,6 +884,7 @@ describe('numbers', () => {
 
     expect(onChange).toHaveBeenCalledOnce();
     expect(sent()).toEqual([['amount', '2']]);
+    expect(screen.getByRole('spinbutton')).toHaveValue('2');
   });
 
   test('a line break in the text is not taken for typing', async () => {

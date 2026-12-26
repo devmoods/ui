@@ -21,6 +21,8 @@ import {
   DialogRequestProvider,
   useDialogRequest,
 } from './DialogRequest';
+import { isComposingKey } from './isComposingKey';
+import { isEmptyNode } from './isEmptyNode';
 import { Modal } from './Modal';
 import { SearchInput } from './SearchInput';
 import { searchText } from './searchText';
@@ -202,15 +204,11 @@ function ActionSheet({
     isPopover && isOpen ? placeNextToAnchor : undefined,
   );
 
-  // `message={cond && 'Text'}` gives false. It renders nothing, so it
-  // must not leave an empty description and a gap either.
-  const description = message != null &&
-    typeof message !== 'boolean' &&
-    message !== '' && (
-      <Ariakit.DialogDescription render={<div />} className={styles.message}>
-        {message}
-      </Ariakit.DialogDescription>
-    );
+  const description = !isEmptyNode(message) && (
+    <Ariakit.DialogDescription render={<div />} className={styles.message}>
+      {message}
+    </Ariakit.DialogDescription>
+  );
 
   return (
     <Modal
@@ -297,7 +295,7 @@ function Actions({
   function navigate(event: KeyboardEvent<HTMLElement>) {
     const { key, target } = event;
     const inSearch = target === searchRef.current;
-    if (event.defaultPrevented || event.nativeEvent.isComposing) {
+    if (event.defaultPrevented || isComposingKey(event.nativeEvent)) {
       return;
     }
     if (inSearch && key === 'Escape') {
@@ -492,19 +490,21 @@ function Action({
       ref={ref}
       type="button"
       className={cx(styles.action, action.intent === 'danger' && styles.danger)}
-      aria-describedby={action.description != null ? descriptionId : undefined}
+      aria-describedby={
+        isEmptyNode(action.description) ? undefined : descriptionId
+      }
       disabled={action.disabled}
       onKeyDown={onKeyDown}
       onClick={onClick}
     >
-      {action.icon != null && (
+      {!isEmptyNode(action.icon) && (
         <span className={styles.icon} aria-hidden>
           {action.icon}
         </span>
       )}
       <span className={styles.text}>
         {action.label}
-        {action.description != null && (
+        {!isEmptyNode(action.description) && (
           // Read once as a description, separate from the button's name.
           <span aria-hidden id={descriptionId} className={styles.description}>
             {action.description}

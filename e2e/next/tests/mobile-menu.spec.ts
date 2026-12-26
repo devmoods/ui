@@ -246,6 +246,27 @@ test('a mounted modal opens from the menu and gives focus back on Escape', async
   await expect(page.getByRole('button', { name: 'Save' })).toBeVisible();
 });
 
+test('a palette beside the layout can be used from the menu', async ({
+  page,
+}) => {
+  await page.getByRole('button', { name: 'Menu' }).first().click();
+  const open = page.getByRole('button', { name: 'Search everything' });
+  await open.press('Enter');
+  const palette = page.getByRole('dialog', { name: 'Search everything' });
+
+  await expect(palette.getByRole('combobox')).toBeFocused();
+
+  await page.keyboard.type('orders');
+
+  await expect(palette.getByRole('combobox')).toHaveValue('orders');
+
+  // Escape closes the palette, and leaves the menu open.
+  await page.keyboard.press('Escape');
+
+  await expect(palette).toBeHidden();
+  await expect(open).toBeFocused();
+});
+
 test('updates behind the drawer cannot take focus or lose their own inert state', async ({
   page,
 }) => {

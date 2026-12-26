@@ -10,6 +10,7 @@ import {
   IoIosWarning,
 } from 'react-icons/io';
 
+import { isEmptyNode } from './isEmptyNode';
 import { useText } from './useText';
 import { cx } from './utils';
 
@@ -69,7 +70,7 @@ export function Alert({
         props.className,
         styles[intent],
         onClose && styles.dismissible,
-        title == null && styles.noTitle,
+        isEmptyNode(title) && styles.noTitle,
       )}
     >
       {onClose && (
@@ -85,12 +86,12 @@ export function Alert({
       <div className={styles.title}>
         <Icon className={styles.icon} aria-hidden="true" />
         {/* One flex item, so text and elements in the title flow as text. */}
-        {title != null && <span className={styles.titleText}>{title}</span>}
+        {!isEmptyNode(title) && (
+          <span className={styles.titleText}>{title}</span>
+        )}
       </div>
 
-      {/* `{details && <p />}` gives `false`. No empty box with a margin
-          for that, but `0` is shown. */}
-      {children != null && children !== false && children !== '' && (
+      {!isEmptyNode(children) && (
         <div className={styles.content}>{children}</div>
       )}
     </div>

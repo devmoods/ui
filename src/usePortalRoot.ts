@@ -13,6 +13,7 @@ import {
 } from 'react';
 
 import { useClientOnly } from './ClientOnly';
+import { isComposingKey } from './isComposingKey';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 
 export interface PortalRootOptions {
@@ -254,7 +255,7 @@ export function usePopupEscape() {
     hideOnEscape: (event: Escape) => {
       // Let the input method cancel a candidate without closing the popup.
       const nativeEvent = 'nativeEvent' in event ? event.nativeEvent : event;
-      if (nativeEvent.isComposing) {
+      if (isComposingKey(nativeEvent)) {
         return false;
       }
       escape.current = event;

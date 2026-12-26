@@ -74,6 +74,7 @@ test('filtering keeps the original ID, including with repeated labels', async ()
   await waitFor(() => expect(search).toHaveFocus());
   // Arrow keys can be used by the input method while composing.
   fireEvent.keyDown(search, { key: 'ArrowDown', isComposing: true });
+  fireEvent.keyDown(search, { key: 'ArrowDown', keyCode: 229 });
 
   expect(search).toHaveFocus();
 
