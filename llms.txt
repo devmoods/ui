@@ -91,8 +91,8 @@ export function Providers({ children }: { children: ReactNode }) {
 - Right-to-left languages, like Arabic and Hebrew, are not supported. Their
   dates, times and numbers are right, but the layout, arrow keys, swipes
   and back and forward icons stay left to right, also with `dir="rtl"` on
-  the page. Only `Slider` and the slide and swipe of `MobileNavigationStack`
-  follow it.
+  the page. Only `Slider`, the slide and swipe of `MobileNavigationStack`,
+  and the swipe and chevron of `ListGroupItem` follow it.
 - The default font is Inter, with Plus Jakarta Sans for headings. The
   library does not load fonts. Load them yourself (for example from Google
   Fonts), or set `fonts.base` in the theme. Without Plus Jakarta Sans,
@@ -425,6 +425,8 @@ export function Features() {
   with only text keeps its own height. `flush` drops the outer border, for
   a list inside a `Card` or `Panel`: put it directly in the card, and the
   dividers reach the edges while the text lines up with the title.
+  For the look of a list in iOS, and actions on a row, see "Lists like in
+  iOS".
 - `Grid`: equal columns that wrap by themselves. `minItemWidth` (default
   240px) and `spacing`. Use it for cards. `as="ul"` for a list.
 
@@ -528,6 +530,131 @@ export function Members({ onRemove }: { onRemove: (id: string) => void }) {
           </Button>
         }
       />
+    </ListGroup>
+  );
+}
+```
+
+### Lists like in iOS
+
+`appearance="grouped"` on a `ListGroup` gives rows in a card with round
+corners, a thin border and a soft shadow. A pressed row turns gray. Set it
+for the whole app with
+`createTheme({ listGroup: { appearance: 'grouped' } })`. `listGroup.radius`
+sets the corners (`20px` without it). The prop wins over the theme. With
+`flush` there is no card, only the gray of a pressed row.
+
+These work in both looks:
+
+- `header` on `ListGroup` is a small heading over the list, and names the
+  list for screen readers. `headerCount` is a number after it. The heading
+  is an `h2`, or set the level with `headerAs`. `footer` is a small note
+  under the list. `className`, `style` and `ref` go on the list, not on the
+  box around all three.
+- `chevron` on `ListGroupItem` is the arrow of a row that opens a page.
+- `marker` on `ListGroupItem` is a thin colored bar at the start, for a row
+  that needs the user: `danger`, `warning`, `success` or `info`. Screen
+  readers do not read it, and not all see the color. Always say the same
+  with text in the row.
+- `actions` on `ListGroupItem` is what the user can do with the row.
+
+One list of `actions` gives all the ways to reach them:
+
+- On a touch screen, a swipe to the left shows them as buttons at the end of
+  the row. A long swipe runs the action with `fullSwipe`. One row is open at
+  a time. A tap elsewhere, a scroll, a swipe to the right or Escape closes it.
+- A long press or a right click on the row opens a menu with them. A field
+  or another link in the row keeps the browser's own menu.
+- With the keyboard, Tab goes from the link of the row to a button that opens
+  the menu. The menu key works too.
+
+Each action has an `id`, a `label` and `onSelect`, and can have an `icon`,
+an `intent` and `disabled`. `intent` is `neutral` (gray, the default), `none`
+(the primary color) or `danger`. The buttons and the menu have the order of
+the list, so put the one with `fullSwipe` last, at the edge. The library
+never asks "are you sure?". Ask in `onSelect`, with `useConfirm`.
+
+Give every row the same shape: pass `actions={[]}` to a row that has none
+right now, so what the user typed in it is kept when it gets some. In a
+`ListGroup as="div"`, a row that is a link itself (`as="a"` or the link of
+your router) gets a `div` around it, with the buttons next to the link.
+
+In a `MobileNavigationStack`, a row in the grouped look that opened a view
+stays gray while the view covers it, and fades when the user comes back. The
+row must be opened by its own `LinkOverlay`, or be a link or a button itself.
+
+```tsx
+import {
+  LinkOverlay,
+  ListGroup,
+  ListGroupItem,
+  useConfirm,
+} from '@devmoods/ui';
+
+interface Order {
+  id: string;
+  customer: string;
+  problem?: string;
+}
+
+// Put a ConfirmProvider at the root of the app for useConfirm.
+export function WaitingOrders({
+  orders,
+  onArchive,
+  onDelete,
+}: {
+  orders: Order[];
+  onArchive: (id: string) => void;
+  onDelete: (id: string) => void;
+}) {
+  const confirm = useConfirm();
+
+  const remove = async (order: Order) => {
+    const isSure = await confirm({
+      title: `Delete the order from ${order.customer}?`,
+      confirmLabel: 'Delete',
+      intent: 'danger',
+    });
+    if (isSure) {
+      onDelete(order.id);
+    }
+  };
+
+  return (
+    <ListGroup
+      appearance="grouped"
+      header="Orders"
+      headerCount={orders.length}
+      footer="Orders are sent before 16:00."
+    >
+      {orders.map((order) => (
+        <ListGroupItem
+          key={order.id}
+          title={
+            <LinkOverlay href={`/orders/${order.id}`}>
+              {order.customer}
+            </LinkOverlay>
+          }
+          description={order.problem}
+          marker={order.problem ? 'warning' : undefined}
+          chevron
+          actions={[
+            {
+              id: 'delete',
+              label: 'Delete',
+              intent: 'danger',
+              onSelect: () => remove(order),
+            },
+            {
+              id: 'archive',
+              label: 'Archive',
+              intent: 'none',
+              fullSwipe: true,
+              onSelect: () => onArchive(order.id),
+            },
+          ]}
+        />
+      ))}
     </ListGroup>
   );
 }
@@ -3304,8 +3431,9 @@ export function Inbox() {
 ### Haptics
 
 `PullToRefresh` ticks when a pull is far enough, and `Switch` when the
-user toggles it. In the browser, Android vibrates for the pull, and iOS
-ticks for both. An app in a native shell, like a `WKWebView`, can give
+user toggles it. A `ListGroupItem` with `actions` ticks when a long swipe is
+far enough, and when a long press opens its menu. In the browser, Android
+vibrates for these, but not for `Switch`, and iOS ticks for all of them. An app in a native shell, like a `WKWebView`, can give
 its own haptics with `HapticsProvider`. It gets `'impact'` (a gesture
 reached its goal) or `'selection'` (a value changed). With a provider,
 the components do not use the browser fallback, so nothing ticks twice.
@@ -4250,6 +4378,9 @@ export const theme = createTheme({
 - `button.containedShadow` and `button.containedActiveShadow` take CSS
   `box-shadow` values for filled buttons at rest and while pressed.
   Each defaults to `none`. Text and outlined buttons stay flat.
+- `listGroup.appearance` sets the look of every `ListGroup`, `default` or
+  `grouped`, and `listGroup.radius` the corners of a grouped one. See "Lists
+  like in iOS".
 - `segmentedControl` sets the look of every `SegmentedControl`
   (`SegmentedControlTokens`): the track (`background`, `shadow`, `radius`
   and `inset`, the space around and between segments), the segments

@@ -189,6 +189,15 @@ export interface ThemeDefinition {
      */
     appearance?: 'list' | 'grouped';
   };
+  listGroup?: {
+    /**
+     * The look of `ListGroup`. `grouped` is the iOS look: rows in a card with
+     * round corners and a soft shadow. `default` is the default.
+     */
+    appearance?: 'default' | 'grouped';
+    /** The corners of the card in the grouped look. Default: `20px`. */
+    radius?: string;
+  };
   /**
    * The look of `SegmentedControl`. Every token is a CSS value, and each
    * one that is not set keeps the default look.

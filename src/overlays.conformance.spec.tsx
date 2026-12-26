@@ -28,6 +28,8 @@ import { DateTimePicker } from './DateTimePicker';
 import { Dialog } from './Dialog';
 import { DropdownMenu } from './DropdownMenu';
 import { ImageLightbox } from './ImageLightbox';
+import { LinkOverlay } from './LinkOverlay';
+import { ListGroup, ListGroupItem } from './ListGroup';
 import { MobileNavigationStack } from './MobileNavigationStack';
 import { Modal } from './Modal';
 import { Picker } from './Picker';
@@ -320,6 +322,45 @@ const overlays: Overlay[] = [
     isOpen: () => visible('menu'),
   },
   {
+    name: 'ListGroupItem actions',
+    render: () => (
+      <ListGroup>
+        <ListGroupItem
+          title="Kari"
+          actions={[{ id: 'edit', label: 'Edit', onSelect: () => {} }]}
+        />
+      </ListGroup>
+    ),
+    trigger: () => screen.getByRole('button', { name: 'Actions Kari' }),
+    open: async (user) => {
+      await user.click(screen.getByRole('button', { name: 'Actions Kari' }));
+      return screen.findByRole('menu');
+    },
+    isOpen: () => visible('menu'),
+  },
+  {
+    // From a link in the row, which gets focus back.
+    name: 'ListGroupItem right click',
+    render: () => (
+      <ListGroup>
+        <ListGroupItem
+          title={<LinkOverlay as="button">Open</LinkOverlay>}
+          actions={[{ id: 'edit', label: 'Edit', onSelect: () => {} }]}
+        />
+      </ListGroup>
+    ),
+    trigger: () => screen.getByRole('button', { name: 'Open' }),
+    open: async (user) => {
+      act(() => screen.getByRole('button', { name: 'Open' }).focus());
+      await user.pointer({
+        keys: '[MouseRight]',
+        target: screen.getByRole('button', { name: 'Open' }),
+      });
+      return screen.findByRole('menu');
+    },
+    isOpen: () => visible('menu'),
+  },
+  {
     name: 'Tooltip',
     render: () => (
       <Tooltip title="Overlay">
@@ -490,6 +531,8 @@ test('every popup is checked', () => {
     'ActionSheet grouped',
     'Popover',
     'DropdownMenu',
+    'ListGroupItem actions',
+    'ListGroupItem right click',
     'Tooltip',
     'DatePicker',
     'DateRangePicker',

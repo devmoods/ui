@@ -9,11 +9,95 @@
   border: var(--borders-width) var(--borders-style) var(--colors-border);
   border-radius: var(--border-radius-s);
   width: 100%;
+  // Not the colors of a grouped list around this one.
+  --list-group-hover: initial;
+  --list-group-pressed: initial;
+  --list-group-muted: initial;
 }
 
 .listGroup[data-flush='true'] {
   border: none;
   border-radius: 0;
+}
+
+// A swiped row and its buttons move under the edge of the list.
+.listGroup:has([data-swipe-row]) {
+  overflow: clip;
+}
+
+@supports not selector(:has(a)) {
+  .listGroup {
+    overflow: clip;
+  }
+}
+
+.grouped {
+  --list-group-soft: color-mix(
+    in srgb,
+    var(--colors-primary-text) 7%,
+    var(--colors-surface)
+  );
+  --list-group-hover: color-mix(
+    in srgb,
+    var(--colors-primary-text) 3%,
+    var(--colors-surface)
+  );
+  --list-group-pressed: var(--list-group-soft);
+  // Muted text also has to be readable on a pressed row. themes.spec.ts
+  // checks these parts.
+  --list-group-muted: color-mix(
+    in srgb,
+    var(--colors-gray-50) 75%,
+    var(--colors-primary-text)
+  );
+}
+
+.card {
+  --list-group-padding: 15px 16px;
+  // Round corners also cut a row that is pressed or swiped.
+  overflow: clip;
+  background: var(--colors-surface);
+  border-radius: var(--list-group-radius, 20px);
+  box-shadow: var(--shadows-elevation1);
+}
+
+.group {
+  width: 100%;
+}
+
+.header {
+  display: flex;
+  align-items: baseline;
+  gap: var(--spacing-s);
+  padding-inline: 16px;
+  margin-bottom: var(--spacing-s);
+  color: var(--colors-gray-50);
+  font-size: calc(13px * var(--typography-scale, 1));
+  line-height: calc(18px * var(--typography-scale, 1));
+}
+
+.heading {
+  min-width: 0;
+  margin: 0;
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+  letter-spacing: normal;
+  overflow-wrap: anywhere;
+}
+
+.count {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.footer {
+  padding-inline: 16px;
+  margin-top: var(--spacing-s);
+  color: var(--colors-gray-50);
+  font-size: calc(13px * var(--typography-scale, 1));
+  line-height: calc(18px * var(--typography-scale, 1));
+  overflow-wrap: anywhere;
 }
 
 // Card and Panel set --list-group-bleed to their padding. A flush list
@@ -44,6 +128,21 @@
       padding-bottom: max(var(--list-group-padding), var(--list-group-bleed));
     }
   }
+}
+
+// With a header or a footer, the rows still reach the sides.
+:where([data-list-group-bleed]) > .group > .listGroup[data-flush='true'] {
+  width: auto;
+  margin-inline: calc(-1 * var(--list-group-bleed));
+
+  > .listGroupItem {
+    padding-inline: max(var(--list-group-padding), var(--list-group-bleed));
+  }
+}
+
+// There the heading lines up with the title of the card.
+:where([data-list-group-bleed]) > .group > :is(.header, .footer) {
+  padding-inline: 0;
 }
 
 // Every row holds its own LinkOverlay, so it never covers the Card or
@@ -109,20 +208,18 @@
 
   &:not(:disabled, [aria-disabled='true']):active:not(#{$dragged}) {
     text-decoration: none;
-    background: color-mix(
-      in srgb,
-      var(--colors-primary) 12%,
-      var(--colors-surface)
+    background: var(
+      --list-group-pressed,
+      color-mix(in srgb, var(--colors-primary) 12%, var(--colors-surface))
     );
   }
 
   @media (hover: hover) {
     &:not(:disabled, [aria-disabled='true']):hover {
       text-decoration: none;
-      background: color-mix(
-        in srgb,
-        var(--colors-primary) 6%,
-        var(--colors-surface)
+      background: var(
+        --list-group-hover,
+        color-mix(in srgb, var(--colors-primary) 6%, var(--colors-surface))
       );
     }
   }
@@ -150,8 +247,46 @@
 }
 
 .end {
-  margin-left: auto;
-  text-align: right;
+  margin-inline-start: auto;
+  text-align: end;
+}
+
+.chevron {
+  flex-shrink: 0;
+  margin-inline-end: -4px;
+  color: var(--colors-gray-50);
+}
+
+// A rule of its own: browsers without :dir() drop it.
+.chevron:dir(rtl) {
+  transform: scaleX(-1);
+}
+
+.marked::before {
+  content: '';
+  position: absolute;
+  inset-block: 18px;
+  inset-inline-start: 0;
+  width: 3px;
+  border-start-end-radius: 4px;
+  border-end-end-radius: 4px;
+  background: var(--colors-warning);
+
+  @media (forced-colors: active) {
+    background: CanvasText;
+  }
+}
+
+.marked[data-marker='danger']::before {
+  background: var(--colors-danger);
+}
+
+.marked[data-marker='success']::before {
+  background: var(--colors-success);
+}
+
+.marked[data-marker='info']::before {
+  background: var(--colors-info);
 }
 
 // Not a flex box: text in the children, like `Posted <RelativeTime /> ago`,
@@ -167,7 +302,7 @@
 }
 
 .description {
-  color: var(--colors-gray-50);
+  color: var(--list-group-muted, var(--colors-gray-50));
   font-size: calc(15px * var(--typography-scale, 1));
   line-height: calc(20px * var(--typography-scale, 1));
   // A URL or an id has no spaces. Wrap it, or it sticks out on a phone.
@@ -206,10 +341,9 @@
 
   @media (hover: hover) {
     &:hover {
-      background: color-mix(
-        in srgb,
-        var(--colors-primary) 6%,
-        var(--colors-surface)
+      background: var(
+        --list-group-hover,
+        color-mix(in srgb, var(--colors-primary) 6%, var(--colors-surface))
       );
     }
   }
@@ -223,10 +357,9 @@
         .listGroupItem th .listGroupItem *
       )
   ) {
-    background: color-mix(
-      in srgb,
-      var(--colors-primary) 12%,
-      var(--colors-surface)
+    background: var(
+      --list-group-pressed,
+      color-mix(in srgb, var(--colors-primary) 12%, var(--colors-surface))
     );
   }
 }
@@ -240,4 +373,220 @@
 .listGroupItem:last-child {
   border-bottom-left-radius: inherit;
   border-bottom-right-radius: inherit;
+}
+
+// A finger that lands to scroll must not make a row blink. See _press.scss.
+// Not in the default look, where a fast tap must show something.
+@media (hover: none) {
+  .grouped :is(a, button).listGroupItem:active:not(#{$dragged}) {
+    transition: background-color 0s $press-delay;
+  }
+
+  .grouped
+    .listGroupItem:has([data-link-overlay]:active:not(#{$dragged})):not(
+      :has(.listGroup)
+    ) {
+    transition: background-color 0s $press-delay;
+  }
+}
+
+// The row that opened the page over this one. See useLitRow.ts.
+.listGroupItem[data-lit] {
+  background: var(--list-group-soft);
+}
+
+.listGroupItem[data-lit='fading'] {
+  background: none;
+  animation: fade 450ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@keyframes fade {
+  from {
+    background-color: var(--list-group-soft);
+  }
+
+  to {
+    background-color: transparent;
+  }
+}
+
+// The row with actions, around a row that is a link or a button itself.
+.holder {
+  padding: 0;
+}
+
+.listGroupItem[data-swipe-row] {
+  // The browser scrolls up and down, and rowSwipe.ts has the rest.
+  touch-action: pan-y pinch-zoom;
+
+  // A long press opens our menu, and not the one of iOS for a link. It
+  // selects no text either.
+  @media (hover: none) {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+
+    a,
+    img {
+      -webkit-user-drag: none;
+    }
+  }
+}
+
+// Next to the end of the row, so they come in when the row moves. The width
+// is set in rowSwipe.ts.
+.actions {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 100%;
+  display: flex;
+  width: max-content;
+}
+
+.action {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 44px;
+  padding: 4px 14px;
+  border: 0;
+  overflow: hidden;
+  color: var(--action-text);
+  background: var(--action-color);
+  font: inherit;
+  font-size: calc(13px * var(--typography-scale, 1));
+  line-height: calc(16px * var(--typography-scale, 1));
+  font-weight: 500;
+  cursor: var(--cursor-pointer);
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  --action-color: color-mix(
+    in srgb,
+    var(--colors-primary-text) 14%,
+    var(--colors-surface)
+  );
+  --action-text: var(--colors-primary-text);
+
+  &:first-of-type {
+    min-width: 72px;
+  }
+
+  & + & {
+    border-inline-start: 1px solid var(--colors-surface);
+  }
+
+  &[data-intent='none'] {
+    --action-color: var(--colors-primary);
+    --action-text: var(--colors-on-primary);
+  }
+
+  &[data-intent='danger'] {
+    --action-color: var(--colors-danger);
+    --action-text: var(--colors-on-danger);
+  }
+
+  &:disabled {
+    cursor: default;
+
+    > * {
+      opacity: 0.5;
+    }
+  }
+
+  &:not(:disabled):active:not(#{$dragged}) {
+    background: color-mix(in srgb, var(--action-color), black 12%);
+  }
+
+  &:focus-visible {
+    outline: var(--focus-ring-width) solid var(--action-text);
+    outline-offset: calc(-2px - var(--focus-ring-width));
+  }
+}
+
+.actionIcon {
+  display: flex;
+  font-size: 20px;
+}
+
+.actionLabel {
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+// A long swipe: the action that will run takes all the room.
+.actions[data-full] .action {
+  transition:
+    flex-grow 200ms cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 200ms;
+
+  &[data-expanded] {
+    flex-grow: 1000;
+  }
+
+  &:not([data-expanded]) {
+    flex: 0 1 0;
+    min-width: 0;
+    padding-inline: 0;
+    border: 0;
+    opacity: 0;
+  }
+}
+
+// Over the end of the row, and only while it is used from the keyboard.
+.more {
+  position: absolute;
+  z-index: 2;
+  inset-block: 0;
+  inset-inline-end: 8px;
+  display: flex;
+  align-items: center;
+}
+
+.moreButton {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: var(--borders-width) var(--borders-style) var(--colors-border);
+  border-radius: var(--border-radius-s);
+  color: var(--colors-primary-text);
+  background: var(--colors-surface);
+  font-size: 22px;
+  cursor: var(--cursor-pointer);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+
+  &:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+    outline-offset: calc(-1 * var(--focus-ring-width));
+  }
+
+  &:active:not(#{$dragged}) {
+    background: color-mix(
+      in srgb,
+      var(--colors-primary-text) 8%,
+      var(--colors-surface)
+    );
+  }
+
+  &:not(:focus-visible, [data-shown]) {
+    width: 1px;
+    height: 1px;
+    border: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    clip-path: inset(50%);
+  }
+}
+
+// See-through. The page does not scroll under an open menu, as in iOS.
+.menuBackdrop {
+  touch-action: none;
 }

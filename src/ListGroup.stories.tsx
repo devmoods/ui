@@ -1,9 +1,14 @@
+import styles from './ListGroup.stories.module.scss';
+
 import { useId, useState } from 'react';
 import {
+  HiOutlineArchiveBox,
   HiOutlineBolt,
+  HiOutlineEnvelope,
   HiOutlineChevronRight,
   HiOutlineEllipsisHorizontal,
   HiOutlineTrash,
+  HiOutlineTruck,
 } from 'react-icons/hi2';
 
 import { Avatar } from './Avatar';
@@ -11,9 +16,25 @@ import { Badge } from './Badge';
 import { Button } from './Button';
 import { Card } from './Card';
 import { Checkbox } from './Checkbox';
+import { ConfirmProvider, useConfirm } from './Confirm';
+import { Stack } from './Layout';
 import { LinkOverlay } from './LinkOverlay';
-import { ListGroup, ListGroupItem } from './ListGroup';
+import {
+  ListGroup,
+  type ListGroupAppearance,
+  ListGroupItem,
+  type ListGroupItemAction,
+} from './ListGroup';
+import { MobileNavigationStack } from './MobileNavigationStack';
 import { Panel } from './Panel';
+import {
+  Control,
+  Intro,
+  jsx,
+  Playground as PlaygroundLayout,
+  Toggles,
+} from './storybook/Playground';
+import { Switch } from './Switch';
 
 /**
  * With only children, each row is a line of text. Use it for short, simple
@@ -60,7 +81,16 @@ export function InsideCardAndPanel() {
         <h3 className="dmk-text-headline dmk-margin-bottom-xs">In a Panel</h3>
         {rows}
       </Panel>
-      <Panel elevation="1">{rows}</Panel>
+      <Panel elevation="1">
+        <ListGroup
+          flush
+          header="With a header"
+          footer="The header lines up with the text."
+        >
+          <ListGroupItem title="Invoices" end={<Badge>5</Badge>} />
+          <ListGroupItem title="Refunds" end={<Badge>1</Badge>} />
+        </ListGroup>
+      </Panel>
     </div>
   );
 }
@@ -227,5 +257,257 @@ export function Webhooks() {
         end={<Badge>Paused</Badge>}
       />
     </ListGroup>
+  );
+}
+
+/**
+ * `appearance="grouped"` is the look of the lists in iOS. Set it for the
+ * whole app with `createTheme({ listGroup: { appearance: 'grouped' } })`.
+ */
+export function Grouped() {
+  const [appearance, setAppearance] = useState<ListGroupAppearance>('grouped');
+  const [chevron, setChevron] = useState(true);
+  const [marker, setMarker] = useState(true);
+  const [header, setHeader] = useState(true);
+
+  const code = `${jsx('ListGroup', [
+    appearance === 'grouped' && 'appearance="grouped"',
+    header && 'header="Waiting for you"',
+    header && 'headerCount={2}',
+    header && 'footer="Orders are sent before 16:00."',
+  ])}
+
+${jsx('ListGroupItem', [
+  'title={<LinkOverlay href="#order-1042">Order 1042</LinkOverlay>}',
+  'description="The address is missing"',
+  marker && 'marker="warning"',
+  chevron && 'chevron',
+])}`;
+
+  return (
+    <>
+      <Intro>
+        A heading over the card says what the rows are, and a note under it
+        explains. The arrow is for rows that open a page. The bar at the start
+        is for a row that needs the user, and the text says why.
+      </Intro>
+      <PlaygroundLayout
+        code={code}
+        controls={
+          <>
+            <Control label="Appearance">
+              <Toggles
+                name="appearance"
+                value={appearance}
+                onChange={setAppearance}
+                options={[
+                  ['grouped', 'Grouped'],
+                  ['default', 'Default'],
+                ]}
+              />
+            </Control>
+            <Switch
+              checked={header}
+              onChange={(e) => setHeader(e.currentTarget.checked)}
+            >
+              Header and footer
+            </Switch>
+            <Switch
+              checked={chevron}
+              onChange={(e) => setChevron(e.currentTarget.checked)}
+            >
+              Chevron
+            </Switch>
+            <Switch
+              checked={marker}
+              onChange={(e) => setMarker(e.currentTarget.checked)}
+            >
+              Marker
+            </Switch>
+          </>
+        }
+      >
+        <div className={styles.page}>
+          <ListGroup
+            appearance={appearance}
+            aria-label={header ? undefined : 'Waiting for you'}
+            header={header && 'Waiting for you'}
+            headerCount={2}
+            footer={header && 'Orders are sent before 16:00.'}
+          >
+            <ListGroupItem
+              start={<HiOutlineTruck aria-hidden size={22} />}
+              title={<LinkOverlay href="#order-1042">Order 1042</LinkOverlay>}
+              description="The address is missing"
+              marker={marker ? 'warning' : undefined}
+              chevron={chevron}
+            />
+            <ListGroupItem
+              start={<HiOutlineEnvelope aria-hidden size={22} />}
+              title={<LinkOverlay href="#message-7">Kari Nordmann</LinkOverlay>}
+              description="Can I change the size?"
+              end={<Badge>New</Badge>}
+              chevron={chevron}
+            />
+          </ListGroup>
+        </div>
+      </PlaygroundLayout>
+    </>
+  );
+}
+
+const startMessages = [
+  { id: 1, from: 'Kari Nordmann', text: 'Can I change the size?' },
+  { id: 2, from: 'Ola Hansen', text: 'Thank you, it fits well.' },
+  { id: 3, from: 'Nora Berg', text: 'When is the order sent?' },
+  { id: 4, from: 'Emil Lie', text: 'The box was open when it came.' },
+];
+
+function Messages() {
+  const [messages, setMessages] = useState(startMessages);
+  const [unread, setUnread] = useState([1, 3]);
+  const confirm = useConfirm();
+
+  const remove = (id: number) =>
+    setMessages((current) => current.filter((message) => message.id !== id));
+
+  const actionsFor = ({
+    id,
+    from,
+  }: (typeof startMessages)[number]): ListGroupItemAction[] => [
+    {
+      id: 'read',
+      label: unread.includes(id) ? 'Read' : 'Unread',
+      icon: <HiOutlineEnvelope />,
+      onSelect: () =>
+        setUnread((current) =>
+          current.includes(id)
+            ? current.filter((x) => x !== id)
+            : [...current, id],
+        ),
+    },
+    {
+      id: 'delete',
+      label: 'Delete',
+      icon: <HiOutlineTrash />,
+      intent: 'danger',
+      onSelect: async () => {
+        const isSure = await confirm({
+          title: `Delete the message from ${from}?`,
+          confirmLabel: 'Delete',
+          intent: 'danger',
+        });
+        if (isSure) {
+          remove(id);
+        }
+      },
+    },
+    {
+      id: 'archive',
+      label: 'Archive',
+      icon: <HiOutlineArchiveBox />,
+      intent: 'none',
+      fullSwipe: true,
+      onSelect: () => remove(id),
+    },
+  ];
+
+  return (
+    <Stack spacing="m" className={styles.page}>
+      <ListGroup
+        appearance="grouped"
+        header="Messages"
+        headerCount={messages.length}
+        footer="Swipe a row, hold it, or right click it."
+      >
+        {messages.map((message) => (
+          <ListGroupItem
+            key={message.id}
+            title={
+              <LinkOverlay href={`#message-${message.id}`}>
+                {message.from}
+              </LinkOverlay>
+            }
+            description={message.text}
+            end={unread.includes(message.id) && <Badge>New</Badge>}
+            chevron
+            actions={actionsFor(message)}
+          />
+        ))}
+      </ListGroup>
+      {messages.length < startMessages.length && (
+        <Button variant="outlined" onClick={() => setMessages(startMessages)}>
+          Get the messages back
+        </Button>
+      )}
+    </Stack>
+  );
+}
+
+/**
+ * On a phone, swipe a row to the left for its actions, or hold it for a menu.
+ * A long swipe archives it at once. With a mouse, right click the row. With a
+ * keyboard, press Tab after the link of the row to get to its menu.
+ *
+ * Delete asks first, and that is the app's own `useConfirm` in `onSelect`.
+ */
+export function RowActions() {
+  return (
+    <ConfirmProvider>
+      <Messages />
+    </ConfirmProvider>
+  );
+}
+
+/**
+ * In a `MobileNavigationStack` the row that opened a page stays lit under
+ * it, and fades when the user comes back. So the user sees where they were.
+ */
+export function OpensAPage() {
+  const [city, setCity] = useState<string>();
+  const back = () => setCity(undefined);
+
+  return (
+    <MobileNavigationStack
+      className={styles.phone}
+      onBack={back}
+      views={[
+        {
+          key: 'cities',
+          content: (
+            <div className={styles.page}>
+              <ListGroup appearance="grouped" header="Trips">
+                {['Bergen', 'Kyoto', 'Lisbon'].map((name) => (
+                  <ListGroupItem
+                    key={name}
+                    title={
+                      <LinkOverlay as="button" onClick={() => setCity(name)}>
+                        {name}
+                      </LinkOverlay>
+                    }
+                    chevron
+                  />
+                ))}
+              </ListGroup>
+            </div>
+          ),
+        },
+        ...(city
+          ? [
+              {
+                key: city,
+                content: (
+                  <Stack spacing="m" className={styles.page}>
+                    <h3 className="dmk-text-headline">{city}</h3>
+                    <Button variant="outlined" onClick={back}>
+                      Back to the trips
+                    </Button>
+                  </Stack>
+                ),
+              },
+            ]
+          : []),
+      ]}
+    />
   );
 }

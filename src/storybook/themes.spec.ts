@@ -191,6 +191,51 @@ test.each(Object.keys(themes) as ThemeKey[])(
   },
 );
 
+// A pressed or lit row of a grouped ListGroup: 7% of the text color on the
+// surface. The muted text on it is gray-50 with some of the text color. A
+// theme with a gray-50 that is hard to read on the surface too is left out.
+// Also the gray button of a swipe. The others have the colors of a Button.
+test('a pressed grouped row and the gray button of a swipe are readable, light and dark', () => {
+  const failures: string[] = [];
+
+  for (const key of Object.keys(themes) as ThemeKey[]) {
+    const light: Theme = themes[key];
+
+    for (const [mode, { tokens }] of [
+      ['light', light],
+      ['dark', getDarkTheme(key) ?? convertToDarkTheme(light)],
+      ['automatic dark', convertToDarkTheme(light)],
+    ] as const) {
+      const { colors } = tokens;
+      const surface = compositeOver(RGBAToHex(colors.surface), '#ffffff');
+      const on = (color: string) =>
+        compositeOver(RGBAToHex(color), RGBAToHex(colors.surface));
+      const mix = (a: RGB, b: RGB, part: number) =>
+        a.map((x, i) => x * part + b[i] * (1 - part)) as unknown as RGB;
+      const text = on(colors.primaryText);
+      const muted = on(colors.gray[50]);
+      const pressed = mix(text, surface, 0.07);
+      const isMutedReadable = rgbContrast(muted, surface) >= 4.5;
+
+      const pairs: Record<string, [RGB, RGB]> = {
+        ...(isMutedReadable && {
+          description: [mix(muted, text, 0.75), pressed],
+        }),
+        neutral: [text, mix(text, surface, 0.14)],
+      };
+
+      for (const [name, [a, b]] of Object.entries(pairs)) {
+        const ratio = rgbContrast(a, b);
+        if (ratio < 4.5) {
+          failures.push(`${key} ${mode} ${name}: ${ratio.toFixed(2)}`);
+        }
+      }
+    }
+  }
+
+  expect(failures).toEqual([]);
+});
+
 // The themes the Storybook tests check, light and in dark mode.
 const CANARY_THEMES = [
   'default',
