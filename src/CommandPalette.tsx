@@ -17,6 +17,7 @@ import {
 import { IoIosSearch } from 'react-icons/io';
 
 import { Backdrop } from './Backdrop';
+import { isEmptyNode } from './isEmptyNode';
 import { useModalStack } from './modalStack';
 import { OverlayPortal } from './OverlayPortal';
 import { searchText } from './searchText';
@@ -586,7 +587,7 @@ const Item = memo(function Item({
   const store = Ariakit.useComboboxContext()!;
   const id = useId();
   const describedBy = [
-    item.description != null && `${id}-description`,
+    !isEmptyNode(item.description) && `${id}-description`,
     item.shortcut != null && `${id}-shortcut`,
   ]
     .filter(Boolean)
@@ -618,14 +619,14 @@ const Item = memo(function Item({
       // Ariakit does not click a disabled item.
       onClick={() => onChoose(item)}
     >
-      {item.icon != null && (
+      {!isEmptyNode(item.icon) && (
         <span className={styles.icon} aria-hidden>
           {item.icon}
         </span>
       )}
       <span className={styles.text}>
         {item.label}
-        {item.description != null && (
+        {!isEmptyNode(item.description) && (
           // Read once as a description, apart from the name.
           <span
             aria-hidden

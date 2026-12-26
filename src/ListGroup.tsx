@@ -2,6 +2,7 @@ import styles from './ListGroup.module.scss';
 
 import { type ReactNode } from 'react';
 
+import { isEmptyNode } from './isEmptyNode';
 import { type ResponsiveSpacingValue } from './Layout';
 import { responsiveCss } from './responsiveCss';
 import { withAs, cx } from './utils';
@@ -60,7 +61,7 @@ export const ListGroupItem = withAs<ListGroupItemProps, 'li'>(
     children,
     ...props
   }) {
-    if (start == null && title == null && description == null && end == null) {
+    if ([start, title, description, end].every(isEmptyNode)) {
       return (
         <Component
           {...props}
@@ -79,15 +80,15 @@ export const ListGroupItem = withAs<ListGroupItemProps, 'li'>(
         className={cx(styles.listGroupItem, styles.rich, className)}
         data-link-overlay-holder=""
       >
-        {start != null && <div className={styles.start}>{start}</div>}
+        {!isEmptyNode(start) && <div className={styles.start}>{start}</div>}
         <div className={styles.content}>
-          {title != null && <div className={styles.title}>{title}</div>}
-          {description != null && (
+          {!isEmptyNode(title) && <div className={styles.title}>{title}</div>}
+          {!isEmptyNode(description) && (
             <div className={styles.description}>{description}</div>
           )}
           {children}
         </div>
-        {end != null && <div className={styles.end}>{end}</div>}
+        {!isEmptyNode(end) && <div className={styles.end}>{end}</div>}
       </Component>
     );
   },

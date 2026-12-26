@@ -19,6 +19,7 @@ import { IoIosClose } from 'react-icons/io';
 
 import { Backdrop } from './Backdrop';
 import { handleHoverEscape } from './hoverEscape';
+import { isEmptyNode } from './isEmptyNode';
 import { useModalStack } from './modalStack';
 import { OverlayPortal } from './OverlayPortal';
 import { ThemeScopeContext } from './themeScopeContext';
@@ -335,10 +336,6 @@ export function Modal({
       )}
     </>
   );
-}
-
-function isEmptyNode(node: ReactNode) {
-  return node == null || typeof node === 'boolean' || node === '';
 }
 
 // A keyboard can shorten the scroll area after the browser has already

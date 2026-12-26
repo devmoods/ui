@@ -7,6 +7,7 @@ import {
   HiArrowUpRight,
 } from 'react-icons/hi2';
 
+import { isEmptyNode } from './isEmptyNode';
 import { useText } from './useText';
 import { cx, withAs } from './utils';
 
@@ -86,23 +87,23 @@ export const Stat = withAs<StatProps, 'div'>(function Stat({
     >
       <div className={styles.label}>{label}</div>
       <div className={styles.value}>{value}</div>
-      {(change != null || TrendIcon != null) && (
+      {(!isEmptyNode(change) || TrendIcon != null) && (
         <div className={styles.change} data-intent={intent}>
           {TrendIcon && <TrendIcon className={styles.icon} aria-hidden />}
           {trendText != null && (
             <span className={styles.hidden}>
               {trendText}
-              {change != null && ' '}
+              {!isEmptyNode(change) && ' '}
             </span>
           )}
           {/* One flex item, so text and elements flow as text. */}
-          {change != null && <span>{change}</span>}
+          {!isEmptyNode(change) && <span>{change}</span>}
         </div>
       )}
-      {description != null && (
+      {!isEmptyNode(description) && (
         <div className={styles.description}>{description}</div>
       )}
-      {chart != null && <div className={styles.chart}>{chart}</div>}
+      {!isEmptyNode(chart) && <div className={styles.chart}>{chart}</div>}
     </Component>
   );
 });

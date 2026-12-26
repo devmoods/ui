@@ -3,6 +3,7 @@ import styles from './Card.module.scss';
 import { type ReactNode } from 'react';
 
 import { flowText } from './flowText';
+import { isEmptyNode } from './isEmptyNode';
 import { type PanelProps } from './Panel';
 import { responsiveCss } from './responsiveCss';
 import { type ResponsiveValue } from './useResponsiveValue';
@@ -72,15 +73,19 @@ export const Card = withAs<CardProps, 'div'>(function Card({
       // A table row with a card in a cell leaves the card's link to it.
       data-link-overlay-holder=""
     >
-      {media != null && <div className={styles.media}>{media}</div>}
+      {!isEmptyNode(media) && <div className={styles.media}>{media}</div>}
       <div className={styles.body} data-list-group-bleed>
-        {eyebrow != null && <div className={styles.eyebrow}>{eyebrow}</div>}
-        {title != null && <Title className={styles.title}>{title}</Title>}
-        {description != null && (
+        {!isEmptyNode(eyebrow) && (
+          <div className={styles.eyebrow}>{eyebrow}</div>
+        )}
+        {!isEmptyNode(title) && <Title className={styles.title}>{title}</Title>}
+        {!isEmptyNode(description) && (
           <div className={styles.description}>{description}</div>
         )}
         {flowText(children, styles.text)}
-        {actions != null && <div className={styles.actions}>{actions}</div>}
+        {!isEmptyNode(actions) && (
+          <div className={styles.actions}>{actions}</div>
+        )}
       </div>
     </Component>
   );

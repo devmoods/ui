@@ -26,6 +26,7 @@ import { HiCheck, HiChevronUpDown, HiXMark } from 'react-icons/hi2';
 import { Backdrop } from './Backdrop';
 import { Button } from './Button';
 import { HelperText, Label, TextErrorMessage } from './Form';
+import { isEmptyNode } from './isEmptyNode';
 import { OverlayPortal } from './OverlayPortal';
 import { SearchInput } from './SearchInput';
 import { searchText } from './searchText';
@@ -983,14 +984,14 @@ export function Picker(props: PickerProps) {
             {isSelected && <HiCheck />}
           </span>
         )}
-        {option.icon != null && (
+        {!isEmptyNode(option.icon) && (
           <span className={styles.icon} aria-hidden="true">
             {option.icon}
           </span>
         )}
         <span className={styles.itemText}>
           <span className={styles.itemLabel}>{option.label}</span>
-          {option.description != null && (
+          {!isEmptyNode(option.description) && (
             <span className={styles.description}>{option.description}</span>
           )}
         </span>

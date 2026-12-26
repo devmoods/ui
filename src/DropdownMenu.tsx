@@ -6,6 +6,7 @@ import { use, type ComponentProps, type ReactNode } from 'react';
 import { IoIosArrowDown, IoIosCheckmark } from 'react-icons/io';
 
 import { Button, type ButtonProps } from './Button';
+import { isEmptyNode } from './isEmptyNode';
 import { OverlayPortal } from './OverlayPortal';
 import { ThemeScopeContext } from './themeScopeContext';
 import { usePopupEscape, usePortalRoot } from './usePortalRoot';
@@ -140,7 +141,7 @@ export function DropdownMenu({
                     'aria-checked': selected,
                   })}
                 >
-                  {icon != null && (
+                  {!isEmptyNode(icon) && (
                     <span className={styles.icon} aria-hidden>
                       {icon}
                     </span>

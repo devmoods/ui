@@ -38,6 +38,7 @@ import {
   scaleAround,
   zoomAround,
 } from './imageZoom';
+import { isEmptyNode } from './isEmptyNode';
 import { useModalStack } from './modalStack';
 import { OverlayPortal } from './OverlayPortal';
 import { ThemeScopeContext } from './themeScopeContext';
@@ -1100,7 +1101,7 @@ export function ImageLightbox({
                       draggable={false}
                     />
                   )}
-                  {image?.caption != null && (
+                  {image != null && !isEmptyNode(image.caption) && (
                     <div className={styles.caption}>{image.caption}</div>
                   )}
                 </div>
