@@ -1260,6 +1260,8 @@ export function PhotoUpload() {
   icon, the name, the size and how the upload goes. It only shows files. Your
   app keeps the list and sends the files. Each item has an `id` that you make
   (the same file can be chosen twice), a `name`, and `file` for a chosen file.
+  Use a unique string or number for each `id`. The number `1` and the string
+  `'1'` identify different files.
   A file that is already on the server has no `file`: give `src` for its
   picture, and `size` in bytes when you know it. Both kinds can be in the same
   list, like in an edit form. `status` is `'uploading'`, `'done'` or

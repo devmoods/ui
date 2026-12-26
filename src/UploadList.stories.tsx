@@ -26,9 +26,9 @@ const sunset = landscape('#f0a27c', '#5b3a5e');
 const winter = landscape('#c9d8e6', '#6b8299');
 
 const examples: UploadItem[] = [
-  { id: 'lake', name: 'lake.jpg', src: lake, size: 2_400_000 },
+  { id: 1, name: 'lake.jpg', src: lake, size: 2_400_000 },
   {
-    id: 'sunset',
+    id: '1',
     name: 'sunset.jpg',
     src: sunset,
     size: 3_100_000,
