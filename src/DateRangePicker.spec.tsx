@@ -1392,3 +1392,68 @@ test('an uncontrolled range shows the default during a reset blur', async () => 
 
   expect(dates()).toBe(before);
 });
+
+// Focus stays in the field, so no blur ends the press.
+describe.each([
+  ['a finger scrolled the days', true],
+  ['a press that did not move focus', false],
+])('<DateRangePicker /> after %s', (_, canceled) => {
+  const renderPressed = async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <>
+        <DateRangePicker
+          label="Date"
+          defaultValue={october}
+          onChange={onChange}
+        />
+        <input aria-label="Note" />
+      </>,
+    );
+    const input = screen.getByLabelText('Date');
+    await user.click(input);
+    const grid = screen.getByRole('grid');
+    fireEvent.pointerDown(grid, { pointerType: 'touch' });
+
+    if (canceled) {
+      fireEvent.pointerCancel(grid, { pointerType: 'touch' });
+    }
+
+    return { user, onChange, input };
+  };
+
+  test.each(['Tab', 'a click'])('%s saves typed text', async (leave) => {
+    const { user, onChange, input } = await renderPressed();
+    await user.clear(input);
+    await user.keyboard('2026-11-05 – 2026-11-07');
+
+    if (leave === 'Tab') {
+      await user.tab();
+    } else {
+      await user.click(screen.getByLabelText('Note'));
+    }
+
+    expect(onChange).toHaveBeenLastCalledWith({
+      start: new Date(2026, 10, 5),
+      end: new Date(2026, 10, 7),
+    });
+  });
+
+  test('text typed after Escape is saved when focus leaves the field', async () => {
+    const { user, onChange, input } = await renderPressed();
+    await user.keyboard('{Escape}');
+    await waitForClose();
+    await user.clear(input);
+    await user.keyboard('2026-11-05 – 2026-11-07');
+
+    expect(screen.queryByRole('grid')).toBeNull();
+
+    await user.click(screen.getByLabelText('Note'));
+
+    expect(onChange).toHaveBeenLastCalledWith({
+      start: new Date(2026, 10, 5),
+      end: new Date(2026, 10, 7),
+    });
+  });
+});

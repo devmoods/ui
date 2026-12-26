@@ -170,6 +170,13 @@ function DatePickerContent({
   const pressInCalendarRef = useRef(false);
   // Typed text that the blur did not save, as focus went into the calendar.
   const saveOnCloseRef = useRef(false);
+  // A press that no blur came after ends when the calendar closes. Else the
+  // next blur would not save the text typed after that.
+  useSafeLayoutEffect(() => {
+    if (!open) {
+      pressInCalendarRef.current = false;
+    }
+  }, [open]);
   // Without `value`, a form reset goes back to `defaultValue`.
   const resetValue = controlled ? value : validDate(defaultValue);
   const resetText = controlled ? formattedValue : formatter(resetValue);
@@ -581,7 +588,13 @@ function DatePickerContent({
           onPointerDown={(event) => {
             touchInCalendarRef.current = event.pointerType !== 'mouse';
             pointerInCalendarRef.current = true;
-            pressInCalendarRef.current = true;
+            // Only a press while the field has focus is followed by its blur.
+            pressInCalendarRef.current =
+              getActiveElement(inputRef.current) === inputRef.current;
+          }}
+          // The browser took the finger to scroll or swipe, so no blur comes.
+          onPointerCancel={() => {
+            pressInCalendarRef.current = false;
           }}
         >
           <CalendarPopupContext value>

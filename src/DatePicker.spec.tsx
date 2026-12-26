@@ -1679,3 +1679,62 @@ test('checks the parsed day at midnight even when the parser includes a time', a
 
   expect(onChange).not.toHaveBeenCalled();
 });
+
+// Focus stays in the field, so no blur ends the press.
+describe.each([
+  ['a finger scrolled the days', true],
+  ['a press that did not move focus', false],
+])('<DatePicker /> after %s', (_, canceled) => {
+  const renderPressed = async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <>
+        <DatePicker
+          label="Date"
+          defaultValue={new Date(2026, 9, 17)}
+          onChange={onChange}
+        />
+        <input aria-label="Note" />
+      </>,
+    );
+    const input = screen.getByLabelText('Date');
+    await user.click(input);
+    const grid = screen.getByRole('grid');
+    fireEvent.pointerDown(grid, { pointerType: 'touch' });
+
+    if (canceled) {
+      fireEvent.pointerCancel(grid, { pointerType: 'touch' });
+    }
+
+    return { user, onChange, input };
+  };
+
+  test.each(['Tab', 'a click'])('%s saves typed text', async (leave) => {
+    const { user, onChange, input } = await renderPressed();
+    await user.clear(input);
+    await user.keyboard('2026-11-05');
+
+    if (leave === 'Tab') {
+      await user.tab();
+    } else {
+      await user.click(screen.getByLabelText('Note'));
+    }
+
+    expect(onChange).toHaveBeenLastCalledWith(new Date(2026, 10, 5));
+  });
+
+  test('text typed after Escape is saved when focus leaves the field', async () => {
+    const { user, onChange, input } = await renderPressed();
+    await user.keyboard('{Escape}');
+    await waitForClose();
+    await user.clear(input);
+    await user.keyboard('2026-11-05');
+
+    expect(screen.queryByRole('grid')).toBeNull();
+
+    await user.click(screen.getByLabelText('Note'));
+
+    expect(onChange).toHaveBeenLastCalledWith(new Date(2026, 10, 5));
+  });
+});

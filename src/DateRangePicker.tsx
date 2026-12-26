@@ -228,6 +228,13 @@ function DateRangePickerContent({
   const pressInCalendarRef = useRef(false);
   // Typed text that the blur did not save, as focus went into the calendar.
   const saveOnCloseRef = useRef(false);
+  // A press that no blur came after ends when the calendar closes. Else the
+  // next blur would not save the text typed after that.
+  useSafeLayoutEffect(() => {
+    if (!open) {
+      pressInCalendarRef.current = false;
+    }
+  }, [open]);
   const [focusAfterPick, setFocusAfterPick] = useState(false);
   // A new calendar when focus comes back to the input while it is open. A
   // calendar the user has used moves focus to its day when the value
@@ -669,7 +676,13 @@ function DateRangePickerContent({
           onPointerDown={(event) => {
             touchInCalendarRef.current = event.pointerType !== 'mouse';
             pointerInCalendarRef.current = true;
-            pressInCalendarRef.current = true;
+            // Only a press while the field has focus is followed by its blur.
+            pressInCalendarRef.current =
+              getActiveElement(inputRef.current) === inputRef.current;
+          }}
+          // The browser took the finger to scroll or swipe, so no blur comes.
+          onPointerCancel={() => {
+            pressInCalendarRef.current = false;
           }}
         >
           <CalendarPopupContext value>
