@@ -299,6 +299,36 @@ test('<Counter id /> gives the container its own id', () => {
   expect(document.getElementById('amount-container')).toContainElement(input());
 });
 
+test.each([
+  [1e-7, '0.0000001'],
+  [1.25e-7, '0.000000125'],
+  [1e-101, `0.${'0'.repeat(100)}1`],
+] as const)(
+  'steps by %s without losing the fraction',
+  async (step, expected) => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <Counter
+        label="Amount"
+        defaultValue={0}
+        step={step}
+        onChange={onChange}
+      />,
+    );
+
+    await user.click(input());
+    await user.keyboard('{ArrowUp}');
+
+    expect(input()).toHaveValue(expected);
+    expect(onChange.mock.lastCall?.[0].target.value).toBe(step);
+
+    await user.click(screen.getByRole('button', { name: 'Decrease' }));
+
+    expect(input()).toHaveValue('0');
+  },
+);
+
 test('<Counter /> stays empty when the step is not a number', async () => {
   render(<Controlled step="abc" />);
   await userEvent.click(screen.getByRole('button', { name: 'Increase' }));

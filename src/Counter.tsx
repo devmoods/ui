@@ -12,7 +12,7 @@ import { IoIosAdd, IoIosRemove } from 'react-icons/io';
 
 import { FormValue } from './FormValue';
 import { useLocale } from './LocaleProvider';
-import { numberStyleFor, toFormNumber } from './numberStyle';
+import { numberStyleFor, plainNumber, toFormNumber } from './numberStyle';
 import { isDisabledField } from './useDisabledField';
 import { useFormReset } from './useFormReset';
 import { useText } from './useText';
@@ -90,7 +90,9 @@ export function Counter({
     ['.', ','].filter((mark) => mark === decimal || !groups.includes(mark)),
   );
   const toText = (number: CounterValue | readonly string[]) =>
-    typeof number === 'number' ? String(number).replace('.', decimal) : number;
+    typeof number === 'number'
+      ? plainNumber(number).replace('.', decimal)
+      : number;
   const isControlled = value !== undefined;
   const inputRef = useRef<HTMLInputElement>(null);
   // Whether the user typed since the field got focus. Only typed text is
@@ -374,13 +376,15 @@ function toNumber(value: string | number | readonly string[] | undefined) {
 }
 
 function decimals(value: number) {
-  return (String(value).split('.')[1] ?? '').length;
+  return (plainNumber(value).split('.')[1] ?? '').length;
 }
 
 // Adds without float errors, so 0.1 + 0.2 gives 0.3.
 function addStep(value: number, step: number) {
   const precision = Math.max(decimals(value), decimals(step));
-  return Number((value + step).toFixed(precision));
+  // toFixed accepts at most 100 decimal places.
+  const sum = value + step;
+  return precision > 100 ? sum : Number(sum.toFixed(precision));
 }
 
 // The number, or the start of one, like "-" or ".", while the user types.
