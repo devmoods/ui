@@ -456,10 +456,13 @@ describe('focus', () => {
       const list = (files: UploadItem[], index?: number) => (
         <UploadList items={files} onRemove={vi.fn()} tabIndex={index} />
       );
+
       const { rerender } = render(list(items));
+      const group = screen.getByRole('group', { name: 'Files' });
+
       act(() => remove('a.pdf').focus());
       rerender(list([]));
-      const group = screen.getByRole('group', { name: 'Files' });
+
       expect(group).toHaveFocus();
 
       rerender(list(items, tabIndex));

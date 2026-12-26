@@ -336,8 +336,10 @@ test('a space opens the list again after typeahead expires', async () => {
   const { user, field } = renderPicker();
   const clock = vi.spyOn(Date, 'now').mockReturnValue(1000);
   onTestFinished(() => clock.mockRestore());
+
   act(() => field.focus());
   await user.keyboard('b');
+
   expect(field).toHaveTextContent('Banana');
 
   clock.mockReturnValue(2000);
