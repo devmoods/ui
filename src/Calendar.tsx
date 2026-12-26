@@ -399,6 +399,12 @@ function useAllowedFocus(
   );
 }
 
+// The place of a day that is not in this time zone. Keeps the days after it
+// under the right weekday.
+const MissingDay = () => (
+  <div role="gridcell" className={styles.placeholderDay} />
+);
+
 // Always six weeks, the most a month can need, from the first day of the
 // week. So the calendar keeps its height when the month changes.
 function getWeeks(
@@ -410,8 +416,13 @@ function getWeeks(
   // Each day is counted from the first, not from the day before. In zones
   // like Cairo, summer time starts at midnight, so that day starts at 01:00,
   // and the days after it would too.
-  const days = Array.from({ length: 6 * 7 }, (_, index): DayCell => {
-    const date = normalizeDay(addDays(start, index));
+  const dayAt = (index: number) => normalizeDay(addDays(start, index));
+  const days = Array.from({ length: 6 * 7 }, (_, index): DayCell | null => {
+    const date = dayAt(index);
+    // Samoa had no 30 December 2011. The browser gives the 31st for it.
+    if (isSameDay(date, dayAt(index + 1))) {
+      return null;
+    }
     return {
       date,
       key: dayKey(date),
@@ -421,7 +432,7 @@ function getWeeks(
     };
   });
 
-  const weeks: DayCell[][] = [];
+  const weeks: (DayCell | null)[][] = [];
   for (let i = 0; i < days.length; i += 7) {
     weeks.push(days.slice(i, i + 7));
   }
@@ -607,6 +618,8 @@ function CalendarContent({
   }
   return (
     <SingleCalendar
+      // The days are local, so they start again in a new time zone.
+      key={machineZoneKey()}
       value={value}
       onChange={onChange}
       minDate={minDate}
@@ -618,8 +631,6 @@ function CalendarContent({
       autoFocus={autoFocus}
       aria-label={ariaLabel}
       today={today}
-      // The days are local, so they start again in a new time zone.
-      key={machineZoneKey()}
       initialDate={initialDate}
       rootProps={rootProps}
     />
@@ -841,7 +852,11 @@ function SingleCalendar({
         // A row is its place in the month grid.
         // oxlint-disable-next-line react/no-array-index-key
         <div key={weekIndex} className={styles.gridRow} role="row">
-          {week.map(({ date, key, isOutsideMonth, label, dayOfMonth }) => {
+          {week.map((day) => {
+            if (!day) {
+              return <MissingDay key="missing" />;
+            }
+            const { date, key, isOutsideMonth, label, dayOfMonth } = day;
             const isToday = today !== null && isSameDay(date, today);
             const selected = selectedDate && isSameDay(date, selectedDate);
             const disabled = isDisabled(date, minDate, maxDate, isDateDisabled);
@@ -1033,6 +1048,8 @@ function DateRangeCalendarContent({
   }
   return (
     <RangeCalendar
+      // The days are local, so they start again in a new time zone.
+      key={machineZoneKey()}
       value={value}
       onChange={onChange}
       minDate={minDate}
@@ -1048,8 +1065,6 @@ function DateRangeCalendarContent({
       rootProps={rootProps}
     />
   );
-      // The days are local, so they start again in a new time zone.
-      key={machineZoneKey()}
 }
 
 // The words in it follow its own `locale` too, like the dates.
@@ -1378,7 +1393,11 @@ function RangeCalendar({
         // A row is its place in the month grid.
         // oxlint-disable-next-line react/no-array-index-key
         <div key={weekIndex} className={styles.gridRow} role="row">
-          {week.map(({ date, key, isOutsideMonth, label, dayOfMonth }) => {
+          {week.map((day) => {
+            if (!day) {
+              return <MissingDay key="missing" />;
+            }
+            const { date, key, isOutsideMonth, label, dayOfMonth } = day;
             const isToday = today !== null && isSameDay(date, today);
             const disabled = isDisabled(date, minDate, maxDate, isDateDisabled);
             const isFocused =

@@ -54,6 +54,41 @@ test.describe('in Pacific/Pago_Pago', () => {
   });
 });
 
+test.describe('in Pacific/Apia', () => {
+  test.use({ timezoneId: 'Pacific/Apia' });
+
+  test('the month where Samoa skipped a day has each day once', async ({
+    page,
+  }) => {
+    // Samoa went from Thursday 29 to Saturday 31 December 2011.
+    await page.clock.setFixedTime('2011-12-15T10:00:00Z');
+    await page.goto('/dates');
+    await page.waitForFunction(
+      () => document.documentElement.dataset.hydrated === 'true',
+    );
+
+    for (const calendar of [0, 1]) {
+      const week = page
+        .getByRole('grid')
+        .nth(calendar)
+        .getByRole('row')
+        .filter({ hasText: '29' })
+        .last();
+
+      // The week starts on Monday, so the 31st is number six.
+      await expect(week.getByRole('gridcell')).toHaveText([
+        '26',
+        '27',
+        '28',
+        '29',
+        '',
+        '31',
+        '1',
+      ]);
+    }
+  });
+});
+
 test('what is on the page follows the machine to a new time zone', async ({
   browser,
   browserName,
