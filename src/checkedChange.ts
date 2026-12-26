@@ -52,13 +52,17 @@ function restore(input: HTMLInputElement) {
 }
 
 // Capture can select a third radio before React even checks for a change.
-// Watch the click itself. After native rollback, put the whole group back
-// on the latest controlled selection, including a new choice from the app.
-export function watchRadioClick(event: MouseEvent<HTMLElement>) {
-  if ((event.target as Element).tagName !== 'INPUT') {
+// Watch the click before the app can stop propagation. After rollback,
+// restore only this group's radios, even when the legend has its own fields.
+export function watchRadioClick(
+  event: MouseEvent<HTMLElement>,
+  group: HTMLElement | null,
+) {
+  const target = event.target as Element;
+  if (target.tagName !== 'INPUT' || !group?.contains(target)) {
     return;
   }
-  const { currentTarget: group, nativeEvent } = event;
+  const { nativeEvent } = event;
   queueMicrotask(() => {
     afterRollback(nativeEvent.eventPhase === Event.NONE, () => {
       if (!nativeEvent.defaultPrevented || !group.isConnected) {

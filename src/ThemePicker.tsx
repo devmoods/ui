@@ -67,11 +67,19 @@ export function ThemePicker({
   const t = useText();
   const [darkMode] = useDarkMode();
   const generatedName = useId();
+  const optionsRef = useRef<HTMLDivElement>(null);
 
   return (
-    <fieldset {...props} className={cx(styles.picker, className)}>
+    <fieldset
+      {...props}
+      onClickCapture={(event) => {
+        watchRadioClick(event, optionsRef.current);
+        props.onClickCapture?.(event);
+      }}
+      className={cx(styles.picker, className)}
+    >
       <legend className={styles.legend}>{label}</legend>
-      <div className={styles.options} onClickCapture={watchRadioClick}>
+      <div className={styles.options} ref={optionsRef}>
         {options.map((option) => {
           const theme = darkMode
             ? (option.darkTheme ?? darkPreview(option.theme))

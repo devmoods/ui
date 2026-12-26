@@ -110,11 +110,16 @@ export function Rating({
       role="group"
       aria-disabled={disabled || undefined}
       {...props}
+      onClickCapture={(event) => {
+        if (valueProp !== undefined) {
+          watchRadioClick(event, ratingRef.current);
+        }
+        props.onClickCapture?.(event);
+      }}
       className={cx(styles.container, className)}
     >
       <div
         ref={ratingRef}
-        onClickCapture={valueProp === undefined ? undefined : watchRadioClick}
         className={styles.rating}
         data-disabled={disabled || undefined}
       >

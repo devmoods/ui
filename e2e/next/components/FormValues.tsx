@@ -70,6 +70,7 @@ const themes = [1, 2, 3].map((number) => ({
 function ControlledChoice({ rating }: { rating: boolean }) {
   const [value, setValue] = useState('2');
   const [changes, setChanges] = useState(0);
+  const [stop, setStop] = useState(false);
   const change = (next: string) => {
     setChanges((count) => count + 1);
     setValue(next);
@@ -79,6 +80,9 @@ function ControlledChoice({ rating }: { rating: boolean }) {
     onClickCapture(event: MouseEvent) {
       if ((event.target as Element).tagName === 'INPUT' && value === '2') {
         event.preventDefault();
+        if (stop) {
+          event.stopPropagation();
+        }
         setValue('3');
       }
     },
@@ -101,6 +105,14 @@ function ControlledChoice({ rating }: { rating: boolean }) {
           onChange={change}
         />
       )}
+      <label>
+        <input
+          type="checkbox"
+          checked={stop}
+          onChange={(event) => setStop(event.target.checked)}
+        />
+        Stop propagation
+      </label>
       <output aria-label="Changes">{changes}</output>
     </form>
   );
