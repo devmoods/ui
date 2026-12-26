@@ -68,6 +68,14 @@ function clipboard(
     },
     getData: (format: string) => store[format] ?? '',
   };
+  if (target === document.body && !globalThis.ClipboardEvent) {
+    // jsdom has no constructor for forwarding the paste to the grid.
+    const original = globalThis.ClipboardEvent;
+    vi.stubGlobal('ClipboardEvent', Event);
+    onTestFinished(() => {
+      vi.stubGlobal('ClipboardEvent', original);
+    });
+  }
   fireEvent[type](target, { clipboardData });
   if (type !== 'paste') {
     copiedData = store;
@@ -1494,6 +1502,33 @@ describe('Spreadsheet', () => {
           expect(contents).toBe('Other text');
           expect(copiedData).toEqual({ 'text/plain': 'Other text' });
         }
+      },
+    );
+
+    it.each(['body', 'formula bar'])(
+      'lets the grid cancel a paste to the %s and accepts the next one once',
+      async (where) => {
+        const capture = vi.fn((event: React.ClipboardEvent) => {
+          if (event.clipboardData.getData('text/plain') === 'Blocked') {
+            event.preventDefault();
+          }
+        });
+        const { user, onChange } = setup({ onPasteCapture: capture });
+        const target = where === 'body' ? document.body : formulaBar();
+
+        await user.click(cell(1, 0));
+
+        clipboard('paste', 'Blocked', target);
+
+        expect(capture).toHaveBeenCalledOnce();
+        expect(onChange).not.toHaveBeenCalled();
+        expect(text(1, 0)).toBe('Coffee');
+
+        clipboard('paste', 'Allowed', target);
+
+        expect(capture).toHaveBeenCalledTimes(2);
+        expect(onChange).toHaveBeenCalledOnce();
+        expect(text(1, 0)).toBe('Allowed');
       },
     );
 

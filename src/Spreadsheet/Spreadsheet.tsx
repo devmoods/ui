@@ -1004,14 +1004,14 @@ function SpreadsheetContent({
   };
 
   const paste = (event: ClipboardEvent | globalThis.ClipboardEvent) => {
-    if (event.defaultPrevented) {
+    if (event.defaultPrevented || !event.clipboardData) {
       return;
     }
     event.preventDefault();
     if (sheetReadOnly) {
       return;
     }
-    const clipboardData = event.clipboardData!;
+    const clipboardData = event.clipboardData;
     const text = clipboardData.getData('text/plain');
     const clip = lastClip;
     // Our own copy keeps the formulas. Other apps, or only text, give the
@@ -1076,21 +1076,47 @@ function SpreadsheetContent({
     );
   };
 
-  // Firefox sends a paste to the body when no text on the page is selected,
-  // also when the grid has the focus.
+  // Firefox can send a paste to the old selection or to the body, even
+  // with focus on the grid. Let the sheet's capture handlers run once.
   const pasteRef = useRef(paste);
   useSafeLayoutEffect(() => {
     pasteRef.current = paste;
   });
+
   useSafeLayoutEffect(() => {
     const el = gridRef.current!;
+    const doc = el.ownerDocument;
+    const sheet = el.parentElement!;
     const onDocumentPaste = (event: globalThis.ClipboardEvent) => {
-      if (document.activeElement === el && !el.contains(event.target as Node)) {
-        pasteRef.current(event);
+      if (
+        doc.activeElement !== el ||
+        el.contains(event.target as Node) ||
+        event.defaultPrevented ||
+        !event.clipboardData
+      ) {
+        return;
       }
+
+      // A paste on the formula bar already went through the sheet.
+      if (sheet.contains(event.target as Node)) {
+        pasteRef.current(event);
+        return;
+      }
+
+      event.preventDefault();
+      const forwarded = new globalThis.ClipboardEvent('paste', {
+        bubbles: true,
+        cancelable: true,
+      });
+      // Firefox ignores clipboardData in the constructor. Keep the actual
+      // transfer, including the HTML and custom types from a copied range.
+      Object.defineProperty(forwarded, 'clipboardData', {
+        value: event.clipboardData,
+      });
+      el.dispatchEvent(forwarded);
     };
-    document.addEventListener('paste', onDocumentPaste);
-    return () => document.removeEventListener('paste', onDocumentPaste);
+    doc.addEventListener('paste', onDocumentPaste);
+    return () => doc.removeEventListener('paste', onDocumentPaste);
   }, []);
 
   // --- Keyboard --------------------------------------------------------------
