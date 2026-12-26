@@ -18,6 +18,7 @@ import {
 import { IoIosClose } from 'react-icons/io';
 
 import { Backdrop } from './Backdrop';
+import { modalHoverEscape } from './hoverEscape';
 import { OverlayPortal } from './OverlayPortal';
 import { ThemeScopeContext } from './themeScopeContext';
 import { getToastRegions } from './toastRegion';
@@ -221,6 +222,12 @@ export function Modal({
             lang={place.lang}
             data-mode={themeScope?.mode}
             {...props}
+            onKeyDown={(event) => {
+              props.onKeyDown?.(event);
+              if (isOpen && event.key === 'Escape' && !event.defaultPrevented) {
+                modalHoverEscape.get(event.currentTarget)?.(event.nativeEvent);
+              }
+            }}
             {...(hasDescription
               ? { 'aria-describedby': cx(descriptionId, describedBy) }
               : {})}

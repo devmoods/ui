@@ -74,6 +74,85 @@ test('Escape dismisses the active point before the Modal', async () => {
   expect(onDismiss).toHaveBeenCalledOnce();
 });
 
+test.each(['dialog', 'Modal'])(
+  'Escape dismisses a hovered point before its %s with focus on a sibling',
+  async (kind) => {
+    const user = userEvent.setup();
+    const onDismiss = vi.fn();
+    const content = (
+      <>
+        <button type="button">Details</button>
+        <Sparkline data={[10, 20]} aria-label="Chart" />
+      </>
+    );
+    render(
+      kind === 'dialog' ? (
+        <dialog open>{content}</dialog>
+      ) : (
+        <Modal title="Summary" onDismiss={onDismiss}>
+          {content}
+        </Modal>
+      ),
+    );
+    const dialog = await screen.findByRole('dialog');
+    const native = kind === 'dialog' ? watchDialogEscape(dialog) : null;
+    const sibling = screen.getByText('Details');
+    const chart = screen.getByRole('img');
+    stubWidth(chart);
+
+    await user.click(sibling);
+    await user.hover(chart);
+    expect(chart).toHaveAccessibleDescription('10');
+    expect(sibling).toHaveFocus();
+
+    await user.keyboard('{Escape}');
+
+    expect(chart).toHaveAccessibleDescription('20');
+    expect(sibling).toHaveFocus();
+    expect(onDismiss).not.toHaveBeenCalled();
+
+    await user.keyboard('{Escape}');
+
+    if (native) {
+      expect(native.closed).toEqual([false, true]);
+    } else {
+      expect(onDismiss).toHaveBeenCalledOnce();
+    }
+  },
+);
+
+test('a hovered point leaves a handled Escape and a nested dialog alone', async () => {
+  const user = userEvent.setup();
+  const { unmount } = render(
+    <dialog open>
+      <button type="button" onKeyDown={(event) => event.preventDefault()}>
+        Cancel
+      </button>
+      <Sparkline data={[10, 20]} aria-label="Chart" />
+      <dialog open>
+        <button type="button">Inside</button>
+      </dialog>
+    </dialog>,
+  );
+  const chart = screen.getByRole('img');
+  stubWidth(chart);
+  const { closed } = watchDialogEscape(screen.getAllByRole('dialog')[1]);
+
+  await user.click(screen.getByText('Cancel'));
+  await user.hover(chart);
+  await user.keyboard('{Escape}');
+  expect(chart).toHaveAccessibleDescription('10');
+
+  await user.click(screen.getByText('Inside'));
+  await user.hover(chart);
+  await user.keyboard('{Escape}');
+  expect(chart).toHaveAccessibleDescription('10');
+
+  unmount();
+  await user.keyboard('{Escape}');
+  expect(closed).toEqual([false, true, true]);
+});
+
 test('<Sparkline /> moves between values with the arrow keys', async () => {
   const user = userEvent.setup();
   render(<Sparkline data={[1, 3, 2]} aria-label="Chart" />);

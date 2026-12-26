@@ -14,6 +14,7 @@ import {
 import { createPortal } from 'react-dom';
 
 import { canUseDOM } from './dom';
+import { listenForHoverEscape } from './hoverEscape';
 import { useLocale } from './LocaleProvider';
 import { numberText } from './numberText';
 import { ThemeScopeContext } from './themeScopeContext';
@@ -96,7 +97,8 @@ export function Sparkline({
   // The tooltip is fixed to the window, so a parent with `overflow: hidden`,
   // like a Card, does not cut it off. It is placed from the chart's position.
   const [rect, setRect] = useState<DOMRect | null>(null);
-  if (data.length === 0 && active != null) {
+  const viewActive = use(ViewActiveContext) !== false;
+  if ((!viewActive || data.length === 0) && active != null) {
     setActive(null);
   }
   const isActive = active != null;
@@ -106,17 +108,19 @@ export function Sparkline({
 
   // The tooltip would be left behind when the page scrolls, so hide it.
   useEffect(() => {
-    if (!isActive) {
+    if (!isActive || !rootElement) {
       return;
     }
     const hide = () => setActive(null);
+    const stopListening = listenForHoverEscape(rootElement, hide);
     window.addEventListener('scroll', hide, true);
     window.addEventListener('resize', hide);
     return () => {
+      stopListening();
       window.removeEventListener('scroll', hide, true);
       window.removeEventListener('resize', hide);
     };
-  }, [isActive]);
+  }, [isActive, rootElement]);
 
   // One NaN would make the whole scale NaN, so only finite values count.
   const values = data.filter(Number.isFinite);
@@ -204,7 +208,7 @@ export function Sparkline({
     if (e.key in keys) {
       e.preventDefault();
       setActive(keys[e.key]);
-    } else if (e.key === 'Escape' && isActive) {
+    } else if (e.key === 'Escape' && isActive && !e.nativeEvent.isComposing) {
       e.preventDefault();
       setActive(null);
     }
@@ -341,7 +345,7 @@ export function Sparkline({
         {active != null &&
           rect != null &&
           canUseDOM &&
-          use(ViewActiveContext) !== false &&
+          viewActive &&
           createPortal(
             <div
               className={cx(styles.tooltip, themeScope?.className)}
