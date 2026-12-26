@@ -18,6 +18,39 @@ const values = (page: Page) =>
 const expectSent = (page: Page, sent: Record<string, string>) =>
   expect(page.getByLabel('Sent')).toHaveText(JSON.stringify(sent));
 
+for (const label of ['Rating', 'Theme']) {
+  test(`${label} submits the new choice after a canceled label click`, async ({
+    page,
+  }) => {
+    await expectCleanHydration(page, '/form-values');
+    const form = page.getByRole('form', { name: label, exact: true });
+    const radio = (value: number) =>
+      form.locator(`input[type="radio"][value="${value}"]`);
+    const first =
+      label === 'Rating'
+        ? form.locator('label').nth(1)
+        : form.getByText('Theme 1', { exact: true });
+    const submitted = () =>
+      form.evaluate((node: HTMLFormElement) =>
+        new FormData(node).get('choice'),
+      );
+
+    await expect(radio(2)).toBeChecked();
+
+    await first.click();
+
+    await expect.poll(submitted).toBe('3');
+    await expect(radio(3)).toBeChecked();
+    await expect(form.getByLabel('Changes')).toHaveText('0');
+
+    await first.click();
+
+    await expect(radio(1)).toBeChecked();
+    await expect.poll(submitted).toBe('1');
+    await expect(form.getByLabel('Changes')).toHaveText('1');
+  });
+}
+
 for (const label of ['Email', 'Sync']) {
   test(`controlled ${label} keeps the app value after a canceled click`, async ({
     page,

@@ -1218,7 +1218,9 @@ export function PriceRange() {
   `onChange` gives a whole number. Without `name`, `Rating` makes one up,
   so its value is also sent with a form under a generated key. Pass
   `name` to choose the key. In `Rating` and `ThemePicker`, canceling a
-  radio click with `preventDefault()` skips `onChange`.
+  radio click with `preventDefault()` skips `onChange`. If the app sets
+  a new controlled value while canceling the click, the form sends that
+  choice.
 - `FileInput`: a drop area that also opens the file dialog. Always give it
   `children`, the text in the drop area, like "Add photos". It names the
   field, after `label` when there is one. `onChange` gets a `FileList` with

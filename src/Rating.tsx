@@ -10,6 +10,7 @@ import {
   useRef,
 } from 'react';
 
+import { watchRadioClick } from './checkedChange';
 import { useFormReset } from './useFormReset';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { useText } from './useText';
@@ -113,6 +114,7 @@ export function Rating({
     >
       <div
         ref={ratingRef}
+        onClickCapture={valueProp === undefined ? undefined : watchRadioClick}
         className={styles.rating}
         data-disabled={disabled || undefined}
       >

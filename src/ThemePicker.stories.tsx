@@ -43,7 +43,8 @@ const OPTIONS = [
  * Let the user pick the look of their shop. `ThemeScope` shows a preview
  * of the picked theme without changing the rest of the page.
  * With `name` and `form`, the choice can be sent with a form elsewhere.
- * Canceling a radio click leaves the theme alone.
+ * Canceling a radio click skips `onChange`. The form follows the value
+ * the app chooses.
  */
 export function ShopLook() {
   const [value, setValue] = useState('forest');

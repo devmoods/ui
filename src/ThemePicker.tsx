@@ -9,6 +9,7 @@ import {
 import { IoIosCheckmarkCircle } from 'react-icons/io';
 
 import { Button } from './Button';
+import { watchRadioClick } from './checkedChange';
 import { convertToDarkTheme, type Theme, useDarkMode } from './theme';
 import { ThemeScope } from './ThemeScope';
 import { useResetChecked } from './useFormReset';
@@ -70,7 +71,7 @@ export function ThemePicker({
   return (
     <fieldset {...props} className={cx(styles.picker, className)}>
       <legend className={styles.legend}>{label}</legend>
-      <div className={styles.options}>
+      <div className={styles.options} onClickCapture={watchRadioClick}>
         {options.map((option) => {
           const theme = darkMode
             ? (option.darkTheme ?? darkPreview(option.theme))

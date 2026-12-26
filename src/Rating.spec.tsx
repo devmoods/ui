@@ -172,6 +172,40 @@ test('<Rating /> without value keeps its own state', async () => {
   });
 });
 
+test('a canceled star keeps the current rating until the form resets', async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  render(
+    <form aria-label="Review">
+      <Rating
+        name="stars"
+        defaultValue={2}
+        onChange={onChange}
+        onClickCapture={(event) => {
+          if ((event.target as HTMLInputElement).value === '1') {
+            event.preventDefault();
+          }
+        }}
+      />
+      <button type="reset">Reset</button>
+    </form>,
+  );
+  const form = screen.getByRole<HTMLFormElement>('form');
+  const radios = screen.getAllByRole<HTMLInputElement>('radio');
+
+  await user.click(radios[3].labels![0]);
+  await user.click(radios[1].labels![0]);
+
+  expect(onChange).toHaveBeenCalledOnce();
+  expect(radios[3]).toBeChecked();
+  expect(new FormData(form).get('stars')).toBe('3');
+
+  await user.click(screen.getByText('Reset'));
+
+  expect(radios[2]).toBeChecked();
+  expect(new FormData(form).get('stars')).toBe('2');
+});
+
 test('Rating Playground keeps a picked star when there are fewer stars', async () => {
   const user = userEvent.setup();
   render(<Playground />);

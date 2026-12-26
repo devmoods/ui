@@ -93,6 +93,8 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   It also checks a canceled checkbox or switch click followed by a normal
   click or a synchronous form reset. If the app cancels the change and
   updates `checked`, the next click, accessible state and form follow it.
+  For `Rating` and `ThemePicker` it checks a canceled label click that
+  selects a third option, followed by an accepted click on the same label.
 - `tests/field-layout.spec.ts` checks touch targets, slider feedback,
   multi-touch release, slow and fast pulls, native scroll handling, taps
   and fill drags in narrow spreadsheet columns, disabled checkmarks, RTL

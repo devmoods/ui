@@ -4,11 +4,14 @@ import {
   Button,
   Checkbox,
   Counter,
+  createTheme,
   DatePicker,
   DateRangePicker,
   NumberInput,
+  Rating,
   Stack,
   Switch,
+  ThemePicker,
   TimePicker,
 } from '@devmoods/ui';
 import { type ChangeEvent, type MouseEvent, useState } from 'react';
@@ -57,6 +60,52 @@ function ControlledOption({ label }: { label: 'Email' | 'Sync' }) {
   );
 }
 
+const themes = [1, 2, 3].map((number) => ({
+  value: String(number),
+  label: `Theme ${number}`,
+  theme: createTheme({}),
+}));
+
+// A canceled click can also change the controlled value to a third choice.
+function ControlledChoice({ rating }: { rating: boolean }) {
+  const [value, setValue] = useState('2');
+  const [changes, setChanges] = useState(0);
+  const change = (next: string) => {
+    setChanges((count) => count + 1);
+    setValue(next);
+  };
+  const props = {
+    name: 'choice',
+    onClickCapture(event: MouseEvent) {
+      if ((event.target as Element).tagName === 'INPUT' && value === '2') {
+        event.preventDefault();
+        setValue('3');
+      }
+    },
+  };
+
+  return (
+    <form aria-label={rating ? 'Rating' : 'Theme'}>
+      {rating ? (
+        <Rating
+          {...props}
+          value={Number(value)}
+          onChange={(e) => change(String(e.target.value))}
+        />
+      ) : (
+        <ThemePicker
+          {...props}
+          label="Theme"
+          options={themes}
+          value={value}
+          onChange={change}
+        />
+      )}
+      <output aria-label="Changes">{changes}</output>
+    </form>
+  );
+}
+
 // The browser rolls back a canceled label click after the input handler.
 export function OptionForm() {
   const [cancel, setCancel] = useState(false);
@@ -86,6 +135,8 @@ export function OptionForm() {
       </Stack>
       <ControlledOption label="Email" />
       <ControlledOption label="Sync" />
+      <ControlledChoice rating />
+      <ControlledChoice rating={false} />
     </>
   );
 }
