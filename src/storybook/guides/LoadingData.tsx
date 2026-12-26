@@ -75,7 +75,11 @@ export function Content() {
             Pass <code>{'{ keepData: false }'}</code> as the last argument when
             the value picks another record, like a customer. Then the old
             customer never shows under the new name. <code>data</code> is{' '}
-            <code>null</code> until the new data is here.
+            <code>null</code> while the last data came from another value.
+          </li>
+          <li>
+            Check <code>error</code> before <code>data</code>. When a request
+            fails, <code>data</code> can still hold what loaded before.
           </li>
           <li>
             Pass <code>signal</code> to <code>fetch</code>, and old requests are

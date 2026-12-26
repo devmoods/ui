@@ -3135,14 +3135,18 @@ export function Todos({ userId }: { userId: number }) {
 - `useQuery(get, deps, { keepData: false })` gives `data` only for the
   current `deps`. Use it when `deps` pick another record, like a customer
   or an account, so the page never shows the old customer under the new
-  name. `data` is `null` from the render where `deps` change until the new
-  request is done, and stays `null` if it fails. `refetch` still keeps the
-  data. Leave it out for a page number, a sort order or a filter, or the
-  list is empty for a moment on each change. Without it, check `error`
-  before `data`, as the old data is still there when a request fails. All
+  name. `data` is `null` while the last result came from other `deps`: from
+  the render where they change until the new request is done, and also if
+  it fails. The hook remembers one result, the last that loaded. `refetch`
+  keeps it, and so does going back to the `deps` it came from before
+  another result has loaded. Leave the option out for a page number, a sort
+  order or a filter, or the list is empty for a moment on each change. All
   of `deps` count. With both a customer and a page number, leave it out and
   give the component a `key` with the customer id instead. Then a new
   customer starts empty, and a new page keeps the rows.
+- Check `error` before `data`, with and without `keepData`. When a request
+  fails, `data` can still hold an earlier result, for example after a
+  `refetch`.
 - `useMutation(fn)` gives `mutate`, `isPending`, `error` and `reset`.
   `mutate` and `reset` keep the same identity across renders, so they are
   safe in dependency arrays. `mutate` always calls the latest `fn`.

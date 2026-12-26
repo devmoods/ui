@@ -292,12 +292,48 @@ test('useQuery with keepData false has no data from other inputs', async () => {
   expect(result.current.loading).toBe(false);
 });
 
+test('useQuery with keepData false takes the new record when both look equal', async () => {
+  // The equality check compares these by their text, not by their id.
+  class Account {
+    constructor(readonly id: number) {}
+
+    toString() {
+      return 'Checking';
+    }
+  }
+  const { result, rerender } = renderHook(
+    ({ id }) =>
+      useQuery(async () => new Account(id), [id], { keepData: false }),
+    { initialProps: { id: 1 } },
+  );
+  await waitFor(() => expect(result.current.data?.id).toBe(1));
+
+  rerender({ id: 2 });
+  await waitFor(() => expect(result.current.loading).toBe(false));
+
+  expect(result.current.data?.id).toBe(2);
+});
+
+test('useQuery with keepData false keeps the same object when a refetch is equal', async () => {
+  const { result } = renderHook(() =>
+    useQuery(async () => ({ name: 'Ola' }), [1], { keepData: false }),
+  );
+  await waitFor(() => expect(result.current.data).toEqual({ name: 'Ola' }));
+  const first = result.current.data;
+
+  act(() => result.current.refetch());
+  await waitFor(() => expect(result.current.resolvedCount).toBe(2));
+
+  expect(result.current.data).toBe(first);
+});
+
 test('useQuery with keepData false has no old data next to an error', async () => {
+  let down = [2];
   const { result, rerender } = renderHook(
     ({ id }) =>
       useQuery(
         async () => {
-          if (id === 2) {
+          if (down.includes(id)) {
             throw new Error('Down');
           }
           return { id };
@@ -314,13 +350,17 @@ test('useQuery with keepData false has no old data next to an error', async () =
 
   expect(result.current.data).toBeNull();
 
-  // Back on the inputs the data came from, it is right again.
+  // Back on the inputs the data came from, it is right again, also when
+  // the new request for them fails.
+  down = [1, 2];
   rerender({ id: 1 });
 
   expect(result.current.data).toEqual({ id: 1 });
   expect(result.current.loading).toBe(true);
 
-  await waitFor(() => expect(result.current.loading).toBe(false));
+  await waitFor(() => expect(result.current.error?.message).toBe('Down'));
+
+  expect(result.current.data).toEqual({ id: 1 });
 });
 
 test('useQuery with keepData false keeps the data on refetch and equal inputs', async () => {

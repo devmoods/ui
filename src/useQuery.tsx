@@ -90,8 +90,8 @@ export interface UseQueryOptions {
   /**
    * Keep showing the last data while a request for new inputs loads, and if
    * it fails. Use `false` when the inputs pick another record, like a
-   * customer id. Then `data` is `null` until the data for the new inputs is
-   * here. `refetch` always keeps the data.
+   * customer id. Then `data` is `null` while the last data came from other
+   * inputs than the current ones. `refetch` always keeps the data.
    * @default true
    */
   keepData?: boolean;
@@ -130,7 +130,9 @@ export function useQuery<T>(
   // Keep the last data while a new request loads. It is taken from `result`,
   // which only holds data from the latest request, so a slow old request
   // can never overwrite newer data. Keep equal JSON results stable for
-  // dependency arrays. A cache hit needs no further inspection.
+  // dependency arrays. A cache hit needs no further inspection. Without
+  // `keepData`, never reuse data from other inputs: two records can be equal
+  // to the check, like class instances with the same `toString()`.
   const [last, setLast] = useState<{
     data: T | null;
     inputsKey: string | null;
@@ -147,7 +149,8 @@ export function useQuery<T>(
       inputsKey: answer.inputsKey,
       data:
         answer.data === last.data ||
-        (isDeepEqual(answer.data, last.data) &&
+        ((keepData || answer.inputsKey === last.inputsKey) &&
+          isDeepEqual(answer.data, last.data) &&
           !hasNewDownload(answer.data, last.data))
           ? last.data
           : answer.data,

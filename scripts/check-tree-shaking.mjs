@@ -90,7 +90,7 @@ const cases = [
     without: ['node_modules/classnames/'],
     // Comparing nested downloads without reading lazy properties, and
     // knowing which inputs the data came from (`keepData`), bring the
-    // import to about 2.84 KB gzip on Node 26.
+    // import to about 2.85 KB gzip on Node 26.
     maxGzip: 2.9,
   },
   {
