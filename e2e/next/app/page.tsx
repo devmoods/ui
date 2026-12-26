@@ -44,6 +44,7 @@ const pages = [
   '/navigation-stack',
   '/navigation-stack-focus',
   '/popup-styles',
+  '/prompt',
   '/popup-bars',
   '/relative-time-static',
   '/spreadsheet',

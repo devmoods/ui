@@ -51,6 +51,8 @@ export default defineConfig({
     // with focus is removed, so the UploadList test runs in all three.
     // Focus on a button and `inert` differ between browsers, so the modal
     // stack tests run in all three.
+    // Safari opens the keyboard only for a field that gets focus in the tap,
+    // so the prompt tests run in WebKit too.
     // The useQuery tests use each engine's native ImageBitmap and AudioBuffer.
     // The remaining tests run in Chromium only.
     {
@@ -102,6 +104,7 @@ export default defineConfig({
         'form-values.spec.ts',
         'navigation-stack-focus.spec.ts',
         'date-time.spec.ts',
+        'prompt.spec.ts',
       ],
       use: { ...devices['Desktop Safari'] },
     },

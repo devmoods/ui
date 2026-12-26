@@ -206,6 +206,9 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   into the page.
 - `tests/popup-styles.spec.ts`: a `Tooltip` in a `ThemeScope` keeps its
   own colors and size, whatever the order of the CSS rules.
+- `tests/prompt.spec.ts`: on a phone in Chromium and WebKit, `usePrompt`
+  focuses its field in the same tap, from a button and from a menu item,
+  and the sheet follows `--safe-area-bottom`.
 - `tests/global-css.spec.ts`: after the Next.js build, app CSS without a
   layer still wins over the defaults in `global.css`, the page background
   does not repeat on a long page (also in the phone layout), and `html`,
