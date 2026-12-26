@@ -171,6 +171,83 @@ test.describe('layouts', () => {
     }
   });
 
+  test.describe('a finger on small and nested rows', () => {
+    test.use(phone);
+
+    for (const dir of ['ltr', 'rtl'] as const) {
+      test(`a tiny row only shows More, and a long swipe still works, in ${dir}`, async ({
+        page,
+      }) => {
+        const list = page.getByRole('list', { name: `Tiny ${dir}` });
+        const row = list.getByRole('listitem');
+        const sign = dir === 'rtl' ? 1 : -1;
+        const fromEnd = dir === 'rtl' ? 110 : 10;
+        await (await finger(page, row, fromEnd)).drag(sign * 65);
+        await expect(row).toHaveAttribute('data-swipe-row', 'open');
+        await expect(row).not.toHaveAttribute('data-row-slide');
+
+        const visible = row
+          .locator('[data-row-actions]:not([id])')
+          .filter({ visible: true });
+
+        await expect(visible).toHaveText(['More']);
+
+        const box = (await visible.boundingBox())!;
+        const bounds = (await list.boundingBox())!;
+
+        expect(box.x).toBeGreaterThanOrEqual(bounds.x - 0.5);
+        expect(box.x + box.width).toBeLessThanOrEqual(
+          bounds.x + bounds.width + 0.5,
+        );
+
+        await page.keyboard.press('Escape');
+        await expect(row).toHaveAttribute('data-swipe-row', '');
+        await expect(row).not.toHaveAttribute('data-row-slide');
+        await (await finger(page, row, fromEnd)).drag(sign * 124);
+
+        await expect(page.getByLabel('Chosen')).toHaveText('Delete');
+      });
+    }
+
+    test('a row without actions does not use those of the row around it', async ({
+      page,
+    }) => {
+      const product = page
+        .getByRole('list', { name: 'Products' })
+        .getByRole('listitem');
+      const order = page
+        .getByRole('list', { name: 'Orders' })
+        .locator('> [data-swipe-row]');
+
+      await (await finger(page, product)).drag(-280);
+
+      await expect(order).toHaveAttribute('data-swipe-row', '');
+      await expect(page.getByLabel('Chosen')).toHaveText('');
+    });
+
+    test('a swipe keeps the transition of the app', async ({ page }) => {
+      const row = page
+        .getByRole('list', { name: 'Styled' })
+        .getByRole('listitem');
+      const own = 'transition-property: opacity; transition-duration: 1s;';
+      const open = async () => {
+        await (await finger(page, row)).drag(-120);
+        await expect(row).toHaveAttribute('data-swipe-row', 'open');
+      };
+
+      await open();
+      await page.keyboard.press('Escape');
+
+      await expect(row).toHaveAttribute('style', own);
+
+      await open();
+      await page.getByRole('button', { name: 'No actions' }).focus();
+      await page.keyboard.press('Enter');
+
+      await expect(row).toHaveAttribute('style', own);
+    });
+  });
+
   test('link rows in a card start at the same place, and take a click at the edge', async ({
     page,
   }) => {
@@ -224,15 +301,22 @@ test.describe('layouts', () => {
       await expect(row).toHaveAttribute('data-swipe-row', '');
       await expect(start).toBeInViewport({ ratio: 1 });
 
-      // The buttons of the swipe can be reached, and leaving them closes it.
+      // Focus in the row goes to the first button of the swipe.
       await open();
-      const last = row.getByRole('button', { name: 'Read', exact: true });
-      await last.focus();
-      await page.keyboard.press('Shift+Tab');
+      const pin = row.getByRole('button', { name: 'Pin', exact: true });
+
+      await expect(pin).toBeFocused();
+
+      // The buttons can be reached, and leaving them closes the row.
+      await page.keyboard.press('Tab');
 
       await expect(
-        row.getByRole('button', { name: 'Pin', exact: true }),
+        row.getByRole('button', { name: 'Read', exact: true }),
       ).toBeFocused();
+
+      await page.keyboard.press('Shift+Tab');
+
+      await expect(pin).toBeFocused();
       await expect(row).toHaveAttribute('data-swipe-row', 'open');
 
       await page.keyboard.press('Shift+Tab');
@@ -242,5 +326,77 @@ test.describe('layouts', () => {
         row.getByRole('button', { name: 'Actions Field' }),
       ).toBeFocused();
     });
+  });
+});
+
+test.describe('when the menu can not load', () => {
+  test.use(phone);
+
+  test('a narrow row shows all its buttons, for a finger and the keyboard', async ({
+    page,
+  }) => {
+    let blocked = 0;
+    await page.route('**/*.js*', async (route) => {
+      const response = await route.fetch();
+      const isMenu = /"data-dmk-modal":"",\s*"data-row-actions":""/.test(
+        await response.text(),
+      );
+      if (isMenu) {
+        blocked += 1;
+        await route.abort();
+      } else {
+        await route.fulfill({ response });
+      }
+    });
+    await page.goto('/list-actions/layouts', { waitUntil: 'networkidle' });
+    const row = page
+      .getByRole('list', { name: 'Narrow ltr' })
+      .getByRole('listitem');
+    const buttons = row
+      .locator('[data-row-actions]:not([id])')
+      .filter({ visible: true });
+    const chosen = page.getByLabel('Chosen');
+
+    expect(blocked).toBeGreaterThan(0);
+
+    // From More of a swipe.
+    await (await finger(page, row, 50)).drag(-100);
+    await expect(row).toHaveAttribute('data-swipe-row', 'open');
+    await row.getByRole('button', { name: 'More', exact: true }).tap();
+
+    await expect(buttons).toHaveText([
+      'Pin',
+      'Read',
+      'Move',
+      'Archive',
+      'Delete',
+    ]);
+
+    // Those that do not fit are scrolled to, and the row stays open.
+    const archive = row.getByRole('button', { name: 'Archive', exact: true });
+    await archive.scrollIntoViewIfNeeded();
+    await expect(archive).toBeInViewport({ ratio: 0.9 });
+    await expect(row).toHaveAttribute('data-swipe-row', 'open');
+    await archive.tap();
+
+    await expect(chosen).toHaveText('Archive');
+    await expect(row).toHaveAttribute('data-swipe-row', '');
+
+    // From the keyboard.
+    const button = row.getByRole('button', { name: 'Actions Kari' });
+    await button.focus();
+    await page.keyboard.press('Enter');
+    await expect(buttons.first()).toBeFocused();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+
+    const move = row.getByRole('button', { name: 'Move', exact: true });
+    await expect(move).toBeFocused();
+    await expect(move).toBeInViewport({ ratio: 0.9 });
+
+    await page.keyboard.press('Enter');
+
+    await expect(chosen).toHaveText('Move');
+    await expect(button).toBeFocused();
   });
 });

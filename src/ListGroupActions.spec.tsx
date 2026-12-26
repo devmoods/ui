@@ -713,7 +713,7 @@ describe('while the row slides', () => {
     Element.prototype.getAnimations = function getAnimations(
       this: HTMLElement,
     ) {
-      if (!this.style.transition.startsWith('translate')) {
+      if (this.dataset.rowSlide !== 'on') {
         return [];
       }
       const finished = new Promise<Animation>((resolve) =>
@@ -737,7 +737,7 @@ describe('while the row slides', () => {
     drag(screen.getByText('Kari'), OPEN);
     await act(async () => slides[0].end());
 
-    expect(rowOf('Kari').style.transition).toBe('');
+    expect(rowOf('Kari').dataset.rowSlide).toBeUndefined();
 
     fireEvent.scroll(document);
 
@@ -1305,4 +1305,144 @@ test('a row with no room for its buttons shows the one of a long swipe and More'
   await user.click(screen.getByRole('menuitem', { name: 'Pin' }));
 
   expect(onSelect.mock.calls).toEqual([['Pin']]);
+});
+
+test('a row without actions in a row with them does not use those', () => {
+  vi.useFakeTimers();
+  const onSelect = vi.fn();
+  const inner = (name: string, actions?: ListGroupItemAction[]) => (
+    <ListGroup>
+      <ListGroupItem title={name} actions={actions} />
+    </ListGroup>
+  );
+  render(
+    <ListGroup>
+      <ListGroupItem
+        title="Order"
+        actions={[{ id: 'delete', label: 'Delete', fullSwipe: true, onSelect }]}
+      >
+        {inner('Omitted')}
+        {inner('Empty', [])}
+      </ListGroupItem>
+    </ListGroup>,
+  );
+
+  for (const name of ['Omitted', 'Empty']) {
+    const title = screen.getByText(name);
+    drag(title, FULL);
+    fireEvent.pointerDown(title, pointer());
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    fireEvent.pointerUp(title, pointer());
+
+    // The browser's own menu.
+    expect(fireEvent.contextMenu(title, { clientX: 9, clientY: 9 })).toBe(true);
+    expect(isOpen('Order')).toBe(false);
+    expect(screen.queryByRole('menu')).toBeNull();
+  }
+  expect(onSelect).not.toHaveBeenCalled();
+
+  drag(screen.getByText('Order'), FULL);
+
+  expect(onSelect).toHaveBeenCalledTimes(1);
+});
+
+test('the buttons and the menu do not count as a click on the row', async () => {
+  const user = userEvent.setup();
+  const onRow = vi.fn();
+  const onSelect = vi.fn();
+  render(
+    <ListGroup>
+      <ListGroupItem
+        title="Kari"
+        onClick={onRow}
+        actions={[{ id: 'pin', label: 'Pin', onSelect }]}
+      />
+    </ListGroup>,
+  );
+
+  act(() => screen.getByRole('button', { name: 'Actions Kari' }).focus());
+  await user.keyboard('{Enter}');
+  await user.click(await screen.findByRole('menuitem', { name: 'Pin' }));
+  drag(screen.getByText('Kari'), OPEN);
+  await user.click(screen.getByRole('button', { name: 'Pin' }));
+
+  expect(onSelect).toHaveBeenCalledTimes(2);
+  expect(onRow).not.toHaveBeenCalled();
+
+  await user.click(screen.getByText('Kari'));
+
+  expect(onRow).toHaveBeenCalledTimes(1);
+});
+
+describe('focus that is in the row when it opens', () => {
+  const list = (disabled = false) => (
+    <ListGroup>
+      <ListGroupItem
+        start={<button>Start</button>}
+        title="Kari"
+        actions={[{ id: 'pin', label: 'Pin', disabled, onSelect: () => {} }]}
+      />
+    </ListGroup>
+  );
+
+  test('goes to the first button, and back when it closes', () => {
+    render(list());
+    const start = screen.getByRole('button', { name: 'Start' });
+    act(() => start.focus());
+
+    drag(screen.getByText('Kari'), OPEN);
+
+    expect(isOpen('Kari')).toBe(true);
+    expect(screen.getByRole('button', { name: 'Pin' })).toHaveFocus();
+
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+
+    expect(start).toHaveFocus();
+  });
+
+  test('is dropped when no button can have it', () => {
+    render(list(true));
+    act(() => screen.getByRole('button', { name: 'Start' }).focus());
+
+    drag(screen.getByText('Kari'), OPEN);
+
+    expect(isOpen('Kari')).toBe(true);
+    expect(document.body).toHaveFocus();
+  });
+});
+
+test('a row that is another element starts closed, and can be swiped', async () => {
+  const user = userEvent.setup();
+  const list = (as: 'div' | 'section') => (
+    <ListGroup as="div">
+      <ListGroupItem
+        as={as}
+        title="Kari"
+        actions={[{ id: 'pin', label: 'Pin', onSelect: () => {} }]}
+      />
+    </ListGroup>
+  );
+  const { rerender } = render(list('div'));
+  drag(screen.getByText('Kari'), OPEN);
+
+  rerender(list('section'));
+
+  expect(isOpen('Kari')).toBe(false);
+  expect(screen.queryByRole('button', { name: 'Pin' })).toBeNull();
+
+  drag(screen.getByText('Kari'), OPEN);
+
+  expect(isOpen('Kari')).toBe(true);
+  expect(rowOf('Kari').style.translate).toBe('-160px');
+
+  // Also an open menu goes with the old element.
+  fireEvent.keyDown(document.body, { key: 'Escape' });
+  act(() => screen.getByRole('button', { name: 'Actions Kari' }).focus());
+  await user.keyboard('{Enter}');
+  await screen.findByRole('menu');
+  rerender(list('div'));
+
+  await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
 });

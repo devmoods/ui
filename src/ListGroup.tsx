@@ -7,7 +7,9 @@ import {
   type PointerEvent,
   type ReactNode,
   use,
+  useEffect,
   useId,
+  useRef,
 } from 'react';
 import { IoIosArrowForward } from 'react-icons/io';
 
@@ -86,6 +88,19 @@ export const ListGroup = withAs<ListGroupProps, 'ul'>(
     // Also when they are empty right now: an element around the list that comes
     // and goes would make the rows again, and lose what is typed in them.
     const hasSlots = 'header' in allProps || 'footer' in allProps;
+    const hadSlots = useRef(hasSlots);
+    useEffect(() => {
+      if (
+        process.env.NODE_ENV !== 'production' &&
+        hadSlots.current !== hasSlots
+      ) {
+        // oxlint-disable-next-line no-console
+        console.warn(
+          '@devmoods/ui: ListGroup: `header` or `footer` came or went, so the rows were made again and lost their state. Pass the prop each time, also when it is empty, like `footer={error}`.',
+        );
+      }
+      hadSlots.current = hasSlots;
+    }, [hasSlots]);
     const isList = ['ul', 'ol', 'menu'].includes(Component);
     const litRowRef = useLitRow(isGrouped);
     const listRef = useForkedRef(ref, litRowRef);
@@ -224,6 +239,14 @@ export const ListGroupItem = withAs<ListGroupItemProps, 'li'>(
     );
     const itemProps = {
       ...props,
+      // The menu is in a portal, and its clicks come here too.
+      onClick:
+        props.onClick &&
+        ((event: MouseEvent<HTMLLIElement>) => {
+          if (!(event.target as Element).closest('[data-row-actions]')) {
+            props.onClick?.(event);
+          }
+        }),
       className: cx(
         styles.listGroupItem,
         !isPlain && styles.rich,

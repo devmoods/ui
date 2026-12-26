@@ -461,6 +461,28 @@ $muted: color-mix(
   width: max-content;
 }
 
+// A row that follows the finger, or slides open or closed (rowSwipe.ts). Over
+// a transition that the app has on the row.
+.listGroupItem[data-row-slide='on'] {
+  transition: translate 400ms cubic-bezier(0.32, 0.72, 0, 1) !important;
+}
+
+.listGroupItem[data-row-slide='off'] {
+  transition: none !important;
+}
+
+// All the buttons, when the menu can not be loaded.
+.actions[data-all] {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  touch-action: pan-x pan-y;
+
+  > .action {
+    flex-shrink: 0;
+  }
+}
+
 .actions:dir(rtl) {
   right: 100%;
   left: auto;
@@ -495,8 +517,9 @@ $muted: color-mix(
   );
   --action-text: var(--colors-primary-text);
 
-  // No room for it. See fitButtons in rowSwipe.ts.
-  &[hidden] {
+  // No room for it. See fitButtons in rowSwipe.ts. In a long swipe the one
+  // that will run shows.
+  &[hidden]:not([data-expanded]) {
     display: none;
   }
 

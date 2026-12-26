@@ -80,26 +80,24 @@ export function closeOpenRow() {
 }
 
 /**
- * Sets an inline style for a while, and then puts back what the app has there.
+ * Moves the row, and then puts back the `translate` that the app has there.
  * The app can set a new value in the meantime, and then that one counts.
  */
-function borrowStyle(element: HTMLElement, name: string) {
-  const { style } = element;
+function borrowTranslate({ style }: HTMLElement) {
   let own: string | null = null;
   let written = '';
 
   return {
     set: (value: string) => {
-      const current = style.getPropertyValue(name);
-      if (own === null || current !== written) {
-        own = current;
+      if (own === null || style.translate !== written) {
+        own = style.translate;
       }
-      style.setProperty(name, value);
-      written = style.getPropertyValue(name);
+      style.translate = value;
+      written = style.translate;
     },
     giveBack: () => {
-      if (own !== null && style.getPropertyValue(name) === written) {
-        style.setProperty(name, own);
+      if (own !== null && style.translate === written) {
+        style.translate = own;
       }
       own = null;
     },
@@ -160,6 +158,8 @@ export function createRowSwipe(row: HTMLElement, options: RowSwipeOptions) {
   const doc = row.ownerDocument;
   let panel: HTMLElement | null = null;
   let panelWidth = 0;
+  // The menu can not load, so all the buttons are here, and they scroll.
+  let isAllShown = false;
   // How far the row is moved toward the start of the line, also right to left.
   let offset = 0;
   let isOpen = false;
@@ -167,8 +167,7 @@ export function createRowSwipe(row: HTMLElement, options: RowSwipeOptions) {
   let isAtRest = true;
   let restX = 0;
   let restOther = '';
-  const translate = borrowStyle(row, 'translate');
-  const transition = borrowStyle(row, 'transition');
+  const translate = borrowTranslate(row);
   // What a long swipe runs when the finger lifts now.
   let fullId: string | null = null;
   // That action went away under the finger. No other one takes its place
@@ -178,6 +177,15 @@ export function createRowSwipe(row: HTMLElement, options: RowSwipeOptions) {
   let whileOpen: AbortController | null = null;
   // A slide that ends after another one started must not clean up.
   let slide = 0;
+
+  // The CSS has the transition, over one that the app has on the row.
+  const setSlide = (value: 'on' | 'off' | null) => {
+    if (value) {
+      row.dataset.rowSlide = value;
+    } else {
+      delete row.dataset.rowSlide;
+    }
+  };
 
   // The way the row opens: -1 is left.
   const direction = () => (getComputedStyle(row).direction === 'rtl' ? 1 : -1);
@@ -236,8 +244,9 @@ export function createRowSwipe(row: HTMLElement, options: RowSwipeOptions) {
   const clean = () => {
     offset = 0;
     isAtRest = true;
+    isAllShown = false;
     translate.giveBack();
-    transition.giveBack();
+    setSlide(null);
     setFull(null);
     options.onHidden();
   };
@@ -251,7 +260,7 @@ export function createRowSwipe(row: HTMLElement, options: RowSwipeOptions) {
     ).matches;
 
     setOpen(open);
-    transition.set(reducedMotion ? 'none' : `translate ${SLIDE}`);
+    setSlide(reducedMotion ? 'off' : 'on');
     place(open ? panelWidth : 0);
     // On the way out the buttons keep their width, or the row would leave a
     // gap after them.
@@ -265,7 +274,7 @@ export function createRowSwipe(row: HTMLElement, options: RowSwipeOptions) {
         return;
       }
       if (open) {
-        transition.giveBack();
+        setSlide(null);
       } else {
         clean();
       }
@@ -371,7 +380,7 @@ export function createRowSwipe(row: HTMLElement, options: RowSwipeOptions) {
     const { width, transition: panelTransition } = panel.style;
     panel.style.transition = 'none';
     panel.style.width = '';
-    const next = fitButtons(panel, row.offsetWidth * MAX_ACTIONS);
+    const next = fitButtons(panel, row.offsetWidth * MAX_ACTIONS, isAllShown);
     panel.style.width = width || `${next}px`;
     panel.style.transition = panelTransition;
 
@@ -391,7 +400,7 @@ export function createRowSwipe(row: HTMLElement, options: RowSwipeOptions) {
     current.dragging = true;
     current.startX = event.clientX;
     slide += 1;
-    transition.set('none');
+    setSlide('off');
     options.onShow();
     if (openRow !== self) {
       openRow?.close();
@@ -519,6 +528,8 @@ export function createRowSwipe(row: HTMLElement, options: RowSwipeOptions) {
     if (
       !event.isPrimary ||
       event.pointerType === 'mouse' ||
+      // There a finger scrolls the buttons.
+      (isAllShown && panel?.contains(target)) ||
       (!isOpen && !canSwipeFrom(target, row))
     ) {
       return;
@@ -555,9 +566,10 @@ export function createRowSwipe(row: HTMLElement, options: RowSwipeOptions) {
     close,
     measure,
     shift,
-    /** Shows the buttons without a finger. */
-    open: () => {
+    /** Shows all the buttons, without a finger. */
+    openAll: () => {
       endGesture();
+      isAllShown = true;
       leaveRest();
       options.onShow();
       settle(true);
@@ -589,9 +601,10 @@ export function createRowSwipe(row: HTMLElement, options: RowSwipeOptions) {
 
 /**
  * Hides the buttons that have no room, and shows the first one, which opens
- * the menu with all of them. Gives the width of the buttons.
+ * the menu with all of them. With `all` they scroll instead. Gives the width
+ * of the buttons.
  */
-function fitButtons(panel: HTMLElement, max: number) {
+function fitButtons(panel: HTMLElement, max: number, all: boolean) {
   const [more, ...buttons] = Array.from(panel.children) as HTMLElement[];
   // It is rounded, and a part of a pixel too little cuts a label.
   const width = () => panel.offsetWidth + 1;
@@ -600,15 +613,16 @@ function fitButtons(panel: HTMLElement, max: number) {
   for (const button of buttons) {
     button.hidden = false;
   }
+  panel.toggleAttribute('data-all', all);
   // Without a layout, like in the tests of an app, all of them show.
-  if (max === 0 || width() <= max) {
-    return width();
+  if (max === 0 || all || width() <= max) {
+    return max === 0 ? width() : Math.min(width(), max);
   }
 
   more.hidden = false;
   const widths = new Map(buttons.map((button) => [button, button.offsetWidth]));
   let room = max - more.offsetWidth - 1;
-  // The one of a long swipe always shows. Then from the edge.
+  // First the one of a long swipe, then from the edge.
   const isFull = (item: HTMLElement) => item.hasAttribute('data-full-swipe');
 
   for (const button of [
@@ -616,7 +630,7 @@ function fitButtons(panel: HTMLElement, max: number) {
     ...buttons.filter((item) => !isFull(item)).reverse(),
   ]) {
     room -= widths.get(button)!;
-    button.hidden = room < 0 && !isFull(button);
+    button.hidden = room < 0;
   }
   return Math.min(width(), max);
 }

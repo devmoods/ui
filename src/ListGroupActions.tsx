@@ -2,6 +2,7 @@ import styles from './ListGroup.module.scss';
 
 import {
   type ComponentType,
+  type FocusEvent,
   type MouseEvent,
   type PointerEvent,
   type ReactNode,
@@ -50,6 +51,16 @@ const noActions: readonly ListGroupItemAction[] = [];
 
 const leftOf = (element: Element | null) =>
   element?.getBoundingClientRect().left ?? 0;
+
+// When the buttons scroll. The browser leaves one that is half visible, and
+// `scrollIntoView` can move the page too.
+const showWhole = ({ currentTarget, target }: FocusEvent) => {
+  const panel = currentTarget.getBoundingClientRect();
+  const button = target.getBoundingClientRect();
+  currentTarget.scrollLeft +=
+    Math.min(0, button.left - panel.left) +
+    Math.max(0, button.right - panel.right);
+};
 
 const findFull = (actions: readonly ListGroupItemAction[], wanted?: string) =>
   actions.find(
@@ -118,6 +129,9 @@ export function useRowActions(
   const swipe = useRef<RowSwipe | null>(null);
   const panel = useRef<HTMLDivElement>(null);
   const more = useRef<HTMLButtonElement>(null);
+  const host = useRef<Element | null>(null);
+  // What had focus in the row before it opened.
+  const cameFrom = useRef<HTMLElement | null>(null);
 
   if (!hasActions && isMenuOpen) {
     setIsMenuOpen(false);
@@ -127,6 +141,14 @@ export function useRowActions(
   const latest = useRef({ actions, haptic });
   useSafeLayoutEffect(() => {
     latest.current = { actions, haptic };
+    // Another element for the row, by a new `as`, starts closed.
+    const row = more.current?.closest('[data-swipe-row]') ?? null;
+    if (row && host.current && row !== host.current) {
+      swipe.current?.reset();
+      swipe.current = null;
+      setIsMenuOpen(false);
+    }
+    host.current = row ?? host.current;
     if (hasActions) {
       swipe.current?.measure(panel.current);
     } else {
@@ -141,6 +163,28 @@ export function useRowActions(
     },
     [],
   );
+
+  // The content of an open row can not be seen, so focus goes to the buttons.
+  useSafeLayoutEffect(() => {
+    const focused = focusedElement() as HTMLElement | null | undefined;
+    if (
+      !isOpen ||
+      !focused ||
+      !swipe.current?.row.contains(focused) ||
+      panel.current?.contains(focused)
+    ) {
+      return;
+    }
+    const button = panel.current?.querySelector<HTMLElement>(
+      'button:not(:disabled, [hidden])',
+    );
+    cameFrom.current = focused;
+    if (button) {
+      button.focus({ preventScroll: true });
+    } else {
+      focused.blur();
+    }
+  }, [isOpen]);
 
   // Ready before the first long press, in most cases.
   useEffect(() => {
@@ -205,12 +249,12 @@ export function useRowActions(
 
   // Without the menu, for example offline, the buttons of a swipe do the same.
   const showButtons = (row: HTMLElement, byKeyboard: boolean) => {
-    flushSync(() => getSwipe(row).open());
     if (byKeyboard) {
-      panel.current
-        ?.querySelector<HTMLElement>('button:not(:disabled, [hidden])')
-        ?.focus({ preventScroll: true });
+      // From here it goes to the first button. A screen reader can press this
+      // one without focus on it.
+      more.current?.focus({ preventScroll: true });
     }
+    getSwipe(row).openAll();
   };
 
   const getSwipe = (row: HTMLElement) => {
@@ -227,8 +271,14 @@ export function useRowActions(
       onHidden: () => setIsShown(false),
       onOpenChange: (open) => {
         // Focus on a button that goes away would be lost.
-        if (!open && panel.current?.contains(focusedElement() ?? null)) {
-          more.current?.focus({ preventScroll: true });
+        if (!open) {
+          const from = cameFrom.current;
+          cameFrom.current = null;
+          if (panel.current?.contains(focusedElement() ?? null)) {
+            (from?.isConnected ? from : more.current)?.focus({
+              preventScroll: true,
+            });
+          }
         }
         setIsOpen(open);
       },
@@ -257,10 +307,10 @@ export function useRowActions(
     return swipe.current;
   };
 
-  // Portals in the row, and rows of a list in the row, send their events
-  // here too.
+  // Portals in the row, and a list in the row, send their events here too. The
+  // rows of that list can be without actions.
   const isOwnEvent = (event: { currentTarget: Element; target: EventTarget }) =>
-    (event.target as Element).closest('[data-swipe-row]') ===
+    (event.target as Element).closest('[data-swipe-row], [data-list-group]') ===
     event.currentTarget;
 
   const full = findFull(actions);
@@ -309,6 +359,7 @@ export function useRowActions(
           data-full={fullId !== null || undefined}
           // On the way out they can not be pressed.
           inert={!isOpen}
+          onFocus={showWhole}
         >
           <OverflowButton
             onOpen={(row, point) => openMenu(row, point, more.current)}

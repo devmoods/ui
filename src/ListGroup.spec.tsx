@@ -417,12 +417,16 @@ describe('in a MobileNavigationStack', () => {
   });
 
   test('also when the list got a footer, and is another element', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     const user = userEvent.setup();
     const { rerender } = render(<Trips appearance="grouped" />);
     const before = screen.getByRole('list');
     rerender(<Trips appearance="grouped" slots={{ footer: 'Two trips' }} />);
 
     expect(screen.getByRole('list')).not.toBe(before);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0][0]).toContain('footer={error}');
+    warn.mockRestore();
 
     await user.click(screen.getByRole('button', { name: 'Kyoto' }));
 

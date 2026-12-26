@@ -67,6 +67,7 @@ export function RowMenu({
           // oxlint-disable-next-line jsx_a11y/click-events-have-key-events, jsx_a11y/no-static-element-interactions
           <div
             className={styles.menuBackdrop}
+            data-row-actions=""
             onClick={() => onOpenChange(false)}
           />
         }
@@ -80,6 +81,8 @@ export function RowMenu({
         gutter={point ? 4 : 8}
         // useHotkeys waits while it is open.
         data-dmk-modal=""
+        // A click here is not a click on the row, see ListGroupItem.
+        data-row-actions=""
         aria-labelledby={labelledBy}
         getAnchorRect={() => {
           const { top, width, height } = row.getBoundingClientRect();

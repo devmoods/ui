@@ -576,12 +576,14 @@ an `intent` and `disabled`. `intent` is `neutral` (gray, the default), `none`
 the list, so put the one with `fullSwipe` last, at the edge. The library
 never asks "are you sure?". Ask in `onSelect`, with `useConfirm`. When a row
 has no room for all the buttons, a More button opens the menu with all of
-them. The one with `fullSwipe` always shows.
+them. The one with `fullSwipe` is the last to go there, and a long swipe
+still runs it.
 
 The menu is in a file of its own, as it is large. The app loads it when a
 list with `actions` is on the page, and not for other lists. If your app
 works offline, let the service worker keep all the files of the build. When
-the menu can not be loaded, the row shows the buttons of a swipe instead. In
+the menu can not be loaded, the row shows all the buttons of a swipe instead,
+and they scroll when there is no room. In
 an app that is bundled to one file, the menu is in that file.
 
 Give every row the same shape: pass `actions={[]}` to a row that has none
