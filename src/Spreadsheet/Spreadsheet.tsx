@@ -34,6 +34,7 @@ import {
   type CellUpdate,
   dataSize,
   hasContent,
+  lockedChange,
   readRange,
   tileCells,
   writeCells,
@@ -777,12 +778,26 @@ function SpreadsheetContent({
     commitRef.current = commit;
   });
 
+  const announceLocked = (row: number, col: number) => {
+    setNote({
+      at: statsKey,
+      text: t('spreadsheet.readOnlyCell', { address: cellAddress(row, col) }),
+    });
+  };
+
   const travel = (from: 'undo' | 'redo') => {
     if (sheetReadOnly) {
       return;
     }
     const snapshot = history.current[from].at(-1);
     if (!snapshot) {
+      return;
+    }
+    // A paste or fill is one change. Leave the whole step available for
+    // later if a cell has been locked since the edit.
+    const blocked = lockedCell && lockedChange(data, snapshot.data, lockedCell);
+    if (blocked) {
+      announceLocked(blocked.row, blocked.col);
       return;
     }
     const current = { data, selection };
@@ -825,12 +840,7 @@ function SpreadsheetContent({
       return;
     }
     if (isLocked(active.row, active.col)) {
-      setNote({
-        at: statsKey,
-        text: t('spreadsheet.readOnlyCell', {
-          address: cellAddress(active.row, active.col),
-        }),
-      });
+      announceLocked(active.row, active.col);
       return;
     }
     scrollToCell(active);
