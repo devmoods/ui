@@ -15,6 +15,7 @@ import { useClientOnly } from './ClientOnly';
 import { adjustColor, parseHexColor } from './color';
 import { ListGroupAppearanceContext } from './listGroupAppearance';
 import { breakpointsCss } from './responsiveCss';
+import { ThemeScopeContext } from './themeScopeContext';
 import { getThemeVariables } from './themeVariables';
 import { watchTouchDrags } from './touchDrag';
 import { useMedia } from './useMedia';
@@ -1600,6 +1601,14 @@ export function ThemeProvider({
     [currentTheme, darkMode, setDarkMode],
   );
 
+  // The variables of a ThemeScope around this provider win over the ones on
+  // the page root, so its look does too.
+  const isInScope = use(ThemeScopeContext) != null;
+  const scopeAppearance = use(ListGroupAppearanceContext);
+  const listGroupAppearance = isInScope
+    ? scopeAppearance
+    : (currentTheme.tokens as ThemeDefinition).listGroup?.appearance;
+
   return (
     <ThemeDepthContext value={depth}>
       <ThemeContext value={value}>
@@ -1618,11 +1627,7 @@ export function ThemeProvider({
           breakpoints={currentTheme.breakpoints}
           nonce={nonce}
         >
-          <ListGroupAppearanceContext
-            value={
-              (currentTheme.tokens as ThemeDefinition).listGroup?.appearance
-            }
-          >
+          <ListGroupAppearanceContext value={listGroupAppearance}>
             {children}
           </ListGroupAppearanceContext>
         </BreakpointsProvider>

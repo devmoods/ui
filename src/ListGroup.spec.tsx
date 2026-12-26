@@ -178,6 +178,27 @@ describe('the grouped look', () => {
     expect(radiusIn('Grouped scope')).toBe('7px');
   });
 
+  test('in a ThemeProvider in a ThemeScope it follows the scope, like the colors', () => {
+    const grouped = createTheme({ listGroup: { appearance: 'grouped' } });
+    render(
+      <ThemeProvider theme={createTheme({})}>
+        <ThemeScope theme={createTheme({})}>
+          <ThemeProvider theme={grouped}>
+            <ListGroup aria-label="In a default scope" />
+          </ThemeProvider>
+        </ThemeScope>
+        <ThemeScope theme={grouped}>
+          <ThemeProvider theme={createTheme({})}>
+            <ListGroup aria-label="In a grouped scope" />
+          </ThemeProvider>
+        </ThemeScope>
+      </ThemeProvider>,
+    );
+
+    expect(isGrouped('In a default scope')).toBe(false);
+    expect(isGrouped('In a grouped scope')).toBe(true);
+  });
+
   test('has its own padding, until the app sets one', () => {
     const paddingOf = (name: string) =>
       screen

@@ -156,7 +156,7 @@ export function useRowActions(
     }
 
     // On a slow network the user can be busy with something else when it is
-    // here. A failed load is not caught, so the app sees it like its own.
+    // here.
     const doc = row.ownerDocument;
     const waiting = new AbortController();
     const stop = () => waiting.abort();
@@ -164,17 +164,33 @@ export function useRowActions(
     doc.addEventListener('pointerdown', stop, options);
     doc.addEventListener('keydown', stop, options);
 
-    void loadMenu()
-      .then((Menu) => {
-        if (
-          !waiting.signal.aborted &&
-          row.isConnected &&
-          latest.current.actions.length > 0
-        ) {
-          show(Menu);
-        }
-      })
-      .finally(stop);
+    const finish = (Menu: Menu | null) => {
+      const isStale =
+        waiting.signal.aborted ||
+        !row.isConnected ||
+        latest.current.actions.length === 0;
+
+      stop();
+      if (isStale) {
+        return;
+      }
+      if (Menu) {
+        show(Menu);
+      } else {
+        showButtons(row, point === null);
+      }
+    };
+    void loadMenu().then(finish, () => finish(null));
+  };
+
+  // Without the menu, for example offline, the buttons of a swipe do the same.
+  const showButtons = (row: HTMLElement, byKeyboard: boolean) => {
+    flushSync(() => getSwipe(row).open());
+    if (byKeyboard) {
+      panel.current
+        ?.querySelector<HTMLElement>('button:not(:disabled)')
+        ?.focus({ preventScroll: true });
+    }
   };
 
   const getSwipe = (row: HTMLElement) => {

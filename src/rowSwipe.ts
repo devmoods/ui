@@ -470,6 +470,12 @@ export function createRowSwipe(row: HTMLElement, options: RowSwipeOptions) {
     press,
     close,
     measure,
+    /** Shows the buttons without a finger. */
+    open: () => {
+      endGesture();
+      options.onShow();
+      settle(true);
+    },
     /** A right click, the menu key, or the browser's own long press. */
     contextMenu: (event: MouseEvent, point: { x: number; y: number }) => {
       // Chrome sends a PointerEvent, others a MouseEvent.

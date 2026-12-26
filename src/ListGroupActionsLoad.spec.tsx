@@ -1,8 +1,20 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
+import { renderToString } from 'react-dom/server';
+
+import { type ListGroupItemAction } from './ListGroup';
 
 // The menu of the row actions is loaded with `import()`. Here each test has
 // a new copy of the library, and says how the load goes.
-const pin = [{ id: 'pin', label: 'Pin', onSelect: () => {} }];
+const pin: ListGroupItemAction[] = [
+  { id: 'pin', label: 'Pin', onSelect: () => {} },
+];
 
 /** `load` stands for the network. */
 async function renderList(load: () => Promise<void>, actions = pin) {
@@ -91,19 +103,73 @@ test('it does not open late when the user does something else', async () => {
   ).toBeVisible();
 });
 
-test('a load that failed is tried again', async () => {
+test('without the menu, the buttons of a swipe show, and the next try loads it', async () => {
   let isOnline = false;
+  const onSelect = vi.fn();
   await renderList(async () => {
     if (!isOnline) {
       throw new Error('Offline');
     }
-  });
+  }, [
+    { id: 'read', label: 'Read', onSelect: () => {}, disabled: true },
+    { id: 'pin', label: 'Pin', onSelect },
+  ]);
   await settle();
-  isOnline = true;
+  const button = screen.getByRole('button', { name: 'Actions Kari' });
 
+  // From the keyboard, focus goes to the first one that can be chosen.
+  act(() => button.focus());
+  fireEvent.click(button);
+
+  const pinButton = await screen.findByRole('button', { name: 'Pin' });
+  await waitFor(() => expect(pinButton).toHaveFocus());
+
+  fireEvent.click(pinButton);
+
+  expect(onSelect).toHaveBeenCalledTimes(1);
+  expect(screen.queryByRole('button', { name: 'Pin' })).toBeNull();
+  expect(button).toHaveFocus();
+
+  // A right click leaves focus where it is.
+  rightClick('Ola');
+
+  expect(await screen.findByRole('button', { name: 'Pin' })).toBeVisible();
+  expect(button).toHaveFocus();
+
+  isOnline = true;
   rightClick('Kari');
 
   expect(
     await screen.findByRole('menu', { name: 'Actions Kari' }),
   ).toBeVisible();
+});
+
+test('a failed load does not show buttons for a row that is gone', async () => {
+  let fail = () => {};
+  const failed = new Promise<void>((_, reject) => {
+    fail = () => reject(new Error('Offline'));
+  });
+  await renderList(() => failed);
+  rightClick('Kari');
+
+  cleanup();
+  fail();
+  await settle();
+
+  expect(document.querySelector('[data-swipe-row="open"]')).toBeNull();
+});
+
+test('the server renders the button of the menu', async () => {
+  await renderList(async () => {});
+  cleanup();
+  const { ListGroup, ListGroupItem } = await import('./ListGroup');
+
+  const html = renderToString(
+    <ListGroup>
+      <ListGroupItem title="Kari" actions={pin} />
+    </ListGroup>,
+  );
+
+  expect(html).toContain('aria-haspopup="menu"');
+  expect(html).not.toContain('Pin');
 });
