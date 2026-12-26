@@ -3,6 +3,8 @@
 import {
   createStackHistory,
   Input,
+  ListGroup,
+  ListGroupItem,
   MobileNavigationStack,
   useKeyboard,
   useStackHistory,
@@ -63,6 +65,13 @@ function Item({ path }: { path: string }) {
       <div data-swipe-row="open" style={{ height: 50, touchAction: 'pan-y' }}>
         Open row
       </div>
+      <ListGroup>
+        <ListGroupItem
+          actions={[{ id: 'pin', label: 'Pin', onSelect: () => {} }]}
+        >
+          Message row
+        </ListGroupItem>
+      </ListGroup>
       <div style={{ height: 50, touchAction: 'pan-y' }}>Chart</div>
       <div style={{ height: 50, overflowX: 'auto' }}>
         <div style={{ width: 900 }}>Carousel</div>

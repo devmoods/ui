@@ -1057,9 +1057,9 @@ const rows = {
 };
 
 test.each([
-  ['edge', 5, ['Text', 'Closed', 'audio']],
+  ['edge', 5, ['Text', 'Closed', 'Opened', 'audio']],
   ['edge', 100, []],
-  ['screen', 5, ['Text', 'Closed', 'audio']],
+  ['screen', 5, ['Text', 'Closed', 'Opened', 'audio']],
   ['screen', 100, ['Text', 'Closed']],
 ] as const)(
   'with the area %s, a swipe from %ipx goes back on %j',

@@ -53,9 +53,10 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   next key, even if the swipe is cancelled.
 - `tests/navigation-stack-swipe.spec.ts`: a swipe back that can start anywhere
   on the page. The page under follows the finger and the curve in both
-  directions, and half the width decides. Rows with actions, charts,
-  carousels and text fields keep their own drags, and a finger that shakes
-  still scrolls. The stack stays over the keyboard, also when it is held at
+  directions, and half the width decides. A `ListGroupItem` with actions
+  opens and closes further in, and goes back from the edge, also when it is
+  open. Charts, carousels and text fields keep their own drags, and a finger
+  that shakes still scrolls. The stack stays over the keyboard, also when it is held at
   the bottom, and the focused field stays over a sticky bar.
 - `tests/stack-history.spec.ts`: `createStackHistory` in all three browsers.
   Back, Forward and reload keep the pages, a link has the pages above it,

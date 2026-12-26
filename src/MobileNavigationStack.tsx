@@ -10,6 +10,7 @@ import {
   useState,
 } from 'react';
 
+import { isAtBackEdge } from './backEdge';
 import { useAvoidKeyboard } from './useAvoidKeyboard';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import {
@@ -48,8 +49,6 @@ export interface MobileNavigationStackProps {
   avoidKeyboard?: boolean;
 }
 
-// How far from the edge a swipe back can start, in px.
-const EDGE_WIDTH = 28;
 // How far a covered page rests to the side, in percent of its width. The same
 // as in the CSS.
 const UNDER_SHIFT = 30;
@@ -535,8 +534,7 @@ function backDirection(
     return [];
   }
   const rtl = getComputedStyle(panel).direction === 'rtl';
-  const { left, right } = panel.getBoundingClientRect();
-  const atEdge = (rtl ? right - clientX : clientX - left) <= EDGE_WIDTH;
+  const atEdge = isAtBackEdge(panel, clientX);
   // The timeline in the browser's own media controls is a slider we can not
   // see.
   if (
@@ -559,10 +557,11 @@ function backDirection(
   for (let node: Element | null = target; node; node = node.parentElement) {
     const style = getComputedStyle(node);
     // A row with actions reserves sideways drags too, but only the one that
-    // opens it. When it is open, a swipe back closes the row.
+    // opens it. When it is open, a swipe back closes the row, but not from the
+    // edge, as in iOS.
     const row = node.getAttribute('data-swipe-row');
     if (
-      row === 'open' ||
+      (row === 'open' && !atEdge) ||
       (row == null && /^(none|pan-y\b)/.test(style.touchAction)) ||
       (/auto|scroll/.test(style.overflowX) &&
         node.scrollWidth > node.clientWidth)

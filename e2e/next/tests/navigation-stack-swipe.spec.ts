@@ -359,6 +359,85 @@ for (const [area, dir, start] of [
   });
 }
 
+for (const area of ['screen', 'edge']) {
+  for (const dir of ['ltr', 'rtl']) {
+    test.describe(`on a ListGroupItem with actions (${area}, ${dir})`, () => {
+      const side = dir === 'ltr' ? 1 : -1;
+      const fromEdge = dir === 'ltr' ? 10 : width - 10;
+      const rowIn = (page: Page) =>
+        page.getByRole('listitem').filter({ hasText: 'Message row' });
+
+      /** Drags the row, and says where it and the page are before it ends. */
+      async function swipe(page: Page, start: number, dx: number) {
+        const row = rowIn(page);
+        const { y, height } = (await row.boundingBox())!;
+        const before = await left(row);
+        const touch = await finger(page);
+        await touch.down(start, y + height / 2);
+        await touch.move(dx * side);
+        // Chrome sends the last move with the next frame.
+        await page.evaluate(
+          () => new Promise((resolve) => requestAnimationFrame(resolve)),
+        );
+        const moved = {
+          page: await left(top(page)),
+          row: (await left(row)) - before - (await left(top(page))),
+        };
+        await touch.up();
+        return moved;
+      }
+
+      /** Where the row is when it does not slide. */
+      async function expectRow(page: Page, state: 'open' | '') {
+        await expect(rowIn(page)).toHaveAttribute('data-swipe-row', state);
+        await expect(rowIn(page)).not.toHaveAttribute('data-row-slide');
+      }
+
+      test.beforeEach(async ({ page }) => {
+        await openPage(page, dir);
+        if (area === 'edge') {
+          await setUp(page, 'Swipe from the edge');
+        }
+        await rowIn(page).scrollIntoViewIfNeeded();
+      });
+
+      for (const state of ['closed', 'open'] as const) {
+        test(`a swipe from the edge goes back when it is ${state}`, async ({
+          page,
+        }) => {
+          if (state === 'open') {
+            await swipe(page, width / 2, -120);
+          }
+          await expectRow(page, state === 'open' ? 'open' : '');
+
+          const moved = await swipe(page, fromEdge, 230);
+
+          expect(moved.page).toBeCloseTo(230 * side, 0);
+          expect(moved.row).toBeCloseTo(0, 0);
+          await expect(page).toHaveURL(/\/stack-history$/);
+        });
+      }
+
+      test('a swipe further in opens and closes the row, and the page stays', async ({
+        page,
+      }) => {
+        const opened = await swipe(page, width / 2, -120);
+
+        expect(opened.page).toBe(0);
+        expect(opened.row * side).toBeLessThan(-80);
+        await expectRow(page, 'open');
+
+        const closed = await swipe(page, width / 2, 130);
+
+        expect(closed.page).toBe(0);
+        expect(closed.row * side).toBeGreaterThan(40);
+        await expectRow(page, '');
+        await expect(page).toHaveURL(/#item\/a$/);
+      });
+    });
+  }
+}
+
 test('a finger that shakes sideways first still scrolls', async ({ page }) => {
   await openPage(page);
   const view = top(page).locator(':scope > [tabindex]');
