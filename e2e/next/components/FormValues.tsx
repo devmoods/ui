@@ -11,7 +11,7 @@ import {
   Switch,
   TimePicker,
 } from '@devmoods/ui';
-import { type MouseEvent, useState } from 'react';
+import { type ChangeEvent, type MouseEvent, useState } from 'react';
 
 // A search form with no state in the app. The browser puts the fields in the
 // URL. Checked in tests/form-values.spec.ts.
@@ -36,6 +36,27 @@ export function FormValues() {
   );
 }
 
+function ControlledOption({ label }: { label: 'Email' | 'Sync' }) {
+  const Option = label === 'Email' ? Checkbox : Switch;
+  const [checked, setChecked] = useState(false);
+  const [changes, setChanges] = useState(0);
+
+  function change(event: ChangeEvent<HTMLInputElement>) {
+    event.preventDefault();
+    setChecked(event.target.checked);
+    setChanges((count) => count + 1);
+  }
+
+  return (
+    <Stack as="form" aria-label={`Controlled ${label}`}>
+      <Option name="enabled" value="yes" checked={checked} onChange={change}>
+        {label}
+      </Option>
+      <output aria-label="Changes">{changes}</output>
+    </Stack>
+  );
+}
+
 // The browser rolls back a canceled label click after the input handler.
 export function OptionForm() {
   const [cancel, setCancel] = useState(false);
@@ -50,17 +71,21 @@ export function OptionForm() {
   };
 
   return (
-    <Stack as="form" aria-label="Options">
-      <Checkbox name="email" {...handlers}>
-        Email
-      </Checkbox>
-      <Switch name="sync" {...handlers}>
-        Sync
-      </Switch>
-      <Button type="button" onClick={() => setCancel(!cancel)}>
-        {cancel ? 'Allow changes' : 'Cancel changes'}
-      </Button>
-      <output aria-label="Changes">{changes}</output>
-    </Stack>
+    <>
+      <Stack as="form" aria-label="Options">
+        <Checkbox name="email" {...handlers}>
+          Email
+        </Checkbox>
+        <Switch name="sync" {...handlers}>
+          Sync
+        </Switch>
+        <Button type="button" onClick={() => setCancel(!cancel)}>
+          {cancel ? 'Allow changes' : 'Cancel changes'}
+        </Button>
+        <output aria-label="Changes">{changes}</output>
+      </Stack>
+      <ControlledOption label="Email" />
+      <ControlledOption label="Sync" />
+    </>
   );
 }

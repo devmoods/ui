@@ -87,7 +87,8 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   fixed format, also before JavaScript has loaded, right after a reset, and
   with typed text that is not saved yet, or was typed while the page loaded.
   It also checks a canceled checkbox or switch click followed by a normal
-  click or a synchronous form reset.
+  click or a synchronous form reset. If the app cancels the change and
+  updates `checked`, the next click, accessible state and form follow it.
 - `tests/field-layout.spec.ts` checks touch targets, slider feedback,
   multi-touch release, slow and fast pulls, native scroll handling, taps
   and fill drags in narrow spreadsheet columns, disabled checkmarks, RTL

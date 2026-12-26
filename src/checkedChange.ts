@@ -16,19 +16,30 @@ export function checkedChange(
     return true;
   }
 
-  // A real click can run this microtask during dispatch, before rollback.
+  // A real click can run a microtask during dispatch, before rollback.
   // A scripted click can finish and even reset the form before it runs.
-  // Sync React's tracker with the value that will survive in each case.
   queueMicrotask(() => {
-    if (!input.isConnected) {
+    const dispatched = event.nativeEvent.eventPhase === Event.NONE;
+    if (checked === undefined) {
+      // Sync React's tracker without undoing a reset after a scripted click.
+      if (input.isConnected) {
+        input.checked = dispatched ? input.checked : previous;
+      }
       return;
     }
-    // useResetChecked keeps defaultChecked equal to the controlled prop.
-    if (checked !== undefined) {
-      input.checked = input.defaultChecked;
+
+    // A handler can both cancel the click and change the controlled prop.
+    // Wait out native rollback, then read the latest value from useResetChecked.
+    const restore = () => {
+      if (input.isConnected) {
+        input.checked = input.defaultChecked;
+      }
+    };
+
+    if (dispatched) {
+      restore();
     } else {
-      input.checked =
-        event.nativeEvent.eventPhase === Event.NONE ? input.checked : previous;
+      setTimeout(restore);
     }
   });
   return false;

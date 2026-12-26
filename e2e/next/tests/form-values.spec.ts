@@ -19,6 +19,34 @@ const expectSent = (page: Page, sent: Record<string, string>) =>
   expect(page.getByLabel('Sent')).toHaveText(JSON.stringify(sent));
 
 for (const label of ['Email', 'Sync']) {
+  test(`controlled ${label} keeps the app value after a canceled click`, async ({
+    page,
+  }) => {
+    await expectCleanHydration(page, '/form-values');
+    const form = page.getByRole('form', { name: `Controlled ${label}` });
+    const option = form.getByText(label, { exact: true });
+    const input = form.getByLabel(label);
+    const changes = form.getByLabel('Changes');
+    const submitted = () =>
+      form.evaluate((node: HTMLFormElement) =>
+        new FormData(node).get('enabled'),
+      );
+
+    await option.click();
+
+    await expect(changes).toHaveText('1');
+    await expect(input).toHaveAttribute('aria-checked', 'true');
+    await expect.poll(submitted).toBe('yes');
+    await expect(input).toBeChecked();
+
+    await option.click();
+
+    await expect(changes).toHaveText('2');
+    await expect(input).toHaveAttribute('aria-checked', 'false');
+    await expect.poll(submitted).toBeNull();
+    await expect(input).not.toBeChecked();
+  });
+
   test(`${label} keeps the next click and a reset after cancellation`, async ({
     page,
   }) => {
