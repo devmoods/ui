@@ -372,6 +372,36 @@ describe.each(['list', 'grid'] as const)('focus in a %s', (layout) => {
 });
 
 describe('focus', () => {
+  test('drops the temporary tab stop when the app redirects focus immediately', () => {
+    const list = (files: UploadItem[]) => (
+      <>
+        <input aria-label="File" type="file" />
+        <UploadList
+          items={files}
+          onRemove={vi.fn()}
+          onFocus={(event) => {
+            if (event.currentTarget === event.target) {
+              screen.getByLabelText('File').focus();
+            }
+          }}
+        />
+      </>
+    );
+    const { rerender } = render(list(items));
+
+    act(() => remove('a.pdf').focus());
+    rerender(list([]));
+
+    expect(screen.getByLabelText('File')).toHaveFocus();
+
+    rerender(list(items));
+
+    expect(screen.getByLabelText('File')).toHaveFocus();
+    expect(screen.getByRole('group', { name: 'Files' })).not.toHaveAttribute(
+      'tabindex',
+    );
+  });
+
   test.each([0, -1])(
     'keeps a tabIndex of %s added while the group has focus',
     async (tabIndex) => {

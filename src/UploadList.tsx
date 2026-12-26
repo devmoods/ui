@@ -320,13 +320,17 @@ export function UploadList<T extends UploadItem>({
     } else {
       // Tab goes on from here. Only while it has focus, so a click on a text
       // in the list does not give it focus later.
-      if (!root.hasAttribute('tabindex')) {
-        root.tabIndex = -1;
-        setFocusGroup(true);
-      }
-      root.focus();
+      setFocusGroup(true);
     }
   });
+
+  // Let React install the temporary tabIndex before focusing. The app
+  // may move focus again inside onFocus and immediately clear it on blur.
+  useSafeLayoutEffect(() => {
+    if (focusGroup) {
+      rootRef.current!.focus();
+    }
+  }, [focusGroup]);
 
   const removeButton = (item: T) =>
     onRemove && (
