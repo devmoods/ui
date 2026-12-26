@@ -1,8 +1,6 @@
 import { type Ref, useImperativeHandle, useReducer, useRef } from 'react';
-import { flushSync } from 'react-dom';
 
 import { isResetting, useFormReset } from './useFormReset';
-import { useSaveBeforeSubmit } from './useSaveBeforeSubmit';
 
 interface FormValueProps {
   name: string;
@@ -11,10 +9,6 @@ interface FormValueProps {
   value: string;
   /** What a form reset goes back to. */
   resetValue: string;
-  /** Whether the user has typed text that is not in `value` yet. */
-  isTyping?: boolean;
-  /** Saves the typed text, or throws it away when it can not be used. */
-  save?: () => void;
   /**
    * Sets the value before the next render, so `onChange` of the field and of
    * the form can read the form. The next render sets `value` again, also when
@@ -36,8 +30,6 @@ export function FormValue({
   disabled,
   value,
   resetValue,
-  isTyping = false,
-  save,
   ref,
 }: FormValueProps) {
   const elementRef = useRef<HTMLTextAreaElement>(null);
@@ -51,7 +43,6 @@ export function FormValue({
     },
     [],
   );
-  useSaveBeforeSubmit(elementRef, isTyping, () => save && flushSync(save));
 
   return (
     <textarea

@@ -14,6 +14,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { flushSync } from 'react-dom';
 import { IoMdTime } from 'react-icons/io';
 
 import { getActiveElement } from './activeElement';
@@ -33,12 +34,13 @@ import { LocaleTexts } from './LocaleTexts';
 import { OverlayPortal } from './OverlayPortal';
 import { revealFocusInPopup } from './revealInPopup';
 import { ThemeScopeContext } from './themeScopeContext';
-import { useTypedText } from './typedTextContext';
+import { useIsPartOfField, useTypedText } from './typedTextContext';
 import { isDisabledField, useOnDisabled } from './useDisabledField';
 import { isResetting, useDeferBlurOnReset, useFormReset } from './useFormReset';
 import { useLocaleProp } from './useLocaleProp';
 import { usePopupEscape, usePortalRoot } from './usePortalRoot';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
+import { useSaveBeforeSubmit } from './useSaveBeforeSubmit';
 import { useText } from './useText';
 import { useTextBeforeHydration } from './useTextBeforeHydration';
 import { cx, useForkedRef } from './utils';
@@ -304,6 +306,12 @@ function TimePickerContent({
     null,
   );
   const mergedRef = useForkedRef(ref, inputRef, setInputElement);
+  const [hasUserInput, setHasUserInput] = useState(false);
+  const setFormValueRef = useRef<(value: string) => void>(null);
+  const isPart = useIsPartOfField();
+  const markSaved = useSaveBeforeSubmit(inputRef, hasUserInput && !isPart, () =>
+    flushSync(saveTyping),
+  );
   // A <fieldset> around the field can be disabled while the picker is
   // open. The picker is in a portal, outside the fieldset, so a choice
   // made then is ignored, and the picker is closed.
@@ -313,6 +321,10 @@ function TimePickerContent({
         if (!controlled) {
           setOwnValue(next);
         }
+        // Before onChange, so a form that is read or sent there has the new
+        // time.
+        setFormValueRef.current?.(next ?? '');
+        markSaved();
         try {
           onChange?.(next);
         } catch (error) {
@@ -321,7 +333,7 @@ function TimePickerContent({
         }
       }
     },
-    [controlled, onChange],
+    [controlled, onChange, markSaved],
   );
   useOnDisabled(inputRef, open, () => closePicker(false));
 
@@ -401,7 +413,6 @@ function TimePickerContent({
   );
 
   // Track user text input state
-  const [hasUserInput, setHasUserInput] = useState(false);
   const [textValue, setTextValue] = useState(formattedValue);
 
   // Without `value`, a form reset goes back to `defaultValue`.
@@ -1645,8 +1656,7 @@ function TimePickerContent({
           disabled={inputProps.disabled}
           value={toFormTime(parsedValue)}
           resetValue={toFormTime(resetTime)}
-          isTyping={hasUserInput}
-          save={saveTyping}
+          ref={setFormValueRef}
         />
       )}
 

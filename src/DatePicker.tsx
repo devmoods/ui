@@ -13,6 +13,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { flushSync } from 'react-dom';
 import { IoIosCalendar } from 'react-icons/io';
 
 import { getActiveElement } from './activeElement';
@@ -35,12 +36,13 @@ import { LocaleTexts } from './LocaleTexts';
 import { OverlayPortal } from './OverlayPortal';
 import { revealFocusInPopup } from './revealInPopup';
 import { ThemeScopeContext } from './themeScopeContext';
-import { useTypedText } from './typedTextContext';
+import { useIsPartOfField, useTypedText } from './typedTextContext';
 import { isDisabledField, useOnDisabled } from './useDisabledField';
 import { isResetting, useDeferBlurOnReset, useFormReset } from './useFormReset';
 import { useLocaleProp } from './useLocaleProp';
 import { usePopupEscape, usePortalRoot } from './usePortalRoot';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
+import { useSaveBeforeSubmit } from './useSaveBeforeSubmit';
 import { useText } from './useText';
 import { useTextBeforeHydration } from './useTextBeforeHydration';
 import { cx, useForkedRef } from './utils';
@@ -273,10 +275,19 @@ function DatePickerContent({
     }
   }, [focusAfterPick]);
 
+  const setFormValueRef = useRef<(value: string) => void>(null);
+  const isPart = useIsPartOfField();
+  const markSaved = useSaveBeforeSubmit(inputRef, hasUserInput && !isPart, () =>
+    flushSync(saveTyping),
+  );
+
   const commit = (next: Date | null) => {
     if (!controlled) {
       setOwnValue(next);
     }
+    // Before onChange, so a form that is read or sent there has the new date.
+    setFormValueRef.current?.(toFormDate(next));
+    markSaved();
     onChange?.(next);
   };
 
@@ -519,8 +530,7 @@ function DatePickerContent({
           disabled={inputProps.disabled}
           value={toFormDate(value)}
           resetValue={toFormDate(resetValue)}
-          isTyping={hasUserInput}
-          save={saveTyping}
+          ref={setFormValueRef}
         />
       )}
 

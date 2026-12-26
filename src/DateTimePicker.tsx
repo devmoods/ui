@@ -18,6 +18,7 @@ import { Button } from './Button';
 import { localeCode, validDate } from './dateLocale';
 import { DatePicker, type DatePickerProps } from './DatePicker';
 import { HelperText, TextErrorMessage } from './Form';
+import { FormValue } from './FormValue';
 import { LocaleTexts } from './LocaleTexts';
 import { TimePicker, type TimePickerProps } from './TimePicker';
 import { type TypedText, TypedTextContext } from './typedTextContext';
@@ -238,6 +239,20 @@ function DateTimePickerContent({
     // It can have been turned off after the date was picked.
     !isDayDisabled(startOfDay(moment));
 
+  const setFormValueRef = useRef<(value: string) => void>(null);
+  const markSaved = useSaveBeforeSubmit(dateRef, isTyping, () => {
+    // One at a time, as the second is joined with the first.
+    flushSync(() => dateText.textRef.current?.save());
+    flushSync(() => timeText.textRef.current?.save());
+  });
+
+  const commit = (next: Date | null) => {
+    // Before onChange, so a form that is read or sent there has the new date.
+    setFormValueRef.current?.(next ? toFormValue(next) : '');
+    markSaved();
+    onChange?.(next);
+  };
+
   const change = (changed: Partial<Parts>) => {
     const { date, time } = { ...parts, ...changed };
     if (date && time) {
@@ -249,7 +264,7 @@ function DateTimePickerContent({
       const moment = momentsOf(date, time).find(isAllowed);
       if (moment) {
         setDraft(null);
-        onChange?.(moment);
+        commit(moment);
         return;
       }
     }
@@ -258,7 +273,7 @@ function DateTimePickerContent({
     // user sees that the other must be picked again.
     setDraft(date && time ? { ...empty, ...changed } : { date, time });
     if (value) {
-      onChange?.(null);
+      commit(null);
     }
   };
 
@@ -273,15 +288,9 @@ function DateTimePickerContent({
 
     setDraft(null);
     if (value) {
-      onChange?.(null);
+      commit(null);
     }
   };
-
-  useSaveBeforeSubmit(dateRef, isTyping, () => {
-    // One at a time, as the second is joined with the first.
-    flushSync(() => dateText.textRef.current?.save());
-    flushSync(() => timeText.textRef.current?.save());
-  });
 
   // Not the buttons, as only the date and the time tell when they lose
   // focus. With `autoFocus`, the date gets focus before the ref is set.
@@ -395,12 +404,13 @@ function DateTimePickerContent({
       )}
 
       {name && (
-        <input
-          type="hidden"
+        <FormValue
           name={name}
           form={form}
           disabled={disabled}
           value={value ? toFormValue(value) : ''}
+          resetValue={value ? toFormValue(value) : ''}
+          ref={setFormValueRef}
         />
       )}
     </div>

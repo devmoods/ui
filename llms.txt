@@ -1519,7 +1519,9 @@ It also takes `defaultValue` instead of `value`: the field then keeps its
 own range, and a form reset goes back to the default. In a form, give the two
 dates a name each with `startName` and `endName`. They are sent like
 `2026-10-20` in every locale, and as empty texts for an empty field. There
-is no `name` for the whole range. To show the dates in another format, pass
+is no `name` for the whole range. When `onChange` of a date or time picker
+runs, the form already has the new value, so a filter can send its form from
+there. To show the dates in another format, pass
 both `formatRange` and `parseInput`.
 
 ```tsx

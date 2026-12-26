@@ -200,6 +200,8 @@ const fields = [
 ];
 
 describe.each(fields)('$name', ({ element, text, values }) => {
+  const Field = element.type as ComponentType<Record<string, unknown>>;
+
   // Focus is still in the field, like when a keyboard shortcut sends the
   // form.
   test('sends text that was just typed', async () => {
@@ -214,6 +216,60 @@ describe.each(fields)('$name', ({ element, text, values }) => {
     act(() => formElement().requestSubmit());
 
     expect(onSend.mock.calls).toEqual([[values]]);
+  });
+
+  // Like a filter that sends its form at once.
+  test('a form sent from onChange has the new value, and onChange runs once', async () => {
+    const user = userEvent.setup();
+    const onSend = vi.fn();
+    // Once, as jsdom has no stop for a submit in a submit.
+    const onChange = vi
+      .fn()
+      .mockImplementationOnce(() => formElement().requestSubmit());
+    render(
+      <Form onSend={onSend}>
+        {cloneElement(element, { onChange })}
+        <input aria-label="Next" />
+      </Form>,
+    );
+
+    await user.type(field(), text);
+    await user.click(screen.getByLabelText('Next'));
+
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onSend.mock.calls).toEqual([[values]]);
+  });
+
+  test('a value the app does not take is not sent later', async () => {
+    const user = userEvent.setup();
+    const onSend = vi.fn();
+    render(
+      <Form onSend={onSend}>
+        {cloneElement(element, { value: null, required: false })}
+        <input aria-label="Next" />
+      </Form>,
+    );
+
+    await user.type(field(), text);
+    await user.click(screen.getByLabelText('Next'));
+    act(() => formElement().requestSubmit());
+
+    expect(sent().map(([, value]) => value)).toEqual(values.map(() => ''));
+  });
+
+  test('without a name, text that was just typed reaches the app before the submit', async () => {
+    const user = userEvent.setup();
+    const calls: string[] = [];
+    render(
+      <Form onSend={() => calls.push('submit')}>
+        <Field label="Field" required onChange={() => calls.push('change')} />
+      </Form>,
+    );
+
+    await user.type(field(), text);
+    act(() => formElement().requestSubmit());
+
+    expect(calls).toEqual(['change', 'submit']);
   });
 
   test('sends text that was typed before the page was hydrated', () => {

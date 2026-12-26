@@ -13,6 +13,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { flushSync } from 'react-dom';
 import { IoIosCalendar, IoIosClose } from 'react-icons/io';
 
 import { getActiveElement } from './activeElement';
@@ -43,6 +44,7 @@ import { isResetting, useDeferBlurOnReset, useFormReset } from './useFormReset';
 import { useLocaleProp } from './useLocaleProp';
 import { usePopupEscape, usePortalRoot } from './usePortalRoot';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
+import { useSaveBeforeSubmit } from './useSaveBeforeSubmit';
 import { useText } from './useText';
 import { useTextBeforeHydration } from './useTextBeforeHydration';
 import { cx, useForkedRef } from './utils';
@@ -248,10 +250,23 @@ function DateRangePickerContent({
   const isLocked = () => locked || isDisabledField(inputRef.current);
   useOnDisabled(inputRef, open, () => closeCalendar(false));
 
+  const setFormStartRef = useRef<(value: string) => void>(null);
+  const setFormEndRef = useRef<(value: string) => void>(null);
+  const markSaved = useSaveBeforeSubmit(inputRef, hasUserInput, () =>
+    flushSync(() => {
+      saveOnCloseRef.current = false;
+      finishTyping();
+    }),
+  );
+
   const commit = (next: DateRange | null) => {
     if (!controlled) {
       setOwnValue(next);
     }
+    // Before onChange, so a form that is read or sent there has the new dates.
+    setFormStartRef.current?.(toFormDate(next?.start));
+    setFormEndRef.current?.(toFormDate(next?.end));
+    markSaved();
     onChange?.(next);
   };
 
@@ -605,11 +620,7 @@ function DateRangePickerContent({
               disabled={inputProps.disabled}
               value={toFormDate(value?.[part])}
               resetValue={toFormDate(resetValue?.[part])}
-              isTyping={hasUserInput}
-              save={() => {
-                saveOnCloseRef.current = false;
-                finishTyping();
-              }}
+              ref={part === 'start' ? setFormStartRef : setFormEndRef}
             />
           )
         );
