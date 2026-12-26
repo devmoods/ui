@@ -213,6 +213,21 @@ test('marks the box at the caret while focused, with a caret in an empty box', a
   expect(container.querySelector('[data-active]')).toBeNull();
 });
 
+test.each(['altKey', 'ctrlKey', 'metaKey'])(
+  'an arrow key with %s in a full code is left to the browser',
+  async (modifier) => {
+    const user = userEvent.setup();
+    render(<OtpInput label="Code" length={4} defaultValue="1234" />);
+    const input = screen.getByLabelText('Code');
+    await user.click(input);
+
+    expect(fireEvent.keyDown(input, { key: 'ArrowLeft' })).toBe(false);
+    expect(
+      fireEvent.keyDown(input, { key: 'ArrowLeft', [modifier]: true }),
+    ).toBe(true);
+  },
+);
+
 test('marks every selected box', async () => {
   const user = userEvent.setup();
   const { container } = render(

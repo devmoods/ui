@@ -336,6 +336,10 @@ export const OtpInput = withAs<OtpInputProps, 'input'>(function OtpInput({
             if (
               e.defaultPrevented ||
               e.shiftKey ||
+              // Like Alt+Left, which goes back a page in the browser.
+              e.altKey ||
+              e.ctrlKey ||
+              e.metaKey ||
               input.value.length < length ||
               input.selectionEnd! - from !== 1
             ) {
