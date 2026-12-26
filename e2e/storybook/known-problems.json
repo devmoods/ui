@@ -1,12 +1,6 @@
 {
-  "phone tap-target Button": {
-    "tap-target": 3
-  },
   "phone tap-target Calendar": {
     "tap-target": 84
-  },
-  "phone tap-target Divider": {
-    "tap-target": 3
   },
   "phone tap-target Forms": {
     "tap-target": 2
@@ -33,6 +27,6 @@
     "tap-target": 16
   },
   "phone tap-target VisuallyHidden": {
-    "tap-target": 2
+    "tap-target": 1
   }
 }

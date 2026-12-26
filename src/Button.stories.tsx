@@ -216,9 +216,9 @@ const invoices = [
 /**
  * Icons in a list of invoices. `startIcon` puts an icon before the text of
  * the main action, and `endIcon` after it, like the arrow in "See all".
- * Each row has small buttons with only an icon. The `aria-label` names
- * them for screen readers, and a Tooltip shows the name on hover, focus
- * and long press.
+ * The icon buttons are small on desktop and make room for a finger on
+ * touch screens. The `aria-label` names them for screen readers, and a
+ * Tooltip shows the name on hover, focus and long press.
  */
 export function InvoiceList() {
   return (
@@ -250,7 +250,7 @@ export function InvoiceList() {
                 </Badge>
                 <Tooltip title="Edit">
                   <Button
-                    size="s"
+                    size={['m', 's', 's']}
                     variant="text"
                     icon={<HiOutlinePencilSquare />}
                     aria-label={`Edit invoice ${invoice.id}`}
@@ -258,7 +258,7 @@ export function InvoiceList() {
                 </Tooltip>
                 <Tooltip title="Delete">
                   <Button
-                    size="s"
+                    size={['m', 's', 's']}
                     variant="text"
                     intent="danger"
                     icon={<HiOutlineTrash />}
