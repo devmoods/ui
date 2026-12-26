@@ -1369,6 +1369,8 @@ export function Attachments() {
   and `DateRangeCalendar` put `className`, `style`, `ref` and other HTML
   props on their outer element too. Call `preventDefault()` in `onClickCapture`
   or `onKeyDownCapture` to stop a click or key from changing the date or month.
+  If the click already focused a day, Enter and the arrow keys still work
+  from that day.
   Both pickers take `value`, or `defaultValue` for a field that keeps its own
   value. A form reset then goes back to `defaultValue`. Leave `value` out
   then: `value={undefined}` without a `defaultValue` is an empty field that

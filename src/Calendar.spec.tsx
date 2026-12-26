@@ -24,6 +24,40 @@ vi.mock('date-fns', async (importOriginal) => {
 const value = new Date(2026, 9, 17);
 
 test.each(['day', 'range'])(
+  'a canceled %s click leaves keyboard navigation on the focused day',
+  async (kind) => {
+    const user = userEvent.setup();
+    const props = {
+      onChange: vi.fn(),
+      onClickCapture: (e: React.MouseEvent) => e.preventDefault(),
+    };
+    render(
+      kind === 'day' ? (
+        <Calendar value={value} {...props} />
+      ) : (
+        <DateRangeCalendar value={{ start: value, end: null }} {...props} />
+      ),
+    );
+    const otherDay = screen.getByText('23');
+
+    await user.click(otherDay);
+
+    expect(otherDay).toHaveFocus();
+    expect(props.onChange).not.toHaveBeenCalled();
+
+    await user.keyboard('{Enter}');
+
+    const picked = new Date(2026, 9, 23);
+    expect(props.onChange).toHaveBeenCalledWith(
+      kind === 'day' ? picked : { start: value, end: picked },
+    );
+
+    await user.keyboard('{ArrowRight}');
+    expect(screen.getByText('24')).toHaveFocus();
+  },
+);
+
+test.each(['day', 'range'])(
   'a %s calendar respects canceled clicks and keys',
   async (kind) => {
     const user = userEvent.setup();

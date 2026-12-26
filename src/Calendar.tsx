@@ -846,6 +846,12 @@ function SingleCalendar({
                 role="gridcell"
                 className={styles.dayCellButton}
                 data-date={current ? key : undefined}
+                // The browser can focus a day before a click is canceled.
+                onFocus={() => {
+                  if (current && !isFocused) {
+                    setFocusedDate(date);
+                  }
+                }}
                 onClick={(event) => {
                   if (!event.defaultPrevented) {
                     onChange?.(date);
@@ -1383,6 +1389,11 @@ function RangeCalendar({
                 role="gridcell"
                 className={styles.dayCellButton}
                 data-date={current ? key : undefined}
+                onFocus={() => {
+                  if (current && !isFocused) {
+                    setFocusedDateState({ date, ownerKey: currentRangeKey });
+                  }
+                }}
                 onClick={(event) => {
                   if (!event.defaultPrevented) {
                     commitRangeChange(date);
