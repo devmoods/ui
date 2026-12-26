@@ -728,6 +728,24 @@ describe('to the top', () => {
     expect(scrollWindow).toHaveBeenCalledOnce();
   });
 
+  test('leaves a hidden page alone in a browser without checkVisibility', () => {
+    expect(document.body.checkVisibility).toBeUndefined();
+    render(
+      <>
+        <div data-testid="shown" style={{ overflow: 'auto' }}>
+          <MobilePage title="List" />
+        </div>
+        <div style={{ overflow: 'auto' }}>
+          <MobilePage title="Detail" hidden />
+        </div>
+      </>,
+    );
+
+    scrollPageToTop();
+
+    expect(scrolled).toEqual([screen.getByTestId('shown')]);
+  });
+
   test('scrolls the largest area in a page with scroll="content"', () => {
     const sizes: Record<string, [number, number, number]> = {
       // Shown width and height, and the height of the content.

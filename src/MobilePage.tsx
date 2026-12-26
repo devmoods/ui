@@ -178,6 +178,7 @@ export const MobilePage = withAs<MobilePageProps, 'section'>(
           pageScrolls ? styles.pageScrolls : styles.contentScrolls,
           box && styles.inBox,
           isLarge && styles.large,
+          hasToolbar && styles.withToolbar,
           barAppearance === 'solid' && styles.solid,
           className,
         )}
@@ -277,7 +278,8 @@ const isShown = (element: HTMLElement) =>
   [...element.ownerDocument.querySelectorAll('dialog[open]')].every(
     (dialog) => dialog.contains(element) || !dialog.matches(':modal'),
   ) &&
-  (element.checkVisibility?.({ visibilityProperty: true }) ?? true);
+  (element.checkVisibility?.({ visibilityProperty: true }) ??
+    !element.closest('[hidden]'));
 
 // Not on a control in the title. React also sends clicks in a menu that was
 // opened from the title, but that is somewhere else in the page.

@@ -488,6 +488,29 @@ describe('a click', () => {
     expect(area().scrollTop).toBe(400);
   });
 
+  test('on a button that goes away when it shows more leaves it in place', async () => {
+    function ShowMore() {
+      const [isOpen, setOpen] = useState(false);
+
+      return isOpen ? (
+        <p>All of it</p>
+      ) : (
+        <button aria-expanded={false} onClick={() => setOpen(true)}>
+          Show more
+        </button>
+      );
+    }
+    const user = setup(<ShowMore />);
+
+    await user.click(screen.getByText('Show more'));
+    expect(screen.getByText('All of it')).toBeVisible();
+
+    resize(800);
+    wait();
+    expect(area().scrollTop).toBe(400);
+    expect(reading()).toBe(true);
+  });
+
   test('that unfolds nothing does not stop it', async () => {
     const user = setup(
       <>

@@ -284,11 +284,6 @@
       var(--MobilePage-toolbar) + var(--MobilePage-keyboard) + 8px
     );
   }
-
-  // The toolbar has the room for the home indicator.
-  &:has(+ .toolbar) {
-    padding-bottom: var(--MobilePage-gutter);
-  }
 }
 
 .large > .content {
@@ -305,11 +300,6 @@
     var(--MobilePage-safeLeft);
   overflow: clip;
 
-  // The toolbar has the room for the home indicator.
-  &:has(+ .toolbar) {
-    padding-bottom: 0;
-  }
-
   // The room is made, so what is in here must not make it again.
   > * {
     --safe-area-top: 0px;
@@ -317,6 +307,15 @@
     --safe-area-bottom: 0px;
     --safe-area-left: 0px;
   }
+}
+
+// The toolbar has the room for the home indicator.
+.withToolbar.pageScrolls > .content {
+  padding-bottom: var(--MobilePage-gutter);
+}
+
+.withToolbar.contentScrolls > .content {
+  padding-bottom: 0;
 }
 
 .largeTitle {

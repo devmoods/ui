@@ -184,7 +184,10 @@ export function useStickToEnd(
       clearTimeout(unfolding);
       unfolding = setTimeout(() => {
         unfolding = undefined;
-        if ([...clicked].some(isUnfolded)) {
+        // A "Show more" button can be gone when what it shows is there.
+        if (
+          [...clicked].some((item) => isUnfolded(item) || !area.contains(item))
+        ) {
           following.current &&= distanceToEnd(area) < NEAR_END;
         }
         clicked.clear();

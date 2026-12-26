@@ -875,7 +875,8 @@ one with focus, or else the last one.
 With `scroll="content"` the page is as tall as its place, and the content
 scrolls between the bar and the toolbar. Give the part that scrolls
 `flex: 1`, `min-height: 0` and `overflow: auto`. The page has no spacing
-around it, but keeps the content away from the notch and the home indicator.
+around it, but keeps the content away from the notch and the home indicator,
+so do not add `env(safe-area-inset-bottom)` or the like there.
 `largeTitle` does nothing. `scrollPageToTop()` scrolls the largest scroll
 area in the page.
 
