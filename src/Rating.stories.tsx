@@ -51,8 +51,9 @@ ${jsx('Rating', [
         Rating lets the user give a number of stars. Each star is a radio
         button, so arrow keys move between them. Put it in a{' '}
         <code>FieldSet</code> with a <code>Legend</code>, so screen readers say
-        what is rated. <code>labels</code> gives each star a word, and{' '}
-        <code>showLabel</code> shows the word for the picked star.
+        what is rated. Use a finite number of stars for <code>max</code>.{' '}
+        <code>labels</code> gives each star a word, and <code>showLabel</code>{' '}
+        shows the word for the picked star.
       </Intro>
       <PlaygroundLayout
         code={code}

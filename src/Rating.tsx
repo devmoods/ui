@@ -50,7 +50,7 @@ export function Rating({
   const groupName = name ?? id;
   const [uncontrolledValue, setUncontrolledValue] = useState(defaultValue);
   // Whole stars only, so a `max` like 3.5 shows 3 stars.
-  const starCount = Math.max(0, Math.floor(max) || 0);
+  const starCount = Number.isFinite(max) ? Math.max(0, Math.floor(max)) : 0;
   // The checked star: the nearest whole star from 0 to `starCount`, so a
   // value like 3.5 or one over `max` still checks one radio. NaN is no
   // rating.

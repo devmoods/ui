@@ -91,6 +91,7 @@ test.each([
 test.each([
   [3.5, 4, '3 stars', 3],
   [NaN, 2, 'No rating', 0],
+  [Infinity, 2, 'No rating', 0],
   [-1, 2, 'No rating', 0],
 ])(
   '<Rating max={%s} value={%s} /> checks %s and sends it',

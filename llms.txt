@@ -1196,7 +1196,8 @@ export function PriceRange() {
   `FieldSet` with a `Legend`, name the stars with `aria-label`).
   `Rating` shows whole stars: a `value` like 3.5 shows 4 stars, a value
   over `max` shows `max` stars, and a value below 0 or `NaN` shows none.
-  `max` counts whole stars: 3.5 gives 3.
+  `max` counts whole stars. A maximum of 3.5 gives 3, while `NaN` or
+  an infinite maximum leaves only the option to clear the rating.
   `onChange` gives a whole number. Without `name`, `Rating` makes one up,
   so its value is also sent with a form under a generated key. Pass
   `name` to choose the key.
