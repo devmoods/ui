@@ -74,7 +74,9 @@ export function writeCells(
     const cells = (rows[row] ??= []) as SpreadsheetCell[];
     if (copied.has(row)) {
       for (let col = 0; col < cells.length; col++) {
-        cells[col] ??= '';
+        if (!Object.hasOwn(cells, col)) {
+          cells[col] = '';
+        }
       }
     }
   }

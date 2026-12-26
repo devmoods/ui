@@ -3978,7 +3978,8 @@ export function Budget() {
   `'+4790000000'` and `'25%'` stay strings.
 - `value` and `onChange` hold the data yourself. `defaultValue` lets the
   sheet hold it. `onChange` gets new data after each change. Rows that
-  did not change are the same arrays, so saving is cheap.
+  did not change are the same arrays, so saving is cheap. Editing a cell
+  leaves the other values in its row intact, including `null`.
 - `createSpreadsheetEngine(data).getValue('B3')` (or `getValue(row, col)`,
   from 0) gives a computed value: a number, string, boolean, `null` for
   empty, or a `FormulaError` with a `code` like `#DIV/0!`. `getText` gives
