@@ -106,8 +106,9 @@ export function useQuery<T>(
   const [startedKey, setStartedKey] = useState<string | null>(null);
   useEffect(() => {
     setStartedKey(key);
+    return () => setStartedKey(null);
   }, [key]);
-  const loading = result.loading || startedKey !== key;
+  const started = startedKey === key;
 
   // Keep the last data while a new request loads. It is taken from `result`,
   // which only holds data from the latest request, so a slow old request
@@ -132,7 +133,16 @@ export function useQuery<T>(
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { data: _, ...rest } = result;
 
-  return { data: last.data, ...rest, loading, abort, refetch };
+  return {
+    data: last.data,
+    ...rest,
+    // An <Activity> that hides the component cancels the request. That is no
+    // error for the user: it starts again when the component is shown.
+    error: started ? result.error : null,
+    loading: result.loading || !started,
+    abort,
+    refetch,
+  };
 }
 
 const emptyMutation = {

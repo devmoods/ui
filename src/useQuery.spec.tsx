@@ -8,7 +8,7 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react';
-import { useEffect, useLayoutEffect } from 'react';
+import { Activity, StrictMode, useEffect, useLayoutEffect } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 
@@ -509,6 +509,45 @@ test('useQuery gives an error when get throws before it returns a promise', asyn
 
   expect(result.current.loading).toBe(false);
 });
+
+test.each([false, true])(
+  'useQuery has no error when an Activity hides it while it loads (strict: %s)',
+  async (strict) => {
+    const requests: ((value: string) => void)[] = [];
+    const states: string[] = [];
+
+    function View() {
+      const { data, error, loading } = useQuery(
+        () => new Promise<string>((resolve) => requests.push(resolve)),
+        [],
+      );
+      useEffect(() => {
+        states.push(error?.message ?? 'no error');
+      }, [error]);
+      return <p>{loading ? 'Loading' : data}</p>;
+    }
+
+    const page = (mode: 'visible' | 'hidden') => {
+      const view = (
+        <Activity mode={mode}>
+          <View />
+        </Activity>
+      );
+      return strict ? <StrictMode>{view}</StrictMode> : view;
+    };
+    const { rerender } = render(page('visible'));
+    rerender(page('hidden'));
+    await act(async () => {});
+    rerender(page('visible'));
+
+    expect(screen.getByText('Loading')).toBeVisible();
+
+    await act(async () => requests.at(-1)!('Hello'));
+
+    expect(screen.getByText('Hello')).toBeVisible();
+    expect(new Set(states)).toEqual(new Set(['no error']));
+  },
+);
 
 test('useMutation runs the mutation and can be reset', async () => {
   const save = vi.fn(async (name: string) => `saved ${name}`);
