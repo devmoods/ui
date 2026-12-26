@@ -103,7 +103,8 @@ export function useQuery<T>(
   { keepData = true }: UseQueryOptions = {},
 ) {
   const [counter, refetch] = useReducer((count: number) => count + 1, 0);
-  const inputsKey = hashKey(inputs);
+  // A copy, so a `toJSON` on the list itself can not hide its values.
+  const inputsKey = hashKey([...inputs]);
   const key = `${counter}:${inputsKey}`;
   // Async, so a `get` that throws before it returns a promise gives an
   // error too, and does not take down the app. The answer carries its

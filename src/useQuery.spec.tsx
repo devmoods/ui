@@ -209,6 +209,21 @@ test('useQuery runs again when the search params change', async () => {
   expect(get).toHaveBeenLastCalledWith('q=b');
 });
 
+test('useQuery reads the values of an input list with its own toJSON', async () => {
+  const { result, rerender } = renderHook(
+    ({ id }) => {
+      const inputs = Object.assign([id], { toJSON: () => ['redacted'] });
+      return useQuery(async () => ({ id }), inputs);
+    },
+    { initialProps: { id: 1 } },
+  );
+  await waitFor(() => expect(result.current.data).toEqual({ id: 1 }));
+
+  rerender({ id: 2 });
+
+  await waitFor(() => expect(result.current.data).toEqual({ id: 2 }));
+});
+
 function deferred<T>() {
   let resolve!: (value: T) => void;
   let reject!: (reason: Error) => void;
