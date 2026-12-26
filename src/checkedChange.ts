@@ -16,13 +16,19 @@ export function checkedChange(
     return true;
   }
 
-  // The browser rolls back the click after React restores controlled
-  // inputs. Sync the check and React's tracker again so the form and the
-  // next click see the same value. useResetChecked keeps defaultChecked
-  // current for a controlled input, also if the handler changed it.
+  // A real click can run this microtask during dispatch, before rollback.
+  // A scripted click can finish and even reset the form before it runs.
+  // Sync React's tracker with the value that will survive in each case.
   queueMicrotask(() => {
-    if (input.isConnected) {
-      input.checked = checked === undefined ? previous : input.defaultChecked;
+    if (!input.isConnected) {
+      return;
+    }
+    // useResetChecked keeps defaultChecked equal to the controlled prop.
+    if (checked !== undefined) {
+      input.checked = input.defaultChecked;
+    } else {
+      input.checked =
+        event.nativeEvent.eventPhase === Event.NONE ? input.checked : previous;
     }
   });
   return false;

@@ -86,6 +86,8 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   state, in all three browsers. The form sends dates, times and numbers in a
   fixed format, also before JavaScript has loaded, right after a reset, and
   with typed text that is not saved yet, or was typed while the page loaded.
+  It also checks a canceled checkbox or switch click followed by a normal
+  click or a synchronous form reset.
 - `tests/field-layout.spec.ts` checks touch targets, slider feedback,
   multi-touch release, slow and fast pulls, native scroll handling, taps
   and fill drags in narrow spreadsheet columns, disabled checkmarks, RTL
