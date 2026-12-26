@@ -13,6 +13,7 @@ import { IoIosAdd, IoIosRemove } from 'react-icons/io';
 import { FormValue } from './FormValue';
 import { useLocale } from './LocaleProvider';
 import { numberStyleFor, toFormNumber } from './numberStyle';
+import { isDisabledField } from './useDisabledField';
 import { useFormReset } from './useFormReset';
 import { useText } from './useText';
 import { useTextBeforeHydration } from './useTextBeforeHydration';
@@ -209,6 +210,9 @@ export function Counter({
       return;
     }
     typed.current = false;
+    if (props.readOnly || disabled || isDisabledField(inputRef.current)) {
+      return;
+    }
     const number = toNumber(inputValue);
     if (isNaN(number)) {
       if (`${inputValue}` !== '') {

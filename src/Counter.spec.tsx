@@ -1,4 +1,10 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, type HTMLProps } from 'react';
 
@@ -11,6 +17,42 @@ function Controlled(props: Parameters<typeof Counter>[0]) {
 }
 
 const input = () => screen.getByRole('spinbutton');
+
+test.each(['readOnly', 'disabled', 'fieldset'])(
+  'does not clamp typed text after %s locks the field',
+  async (lock) => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const onBlur = vi.fn();
+    const field = (active: string) => (
+      <fieldset disabled={active === 'fieldset'}>
+        <Counter
+          label="Amount"
+          max={9}
+          onChange={onChange}
+          onBlur={onBlur}
+          readOnly={active === 'readOnly'}
+          disabled={active === 'disabled'}
+        />
+      </fieldset>
+    );
+    const { rerender } = render(field(''));
+    await user.type(input(), '25');
+    onChange.mockClear();
+
+    rerender(field(lock));
+    if (lock === 'readOnly') {
+      await user.tab();
+    } else {
+      // jsdom does not blur a focused input when it becomes disabled.
+      fireEvent.blur(input());
+    }
+
+    expect(input()).toHaveValue('25');
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onBlur).toHaveBeenCalledOnce();
+  },
+);
 
 test('<Counter /> can type decimals and negative numbers', async () => {
   const onChange = vi.fn();

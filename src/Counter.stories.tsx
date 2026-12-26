@@ -47,10 +47,11 @@ ${jsx('Counter', [
         Counter is a number field with a minus and a plus button. Use it for
         small numbers the user changes a few steps at a time, like tickets or
         guests. The user can also type, and use Arrow Up and Down. The buttons
-        are disabled at <code>min</code> and <code>max</code>. Give it a name
-        with <code>Label</code> and <code>htmlFor</code>. It is as tall as the
-        other fields. <code>compact</code> keeps it small in a list, with 44px
-        for taps on touch screens.
+        are disabled at <code>min</code> and <code>max</code>. Leaving the field
+        applies those limits only while it is editable. Give it a name with{' '}
+        <code>Label</code> and <code>htmlFor</code>. It is as tall as the other
+        fields. <code>compact</code> keeps it small in a list, with 44px for
+        taps on touch screens.
       </Intro>
       <PlaygroundLayout
         code={code}

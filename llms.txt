@@ -1058,7 +1058,8 @@ export function PriceRange() {
   buttons and arrow keys stay inside `min` and `max`. A typed number is
   kept as it is while the user types, and moved inside the limits on blur
   and on Enter, before a form is sent. Text without a number, like "-",
-  is cleared then.
+  is cleared then. If the field becomes read-only or disabled while the
+  user types, leaving it keeps the text as it is.
   It is as tall as the other fields, so it lines up with them in a form.
   `compact` makes it 32px tall in a list or a toolbar and 44px on touch
   screens. `label` names the input for screen readers. An explicit
