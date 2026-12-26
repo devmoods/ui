@@ -278,6 +278,13 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
 - `tests/pull-to-refresh.spec.ts`: a pull in the app layouts refreshes, also
   on the empty space under a short page. A box that keeps its
   own scrolling and a drag in a multiline field do not. Touch, in Chromium.
+- `tests/mobile-page.spec.ts`: `MobilePage` on a phone. The large title moves
+  to the bar, a tap on it goes to the top, the toolbar never hides the end,
+  also over the keyboard, and what gets focus is not behind the bars. A pull
+  under a short page refreshes. A tap on the status bar leaves the page under
+  a sheet alone. `useStickToEnd` keeps a chat at its end, but not while the
+  user reads further up, unfolds something or has a finger on it. Runs in
+  Chromium and WebKit, the touch gestures only in Chromium.
 - `tests/slider.spec.ts`: the colored track of a `Slider` without a `value`
   follows the value when new limits or a new step move it.
 - `tests/modal-stack.spec.ts`: a `Dialog` or `CommandPalette` beside an

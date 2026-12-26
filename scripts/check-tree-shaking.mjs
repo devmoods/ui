@@ -120,10 +120,10 @@ const cases = [
     development: true,
     has: ['needs a name'],
   },
-  // With DateTimePicker, UploadList, the limits and messages of FileInput and
-  // the options Picker loads from a server, the full library gzips to
-  // ~196.9 KB on Node 26. Node 24 in CI gives about 0.7 KB more.
-  { code: "export * from '@devmoods/ui';", maxGzip: 198 },
+  // With DateTimePicker, UploadList, the limits and messages of FileInput,
+  // the options Picker loads from a server and MobilePage, the full library
+  // gzips to ~199.9 KB on Node 26. Node 24 in CI gives about 0.7 KB more.
+  { code: "export * from '@devmoods/ui';", maxGzip: 201 },
 ];
 
 // Dependencies are bundled, like in an app, so the check also sees a
