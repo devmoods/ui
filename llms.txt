@@ -1062,8 +1062,10 @@ export function PriceRange() {
   and on Enter, before a form is sent. Text without a number, like "-",
   is cleared then. If the field becomes read-only or disabled while the
   user types, leaving it keeps the text as it is. Once it is editable again,
-  the next blur or Enter applies the limits. A form reset or a new number
-  from the app replaces the pending edit.
+  the next blur or Enter applies the limits. If `onChange` converts the
+  typed text to a number, for example by rounding it, the limits apply
+  to that number too. A form reset or a later change to `value` from the
+  app replaces the pending edit.
   It is as tall as the other fields, so it lines up with them in a form.
   `compact` makes it 32px tall in a list or a toolbar and 44px on touch
   screens. `label` names the input for screen readers. An explicit

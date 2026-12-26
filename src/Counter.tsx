@@ -95,9 +95,7 @@ export function Counter({
       : number;
   const isControlled = value !== undefined;
   const inputRef = useRef<HTMLInputElement>(null);
-  // A draft can survive a blur while locked. Only the user's own text is
-  // clamped on the next editable blur or Enter.
-  const [typed, setTyped] = useState(false);
+  const [edit, setEdit] = useState<'typing' | 'pending' | null>(null);
   const forkedRef = useForkedRef(inputRef, ref);
   const setFormValueRef = useRef<(value: string) => void>(null);
 
@@ -107,8 +105,16 @@ export function Counter({
     (isControlled ? value : defaultValue) ?? '',
   );
 
+  // A parent can convert the text in onChange, e.g. turn an empty string
+  // into zero. That render still belongs to the edit. Only a later change
+  // from the app replaces the draft.
+  if (edit === 'typing') {
+    setEdit('pending');
+  }
   if (isControlled && !Object.is(toNumber(value), toNumber(inputValue))) {
-    setTyped(false);
+    if (edit === 'pending') {
+      setEdit(null);
+    }
     setInputValue(value);
   }
 
@@ -118,7 +124,7 @@ export function Counter({
   useFormReset(
     inputRef,
     () => {
-      setTyped(false);
+      setEdit(null);
       setInputValue(resetValue);
     },
     true,
@@ -134,7 +140,7 @@ export function Counter({
   // Enter, so the user can type "25" when `min` is 18 without "2" turning
   // into 18.
   const updateValue = (newValue: string | number, clamp = true) => {
-    setTyped(!clamp);
+    setEdit(clamp ? null : isControlled ? 'typing' : 'pending');
     const nextValue = clamp
       ? clampValue(newValue, min, max)
       : toNumberOrText(newValue);
@@ -205,19 +211,18 @@ export function Counter({
     }
   };
 
-  // Fixes what the user typed: a number is moved inside the limits, and
-  // text without a number, like "-", is cleared. A `value` from the app is
-  // left alone.
+  // Apply limits or clear unfinished text on the next editable blur or
+  // Enter. A locked blur leaves the edit pending.
   const fixTyped = () => {
     if (
-      !typed ||
+      !edit ||
       props.readOnly ||
       disabled ||
       isDisabledField(inputRef.current)
     ) {
       return;
     }
-    setTyped(false);
+    setEdit(null);
     const number = toNumber(inputValue);
     if (isNaN(number)) {
       if (`${inputValue}` !== '') {

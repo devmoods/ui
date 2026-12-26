@@ -609,6 +609,7 @@ test('<Counter error disabled /> has the state on the input, not the wrapper', (
 
 describe('<Counter /> in a form', () => {
   const sent = vi.fn();
+
   function Order(props: Parameters<typeof Counter>[0]) {
     return (
       <form
@@ -624,6 +625,58 @@ describe('<Counter /> in a form', () => {
   }
 
   beforeEach(() => sent.mockReset());
+
+  test.each([
+    ['{Tab}', '', '0', '1'],
+    ['{Enter}', '', '0', '1'],
+    ['{Tab}', '12.5', '13', '9'],
+    ['{Enter}', '12.5', '13', '9'],
+  ])(
+    '%s applies limits when the parent converts "%s" to %s',
+    async (key, text, draft, fixed) => {
+      const user = userEvent.setup();
+      const changed = vi.fn();
+
+      function Quantity() {
+        const [count, setCount] = useState(4);
+
+        return (
+          <Order
+            min={1}
+            max={9}
+            step={0.5}
+            value={count}
+            onChange={(event) => {
+              changed(event.target.value);
+              setCount(Math.round(Number(event.target.value)));
+            }}
+          />
+        );
+      }
+
+      render(<Quantity />);
+      const amount = screen.getByRole<HTMLInputElement>('spinbutton');
+
+      if (text) {
+        await user.click(amount);
+        await user.paste(text);
+      } else {
+        await user.clear(amount);
+      }
+
+      expect(amount).toHaveValue(draft);
+      changed.mockClear();
+
+      await user.keyboard(key);
+
+      expect(amount).toHaveValue(fixed);
+      expect(changed).toHaveBeenCalledExactlyOnceWith(Number(fixed));
+      expect(new FormData(amount.form!).get('amount')).toBe(fixed);
+      if (key === '{Enter}') {
+        expect(sent).toHaveBeenCalledExactlyOnceWith({ amount: fixed });
+      }
+    },
+  );
 
   test('Enter moves a typed number into the limits before the form is sent', async () => {
     const user = userEvent.setup();
