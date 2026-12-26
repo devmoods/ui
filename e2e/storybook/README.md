@@ -73,6 +73,13 @@ runs the tests. Arguments go to `playwright test`, like
   not dimmed, and a click outside cancels and gives focus back to the
   button. In a window too short for its title and Search, the wheel
   scrolls the card until a pointer can pick the last action.
+- `tests/listGroup.spec.ts` checks the actions of a `ListGroup` row. On a
+  phone a swipe shows them, their labels are not cut, and a tap, a scroll,
+  another row or a swipe back closes them. A long swipe runs its action, and
+  a long press opens the menu but not the link. A row that opened a page is
+  gray until the user is back. On a desktop the menu opens at the mouse, and
+  its button shows with focus from the keyboard, and a flush list with a
+  header reaches the edges of its panel.
 - `tests/touch.spec.ts` checks that the shop sheets keep their height while
   closing on a phone. The price sheet focuses the field on each open and
   shows USD to the right of the amount. The tests resize and pan the visual
