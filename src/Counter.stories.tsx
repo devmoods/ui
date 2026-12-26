@@ -53,7 +53,8 @@ ${jsx('Counter', [
         <code>onChange</code> so the next keystroke uses the new number. A
         delayed update keeps the edit if it matches a pending change. If the
         field locks during an edit, the text stays until the next blur or Enter
-        after it unlocks. Give it a name with <code>Label</code> and{' '}
+        after it unlocks. Moving focus during a form reset discards the edit
+        unless the reset is canceled. Give it a name with <code>Label</code> and{' '}
         <code>htmlFor</code>. It is as tall as the other fields.{' '}
         <code>compact</code> keeps it small in a list, with 44px for taps on
         touch screens.

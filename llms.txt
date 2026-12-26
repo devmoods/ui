@@ -1051,7 +1051,9 @@ export function PriceRange() {
   `pattern`, but not always: `1e999` matches it. Text with no digits,
   like "-", is cleared on blur and on Enter. Setting `value` to `''` does not remove such text when `value` is
   already `''`. To clear the field, for example after a submit, also give
-  it a new `key`. A form reset clears it too. Set `min={0}` when the number can not be negative, so
+  it a new `key`. A form reset clears it too. For both `NumberInput` and
+  `Counter`, moving focus during a reset only applies the limits to the
+  edit if the reset is canceled. Set `min={0}` when the number can not be negative, so
   phones show a number keypad. Without `min`, or with a `min` below 0, the
   field takes negative numbers, and phones show the full keyboard, as the
   number keypad on iPhones has no minus key. The same goes for `Counter`.

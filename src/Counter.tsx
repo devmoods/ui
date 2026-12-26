@@ -14,7 +14,7 @@ import { FormValue } from './FormValue';
 import { useLocale } from './LocaleProvider';
 import { numberStyleFor, plainNumber, toFormNumber } from './numberStyle';
 import { isDisabledField } from './useDisabledField';
-import { useFormReset } from './useFormReset';
+import { isResetting, useFormReset } from './useFormReset';
 import { useText } from './useText';
 import { useTextBeforeHydration } from './useTextBeforeHydration';
 import { cx, useForkedRef } from './utils';
@@ -138,7 +138,7 @@ export function Counter({
   // Without `value`, a form reset goes back to `defaultValue`. With `value`,
   // it drops unfinished text like `"-"` and shows the parent's value again.
   const resetValue = (isControlled ? value : defaultValue) ?? '';
-  useFormReset(
+  const resets = useFormReset(
     inputRef,
     () => {
       setEdit(null);
@@ -269,7 +269,10 @@ export function Counter({
   );
 
   const handleBlur = (e: React.FocusEvent<HTMLInputElement>) => {
-    fixTyped();
+    // A reset handler can move focus before the reset is canceled.
+    if (!isResetting(resets, fixTyped)) {
+      fixTyped();
+    }
     onBlur?.(e);
   };
 

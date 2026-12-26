@@ -57,7 +57,9 @@ export function Playground() {
         number. When the user leaves the field, the number is written back
         without groups, and <code>min</code> and <code>max</code> are applied.
         Text that is not a number, like <code>5x</code>, stays so the user can
-        fix it, and the field is marked invalid. Phones show a number keyboard.
+        fix it, and the field is marked invalid. A form reset can move focus
+        without saving the old edit. Set <code>min={0}</code> for a number
+        keyboard on phones.
       </Intro>
       <PlaygroundLayout
         code={code}

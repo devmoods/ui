@@ -818,6 +818,60 @@ beforeAll(() => {
 
 const field = () => screen.getByTestId('field');
 
+describe.each([
+  { name: 'Counter', Field: Counter },
+  { name: 'NumberInput', Field: NumberInput },
+])('$name', ({ Field }) => {
+  test.each([true, false])(
+    'clamps on blur during a reset only when canceled: %s',
+    async (cancel) => {
+      const user = userEvent.setup();
+      const change = vi.fn();
+      function Form() {
+        const [value, setValue] = useState<string | number>(3);
+        return (
+          <form
+            data-testid="form"
+            onReset={(event) => {
+              if (!cancel) {
+                setValue(3);
+              }
+              screen.getByText('Next').focus();
+              if (cancel) {
+                event.preventDefault();
+              }
+            }}
+          >
+            <Field
+              data-testid="field"
+              name="amount"
+              max={5}
+              value={value}
+              onChange={(event: { target: { value: string | number } }) => {
+                setValue(event.target.value);
+                change(event.target.value);
+              }}
+            />
+            <button type="button">Next</button>
+          </form>
+        );
+      }
+      render(<Form />);
+      const form = screen.getByTestId<HTMLFormElement>('form');
+      await user.clear(field());
+      await user.keyboard('9');
+      change.mockClear();
+
+      act(() => form.reset());
+      await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+
+      expect(change).toHaveBeenCalledTimes(cancel ? 1 : 0);
+      expect(field()).toHaveValue(cancel ? '5' : '3');
+      expect(new FormData(form).get('amount')).toBe(cancel ? '5' : '3');
+    },
+  );
+});
+
 test('every form field is checked', () => {
   expect(controls.map((control) => control.name)).toEqual([
     'Input',
