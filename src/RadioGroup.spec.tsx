@@ -241,8 +241,10 @@ test('<Radio onChange /> runs, and the group still updates', async () => {
 test('a canceled radio click keeps the old selection until the next click', async () => {
   const user = userEvent.setup();
   let cancel = true;
+
   function Options() {
     const group = useRadioGroupState('tea');
+
     return (
       <form>
         <RadioGroup name="drink" {...group}>
@@ -261,6 +263,7 @@ test('a canceled radio click keeps the old selection until the next click', asyn
       </form>
     );
   }
+
   render(<Options />);
   const input = screen.getByLabelText<HTMLInputElement>('Coffee');
 
