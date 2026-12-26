@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, useState } from 'react';
+import { renderToString } from 'react-dom/server';
 
 import { Modal } from './Modal';
 import { SearchInput, type SearchInputProps } from './SearchInput';
@@ -333,4 +334,20 @@ test('<SearchInput multiline /> clears the textarea without throwing', async () 
       target: expect.objectContaining({ value: '' }),
     }),
   );
+});
+
+test('text typed before hydration can be cleared', async () => {
+  const user = userEvent.setup();
+  const element = <SearchInput aria-label="Search" />;
+  const container = document.createElement('div');
+  container.innerHTML = renderToString(element);
+  container.querySelector('input')!.value = 'kiwi';
+  document.body.append(container);
+  render(element, { container, hydrate: true });
+
+  await user.click(screen.getByRole('button', { name: 'Clear search' }));
+
+  expect(screen.getByRole('searchbox')).toHaveValue('');
+
+  container.remove();
 });
