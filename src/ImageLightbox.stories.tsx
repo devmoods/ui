@@ -78,6 +78,7 @@ ${jsx('ImageLightbox', [
         dragged far enough. You keep the open state and the current photo, so
         you can open it at the photo the user tapped. With <code>zoom</code>, a
         pinch or a double-tap zooms in on the photo, and a drag moves it.
+        Reopening starts with the whole photo in view.
       </Intro>
       <PlaygroundLayout
         code={code}

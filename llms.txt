@@ -2077,7 +2077,8 @@ export function TaskList() {
   and there are zoom buttons at the top. Ctrl with the mouse wheel and the
   + - and 0 keys zoom too. While zoomed, a drag or the arrow keys move the
   image inside its edges, and only at fit size does a swipe change the
-  image or close it. Each new image starts at fit size. Without `zoom`, a
+  image or close it. Closing stops zoom gestures and reopening shows the
+  whole image again. Each new image starts at fit size. Without `zoom`, a
   pinch zooms the page, like in the rest of the app. `onClose` should set `open` to false
   at once; if the lightbox is still open half a second later, the image
   comes back. It is fine to mount it before the photos have loaded: with
