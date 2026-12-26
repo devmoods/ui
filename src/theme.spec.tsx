@@ -1223,6 +1223,68 @@ describe('convertToDarkTheme', () => {
     expect(colors.formsBorderHover).toBe(colors.gray[40]);
   });
 
+  test.each(['#559955', '#8f8f8f', '#77aa77', '#9a7b55'])(
+    'makes a page with the color %s, from the middle, dark',
+    (surface) => {
+      const light = createTheme({ colors: { surface } });
+      const dark = convertToDarkTheme(light);
+      const { colors } = dark.tokens;
+
+      expect(isDarkTheme(light)).toBe(false);
+      expect(isDarkTheme(dark)).toBe(true);
+
+      for (const text of [
+        colors.primaryText,
+        colors.gray[50],
+        colors.linkText,
+      ]) {
+        expect(contrast(text, colors.surface)).toBeGreaterThanOrEqual(4.5);
+      }
+    },
+  );
+
+  test.each(['#cfa340', '#bfa336', '#888888', '#7d8f5a'])(
+    'makes the grays that are backgrounds dark, also when they are %s',
+    (gray) => {
+      const { colors } = convertToDarkTheme(
+        createTheme({
+          colors: { gray: { '05': gray, 10: gray, 20: gray, 30: gray } },
+        }),
+      ).tokens;
+
+      // Like a Badge, and a hovered item.
+      for (const background of [
+        colors.gray['05'],
+        colors.gray[10],
+        colors.gray[20],
+        colors.gray[30],
+      ]) {
+        expect(contrast(colors.primaryText, background)).toBeGreaterThanOrEqual(
+          4.5,
+        );
+      }
+      // The initials in an Avatar.
+      expect(contrast(colors.gray[80], colors.gray[30])).toBeGreaterThanOrEqual(
+        4.5,
+      );
+      expect(colors.border).toBe(colors.gray[20]);
+    },
+  );
+
+  test('measures a see-through gray as it is seen on the surface', () => {
+    const { colors } = convertToDarkTheme(
+      createTheme({ colors: { gray: { 20: 'rgb(210 180 120 / 0.9)' } } }),
+    ).tokens;
+    const [r, g, b, a] = hexToRGBA(colors.gray[20]);
+    const [sr, sg, sb] = hexToRGBA(colors.surface);
+    const mix = (color: number, under: number) =>
+      Math.round(color * a + under * (1 - a));
+    const seen = RGBAToHex(`rgb(${mix(r, sr)} ${mix(g, sg)} ${mix(b, sb)})`);
+
+    expect(a).toBeCloseTo(0.9, 2);
+    expect(contrast(colors.primaryText, seen)).toBeGreaterThanOrEqual(4.45);
+  });
+
   test('keeps fields that differ from the light surface', () => {
     const light = createTheme({
       colors: {
