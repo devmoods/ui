@@ -1,7 +1,6 @@
 import { format as formatDate, parseISO } from 'date-fns';
 import {
   type ComponentPropsWithRef,
-  useMemo,
   useRef,
   useSyncExternalStore,
 } from 'react';
@@ -183,13 +182,11 @@ export function RelativeTime({
     hydrated && valid && title === undefined && isInstant(date!)
       ? toTimeZone(timeZoneProp)
       : undefined;
-  const fullDate = useMemo(
-    () =>
-      hydrated && valid && title === undefined
-        ? formatFullDate(time, locale ?? 'en', timeZone, dateOnly)
-        : undefined,
-    [hydrated, valid, title, time, locale, timeZone, dateOnly],
-  );
+  // Written again in each render, as the machine can have a new time zone.
+  const fullDate =
+    hydrated && valid && title === undefined
+      ? formatFullDate(time, locale ?? 'en', timeZone, dateOnly)
+      : undefined;
 
   const dateTime = valid ? toHtmlDateTime(date, time) : undefined;
 

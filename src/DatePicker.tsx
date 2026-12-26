@@ -143,7 +143,9 @@ function DatePickerContent({
         : (date: Date | null) => (date ? formatShortDate(date, code) : ''),
     [formatDate, code],
   );
-  const formattedValue = useMemo(() => formatter(value), [formatter, value]);
+  // Written again in each render. The day of a date is another one when the
+  // machine gets a new time zone.
+  const formattedValue = formatter(value);
 
   const [hasUserInput, setHasUserInput] = useState(false);
   const [textValue, setTextValue] = useState(formattedValue);

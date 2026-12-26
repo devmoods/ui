@@ -42,6 +42,7 @@ import {
   validDate,
   type WeekDay,
 } from './dateLocale';
+import { machineZoneKey } from './format/intl';
 import { LocaleTexts } from './LocaleTexts';
 import { useLocaleProp } from './useLocaleProp';
 import { type MonthStep, useSwipeMonth } from './useSwipeMonth';
@@ -617,6 +618,8 @@ function CalendarContent({
       autoFocus={autoFocus}
       aria-label={ariaLabel}
       today={today}
+      // The days are local, so they start again in a new time zone.
+      key={machineZoneKey()}
       initialDate={initialDate}
       rootProps={rootProps}
     />
@@ -1045,6 +1048,8 @@ function DateRangeCalendarContent({
       rootProps={rootProps}
     />
   );
+      // The days are local, so they start again in a new time zone.
+      key={machineZoneKey()}
 }
 
 // The words in it follow its own `locale` too, like the dates.

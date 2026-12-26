@@ -1,6 +1,8 @@
 import { dateTimeFormat } from './intl';
 import { formatNumber } from './number';
 
+import { mockMachineZone } from '../testMachineZone';
+
 test('formatNumber bounds its Intl.NumberFormat cache', () => {
   const spy = vi.spyOn(Intl, 'NumberFormat');
 
@@ -51,22 +53,44 @@ test('dateTimeFormat bounds its Intl.DateTimeFormat cache', () => {
   }
 });
 
-test('dateTimeFormat makes a new formatter when the machine changes time zone', () => {
-  const offset = vi.spyOn(Date.prototype, 'getTimezoneOffset');
+test('dateTimeFormat makes a new formatter when the machine changes time zone', async () => {
+  const machine = mockMachineZone('Africa/Lagos');
 
   try {
-    offset.mockReturnValue(-60);
-    const oslo = dateTimeFormat('en-x-zone', { hour: 'numeric' });
+    const options = { day: 'numeric' } as const;
+    const evening = Date.UTC(2026, 2, 3, 23, 30);
+    const lagos = dateTimeFormat('en-x-zone', options);
     const utc = dateTimeFormat('en-x-zone', { timeZone: 'UTC' });
 
-    expect(dateTimeFormat('en-x-zone', { hour: 'numeric' })).toBe(oslo);
+    expect(lagos.format(evening)).toBe('4');
+    expect(dateTimeFormat('en-x-zone', options)).toBe(lagos);
 
-    offset.mockReturnValue(300);
+    // Has the same offset as Lagos in January and July, but not in March.
+    await machine.travelTo('Africa/Casablanca');
 
-    expect(dateTimeFormat('en-x-zone', { hour: 'numeric' })).not.toBe(oslo);
+    expect(dateTimeFormat('en-x-zone', options).format(evening)).toBe('3');
     // A given time zone does not follow the machine.
     expect(dateTimeFormat('en-x-zone', { timeZone: 'UTC' })).toBe(utc);
   } finally {
-    offset.mockRestore();
+    machine.restore();
+  }
+});
+
+test('dates that are written together share one lookup of the time zone', async () => {
+  const lookup = vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions');
+
+  try {
+    await Promise.resolve();
+    dateTimeFormat('en', { day: 'numeric' });
+    dateTimeFormat('en', { month: 'long' });
+
+    expect(lookup).toHaveBeenCalledTimes(1);
+
+    await Promise.resolve();
+    dateTimeFormat('en', { day: 'numeric' });
+
+    expect(lookup).toHaveBeenCalledTimes(2);
+  } finally {
+    lookup.mockRestore();
   }
 });

@@ -5,17 +5,28 @@ import { intlLocales } from './languageTag.js';
 
 const formatterCache = new Map<string, Intl.DateTimeFormat>();
 
+let machineZone: string | null = null;
+
 /**
  * The time zone of the machine, for a cache key. A formatter without a
  * `timeZone` keeps the zone it was made in, also when the user travels with
- * the app open. The offsets in winter and summer are much faster to read
- * than the name of the zone.
+ * the app open. By name, as two zones can have the same offset today and not
+ * on the date that is written.
+ *
+ * A lookup takes up to 0.1 ms, so all dates in one render share it.
  */
 export function machineZoneKey() {
-  const year = new Date().getFullYear();
-  return [0, 6]
-    .map((month) => new Date(year, month, 1).getTimezoneOffset())
-    .join();
+  // A server does not travel.
+  if (typeof window === 'undefined') {
+    return '';
+  }
+  if (machineZone === null) {
+    machineZone = new Intl.DateTimeFormat().resolvedOptions().timeZone;
+    queueMicrotask(() => {
+      machineZone = null;
+    });
+  }
+  return machineZone;
 }
 
 /**

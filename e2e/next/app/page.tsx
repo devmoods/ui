@@ -55,6 +55,7 @@ const pages = [
   '/toast-overlays',
   '/top-layer',
   '/touch-sizes',
+  '/travel',
   '/hover-rtl',
   '/in-view',
   '/element-size',

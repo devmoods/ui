@@ -54,6 +54,56 @@ test.describe('in Pacific/Pago_Pago', () => {
   });
 });
 
+test('what is on the page follows the machine to a new time zone', async ({
+  browser,
+  browserName,
+}) => {
+  test.skip(browserName !== 'chromium', 'only Chromium can change the zone');
+  // Not the zone of the config, as Playwright holds on to it.
+  const context = await browser.newContext({ timezoneId: undefined });
+  const page = await context.newPage();
+  const session = await context.newCDPSession(page);
+  const travelTo = async (timezoneId: string) => {
+    // One zone has to be taken away before the next is set.
+    await session.send('Emulation.setTimezoneOverride', { timezoneId: '' });
+    await session.send('Emulation.setTimezoneOverride', { timezoneId });
+  };
+  await travelTo('Europe/Oslo');
+  await page.clock.setFixedTime('2026-10-21T10:00:00Z');
+  await page.goto('/travel');
+  await page.waitForFunction(
+    () => document.documentElement.dataset.hydrated === 'true',
+  );
+  const day = page.getByLabel('Day', { exact: true });
+  const trip = page.getByLabel('Trip', { exact: true });
+
+  await expect(day).toHaveValue('20.10.2026');
+
+  await travelTo('America/Los_Angeles');
+  await page.getByRole('button', { name: 'Render' }).click();
+
+  await expect(day).toHaveValue('19.10.2026');
+  await expect(trip).toHaveValue('19.10.2026 – 24.10.2026');
+  await expect(page.getByTestId('time')).toHaveAttribute(
+    'title',
+    /^October 19, 2026/,
+  );
+
+  // The form sends the days that are shown.
+  await page.getByRole('button', { name: 'Send' }).click();
+
+  await expect(page.getByTestId('sent')).toHaveText(
+    '2026-10-19 2026-10-19 2026-10-24',
+  );
+
+  // And the calendar gives the day that is clicked.
+  await page.getByRole('gridcell').filter({ hasText: /^22$/ }).click();
+
+  await expect(page.getByTestId('picked')).toHaveText('Thu Oct 22 2026');
+
+  await context.close();
+});
+
 test.describe('in Africa/Cairo', () => {
   test.use({ timezoneId: 'Africa/Cairo' });
 
