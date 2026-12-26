@@ -168,6 +168,12 @@ test('a code and a search typed while the page loads are kept', async ({
   await expect(code).toHaveValue('1234');
   await expect(page.getByLabel('Codes')).toHaveText('1234');
 
+  // The caret is at the end, so the next digit replaces the last one.
+  await page.keyboard.press('9');
+
+  await expect(code).toHaveValue('1239');
+  await expect(page.getByLabel('Codes')).toHaveText('1234 1239');
+
   await page.getByRole('button', { name: 'Clear search' }).click();
 
   await expect(page.getByRole('searchbox')).toHaveValue('');

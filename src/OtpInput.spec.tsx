@@ -962,6 +962,41 @@ describe('before hydration', () => {
     expect(shown(container)).toBe('123_');
   });
 
+  test.each([
+    { text: '12-34', caret: [5, 5], active: 3, next: '1239' },
+    { text: '1-23', caret: [2, 3], active: 1, next: '193' },
+    { text: '1-23', caret: [2, 2], active: 1, next: '1923' },
+  ] as const)(
+    'typing goes on from the caret: %o',
+    async ({ text, caret, active, next }) => {
+      const user = userEvent.setup();
+      const onComplete = vi.fn();
+      const container = await hydrateAfter(
+        <OtpInput label="Code" length={4} onComplete={onComplete} />,
+        (input) => {
+          input.focus();
+          input.value = text;
+          input.setSelectionRange(caret[0], caret[1]);
+        },
+      );
+      const marked = [...boxes(container)].findIndex((box) =>
+        box.hasAttribute('data-active'),
+      );
+
+      expect(marked).toBe(active);
+
+      await user.keyboard('9');
+
+      expect(screen.getByLabelText('Code')).toHaveValue(next);
+      expect(shown(container)).toBe(next.padEnd(4, '_'));
+      // Each whole code once.
+      const codes = [text.replace('-', ''), next];
+      expect(onComplete.mock.calls.flat()).toEqual(
+        codes.filter((code) => code.length === 4),
+      );
+    },
+  );
+
   test('text without a digit is removed, and calls nothing', async () => {
     const onChange = vi.fn();
 
