@@ -1954,6 +1954,32 @@ export function TaskList() {
   title, like what a form is for. Screen readers read it with the title
   when the modal opens, which they do not do for text in the content. It
   scrolls with the content.
+- `Modal` as a bottom sheet has more to give an app that should feel native:
+  - `sizes={['medium', 'large']}` gives it two heights. It opens in the
+    first one. `medium` is half the screen, and `large` nearly all of it.
+    The user drags it up and down between them, also in the content, and
+    closes it from the smallest. A flick goes to the next one. The content
+    scrolls when the sheet is at its largest. The handle is a button named
+    "Full height" that the keyboard and screen readers can use (the text
+    `modal.fullHeight`), and the up and down arrows work on it. Use it for
+    a long list, or for details where the first part is often enough. Without `sizes`, the height fits the content. That is best for a
+    form or a few choices. With one size, like `['large']`, the height
+    does not change with the content. It starts in the first size each
+    time it opens.
+  - `dismissDisabled` keeps any `Modal` open for now, like while it saves.
+    A swipe gives a little and springs back. Escape, a click outside and
+    the close button do nothing, and the close button shows as disabled.
+    Do not take away `onDismiss` for this, as the close button and the handle
+    then disappear.
+  - `appearance="native"` is the look of a sheet in an iOS app: round
+    corners at the top, a smaller title of at most two lines, and a close
+    button on a soft circle. Set it for the whole app with
+    `createTheme({ sheet: { appearance: 'native' } })`. `useConfirm`,
+    `Dialog` and the `list` look of `useActionSheet` follow
+    it when they are a sheet. The action sheet then has the close button at
+    the top in place of Cancel. Give it a `cancelLabel` to keep that button.
+    A centered modal and a drawer look the same as before, and a
+    `ThemeScope` does not change it.
 - `Dialog`: a confirm dialog. `isOpen`, `title`, `onConfirm`, `onCancel`,
   `intent="danger"` for destructive actions. `confirmLabel` and
   `cancelLabel` set the button text; let the confirm button say what it
@@ -1967,7 +1993,8 @@ export function TaskList() {
   `aria-label`, or `aria-labelledby` with the id of a heading in it.
   Put what happens in `description` ("This can not be undone."), not in
   the children: screen readers read it with the title when the dialog
-  opens. Children are for more content, like a field.
+  opens. Children are for more content, like a field. Cancel gets focus
+  when it opens. Give `initialFocusRef` the ref of a field to start there.
 - `useConfirm()`: asks in one line, in place of `window.confirm()`.
   `await confirm({ title, description, intent, confirmLabel, cancelLabel })`
   is `true` when the user confirms, and `false` when they cancel, press
@@ -2258,6 +2285,36 @@ export function DeleteButton({ onDelete }: { onDelete: () => void }) {
     >
       Delete
     </Button>
+  );
+}
+```
+
+A list in a sheet that opens at half the screen, and can be pulled up:
+
+```tsx
+import { Button, ListGroup, ListGroupItem, Modal, useModal } from '@devmoods/ui';
+
+export function StopsSheet({ stops }: { stops: string[] }) {
+  const modal = useModal();
+
+  return (
+    <>
+      <Button onClick={modal.open}>Show stops</Button>
+      <Modal
+        title="Stops"
+        sheet
+        sizes={['medium', 'large']}
+        appearance="native"
+        isOpen={modal.isOpen}
+        onDismiss={modal.dismiss}
+      >
+        <ListGroup flush aria-label="Stops">
+          {stops.map((stop) => (
+            <ListGroupItem key={stop} title={stop} />
+          ))}
+        </ListGroup>
+      </Modal>
+    </>
   );
 }
 ```

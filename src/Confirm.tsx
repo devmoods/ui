@@ -10,7 +10,7 @@ import { createNamedContext } from './utils';
 
 export interface ConfirmOptions extends Pick<
   DialogProps,
-  'intent' | 'confirmLabel' | 'cancelLabel'
+  'intent' | 'confirmLabel' | 'cancelLabel' | 'appearance'
 > {
   /** The question, like "Delete the project?" */
   title: ReactNode;

@@ -110,6 +110,10 @@ export interface ComponentTexts {
   /** The button that shows the zoom level. Takes `{zoom}`, like "200%". */
   'imageLightbox.resetZoom'?: string;
 
+  // Added after 2.29, so optional (see the zoom texts of ImageLightbox).
+  /** The handle of a `Modal` with more than one size. It is on or off. */
+  'modal.fullHeight'?: string;
+
   'pagination.page': string;
   /** The rows that are shown. Takes `{from}`, `{to}` and `{total}`. */
   'pagination.range': string;
@@ -332,6 +336,8 @@ export const enTexts: Required<ComponentTexts> = {
   'imageLightbox.zoomOut': 'Zoom out',
   'imageLightbox.resetZoom': 'Reset zoom ({zoom})',
 
+  'modal.fullHeight': 'Full height',
+
   'pagination.page': 'Page',
   'pagination.range': '{from} to {to} of {total}',
   'pagination.perPage': '{count} per page',
@@ -484,6 +490,8 @@ export const nbTexts: Required<ComponentTexts> = {
   'imageLightbox.zoomOut': 'Zoom ut',
   'imageLightbox.resetZoom': 'Tilbakestill zoom ({zoom})',
 
+  'modal.fullHeight': 'Full høyde',
+
   'pagination.page': 'Side',
   'pagination.range': '{from} til {to} av {total}',
   'pagination.perPage': '{count} per side',
@@ -635,6 +643,8 @@ export const nnTexts: Required<ComponentTexts> = {
   'imageLightbox.zoomIn': 'Zoom inn',
   'imageLightbox.zoomOut': 'Zoom ut',
   'imageLightbox.resetZoom': 'Tilbakestill zoom ({zoom})',
+
+  'modal.fullHeight': 'Full høgd',
 
   'pagination.page': 'Side',
   'pagination.range': '{from} til {to} av {total}',

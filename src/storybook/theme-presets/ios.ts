@@ -7,6 +7,7 @@ const shared = {
   borderRadius: { s: '10px', m: '20px' },
   theme: { bodyBackground: 'var(--colors-base)' },
   actionSheet: { appearance: 'grouped' as const },
+  sheet: { appearance: 'native' as const },
   button: {
     fontSize: '16px',
     letterSpacing: '-0.015em',

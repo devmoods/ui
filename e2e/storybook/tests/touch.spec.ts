@@ -476,6 +476,122 @@ test('a sheet closes when swiped down, and opens again at once', async ({
     .toBeLessThan(844 - 200);
 });
 
+for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+  test(`a sheet with sizes grows before its content scrolls, and shrinks before it closes (${reducedMotion})`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion });
+    const finger = await fingers(page);
+    await page.goto('/components/Modal');
+    await finger.tap(
+      await centerOf(page.getByRole('button', { name: 'Show stops' })),
+    );
+    const sheet = page.getByRole('dialog', { name: /^Line 4/ });
+    const height = () => sheet.evaluate((el) => el.clientHeight);
+    const scrollTop = () =>
+      sheet.evaluate((el) => el.querySelector('section')!.scrollTop);
+    // Set by a drag, and removed when it has settled.
+    const settled = async () => {
+      await expect(sheet).toHaveJSProperty('style.height', '');
+      await expect(sheet).toHaveJSProperty('style.transform', '');
+    };
+
+    // Half of 844px.
+    await expect.poll(height).toBeCloseTo(422, -1);
+    await expect
+      .poll(async () => (await sheet.boundingBox())!.y)
+      .toBeCloseTo(422, -1);
+
+    // On a row of the list, which could scroll.
+    await finger.drag({ x: 200, y: 800 }, { x: 200, y: 500 });
+
+    await expect.poll(height).toBeGreaterThan(800);
+    await settled();
+    expect(await scrollTop()).toBe(0);
+
+    await finger.drag({ x: 200, y: 800 }, { x: 200, y: 600 });
+
+    await expect.poll(scrollTop).toBeGreaterThan(50);
+    expect(await height()).toBeGreaterThan(800);
+
+    // Down scrolls back to the top first. The next drag makes it smaller.
+    await finger.drag({ x: 200, y: 400 }, { x: 200, y: 800 });
+
+    await expect.poll(scrollTop).toBe(0);
+    expect(await height()).toBeGreaterThan(800);
+
+    await finger.drag({ x: 200, y: 300 }, { x: 200, y: 600 });
+
+    await expect.poll(height).toBeCloseTo(422, -1);
+    await settled();
+
+    await finger.drag({ x: 200, y: 450 }, { x: 200, y: 700 });
+
+    await expect(sheet).toBeHidden();
+  });
+}
+
+test('a sheet with sizes stays above the keyboard with the field in view', async ({
+  page,
+}) => {
+  const finger = await fingers(page);
+  await page.goto('/components/Modal');
+  await finger.tap(
+    await centerOf(page.getByRole('button', { name: 'Show stops' })),
+  );
+  const sheet = page.getByRole('dialog', { name: /^Line 4/ });
+  const field = sheet.getByRole('textbox', { name: 'Find a stop' });
+  await finger.tap(await centerOf(field));
+
+  await expect(field).toBeFocused();
+
+  // It keeps its height when there is room, and else fits.
+  for (const [visible, top] of [
+    [508, 86],
+    [380, 12],
+  ]) {
+    await setVisualViewport(page, visible);
+
+    await expect
+      .poll(async () => {
+        const box = (await sheet.boundingBox())!;
+        return [Math.round(box.y), Math.round(box.y + box.height)];
+      })
+      .toEqual([top, visible]);
+
+    const box = (await field.boundingBox())!;
+
+    expect(box.y).toBeGreaterThan(top);
+    expect(box.y + box.height).toBeLessThan(visible);
+  }
+});
+
+test('the native look of an action sheet has a close button with a big tap area', async ({
+  page,
+}) => {
+  await storybookTheme('ios', 'light')(page);
+  const finger = await fingers(page);
+  await page.goto('/components/ActionSheet');
+  await page.getByText('List', { exact: true }).first().click();
+  const more = page.getByRole('button', { name: 'More', exact: true }).first();
+  await finger.tap(await centerOf(more));
+  const sheet = page.getByRole('dialog', { name: 'Summer trip' });
+
+  await expect(sheet).toHaveCSS('border-top-left-radius', '28px');
+  await expect(sheet.getByRole('button', { name: 'Cancel' })).toHaveCount(0);
+
+  const close = sheet.getByRole('button', { name: 'Close' });
+  const box = (await close.boundingBox())!;
+
+  expect(box.width).toBeGreaterThanOrEqual(44);
+  expect(box.height).toBeGreaterThanOrEqual(44);
+
+  await finger.tap(await centerOf(close));
+
+  await expect(sheet).toBeHidden();
+  await expect(more).toBeFocused();
+});
+
 test('swiping from an action cancels the sheet without choosing it', async ({
   page,
 }) => {

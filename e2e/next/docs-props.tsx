@@ -77,5 +77,6 @@ export const props = {
   Commands: { navigate: noop },
   MessageList: { onSave: noop },
   AppHaptics: { children: <p>Inside AppHaptics</p> },
+  StopsSheet: { stops: ['Stortinget', 'Grønland'] },
   SaveRecipe: { save: async () => {} },
 };

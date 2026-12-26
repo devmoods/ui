@@ -189,6 +189,15 @@ export interface ThemeDefinition {
      */
     appearance?: 'list' | 'grouped';
   };
+  sheet?: {
+    /**
+     * The look of a bottom sheet: `Modal`, `Dialog`, `useConfirm`,
+     * `usePrompt` and the `list` look of `useActionSheet`. `default` is
+     * the default. `native` is like in an iOS app: round corners at the top,
+     * a title to the left and a close button on a soft circle.
+     */
+    appearance?: 'default' | 'native';
+  };
   /**
    * The look of `SegmentedControl`. Every token is a CSS value, and each
    * one that is not set keeps the default look.

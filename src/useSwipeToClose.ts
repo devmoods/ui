@@ -74,6 +74,27 @@ export interface UseSwipeToCloseOptions {
    * sheet that has background below its edge.
    */
   rubberBand?: boolean;
+  /**
+   * Keep the panel open, for example while it saves. A swipe gives a little,
+   * with resistance when `rubberBand` is on, and springs back.
+   */
+  locked?: boolean;
+  /**
+   * For a panel at the bottom edge with more than one height. It is dragged
+   * between them, and closes from the smallest.
+   */
+  sizes?: SwipeSizes;
+}
+
+export interface SwipeSizes {
+  /** As CSS lengths, the smallest first. */
+  heights: string[];
+  /**
+   * The one it has now. The CSS of the panel sets it, and this hook only
+   * animates from one to the next.
+   */
+  current: string;
+  onChange: (height: string) => void;
 }
 
 interface Gesture {
@@ -89,6 +110,10 @@ interface Gesture {
   base: number;
   offset: number;
   samples: { time: number; offset: number }[];
+  /** With `sizes`, how much of the panel showed when the drag started. */
+  visible: number;
+  /** The `sizes` in pixels. */
+  heights: number[];
 }
 
 interface Release {
@@ -119,6 +144,8 @@ export function useSwipeToClose({
   directions: getDirections = ['left'],
   closeInset = 0,
   rubberBand = false,
+  locked = false,
+  sizes,
 }: UseSwipeToCloseOptions) {
   const gesture = useRef<Gesture | null>(null);
   const directions = useRef<SwipeDirection[]>([]);
@@ -128,6 +155,13 @@ export function useSwipeToClose({
   const latestParkedChange = useRef(onParkedChange);
   // The elements that have inline styles from a drag or a release.
   const styled = useRef(new Set<HTMLElement>());
+
+  // The panel while it has an inline height from a drag or a release. Other
+  // panels can have a height from the app, which must stay.
+  const resized = useRef<HTMLElement | null>(null);
+  // The size the panel has, or is on its way to.
+  const settled = useRef(sizes?.current);
+  const wasLocked = useRef(locked);
 
   // Stops the browser from scrolling while the panel follows the finger.
   // React adds touch listeners as passive, so they cannot do this. It must be
@@ -205,13 +239,22 @@ export function useSwipeToClose({
   // Turned on again, for example when the panel opens right after it was
   // swiped away: the styles of that close would keep it hidden until their
   // timer runs, so they are removed now.
+  // Closed another way while it springs back or changes size: the slide out
+  // starts from where it is, with the height it has.
   const wasEnabled = useRef(enabled);
   useSafeLayoutEffect(() => {
     latestClose.current = onClose;
     latestParkedChange.current = onParkedChange;
+    const wasLockedBefore = wasLocked.current;
+    wasLocked.current = locked;
     if (enabled === wasEnabled.current) {
+      if (enabled && locked && !wasLockedBefore) {
+        springBack();
+      }
+      followSize();
       return;
     }
+    settled.current = sizes?.current;
     wasEnabled.current = enabled;
     if (!enabled) {
       wasDragged.current = false;
@@ -226,8 +269,16 @@ export function useSwipeToClose({
         if (axis) {
           clearStyles();
         }
+      } else if (releasing.current && !releasing.current.closing) {
+        const panel = resized.current;
+        const height = panel?.offsetHeight;
+        stopRelease();
+        clearStyles();
+        if (panel) {
+          setHeight(panel, `${height}px`);
+        }
       }
-    } else if (releasing.current?.closing) {
+    } else if (releasing.current?.closing || resized.current) {
       stopRelease();
       clearStyles();
     }
@@ -244,6 +295,8 @@ export function useSwipeToClose({
       releasing.current = null;
       removeStyles(elements);
       elements.clear();
+      resized.current?.style.removeProperty('height');
+      resized.current = null;
       latestParkedChange.current?.(false);
     };
   }, []);
@@ -252,6 +305,13 @@ export function useSwipeToClose({
   const clearStyles = () => {
     removeStyles([...styled.current, panelRef.current, overlayRef?.current]);
     styled.current.clear();
+    resized.current?.style.removeProperty('height');
+    resized.current = null;
+  };
+
+  const setHeight = (panel: HTMLElement, height: string) => {
+    resized.current = panel;
+    panel.style.height = height;
   };
 
   // Moves the panel with inline styles, so dragging does not re-render.
@@ -304,10 +364,7 @@ export function useSwipeToClose({
     const overlay = overlayRef?.current;
     const direction = Math.sign(offset);
 
-    const reducedMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (reducedMotion) {
+    if (prefersReducedMotion()) {
       stopRelease();
       setOffset(axis, null);
       return;
@@ -321,17 +378,7 @@ export function useSwipeToClose({
       0,
       closing ? velocity * direction : -velocity * direction,
     );
-    const duration = Math.round(
-      Math.min(
-        MAX_DURATION,
-        Math.max(MIN_DURATION, (EASE_SLOPE * distance) / speed),
-      ),
-    );
-    // Pick the first control point so the curve starts at that speed.
-    const slope = (speed * duration) / distance;
-    const x1 = Math.min(0.32, 1 / Math.max(slope, 1e-6));
-    const y1 = Math.min(1, slope * x1);
-    const easing = `${duration}ms cubic-bezier(${round(x1)}, ${round(y1)}, 0, 1)`;
+    const { duration, easing } = releaseEasing(distance, speed);
 
     // These replace the transitions in the CSS. A panel or overlay that the
     // CSS hides with `visibility` when closed would then go at once, so
@@ -374,6 +421,111 @@ export function useSwipeToClose({
     };
   };
 
+  // With `sizes`: shows this much of the panel. Between the sizes its height
+  // changes, so the content and a footer always fit. Outside them it moves.
+  const setVisible = (visible: number, heights: number[]) => {
+    const panel = panelRef.current;
+    if (!panel) {
+      return;
+    }
+    const height = clamp(visible, heights[0], heights.at(-1)!);
+    setHeight(panel, `${height}px`);
+    setOffset('y', height - visible);
+  };
+
+  // With `sizes`: slides to one of them, from what shows now.
+  const slideToSize = (
+    { heights, current, onChange }: SwipeSizes,
+    visible: number,
+    target: string,
+    velocity: number,
+  ) => {
+    settled.current = target;
+    stopRelease();
+
+    const panel = panelRef.current;
+    if (!panel || prefersReducedMotion()) {
+      clearStyles();
+    } else {
+      const measured = measureHeights(panel, heights);
+      const height = measured[heights.indexOf(target)];
+      setVisible(visible, measured);
+      // The transition starts from the styles the browser has seen.
+      void panel.offsetHeight;
+
+      const distance = Math.max(1, Math.abs(height - visible));
+      const speed = Math.max(0, velocity * Math.sign(visible - height));
+      const { duration, easing } = releaseEasing(distance, speed);
+      panel.style.transition = `transform ${easing}, height ${easing}`;
+      panel.style.transform = translate('y', '0px');
+      setHeight(panel, target);
+      const overlay = overlayRef?.current;
+      if (overlay) {
+        overlay.style.transition = `opacity ${easing}`;
+        overlay.style.opacity = '1';
+      }
+      releasing.current = {
+        axis: 'y',
+        closing: false,
+        timeout: setTimeout(() => {
+          releasing.current = null;
+          clearStyles();
+        }, duration),
+      };
+    }
+    if (target !== current) {
+      onChange(target);
+    }
+  };
+
+  // How much of the panel shows now, also while it moves.
+  const getVisible = (panel: HTMLElement) =>
+    panel.offsetHeight - (releasing.current ? getCurrentOffset('y') : 0);
+
+  // The size changed another way than with a drag, like with the keyboard.
+  // The CSS has the new height already, so slide to it from the old one.
+  const followSize = () => {
+    const from = settled.current;
+    const panel = panelRef.current;
+    settled.current = sizes?.current;
+    if (!sizes || !from || !panel || from === sizes.current || !enabled) {
+      return;
+    }
+    // A finger on the panel decides itself where it ends.
+    if (gesture.current?.axis) {
+      return;
+    }
+    const visible = releasing.current
+      ? getVisible(panel)
+      : measureHeights(panel, [from])[0];
+    slideToSize(sizes, visible, sizes.current, 0);
+  };
+
+  // Ends the drag and puts the panel back where it was.
+  const springBack = () => {
+    const current = gesture.current;
+    if (!current?.axis) {
+      return;
+    }
+    gesture.current = null;
+    if (sizes && current.axis === 'y') {
+      slideToSize(sizes, current.visible - current.offset, sizes.current, 0);
+    } else if (current.offset !== 0) {
+      release(current.axis, current.offset, 0, false);
+    }
+  };
+
+  // The heights in pixels, with the limits in the CSS of the panel. Stops a
+  // slide that runs, so read where the panel is first.
+  const measureHeights = (panel: HTMLElement, heights: string[]) => {
+    markStyled(panel);
+    panel.style.transition = 'none';
+    return heights.map((height) => {
+      setHeight(panel, height);
+      return panel.offsetHeight;
+    });
+  };
+
   // Where the panel is now, while a release animation runs.
   const getCurrentOffset = (axis: 'x' | 'y') => {
     const panel = panelRef.current;
@@ -391,6 +543,9 @@ export function useSwipeToClose({
   };
 
   const isAllowed = (axis: 'x' | 'y', delta: number) => {
+    if (locked && delta !== 0) {
+      return false;
+    }
     const [negative, positive]: SwipeDirection[] =
       axis === 'x' ? ['left', 'right'] : ['up', 'down'];
     return delta < 0
@@ -407,6 +562,21 @@ export function useSwipeToClose({
       return delta;
     }
     return rubberBand ? Math.sign(delta) * resist(Math.abs(delta)) : 0;
+  };
+
+  // With `sizes`: how much of the panel shows for a distance of the finger.
+  // It gives a little above the largest size, and also below the smallest
+  // when it can not close.
+  const clampVisible = (visible: number, heights: number[]) => {
+    const smallest = heights[0];
+    const largest = heights.at(-1)!;
+    if (visible > largest) {
+      return largest + (rubberBand ? resist(visible - largest) : 0);
+    }
+    if (visible < smallest && !isAllowed('y', 1)) {
+      return smallest - (rubberBand ? resist(smallest - visible) : 0);
+    }
+    return visible;
   };
 
   // The finger's distance for an offset, the opposite of clampOffset.
@@ -465,6 +635,8 @@ export function useSwipeToClose({
       base: 0,
       offset: 0,
       samples: [{ time: now, offset: 0 }],
+      visible: 0,
+      heights: [],
     };
   };
 
@@ -489,9 +661,15 @@ export function useSwipeToClose({
       // No swipe that way, or a scroll area takes it, so the user is
       // scrolling. Until the move is long enough to be sure, the touch
       // listener above stops the browser only for moves the panel takes.
+      // A panel that can grow does that before its content scrolls.
+      const grows =
+        axis === 'y' &&
+        dy < 0 &&
+        sizes != null &&
+        sizes.current !== sizes.heights.at(-1);
       const isSwipe =
         canSwipeAlong(axis) &&
-        !canScroll(current, axis, axis === 'x' ? dx : dy);
+        (grows || !canScroll(current, axis, axis === 'x' ? dx : dy));
       current.blocksScroll = isSwipe && (dx !== 0 || dy !== 0);
       if (Math.abs(dx) < START_DISTANCE && Math.abs(dy) < START_DISTANCE) {
         return;
@@ -507,7 +685,15 @@ export function useSwipeToClose({
       // The panel is still springing back. Catch it where it is, so it does
       // not jump to the finger. On the other axis it starts from 0. Either
       // way the end of the spring back must not reset the new drag.
-      if (releasing.current?.axis === axis) {
+      const panel = panelRef.current;
+      if (sizes && axis === 'y' && panel) {
+        const visible = getVisible(panel);
+        current.base = releasing.current ? -dy : 0;
+        current.heights = measureHeights(panel, sizes.heights);
+        const largest = current.heights.at(-1)!;
+        current.visible =
+          visible > largest ? largest + unresist(visible - largest) : visible;
+      } else if (releasing.current?.axis === axis) {
         current.base =
           unclampOffset(axis, getCurrentOffset(axis)) -
           (axis === 'x' ? dx : dy);
@@ -515,11 +701,15 @@ export function useSwipeToClose({
       stopRelease();
     }
 
-    current.offset = clampOffset(
-      current.axis,
-      current.base + (current.axis === 'x' ? dx : dy),
-    );
-    setOffset(current.axis, current.offset);
+    const distance = current.base + (current.axis === 'x' ? dx : dy);
+    if (current.heights.length > 0) {
+      const visible = clampVisible(current.visible - distance, current.heights);
+      current.offset = current.visible - visible;
+      setVisible(visible, current.heights);
+    } else {
+      current.offset = clampOffset(current.axis, distance);
+      setOffset(current.axis, current.offset);
+    }
 
     const now = performance.now();
     current.samples.push({ time: now, offset: current.offset });
@@ -553,6 +743,25 @@ export function useSwipeToClose({
       : 0;
 
     const distance = Math.abs(current.offset);
+    const { heights } = current;
+    if (heights.length > 0 && sizes) {
+      const visible = current.visible - current.offset;
+      const index = pickSize(visible, velocity, distance, heights);
+      if (index < 0 && isAllowed('y', 1)) {
+        // It closes from the smallest size, also when a drag went past it.
+        setVisible(visible, heights);
+        release('y', Math.max(1, heights[0] - visible), velocity, true);
+        settled.current = sizes.heights[0];
+        if (sizes.current !== sizes.heights[0]) {
+          sizes.onChange(sizes.heights[0]);
+        }
+        onClose();
+      } else {
+        const target = sizes.heights[Math.max(0, index)];
+        slideToSize(sizes, visible, target, velocity);
+      }
+      return;
+    }
     // Positive when moving away from the start, negative when moving back.
     const outwards = velocity * Math.sign(current.offset);
     const shouldClose =
@@ -621,12 +830,12 @@ export function useSwipeToClose({
     if (current && e.pointerId !== current.pointerId) {
       return;
     }
-    gesture.current = null;
     // No click follows a cancelled gesture, so the next click is not a drag.
     wasDragged.current = false;
-    if (current?.axis && current.offset !== 0) {
-      release(current.axis, current.offset, 0, false);
-    } else if (!releasing.current) {
+    const wasMoved = current?.axis && current.offset !== 0;
+    springBack();
+    gesture.current = null;
+    if (!wasMoved && !releasing.current) {
       setOffset('x', null);
     }
   };
@@ -672,6 +881,56 @@ function removeStyles(elements: Iterable<HTMLElement | null | undefined>) {
 
 const translate = (axis: 'x' | 'y', value: string) =>
   axis === 'x' ? `translateX(${value})` : `translateY(${value})`;
+
+const prefersReducedMotion = () =>
+  typeof window !== 'undefined' &&
+  !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+/** An animation over `distance` that starts at `speed`, in px per ms. */
+function releaseEasing(distance: number, speed: number) {
+  const duration = Math.round(
+    Math.min(
+      MAX_DURATION,
+      Math.max(MIN_DURATION, (EASE_SLOPE * distance) / speed),
+    ),
+  );
+  // Pick the first control point so the curve starts at that speed.
+  const slope = (speed * duration) / distance;
+  const x1 = Math.min(0.32, 1 / Math.max(slope, 1e-6));
+  const y1 = Math.min(1, slope * x1);
+  return {
+    duration,
+    easing: `${duration}ms cubic-bezier(${round(x1)}, ${round(y1)}, 0, 1)`,
+  };
+}
+
+/**
+ * The size a drag ends in, as an index in `heights`, or -1 to close. A flick
+ * goes to the next one that way. A slow drag goes to the nearest one, and
+ * closes when it is well below the smallest.
+ */
+function pickSize(
+  visible: number,
+  velocity: number,
+  distance: number,
+  heights: number[],
+) {
+  if (distance >= MIN_FLICK_DISTANCE && Math.abs(velocity) >= CLOSE_VELOCITY) {
+    if (velocity > 0) {
+      return heights.filter((height) => height < visible).length - 1;
+    }
+    const larger = heights.findIndex((height) => height > visible);
+    return larger < 0 ? heights.length - 1 : larger;
+  }
+  if (heights[0] - visible >= CLOSE_DISTANCE && velocity > -RETURN_VELOCITY) {
+    return -1;
+  }
+  const gaps = heights.map((height) => Math.abs(height - visible));
+  return gaps.indexOf(Math.min(...gaps));
+}
+
+const clamp = (value: number, min: number, max: number) =>
+  Math.min(max, Math.max(min, value));
 
 const round = (value: number) => Math.round(value * 1000) / 1000;
 

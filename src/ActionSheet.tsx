@@ -30,6 +30,7 @@ import { useTheme } from './theme';
 import { PortalPlaceContext } from './usePortalRoot';
 import { useResponsiveValue } from './useResponsiveValue';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
+import { useSheetAppearance } from './useSheetAppearance';
 import { useText } from './useText';
 import { createNamedContext, cx, useForkedRef } from './utils';
 
@@ -63,6 +64,10 @@ export interface ActionSheetOptions<Id extends string = string> {
   actions: readonly ActionSheetAction<Id>[];
   /** Show a search field. Defaults to true with more than ten actions. */
   searchable?: boolean;
+  /**
+   * The text of the Cancel button. A sheet with the `native` look only has
+   * that button when you set this, as it has a close button at the top.
+   */
   cancelLabel?: ReactNode;
   /**
    * `list` is a sheet with a heading and rows on phones, and a compact
@@ -153,6 +158,7 @@ function ActionSheet({
   const isSheet = useResponsiveValue([true, false, false]);
   const grouped = appearance === 'grouped';
   const isPopover = grouped && !isSheet;
+  const isNative = useSheetAppearance() === 'native' && isSheet && !grouped;
   // What the sheet was opened from. A press on an icon in a button counts
   // as the button. Found while the sheet renders, before the click can
   // replace the icon. Not `finalFocus`, which is empty while the open
@@ -219,13 +225,14 @@ function ActionSheet({
       className={cx(
         styles.dialog,
         !isSheet && !grouped && styles.compact,
+        isNative && styles.native,
         grouped && styles.grouped,
         isPopover && styles.popover,
       )}
       initialFocusRef={initialFocusRef}
       isOpen={isOpen}
       onDismiss={() => answer(null)}
-      hideCloseButton
+      hideCloseButton={!isNative}
     >
       <Actions
         // A new request starts with a new message and new actions.
@@ -244,7 +251,8 @@ function ActionSheet({
         }
         grouped={grouped}
         // On an iPad, a tap outside closes the popover. Escape does too.
-        hasCancel={!isPopover}
+        // The native look has a close button at the top instead.
+        hasCancel={!isPopover && (!isNative || cancelLabel != null)}
         actions={actions}
         searchable={searchable}
         cancelLabel={cancelLabel}
@@ -372,7 +380,13 @@ function Actions({
     return (
       <>
         {choices}
-        <Button variant="outlined" className={styles.cancel} {...cancelProps} />
+        {hasCancel && (
+          <Button
+            variant="outlined"
+            className={styles.cancel}
+            {...cancelProps}
+          />
+        )}
       </>
     );
   }

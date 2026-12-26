@@ -761,6 +761,56 @@ test('grouped on phones has Cancel in a card of its own', async () => {
   }
 });
 
+test('the native look has a close button in place of Cancel', async () => {
+  const restore = asPhone();
+  try {
+    const user = userEvent.setup();
+    render(
+      <ThemeProvider
+        theme={createTheme({ sheet: { appearance: 'native' } })}
+        injectCssCustomProperties={false}
+      >
+        <ActionSheetProvider>
+          <More title="Project" actions={actions} />
+        </ActionSheetProvider>
+      </ThemeProvider>,
+    );
+    await user.click(button('More'));
+    await screen.findByRole('dialog', { name: 'Project' });
+
+    expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();
+    // The first action still has focus, not the close button.
+    await waitFor(() => expect(button('Share')).toHaveFocus());
+
+    await user.click(button('Close'));
+    await waitFor(() => expect(answers.mock.calls).toEqual([[null]]));
+  } finally {
+    restore();
+  }
+});
+
+test('the native look keeps Cancel when it has a text of its own', async () => {
+  const restore = asPhone();
+  try {
+    const user = userEvent.setup();
+    render(
+      <ThemeProvider
+        theme={createTheme({ sheet: { appearance: 'native' } })}
+        injectCssCustomProperties={false}
+      >
+        <ActionSheetProvider>
+          <More title="Project" cancelLabel="Not now" actions={actions} />
+        </ActionSheetProvider>
+      </ThemeProvider>,
+    );
+    await user.click(button('More'));
+    await user.click(await screen.findByRole('button', { name: 'Not now' }));
+    await waitFor(() => expect(answers.mock.calls).toEqual([[null]]));
+  } finally {
+    restore();
+  }
+});
+
 test('the theme picks the look, and the options win', async () => {
   const user = userEvent.setup();
   render(
