@@ -1059,15 +1059,16 @@ export function PriceRange() {
   buttons and arrow keys stay inside `min` and `max`. A step like `1e-7`
   adds `0.0000001` and the field shows it in plain digits. A typed number is
   kept as it is while the user types, and moved inside the limits on blur
-  and on Enter. Text without a number, like "-",
-  is cleared then. If the field becomes read-only or disabled while the
-  user types, leaving it keeps the text as it is. Once it is editable again,
-  the next blur or Enter applies the limits.
-  In a controlled field, update `value` right away in `onChange`, especially
-  if you round the number or submit on Enter. A form sends the last value
-  the app has accepted. If the typed number comes back later, before blur
-  or Enter, the limits still apply. A different number arriving later or
-  a form reset replaces the pending edit.
+  and on Enter. Text without a number, like "-", is cleared then. If the
+  field becomes read-only or disabled while the user types, leaving it
+  keeps the text as it is. Once it is editable again, the next blur or
+  Enter applies the limits.
+  In a controlled field, update `value` right away in `onChange` so the
+  next keystroke starts from the new value and Enter submits any correction.
+  If several updates arrive late, each can match a number the field is
+  still waiting for. Blur or Enter applies the limits to the number shown
+  then. A later value that matches no pending change, such as a number
+  rounded after a delay, replaces the edit. A form reset clears it too.
   It is as tall as the other fields, so it lines up with them in a form.
   `compact` makes it 32px tall in a list or a toolbar and 44px on touch
   screens. `label` names the input for screen readers. An explicit

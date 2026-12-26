@@ -626,6 +626,51 @@ describe('<Counter /> in a form', () => {
 
   beforeEach(() => sent.mockReset());
 
+  test.each([
+    { replies: [45, 46], submitted: 9 },
+    { replies: [46, 45], submitted: 9 },
+    // The app returns to a number it already accepted.
+    { replies: [45, 46, 45], submitted: 45 },
+    // An unrelated value cancels the edit, including outstanding changes.
+    { replies: [45, 30, 46], submitted: 46 },
+  ])(
+    'typing faster than the parent updates value ($replies) submits $submitted after blur',
+    async ({ replies, submitted }) => {
+      const user = userEvent.setup();
+      const changes: (number | string)[] = [];
+      const order = (value: number | string) => (
+        <Order
+          max={9}
+          value={value}
+          onChange={(event) => changes.push(event.target.value)}
+        />
+      );
+      const { rerender } = render(order(4));
+
+      // Both keystrokes start from 4. Deliver the parent updates separately
+      // so the test does not depend on how fast the user types.
+      await user.click(input());
+      await user.keyboard('{ArrowRight}56');
+      expect(changes).toEqual([45, 46]);
+      for (const value of replies) {
+        rerender(order(value));
+        expect(input()).toHaveValue(String(value));
+      }
+
+      await user.tab();
+      if (submitted === 9) {
+        expect(changes).toEqual([45, 46, 9]);
+        rerender(order(changes[2]));
+      } else {
+        expect(changes).toEqual([45, 46]);
+      }
+      await user.click(screen.getByRole('button', { name: 'Send' }));
+      expect(sent).toHaveBeenCalledExactlyOnceWith({
+        amount: String(submitted),
+      });
+    },
+  );
+
   test.each(['transition', 'timer'])(
     'blur applies the limits after a %s returns the typed number',
     async (delay) => {

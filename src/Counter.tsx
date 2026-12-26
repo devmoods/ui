@@ -37,7 +37,11 @@ export interface CounterProps extends Omit<
 }
 
 type CounterValue = string | number;
-type CounterEdit = { from: number } | { pending: number };
+
+interface CounterEdit {
+  valueBeforeTyping?: number;
+  pending: number[];
+}
 
 type CounterChangeEventTarget = Omit<
   React.ChangeEvent<HTMLInputElement>['target'],
@@ -110,15 +114,22 @@ export function Counter({
   const inputNumber = toNumber(inputValue);
   const sync = isControlled && !Object.is(appNumber, inputNumber);
 
-  // The first render after typing can already have a number converted by
-  // onChange. If it still has the old prop, remember the number we sent
-  // before syncing the field back, so a delayed reply keeps the edit.
-  if (edit && 'from' in edit) {
+  // An immediate update, including a conversion in onChange, belongs to
+  // this edit. Only remember numbers that the parent has yet to return.
+  if (edit?.valueBeforeTyping !== undefined) {
+    const waiting = sync && Object.is(appNumber, edit.valueBeforeTyping);
     setEdit({
-      pending: Object.is(appNumber, edit.from) ? inputNumber : appNumber,
+      pending: waiting ? [...edit.pending, inputNumber] : edit.pending,
     });
-  } else if (sync && edit && !Object.is(appNumber, edit.pending)) {
-    setEdit(null);
+  } else if (sync && edit) {
+    // Several keystrokes can be waiting at once. Match each reply once,
+    // in any order. A value the app supplies on its own replaces the edit.
+    const match = edit.pending.findIndex((n) => Object.is(n, appNumber));
+    setEdit(
+      match < 0
+        ? null
+        : { pending: edit.pending.filter((_, i) => i !== match) },
+    );
   }
   if (sync) {
     setInputValue(value);
@@ -152,9 +163,10 @@ export function Counter({
     setEdit(
       clamp
         ? null
-        : isControlled
-          ? { from: appNumber }
-          : { pending: toNumber(nextValue) },
+        : {
+            valueBeforeTyping: isControlled ? appNumber : undefined,
+            pending: edit?.pending ?? [],
+          },
     );
 
     // Keep the text while the user is typing, like "1." or "0,5".

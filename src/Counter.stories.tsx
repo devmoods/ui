@@ -49,13 +49,14 @@ ${jsx('Counter', [
         guests. A fractional <code>step</code> also works with Arrow Up and
         Down. The user can type a number directly. The buttons are disabled at{' '}
         <code>min</code> and <code>max</code>. Leaving the field or pressing
-        Enter applies those limits. If you round the number or submit on Enter,
-        update <code>value</code> right away in <code>onChange</code>. A later
-        update with a different number replaces the edit. If the field locks
-        during an edit, the text stays until the next blur or Enter after it
-        unlocks. Give it a name with <code>Label</code> and <code>htmlFor</code>
-        . It is as tall as the other fields. <code>compact</code> keeps it small
-        in a list, with 44px for taps on touch screens.
+        Enter applies those limits. Update <code>value</code> right away in{' '}
+        <code>onChange</code> so the next keystroke uses the new number. A
+        delayed update keeps the edit if it matches a pending change. If the
+        field locks during an edit, the text stays until the next blur or Enter
+        after it unlocks. Give it a name with <code>Label</code> and{' '}
+        <code>htmlFor</code>. It is as tall as the other fields.{' '}
+        <code>compact</code> keeps it small in a list, with 44px for taps on
+        touch screens.
       </Intro>
       <PlaygroundLayout
         code={code}
