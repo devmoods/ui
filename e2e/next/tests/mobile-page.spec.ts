@@ -31,6 +31,20 @@ async function openKeyboard(page: Page, keyboard: number, scale = 1) {
   );
 }
 
+const tapStatusBar = (page: Page) =>
+  page.evaluate(() => {
+    window.dispatchEvent(new Event('status-bar-tap'));
+  });
+
+// Long enough for the observers of the page to have seen the last change.
+const waitForFrames = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(resolve));
+      }),
+  );
+
 async function drag(page: Page, from: number, to: number, hold = 150) {
   const cdp = await page.context().newCDPSession(page);
   const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', y = 0) =>
@@ -92,6 +106,7 @@ test.describe('a page that scrolls with the window', () => {
       page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
 
     expect((await rectOf(toolbar)).bottom).toBe(844);
+
     await toEnd();
     expect((await rectOf(last)).bottom).toBeLessThanOrEqual(
       (await rectOf(toolbar)).top,
@@ -103,6 +118,7 @@ test.describe('a page that scrolls with the window', () => {
     expect((await rectOf(last)).bottom).toBeLessThanOrEqual(
       (await rectOf(toolbar)).top,
     );
+
     await page.evaluate(() => window.scrollTo(0, 0));
     expect((await rectOf(toolbar)).bottom).toBeCloseTo(508, 0);
 
@@ -182,23 +198,40 @@ test.describe('a page that scrolls with the window', () => {
   });
 });
 
-test('a page finds the box around it when its CSS comes late', async ({
-  page,
-}) => {
-  await expectCleanHydration(page, '/mobile-page');
-  const box = page.getByTestId('page').locator('..');
-  const top = () => box.evaluate((el) => el.scrollTop);
+for (const late of ['height and overflow', 'only overflow']) {
+  test(`a page finds the box around it when its CSS comes late: ${late}`, async ({
+    page,
+  }) => {
+    await expectCleanHydration(page, '/mobile-page');
+    const box = page.getByTestId('box');
+    const top = () => box.evaluate((el) => el.scrollTop);
+    const scrollDown = () =>
+      box.evaluate((el) => el.scrollTo({ top: 400, behavior: 'instant' }));
+    if (late === 'only overflow') {
+      await box.evaluate((el) => {
+        el.style.height = '600px';
+      });
+      await waitForFrames(page);
+    }
 
-  await box.evaluate((el) => {
-    el.style.height = '100dvh';
-    el.style.overflow = 'auto';
+    await box.evaluate((el) => {
+      el.style.height = '600px';
+      el.style.overflow = 'auto';
+    });
+    await scrollDown();
+    expect(await top()).toBe(400);
+    await expect(page.getByTestId('page')).toHaveAttribute('data-title-gone');
+
+    await page.locator('header').tap();
+    await expect.poll(top).toBe(0);
+
+    await scrollDown();
+    expect(await top()).toBe(400);
+
+    await tapStatusBar(page);
+    await expect.poll(top).toBe(0);
   });
-  await box.evaluate((el) => el.scrollTo({ top: 400, behavior: 'instant' }));
-  await expect(page.getByTestId('page')).toHaveAttribute('data-title-gone');
-
-  await page.locator('header').tap();
-  await expect.poll(top).toBe(0);
-});
+}
 
 test('the bar is see-through with a blur, and can be solid', async ({
   page,
@@ -230,8 +263,6 @@ test('a tap on the status bar leaves the page under a sheet alone', async ({
   await expectCleanHydration(page, '/mobile-page/sheet');
   // The sheet locks the page, which can also change `scrollY`.
   const top = async () => (await rectOf(page.getByText('File 60'))).top;
-  const tapStatusBar = () =>
-    page.evaluate(() => window.dispatchEvent(new Event('status-bar-tap')));
   await page.evaluate(() => window.scrollTo(0, 300));
 
   for (const [open, close] of [
@@ -245,7 +276,7 @@ test('a tap on the status bar leaves the page under a sheet alone', async ({
     await expect(button).toBeVisible();
     const before = await top();
 
-    await tapStatusBar();
+    await tapStatusBar(page);
     // Longer than a smooth scroll needs to start.
     await page.waitForTimeout(300);
     expect(await top()).toBe(before);
@@ -255,7 +286,7 @@ test('a tap on the status bar leaves the page under a sheet alone', async ({
   }
 
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(300);
-  await tapStatusBar();
+  await tapStatusBar(page);
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
 });
 
@@ -306,6 +337,7 @@ test.describe('content that scrolls itself', () => {
 
     await log.evaluate((el) => el.scrollBy(0, -200));
     await expect(latest).toBeVisible();
+
     const before = await top();
     await page.getByRole('button', { name: 'Send' }).tap();
     await expect(page.getByText('Message 61')).toBeAttached();
@@ -314,6 +346,7 @@ test.describe('content that scrolls itself', () => {
     await latest.tap();
     await expect(latest).toBeHidden();
     await expect.poll(() => fromEnd(page)).toBe(0);
+
     await page.getByRole('button', { name: 'Send' }).tap();
     await expect(page.getByText('Message 62')).toBeInViewport();
 
@@ -322,12 +355,19 @@ test.describe('content that scrolls itself', () => {
     await expect(latest).toBeVisible();
   });
 
-  for (const reducedMotion of ['reduce', 'no-preference'] as const) {
-    test(`a message does not undo a scroll to the top, motion: ${reducedMotion}`, async ({
+  for (const { name, reducedMotion, css } of [
+    { name: 'reduced motion', reducedMotion: 'reduce', css: 'auto' },
+    { name: 'motion', reducedMotion: 'no-preference', css: 'auto' },
+    { name: 'smooth CSS', reducedMotion: 'no-preference', css: 'smooth' },
+  ] as const) {
+    test(`a message does not undo a scroll to the top, with ${name}`, async ({
       page,
     }) => {
       await page.emulateMedia({ reducedMotion });
       const log = page.getByRole('log');
+      await log.evaluate((el, value) => {
+        el.style.scrollBehavior = value;
+      }, css);
 
       // In one go, so the message comes before the browser tells about the
       // scroll.
@@ -340,9 +380,60 @@ test.describe('content that scrolls itself', () => {
         .poll(() => log.evaluate((el) => Math.round(el.scrollTop)))
         .toBe(0);
       await expect(page.getByRole('button', { name: 'Latest' })).toBeVisible();
+
       await log.evaluate((el) => el.append('And one more'));
       await page.waitForTimeout(300);
       expect(await log.evaluate((el) => el.scrollTop)).toBe(0);
+      await expect(page.getByRole('button', { name: 'Latest' })).toBeVisible();
+    });
+  }
+
+  for (const reads of [false, true]) {
+    test(`a slow picture in a link ${reads ? 'does not move a user who reads' : 'keeps it at the end'}`, async ({
+      page,
+    }) => {
+      const log = page.getByRole('log');
+      let load = () => {};
+      const loaded = new Promise<void>((resolve) => {
+        load = resolve;
+      });
+      await page.route('**/slow-picture.svg', async (route) => {
+        await loaded;
+        await route.fulfill({
+          contentType: 'image/svg+xml',
+          body: '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="300"/>',
+        });
+      });
+      // The link is inline, so its own size stays the same.
+      await log.evaluate((el) => {
+        el.insertAdjacentHTML(
+          'beforeend',
+          '<a href="#picture"><img src="/slow-picture.svg" alt="Slow"></a>',
+        );
+      });
+      await waitForFrames(page);
+      expect(await fromEnd(page)).toBe(0);
+
+      if (reads) {
+        await log.evaluate((el) =>
+          el.scrollTo({ top: 100, behavior: 'instant' }),
+        );
+        await expect(
+          page.getByRole('button', { name: 'Latest' }),
+        ).toBeVisible();
+      }
+
+      load();
+      await expect
+        .poll(() => page.getByAltText('Slow').evaluate((el) => el.clientHeight))
+        .toBe(300);
+      await waitForFrames(page);
+
+      if (reads) {
+        expect(await log.evaluate((el) => el.scrollTop)).toBe(100);
+      } else {
+        await expect.poll(() => fromEnd(page)).toBe(0);
+      }
     });
   }
 
@@ -397,8 +488,8 @@ test.describe('content that scrolls itself', () => {
 
     await hide(true);
     await expect(latest).toBeHidden();
-    await hide(false);
 
+    await hide(false);
     await expect.poll(() => fromEnd(page)).toBe(0);
     await expect(latest).toBeHidden();
   });
@@ -420,6 +511,7 @@ test.describe('content that scrolls itself', () => {
   }) => {
     test.skip(browserName !== 'chromium', 'Touch through Chrome');
     const lift = await drag(page, 400, 425);
+
     const distance = await fromEnd(page);
     expect(distance).toBeGreaterThan(0);
     expect(distance).toBeLessThan(40);
@@ -475,4 +567,40 @@ test('content that scrolls itself keeps away from the notch', async ({
   const lastOverToolbar = await rectOf(letter.getByText('Line 60'));
   expect(Math.abs(lastOverToolbar.bottom - toolbar.top)).toBeLessThan(1);
   expect(toolbar.bottom).toBeCloseTo(390, 0);
+});
+
+test('a hidden page is gone, and leaves the status bar to the other one', async ({
+  page,
+}) => {
+  await expectCleanHydration(page, '/mobile-page/columns');
+  const mail = page.getByRole('region', { name: 'Mail' });
+  const letter = page.locator('[aria-label="Letter"]');
+  const top = (area: Locator) => area.evaluate((el) => el.scrollTop);
+  const scrollDown = (area: Locator) =>
+    area.evaluate((el) => el.scrollTo({ top: 250, behavior: 'instant' }));
+  const toggle = page.getByRole('button', { name: 'Letter' });
+  // So the page with focus is not the one to scroll.
+  const blur = () =>
+    page.evaluate(() => (document.activeElement as HTMLElement).blur());
+
+  await scrollDown(mail);
+  await scrollDown(letter);
+  await toggle.tap();
+  await blur();
+  await expect(letter).toBeHidden();
+  await letter.evaluate((el) => (el as HTMLElement).focus());
+  await expect(letter).not.toBeFocused();
+
+  await tapStatusBar(page);
+  await expect.poll(() => top(mail)).toBe(0);
+
+  await toggle.tap();
+  await blur();
+  await expect(letter).toBeVisible();
+
+  await scrollDown(mail);
+  await scrollDown(letter);
+  await tapStatusBar(page);
+  await expect.poll(() => top(letter)).toBe(0);
+  expect(await top(mail)).toBe(250);
 });

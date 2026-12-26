@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { type ReactNode, useRef, useState } from 'react';
+import { type CSSProperties, type ReactNode, useRef, useState } from 'react';
 import { renderToString } from 'react-dom/server';
 
 import { useStickToEnd, type UseStickToEndOptions } from './useStickToEnd';
@@ -57,11 +57,13 @@ function Log({
   children,
   hidden = false,
   id = 'log',
+  style,
   ...options
 }: UseStickToEndOptions & {
   children?: ReactNode;
   hidden?: boolean;
   id?: string;
+  style?: CSSProperties;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const { atEnd, scrollToEnd } = useStickToEnd(ref, options);
@@ -72,6 +74,7 @@ function Log({
         <div
           key={id}
           role="log"
+          style={style}
           ref={(element) => {
             if (element) {
               layout(element);
@@ -186,6 +189,55 @@ test('observes the parts that come and go, and not those further in', async () =
   await act(async () => {});
 
   expect(observer.observed.size).toBe(2);
+});
+
+test('follows when a picture further in has loaded, but not if the user reads', () => {
+  render(
+    <Log>
+      <p>
+        <a href="#beach">
+          <img alt="The beach" />
+        </a>
+      </p>
+    </Log>,
+  );
+  const picture = screen.getByAltText('The beach');
+
+  contentHeight = 700;
+  fireEvent.load(picture);
+  expect(area().scrollTop).toBe(600);
+
+  scrollTo(300);
+  contentHeight = 900;
+  fireEvent.load(picture);
+  expect(area().scrollTop).toBe(300);
+  expect(reading()).toBe(true);
+});
+
+test('turns off scroll anchoring while it follows, and gives back that of the app', () => {
+  const anchor = () => area().style.getPropertyValue('overflow-anchor');
+  const { rerender } = render(<Log>Hello</Log>);
+  expect(anchor()).toBe('none');
+
+  scrollTo(100);
+  expect(anchor()).toBe('');
+
+  rerender(
+    <Log id="mine" style={{ overflowAnchor: 'auto' }}>
+      Hello
+    </Log>,
+  );
+  const mine = area();
+  expect(anchor()).toBe('none');
+
+  scrollTo(100);
+  expect(anchor()).toBe('auto');
+
+  scrollTo(400);
+  expect(anchor()).toBe('none');
+
+  rerender(<Log id="other">Hello</Log>);
+  expect(mine.style.getPropertyValue('overflow-anchor')).toBe('auto');
 });
 
 test('stays when the user scrolls up, until they are back at the end', () => {
@@ -423,6 +475,7 @@ describe('a click', () => {
 
     await user.click(screen.getByText('First'));
     await user.click(screen.getByText('Second'));
+
     resize(560);
     resize(800);
     expect(area().scrollTop).toBe(400);
@@ -444,12 +497,14 @@ describe('a click', () => {
     );
 
     await user.click(screen.getByText('Hello'));
+
     resize(600);
     expect(area().scrollTop).toBe(500);
 
     // Content that comes in just after the click.
     await user.click(screen.getByText('Nothing'));
     resize(900);
+
     wait();
     expect(area().scrollTop).toBe(800);
 
@@ -468,10 +523,12 @@ describe('a click', () => {
     );
 
     await user.click(screen.getByText('Less'));
+
     resize(600);
     expect(area().scrollTop).toBe(500);
 
     await user.click(screen.getByText('Menu'));
+
     resize(900);
     expect(area().scrollTop).toBe(800);
   });
@@ -486,8 +543,8 @@ describe('a click', () => {
     );
 
     await user.click(screen.getByText('Hello'));
-    resize(900);
 
+    resize(900);
     expect(area().scrollTop).toBe(800);
   });
 });

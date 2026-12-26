@@ -1,6 +1,12 @@
 import styles from './MobilePage.module.scss';
 
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -10,6 +16,7 @@ import { type Mock } from 'vitest';
 import { LocaleProvider } from './LocaleProvider';
 import { MobileNavigationStack } from './MobileNavigationStack';
 import { MobilePage, scrollPageToTop } from './MobilePage';
+import { Switch } from './Switch';
 
 class MockIntersectionObserver {
   static all: MockIntersectionObserver[] = [];
@@ -85,10 +92,12 @@ beforeEach(() => {
   Element.prototype.scrollTo = function scrollTo() {
     scrolled.push(this);
   };
+  Element.prototype.scrollBy = () => {};
 });
 
 afterEach(() => {
   Reflect.deleteProperty(Element.prototype, 'scrollTo');
+  Reflect.deleteProperty(Element.prototype, 'scrollBy');
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -311,7 +320,14 @@ describe('marks for the lines and the title', () => {
 });
 
 describe('the box around the page', () => {
-  test('is found again when the window changes size', () => {
+  // The page also hears about a new style by itself, a little later.
+  const setOverflow = (element: HTMLElement, value: string) =>
+    act(async () => {
+      element.style.overflow = value;
+      fireEvent(window, new Event('resize'));
+    });
+
+  test('is found again when the window changes size', async () => {
     render(
       <Box>
         <MobilePage title="Trips" />
@@ -319,8 +335,7 @@ describe('the box around the page', () => {
     );
     expect(observer().options.root).toBe(screen.getByTestId('box'));
 
-    screen.getByTestId('box').style.overflow = 'visible';
-    fireEvent(window, new Event('resize'));
+    await setOverflow(screen.getByTestId('box'), 'visible');
 
     expect(observer().options.root).toBeNull();
   });
@@ -345,10 +360,29 @@ describe('the box around the page', () => {
     expect(observer().options.root).toBeNull();
 
     const late = screen.getByTestId('late');
-    late.style.overflow = 'auto';
+    // A rule in a stylesheet, so no attribute changes.
+    const sheet = document.head.appendChild(document.createElement('style'));
+    sheet.textContent = '[data-testid="late"] { overflow: auto }';
     act(() => callbacks.get(late)!());
 
     expect(observer().options.root).toBe(late);
+    sheet.remove();
+  });
+
+  test('is found when only its overflow changes', async () => {
+    render(
+      <div data-testid="late">
+        <MobilePage title="Trips" />
+      </div>,
+    );
+    const late = screen.getByTestId('late');
+
+    late.style.overflow = 'auto';
+    // The tap does not wait for anything.
+    fireEvent.click(screen.getByText('Trips'));
+    expect(scrolled).toEqual([late]);
+
+    await waitFor(() => expect(observer().options.root).toBe(late));
   });
 
   test('is body only when html does not leave the scrolling to it', () => {
@@ -547,6 +581,27 @@ describe('to the top', () => {
     expect(scrollWindow).not.toHaveBeenCalled();
   });
 
+  test('a tap on a label in the title is for its control', async () => {
+    const onChange = vi.fn();
+    render(
+      <MobilePage
+        title={
+          <>
+            Trips <Switch onChange={onChange}>Pin</Switch>
+          </>
+        }
+      />,
+    );
+
+    await userEvent.click(screen.getByText('Pin'));
+    expect(onChange).toHaveBeenCalledOnce();
+    expect(screen.getByLabelText('Pin')).toBeChecked();
+    expect(scrollWindow).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByText('Trips'));
+    expect(scrollWindow).toHaveBeenCalledOnce();
+  });
+
   test('a tap in a menu that was opened from the title is for the menu', async () => {
     render(
       <MobilePage
@@ -620,7 +675,7 @@ describe('to the top', () => {
     expect(scrolled).toEqual([detail, list]);
   });
 
-  test('takes the page with focus, or else the last one that shows', () => {
+  test('takes the page with focus, or else the last one that shows', async () => {
     render(
       <>
         <div data-testid="first">
@@ -639,8 +694,9 @@ describe('to the top', () => {
     expect(scrolled).toEqual([screen.getByTestId('last')]);
 
     // The first one becomes a box and renders again, and is still the first.
-    screen.getByTestId('first').style.overflow = 'auto';
-    fireEvent(window, new Event('resize'));
+    await act(async () => {
+      screen.getByTestId('first').style.overflow = 'auto';
+    });
     scrollPageToTop();
     expect(scrolled[1]).toBe(screen.getByTestId('last'));
 

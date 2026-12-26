@@ -22,7 +22,8 @@ import { ViewActiveContext } from './viewActiveContext';
 // lower. A keyboard is at least this tall.
 const MIN_KEYBOARD = 40;
 
-const CONTROLS = 'a, button, input, select, textarea, summary, [role="button"]';
+const CONTROLS =
+  'a, button, input, label, select, textarea, summary, [role="button"]';
 
 // What tells that the page has scrolled, and the attribute it gives the page.
 const MARKS = [
@@ -128,13 +129,15 @@ export const MobilePage = withAs<MobilePageProps, 'section'>(
     useBottom(root, toolbarRef, box, pageScrolls, hasToolbar);
 
     const scrollToTop = () => {
+      // Looks for the box again, as a change in the CSS does not always tell.
       const area = pageScrolls
-        ? (box ?? window)
+        ? (findBox(root!, pageScrolls) ?? window)
         : findScrollArea(contentRef.current!);
       if (area instanceof Element) {
         // A small step at once, so `useStickToEnd` lets go also when content
-        // comes in before the smooth scroll has started.
-        area.scrollTop -= 4;
+        // comes in before the smooth scroll has started. Setting `scrollTop`
+        // is not at once with `scroll-behavior: smooth`.
+        area.scrollBy({ top: -4, behavior: 'instant' });
       }
       const instant = window.matchMedia?.(
         '(prefers-reduced-motion: reduce)',
@@ -322,13 +325,18 @@ function useBox(root: HTMLElement | null, pageScrolls: boolean) {
     window.addEventListener('resize', update);
     const sizes =
       typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update);
+    const changes = new MutationObserver(update);
     if (root.parentElement) {
       sizes?.observe(root.parentElement);
+      changes.observe(root.parentElement, {
+        attributeFilter: ['class', 'style'],
+      });
     }
 
     return () => {
       window.removeEventListener('resize', update);
       sizes?.disconnect();
+      changes.disconnect();
     };
   }, [root, pageScrolls]);
 

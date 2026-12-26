@@ -80,14 +80,21 @@ export function useStickToEnd(
     let settling: ReturnType<typeof setTimeout> | undefined;
     let unfolding: ReturnType<typeof setTimeout> | undefined;
 
+    // What the app has set itself, to give it back.
+    const anchor = area.style.getPropertyValue('overflow-anchor');
+    const anchorPriority = area.style.getPropertyPriority('overflow-anchor');
+    const restoreAnchor = () =>
+      area.style.setProperty('overflow-anchor', anchor, anchorPriority);
+
     const report = () => {
       setAtEnd(following.current || distanceToEnd(area) < NEAR_END);
       // When lines at the top are taken away, the browser scrolls up to keep
       // the rest in place. At the end that would look like the user did it.
-      area.style.setProperty(
-        'overflow-anchor',
-        following.current ? 'none' : null,
-      );
+      if (following.current) {
+        area.style.setProperty('overflow-anchor', 'none');
+      } else {
+        restoreAnchor();
+      }
     };
 
     // Goes by the direction, and not only by the distance: the content can
@@ -191,6 +198,9 @@ export function useStickToEnd(
       signal,
     });
     area.addEventListener('click', onClick, { capture: true, signal });
+    // A picture in a link or another inline element does not change the size
+    // of what is observed. This event does not bubble.
+    area.addEventListener('load', update, { capture: true, signal });
 
     // The area, for the keyboard, and what is in it, for pictures and
     // animations. Text right in the area has no size to observe.
@@ -234,7 +244,7 @@ export function useStickToEnd(
       sizes?.disconnect();
       content.disconnect();
       stop.abort();
-      area.style.removeProperty('overflow-anchor');
+      restoreAnchor();
     };
   }, [area]);
 

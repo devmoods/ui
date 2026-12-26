@@ -1,18 +1,15 @@
 'use client';
 
-import { Button, MobilePage, Modal, scrollPageToTop } from '@devmoods/ui';
-import { useEffect, useRef, useState } from 'react';
+import { Button, MobilePage, Modal } from '@devmoods/ui';
+import { useRef, useState } from 'react';
+
+import { useStatusBarTap } from '../useStatusBarTap';
 
 // A page with a sheet of the library and a native modal dialog over it.
 export default function Page() {
   const [sheet, setSheet] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
-
-  // Like an app in a native shell, that tells about a tap on the status bar.
-  useEffect(() => {
-    window.addEventListener('status-bar-tap', scrollPageToTop);
-    return () => window.removeEventListener('status-bar-tap', scrollPageToTop);
-  }, []);
+  useStatusBarTap();
 
   return (
     <MobilePage

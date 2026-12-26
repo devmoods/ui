@@ -1,7 +1,9 @@
 'use client';
 
-import { MobilePage } from '@devmoods/ui';
-import { type CSSProperties } from 'react';
+import { Button, MobilePage } from '@devmoods/ui';
+import { type CSSProperties, useState } from 'react';
+
+import { useStatusBarTap } from '../useStatusBarTap';
 
 const areas = [
   { name: 'Mail', style: {} },
@@ -11,6 +13,9 @@ const areas = [
 
 // Two pages side by side, where the content scrolls and there is no spacing.
 export default function Page() {
+  const [isHidden, setHidden] = useState(false);
+  useStatusBarTap();
+
   return (
     <div style={{ display: 'flex', height: '100dvh' }}>
       {areas.map(({ name, style }) => (
@@ -18,6 +23,12 @@ export default function Page() {
           <MobilePage
             title={name}
             scroll="content"
+            hidden={name === 'Letter' && isHidden}
+            end={
+              name === 'Mail' && (
+                <Button onClick={() => setHidden(!isHidden)}>Letter</Button>
+              )
+            }
             toolbar={name === 'Letter' && 'Answer'}
           >
             {/* Keyboard users need focus to scroll it. */}
