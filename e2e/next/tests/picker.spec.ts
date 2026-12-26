@@ -69,11 +69,13 @@ async function openSheet(page: Page, label: string) {
 
   await expect(list).toBeVisible();
 
+  // The list can be visible offscreen. Until Ariakit adds data-enter,
+  // getAnimations() can miss the slide entirely.
+  await expect(sheet).toHaveAttribute('data-enter');
   await sheet.evaluate((element) =>
-    Promise.all(
-      element.getAnimations({ subtree: true }).map((a) => a.finished),
-    ),
+    Promise.all(element.getAnimations().map((animation) => animation.finished)),
   );
+
   const search = sheet.getByRole('combobox', { name: 'Search' });
   await search.evaluate((input) => {
     const state = window as unknown as PageState;
@@ -112,9 +114,8 @@ const pageState = (page: Page) =>
 
 // Scrolls the option to the middle of the list, waits until the list has
 // not scrolled for a while (a tap on a moving list only stops it), and taps
-// it. Playwright's own tap scrolls the option again when it retries, so the
-// page waits until the option has stood still for two frames and is what
-// the finger hits, and the finger taps its middle.
+// it. Playwright's own tap scrolls the option again when it retries, so
+// check what the finger will hit and tap the middle directly.
 async function tapInList(page: Page, list: Locator, name: string) {
   const option = list.getByRole('option', { name, exact: true });
   const scrolled = await option.evaluate((element) => {
@@ -133,18 +134,14 @@ async function tapInList(page: Page, list: Locator, name: string) {
   const point = await option.evaluate(
     (element) =>
       new Promise<{ x: number; y: number }>((resolve) => {
-        let last = '';
         const check = () => {
           const box = element.getBoundingClientRect();
           const x = box.left + box.width / 2;
           const y = box.top + box.height / 2;
-          const now = `${x},${y}`;
-          const hit = element.contains(document.elementFromPoint(x, y));
-          if (hit && now === last) {
+          if (element.contains(document.elementFromPoint(x, y))) {
             resolve({ x, y });
             return;
           }
-          last = now;
           requestAnimationFrame(check);
         };
         requestAnimationFrame(check);
