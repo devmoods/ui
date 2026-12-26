@@ -89,6 +89,65 @@ test.describe('in Pacific/Apia', () => {
   });
 });
 
+test.describe('in Pacific/Apia, in January 2012', () => {
+  test.use({ timezoneId: 'Pacific/Apia' });
+
+  test.beforeEach(async ({ page }) => {
+    await page.clock.setFixedTime('2012-01-15T10:00:00Z');
+    await page.goto('/dates-samoa');
+    await page.waitForFunction(
+      () => document.documentElement.dataset.hydrated === 'true',
+    );
+  });
+
+  test('a grid that starts on the skipped day has each day under its name', async ({
+    page,
+  }) => {
+    for (const name of ['One day', 'Two days']) {
+      const calendar = page.getByTestId(name);
+      const cells = calendar.getByRole('row').first().getByRole('gridcell');
+      // The names of the weekdays are before the grid, or first in it.
+      const weekdays = calendar.getByText(
+        /^(Fri?|Sa?t?|Su?n?|Mo?n?|Tu?e?|We?d?|Th?u?)$/,
+      );
+
+      await expect(weekdays).toHaveText([
+        /^F/,
+        /^S/,
+        /^S/,
+        /^M/,
+        /^T/,
+        /^W/,
+        /^T/,
+      ]);
+      // 1 January 2012 was a Sunday.
+      await expect(cells).toHaveText(['', '31', '1', '2', '3', '4', '5']);
+    }
+  });
+
+  test('the arrow keys go past the skipped day', async ({ page }) => {
+    for (const name of ['One day', 'Two days']) {
+      const calendar = page.getByTestId(name);
+      const day = (date: RegExp) =>
+        calendar.getByRole('gridcell', { name: date });
+
+      // Up from the Friday after it.
+      await day(/January 6, 2012/).focus();
+      await page.keyboard.press('ArrowUp');
+
+      await expect(day(/December 29, 2011/)).toBeFocused();
+
+      await page.keyboard.press('ArrowRight');
+
+      await expect(day(/December 31, 2011/)).toBeFocused();
+
+      await page.keyboard.press('ArrowLeft');
+
+      await expect(day(/December 29, 2011/)).toBeFocused();
+    }
+  });
+});
+
 test('what is on the page follows the machine to a new time zone', async ({
   browser,
   browserName,
@@ -124,6 +183,11 @@ test('what is on the page follows the machine to a new time zone', async ({
     'title',
     /^October 19, 2026/,
   );
+
+  await page.getByRole('button', { name: 'Render' }).click();
+
+  await expect(day).toHaveValue('19.10.2026');
+  await expect(trip).toHaveValue('19.10.2026 – 24.10.2026');
 
   // The form sends the days that are shown.
   await page.getByRole('button', { name: 'Send' }).click();
@@ -184,11 +248,6 @@ test.describe('layout', () => {
   };
 
   test('the calendar has the same size before and after hydration', async ({
-  await page.getByRole('button', { name: 'Render' }).click();
-
-  await expect(day).toHaveValue('19.10.2026');
-  await expect(trip).toHaveValue('19.10.2026 – 24.10.2026');
-
     page,
   }) => {
     // November 2026 has six weeks, with Monday first.

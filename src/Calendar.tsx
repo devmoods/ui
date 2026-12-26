@@ -3,8 +3,8 @@ import styles from './Calendar.module.scss';
 import {
   addDays,
   addMonths,
+  differenceInCalendarDays,
   endOfMonth,
-  endOfWeek,
   format,
   isAfter,
   isBefore,
@@ -258,6 +258,16 @@ function nearestAllowedDay(
   return start;
 }
 
+// The day `days` after `date`. Samoa had no 30 December 2011, and the browser
+// gives the 31st for it. That is right for a move to later days, and a move
+// to earlier days takes the 29th.
+function moveDays(date: Date, days: number, direction: number) {
+  const next = addDays(date, days);
+  return direction < 0 && differenceInCalendarDays(next, date) !== days
+    ? addDays(date, days - 1)
+    : next;
+}
+
 // The day a navigation key moves keyboard focus to, or `null` for other
 // keys. Disabled days are skipped in the direction of the move. When no day
 // that way is allowed, focus stays where it is.
@@ -275,19 +285,19 @@ function dayForKey(
   let direction: 1 | -1 | undefined;
   switch (event.key) {
     case 'ArrowLeft':
-      nextDate = addDays(focusedDate, -1);
+      nextDate = moveDays(focusedDate, -1, -1);
       direction = -1;
       break;
     case 'ArrowRight':
-      nextDate = addDays(focusedDate, 1);
+      nextDate = moveDays(focusedDate, 1, 1);
       direction = 1;
       break;
     case 'ArrowUp':
-      nextDate = addDays(focusedDate, -7);
+      nextDate = moveDays(focusedDate, -7, -1);
       direction = -1;
       break;
     case 'ArrowDown':
-      nextDate = addDays(focusedDate, 7);
+      nextDate = moveDays(focusedDate, 7, 1);
       direction = 1;
       break;
     case 'PageUp':
@@ -301,7 +311,11 @@ function dayForKey(
       direction = 1;
       break;
     case 'End':
-      nextDate = endOfWeek(focusedDate, { weekStartsOn });
+      nextDate = moveDays(
+        focusedDate,
+        (weekStartsOn + 6 - focusedDate.getDay()) % 7,
+        -1,
+      );
       direction = -1;
       break;
     default:
@@ -412,15 +426,19 @@ function getWeeks(
   weekStartsOn: WeekDay,
   locale: DateLocale | undefined,
 ) {
-  const start = startOfWeek(startOfMonth(month), { weekStartsOn });
-  // Each day is counted from the first, not from the day before. In zones
-  // like Cairo, summer time starts at midnight, so that day starts at 01:00,
-  // and the days after it would too.
-  const dayAt = (index: number) => normalizeDay(addDays(start, index));
+  // Counted in UTC, which has every day at midnight. In a time zone, a day
+  // can be missing, or start at 01:00 when summer time starts, like in Cairo.
+  const first = new Date(0);
+  first.setUTCFullYear(month.getFullYear(), month.getMonth(), 1);
+  const daysBefore = (first.getUTCDay() - weekStartsOn + 7) % 7;
+
   const days = Array.from({ length: 6 * 7 }, (_, index): DayCell | null => {
-    const date = dayAt(index);
+    const day = new Date(first);
+    day.setUTCDate(1 + index - daysBefore);
+    const date = new Date(0, 0);
+    date.setFullYear(day.getUTCFullYear(), day.getUTCMonth(), day.getUTCDate());
     // Samoa had no 30 December 2011. The browser gives the 31st for it.
-    if (isSameDay(date, dayAt(index + 1))) {
+    if (date.getDate() !== day.getUTCDate()) {
       return null;
     }
     return {

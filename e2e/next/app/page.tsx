@@ -30,6 +30,7 @@ const pages = [
   '/responsive',
   '/storage',
   '/dates',
+  '/dates-samoa',
   '/dates-static',
   '/stream',
   '/legacy',
