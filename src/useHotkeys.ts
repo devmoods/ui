@@ -242,11 +242,36 @@ interface Listener {
 
 const listeners = new Set<Listener>();
 
-// The key of the last press, when a hook handled it and stopped what the
-// browser does with it.
-let stoppedKey: string | null = null;
+// The keys that are held after a hook stopped what the browser does with them.
+const stoppedKeys = new Set<string>();
 
 const keyId = (event: KeyboardEvent) => event.code || event.key;
+
+/**
+ * Listens on the window while there is a hook, and until the stopped keys are
+ * released, as a hook can go away or be turned off by its own key.
+ */
+function updateWindow() {
+  const isNeeded = listeners.size > 0 || stoppedKeys.size > 0;
+  const update = isNeeded ? 'addEventListener' : 'removeEventListener';
+  // Adding the same function again does nothing.
+  window[update]('keydown', dispatch);
+  window[update]('keyup', onKeyUp);
+  window[update]('blur', onWindowBlur);
+}
+
+// On a Mac, no keyup comes for a key released while Command is held. So the
+// next press of the key is also a release, in `dispatch`.
+function onKeyUp(event: Event) {
+  stoppedKeys.delete(keyId(event as KeyboardEvent));
+  updateWindow();
+}
+
+// The key can be released in another window.
+function onWindowBlur() {
+  stoppedKeys.clear();
+  updateWindow();
+}
 
 /**
  * One listener on the window for every hook. The window is after React's
@@ -262,7 +287,7 @@ function dispatch(event: Event) {
   }
   const keyEvent = event as KeyboardEvent;
   if (!keyEvent.repeat) {
-    stoppedKey = null;
+    stoppedKeys.delete(keyId(keyEvent));
   }
   const path = event.composedPath();
   const ranked: [Listener, number][] = [];
@@ -281,9 +306,10 @@ function dispatch(event: Event) {
       listener.handle(keyEvent, path);
     }
   }
-  // Still the same press, also when it opened a modal or moved focus out of
-  // the target. Else a held `/` is typed into the field it gave focus to.
-  if (keyEvent.repeat && stoppedKey === keyId(keyEvent)) {
+  // Still the same press, also when it opened a modal, moved focus out of the
+  // target or turned off its hook. Else a held `/` is typed into the field it
+  // gave focus to.
+  if (keyEvent.repeat && stoppedKeys.has(keyId(keyEvent))) {
     event.preventDefault();
   }
 }
@@ -368,7 +394,7 @@ export function useHotkeys(
       }
       if (preventDefault) {
         event.preventDefault();
-        stoppedKey = keyId(event);
+        stoppedKeys.add(keyId(event));
       }
       callback(event, text);
     },
@@ -396,15 +422,11 @@ export function useHotkeys(
       target: scoped ? () => getTarget() ?? null : () => undefined,
       handle: (event, path) => onKeyDown(event, path),
     };
-    if (listeners.size === 0) {
-      window.addEventListener('keydown', dispatch);
-    }
     listeners.add(listener);
+    updateWindow();
     return () => {
       listeners.delete(listener);
-      if (listeners.size === 0) {
-        window.removeEventListener('keydown', dispatch);
-      }
+      updateWindow();
     };
   }, [listening, scoped]);
 }

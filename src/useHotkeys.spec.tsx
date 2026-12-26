@@ -52,18 +52,28 @@ function setup(
   return { callback, ...view };
 }
 
-function press(init: KeyboardEventInit, target: EventTarget = document.body) {
-  const event = new KeyboardEvent('keydown', {
-    bubbles: true,
-    cancelable: true,
-    composed: true,
-    ...init,
-  });
-  act(() => {
-    target.dispatchEvent(event);
-  });
-  return event;
-}
+const send =
+  (type: 'keydown' | 'keyup') =>
+  (init: KeyboardEventInit, target: EventTarget = document.body) => {
+    const event = new KeyboardEvent(type, {
+      bubbles: true,
+      cancelable: true,
+      composed: true,
+      ...init,
+    });
+    act(() => {
+      target.dispatchEvent(event);
+    });
+    return event;
+  };
+
+const press = send('keydown');
+const release = send('keyup');
+
+// The keys that are held are the same for all hooks.
+afterEach(() => {
+  window.dispatchEvent(new Event('blur'));
+});
 
 describe('useHotkeys', () => {
   it('runs the callback for a key, with the event and the hotkey', async () => {
@@ -533,12 +543,109 @@ describe('useHotkeys', () => {
     ).toBe(true);
 
     // After a release, it is typed like any other key.
+    release({ key: '/', code: 'Slash' }, field);
+
     expect(press({ key: '/', code: 'Slash' }, field).defaultPrevented).toBe(
       false,
     );
     expect(
       press({ key: '/', code: 'Slash', repeat: true }, field).defaultPrevented,
     ).toBe(false);
+  });
+
+  describe('a held key that turned its own shortcut off', () => {
+    const slash = { key: '/', code: 'Slash' };
+    const held = { ...slash, repeat: true };
+
+    function Page({ preventDefault }: { preventDefault?: boolean }) {
+      const [searching, setSearching] = useState(false);
+      const search = useRef<HTMLInputElement>(null);
+      useHotkeys(
+        '/',
+        () => {
+          setSearching(true);
+          search.current?.focus();
+        },
+        { enabled: !searching, preventDefault },
+      );
+      return <input ref={search} aria-label="Search" />;
+    }
+
+    it('is not typed, also not with another key', () => {
+      render(<Page />);
+      const field = screen.getByRole('textbox');
+
+      expect(press(slash).defaultPrevented).toBe(true);
+      expect(field).toHaveFocus();
+      expect(press(held, field).defaultPrevented).toBe(true);
+
+      press({ key: 'Shift', code: 'ShiftLeft', shiftKey: true }, field);
+
+      expect(press(held, field).defaultPrevented).toBe(true);
+
+      release({ key: 'Shift', code: 'ShiftLeft' }, field);
+
+      expect(press(held, field).defaultPrevented).toBe(true);
+    });
+
+    it('is typed after it is released', () => {
+      render(<Page />);
+      const field = screen.getByRole('textbox');
+      press(slash);
+      release(slash, field);
+
+      expect(press(slash, field).defaultPrevented).toBe(false);
+      expect(press(held, field).defaultPrevented).toBe(false);
+    });
+
+    // No keyup comes on a Mac while Command is held.
+    it('is typed when it is pressed again without a keyup', () => {
+      render(<Page />);
+      const field = screen.getByRole('textbox');
+      press(slash);
+
+      expect(press(slash, field).defaultPrevented).toBe(false);
+      expect(press(held, field).defaultPrevented).toBe(false);
+    });
+
+    it('is typed after the user was in another window', () => {
+      render(<Page />);
+      const field = screen.getByRole('textbox');
+      press(slash);
+      window.dispatchEvent(new Event('blur'));
+
+      expect(press(held, field).defaultPrevented).toBe(false);
+    });
+
+    it('is typed when the shortcut leaves the key to the browser', () => {
+      render(<Page preventDefault={false} />);
+      const field = screen.getByRole('textbox');
+
+      expect(press(slash).defaultPrevented).toBe(false);
+      expect(field).toHaveFocus();
+      expect(press(held, field).defaultPrevented).toBe(false);
+    });
+
+    it('leaves nothing on the window after it is released', () => {
+      const add = vi.spyOn(window, 'addEventListener');
+      const remove = vi.spyOn(window, 'removeEventListener');
+      const { unmount } = render(<Page />);
+      press(slash);
+      unmount();
+      const added = new Set(add.mock.calls.map(([type]) => type));
+      remove.mockClear();
+
+      release(slash);
+
+      expect(added).toContain('keydown');
+      expect(remove.mock.calls.map(([type]) => type)).toEqual(
+        expect.arrayContaining(['keydown', 'keyup', 'blur']),
+      );
+      expect(press(held).defaultPrevented).toBe(false);
+
+      add.mockRestore();
+      remove.mockRestore();
+    });
   });
 
   it('keeps the browser from acting on a held key that opened a modal', () => {
