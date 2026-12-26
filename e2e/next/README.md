@@ -254,7 +254,8 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   or `[popover]` is on top and can be clicked, and Escape closes only the
   `Modal`. A fixed modal protects its native parent even when the parent
   opens later or the focused button disappears. Escape still closes a
-  second native dialog on top.
+  second native dialog on top. Escape dismisses a hovered Sparkline value
+  first in a Popover and in a shadow root inside a native modal dialog.
   An action sheet opens in the caller's native dialog, even
   when a new dialog replaces the first one. Dismissal returns focus to
   the trigger, including a button inside a shadow root. Search keeps

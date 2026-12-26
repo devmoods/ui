@@ -1,5 +1,7 @@
 import { type KeyboardEvent as ReactKeyboardEvent } from 'react';
 
+import { closestComposed } from './usePortalRoot';
+
 // A hovered chart may not have focus. Let the focused control in its
 // dialog handle Escape first, and leave nested popups alone.
 const scope =
@@ -14,7 +16,7 @@ export function handleHoverEscape(event: ReactKeyboardEvent<HTMLElement>) {
 }
 
 export function listenForHoverEscape(chart: HTMLElement, hide: () => void) {
-  const dialog = chart.closest(scope);
+  const dialog = closestComposed(chart, scope);
 
   const onKeyDown = (event: Escape) => {
     const native = 'nativeEvent' in event ? event.nativeEvent : event;
