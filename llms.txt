@@ -3312,6 +3312,13 @@ the components do not use the browser fallback, so nothing ticks twice.
 `useHaptic()` returns the same function for your own controls: call it
 from an event handler.
 
+Two more kinds are for your app to call: `'success'` when work is done, and
+`'error'` when it failed. The components do not call them, as only the app
+knows. In the browser, Android vibrates in a pattern for each. iOS ticks
+twice for a success and three times for an error, but only right after a
+tap, so not after a slow request. Do not count on it: show the result too,
+for example with a toast.
+
 ```tsx
 'use client';
 
@@ -3332,6 +3339,30 @@ function nativeHaptic(kind: HapticKind) {
 
 export function AppHaptics({ children }: { children: ReactNode }) {
   return <HapticsProvider haptic={nativeHaptic}>{children}</HapticsProvider>;
+}
+```
+
+```tsx
+'use client';
+
+import { Button, useHaptic, useToast } from '@devmoods/ui';
+
+export function SaveRecipe({ save }: { save: () => Promise<void> }) {
+  const haptic = useHaptic();
+  const toast = useToast();
+
+  async function onSave() {
+    try {
+      await save();
+      haptic('success');
+      toast({ title: 'The recipe is saved', intent: 'success' });
+    } catch {
+      haptic('error');
+      toast({ title: 'The recipe was not saved', intent: 'error' });
+    }
+  }
+
+  return <Button onClick={onSave}>Save</Button>;
 }
 ```
 
