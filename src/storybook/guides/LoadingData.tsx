@@ -67,9 +67,24 @@ export function Content() {
             yourself.
           </li>
           <li>
-            It keeps the last data while new data loads, so the page does not
-            jump. A new download replaces the old one even when both files have
-            the same size.
+            By default it keeps the last data while new data loads, so the page
+            does not jump. A new download replaces the old one even when both
+            files have the same size.
+          </li>
+          <li>
+            Pass <code>{'{ keepData: false }'}</code> as the last argument when
+            the value picks another record, like a customer. Then the old
+            customer never shows under the new name. <code>data</code> is{' '}
+            <code>null</code> while the last data came from another value.
+          </li>
+          <li>
+            The example above keeps the default. When the shop can change, also
+            give it <code>{'key={shopId}'}</code>. Then each shop starts empty.
+            This page does the same.
+          </li>
+          <li>
+            Check <code>error</code> before <code>data</code>. When a request
+            fails, <code>data</code> can still hold what loaded before.
           </li>
           <li>
             Pass <code>signal</code> to <code>fetch</code>, and old requests are

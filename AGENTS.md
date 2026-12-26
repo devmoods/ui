@@ -239,7 +239,8 @@ Check all of them when you change exports or the build.
 
 - `useQuery(get, deps)`: `get` must only fetch and return. Do not write to
   refs or state inside it. Use the returned `data`. The hook keeps the last
-  data while a new request loads, and ignores old requests.
+  data while a new request loads, and ignores old requests. With
+  `{ keepData: false }` it only gives data for the current `deps`.
 - `useStorageState(key, default)`: only values set by the user are saved.
   Until then the current default is used, so a changing default (like the
   system dark mode setting) is followed.

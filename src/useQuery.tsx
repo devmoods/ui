@@ -86,16 +86,34 @@ function hasNewDownload(
   });
 }
 
+export interface UseQueryOptions {
+  /**
+   * Keep showing the last data while a request for new inputs loads, and if
+   * it fails. Use `false` when the inputs pick another record, like a
+   * customer id. Then `data` is `null` while the last data came from other
+   * inputs than the current ones. `refetch` always keeps the data.
+   * @default true
+   */
+  keepData?: boolean;
+}
+
 export function useQuery<T>(
   get: (signal: AbortSignal | undefined) => Promise<T>,
   inputs: DependencyList,
+  { keepData = true }: UseQueryOptions = {},
 ) {
   const [counter, refetch] = useReducer((count: number) => count + 1, 0);
-  const key = hashKey([...inputs, counter]);
+  // A copy, so a `toJSON` on the list itself can not hide its values.
+  const inputsKey = hashKey([...inputs]);
+  const key = `${counter}:${inputsKey}`;
   // Async, so a `get` that throws before it returns a promise gives an
-  // error too, and does not take down the app.
+  // error too, and does not take down the app. The answer carries its
+  // inputs, as they can have changed when it is rendered.
   const [result, abort] = useAbortablePromise(
-    async (signal: AbortSignal | undefined) => get(signal),
+    async (signal: AbortSignal | undefined) => ({
+      data: await get(signal),
+      inputsKey,
+    }),
     [key],
   );
 
@@ -113,20 +131,30 @@ export function useQuery<T>(
   // Keep the last data while a new request loads. It is taken from `result`,
   // which only holds data from the latest request, so a slow old request
   // can never overwrite newer data. Keep equal JSON results stable for
-  // dependency arrays. A cache hit needs no further inspection.
-  const [last, setLast] = useState<{ data: T | null; resolvedCount: number }>({
+  // dependency arrays. A cache hit needs no further inspection. Without
+  // `keepData`, never reuse data from other inputs: two records can be equal
+  // to the check, like class instances with the same `toString()`.
+  const [last, setLast] = useState<{
+    data: T | null;
+    inputsKey: string | null;
+    resolvedCount: number;
+  }>({
     data: null,
+    inputsKey: null,
     resolvedCount: 0,
   });
-  if (result.resolvedCount !== last.resolvedCount) {
+  const answer = result.data;
+  if (answer && result.resolvedCount !== last.resolvedCount) {
     setLast({
       resolvedCount: result.resolvedCount,
+      inputsKey: answer.inputsKey,
       data:
-        result.data === last.data ||
-        (isDeepEqual(result.data, last.data) &&
-          !hasNewDownload(result.data, last.data))
+        answer.data === last.data ||
+        ((keepData || answer.inputsKey === last.inputsKey) &&
+          isDeepEqual(answer.data, last.data) &&
+          !hasNewDownload(answer.data, last.data))
           ? last.data
-          : result.data,
+          : answer.data,
     });
   }
 
@@ -134,7 +162,7 @@ export function useQuery<T>(
   const { data: _, ...rest } = result;
 
   return {
-    data: last.data,
+    data: keepData || last.inputsKey === inputsKey ? last.data : null,
     ...rest,
     // An <Activity> that hides the component cancels the request. That is no
     // error for the user: it starts again when the component is shown.
