@@ -151,7 +151,11 @@ export function Counter({
   const max = Number(_max);
   const min = Number(_min);
   const step = Number(_step);
-  const integersOnly = Number.isInteger(step) && min >= 0;
+  const integersOnly =
+    Number.isInteger(step) &&
+    min >= 0 &&
+    Number.isInteger(min) &&
+    (max === Infinity || Number.isInteger(max));
 
   // Buttons and keys clamp at once. Typed text is clamped on blur and
   // Enter, so the user can type "25" when `min` is 18 without "2" turning

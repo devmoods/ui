@@ -47,17 +47,17 @@ ${jsx('Counter', [
         Counter is a number field with a minus and a plus button. Use it for
         small numbers the user changes a few steps at a time, like tickets or
         guests. A fractional <code>step</code> also works with Arrow Up and
-        Down. The user can type a number directly. The buttons are disabled at{' '}
-        <code>min</code> and <code>max</code>. Leaving the field or pressing
-        Enter applies those limits. Update <code>value</code> right away in{' '}
-        <code>onChange</code> so the next keystroke uses the new number. A
-        delayed update keeps the edit if it matches a pending change. If the
-        field locks during an edit, the text stays until the next blur or Enter
-        after it unlocks. Moving focus during a form reset discards the edit
-        unless the reset is canceled. Give it a name with <code>Label</code> and{' '}
-        <code>htmlFor</code>. It is as tall as the other fields.{' '}
-        <code>compact</code> keeps it small in a list, with 44px for taps on
-        touch screens.
+        Down. Fractional limits also allow decimals in the form. The user can
+        type a number directly. The buttons are disabled at <code>min</code> and{' '}
+        <code>max</code>. Leaving the field or pressing Enter applies those
+        limits. Update <code>value</code> right away in <code>onChange</code> so
+        the next keystroke uses the new number. A delayed update keeps the edit
+        if it matches a pending change. If the field locks during an edit, the
+        text stays until the next blur or Enter after it unlocks. Moving focus
+        during a form reset discards the edit unless the reset is canceled. Give
+        it a name with <code>Label</code> and <code>htmlFor</code>. It is as
+        tall as the other fields. <code>compact</code> keeps it small in a list,
+        with 44px for taps on touch screens.
       </Intro>
       <PlaygroundLayout
         code={code}
