@@ -235,6 +235,54 @@ test.each([true, false])(
   },
 );
 
+// Like `{item && <Modal isOpen />}` when the question deletes the item.
+test.each(['before', 'when'])(
+  'focus goes to what opened a modal that is removed %s the one on top closes',
+  async (moment) => {
+    const user = userEvent.setup();
+    function Item() {
+      const [isEditing, setEditing] = useState(false);
+      const [isAsking, setAsking] = useState(false);
+      return (
+        <>
+          <Button onClick={() => setEditing(true)}>Edit</Button>
+          {isEditing && (
+            <Modal title="Item" isOpen>
+              <Button onClick={() => setAsking(true)}>Delete</Button>
+            </Modal>
+          )}
+          <Modal title="Sure?" isOpen={isAsking}>
+            <Button onClick={() => setEditing(false)}>Remove first</Button>
+            <Button
+              onClick={() => {
+                setEditing(false);
+                setAsking(false);
+              }}
+            >
+              Yes
+            </Button>
+          </Modal>
+        </>
+      );
+    }
+    render(<Item />);
+
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    await user.click(await screen.findByRole('button', { name: 'Delete' }));
+    const question = await screen.findByRole('dialog', { name: 'Sure?' });
+
+    if (moment === 'before') {
+      await user.click(screen.getByRole('button', { name: 'Remove first' }));
+    }
+    await user.click(screen.getByRole('button', { name: 'Yes' }));
+    await waitFor(() => expect(question).not.toBeVisible());
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Edit' })).toHaveFocus(),
+    );
+  },
+);
+
 test('the work to open one of many modals grows evenly with their number', async () => {
   const contains = vi.spyOn(Node.prototype, 'contains');
 

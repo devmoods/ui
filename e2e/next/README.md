@@ -283,7 +283,7 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
 - `tests/modal-stack.spec.ts`: a `Dialog` or `CommandPalette` beside an
   open `Modal`, not inside it, is on top and can be clicked. Escape, Cancel
   and a click on the backdrop close only the one on top, and focus goes
-  back, also when both close at once. After `useConfirm` from a menu, focus
+  back, also when both close at once or the `Modal` is removed. After `useConfirm` from a menu, focus
   goes to the button of the menu. The same in a shadow root, and with a
   modal that opens again under another one. Runs in Chromium, Firefox and WebKit.
 - `tests/toast-overlays.spec.ts`: toasts shown while a `Modal`, a native

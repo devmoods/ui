@@ -49,6 +49,28 @@ for (const name of ['Kari', 'Ola']) {
   });
 }
 
+test('a question that removes the Modal it was asked from gives focus to what opened it', async ({
+  page,
+}) => {
+  const edit = page.getByRole('button', { name: 'Edit item' });
+  const modal = page.getByRole('dialog', { name: 'Item', exact: true });
+  const dialog = page.getByRole('dialog', { name: 'Delete the item?' });
+  await edit.press('Enter');
+  const remove = modal.getByRole('button', { name: 'Delete' });
+  await remove.press('Enter');
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+
+  await expect(dialog).toBeHidden();
+  await expect(remove).toBeFocused();
+
+  await remove.press('Enter');
+  await dialog.getByRole('button', { name: 'Confirm' }).click();
+
+  await expect(modal).toHaveCount(0);
+  await expect(dialog).toBeHidden();
+  await expect(edit).toBeFocused();
+});
+
 for (const name of ['First', 'Last']) {
   test(`a modal opened again from the one on top of it can be used (${name} in the page)`, async ({
     page,

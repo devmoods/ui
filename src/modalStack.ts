@@ -1,4 +1,4 @@
-import { type RefObject, useReducer, useState } from 'react';
+import { type RefObject, useReducer, useRef, useState } from 'react';
 
 import { focusedElement } from './activeElement';
 import { getToastRegions } from './toastRegion';
@@ -20,12 +20,11 @@ interface OpenModal {
   covered: Set<DialogRef>;
   /** Lets Ariakit find out again what to make inert. */
   refresh: () => void;
+  openers: Element[];
 }
 
 // The modals that are open, in the order they opened.
 const openModals = new Map<DialogRef, OpenModal>();
-// What had focus when each modal opened.
-const openers = new WeakMap<Element, { current: Element | null }>();
 
 /** The portals of the modals that `element` is not in, with their modal. */
 function otherPortals(element: Element) {
@@ -60,7 +59,7 @@ export function useModalStack(
   dialogRef: DialogRef,
   finalFocus?: DialogRef | null,
 ) {
-  const [opener] = useState<{ current: Element | null }>({ current: null });
+  const openersRef = useRef<Element[]>([]);
   const [treeKey, refresh] = useReducer((count: number) => count + 1, 0);
 
   useSafeLayoutEffect(() => {
@@ -74,10 +73,10 @@ export function useModalStack(
     if (!isOpen) {
       return;
     }
+    // One that is open when it mounts has no element yet.
     const dialog = dialogRef.current;
+    openersRef.current = findOpeners(dialog) ?? openersRef.current;
     if (dialog) {
-      opener.current = focusedElement() ?? null;
-      openers.set(dialog, opener);
       // From here, one that opens on top makes this one inert.
       dialog.parentElement?.removeAttribute(LEFT_ALONE);
       moveToTop(dialog);
@@ -91,15 +90,19 @@ export function useModalStack(
       }
     }
 
-    openModals.set(dialogRef, { covered: new Set(openModals.keys()), refresh });
+    openModals.set(dialogRef, {
+      covered: new Set(openModals.keys()),
+      refresh,
+      openers: openersRef.current,
+    });
     return () => {
       openModals.delete(dialogRef);
     };
-  }, [isOpen, dialogRef, opener]);
+  }, [isOpen, dialogRef]);
 
   const [closedFocus] = useState(() => ({
     get current() {
-      return openerOfClosed(opener.current);
+      return openerOfClosed(openersRef.current);
     },
   }));
 
@@ -165,27 +168,47 @@ function moveToTop(dialog: HTMLElement) {
   }
 }
 
-/**
- * When a `Dialog` and the `Modal` it was opened from close at once, the
- * button in the `Modal` can not take focus. Then the one that opened the
- * `Modal` gets it. `null` when the button is still there, as Ariakit finds
- * it. But in a shadow root, Ariakit only sees the element around it.
- */
-function openerOfClosed(opener: Element | null) {
-  const seen = new Set<Element>();
-  let element = opener;
+const modalAround = (element: Element) =>
+  closestComposed(element, '[data-dmk-modal]');
 
-  while (element) {
-    const modal = closestComposed(element, '[data-dmk-modal]');
-    if (!modal || modal.hasAttribute('data-open') || seen.has(modal)) {
-      break;
-    }
-    seen.add(modal);
-    element = openers.get(modal)?.current ?? null;
+/**
+ * What has focus when a modal opens, and then what opened the modal that is
+ * in, and so on. Found now, as those modals can be removed from the page
+ * before this one closes. `null` when focus is in the modal already, as an
+ * effect can run again.
+ */
+function findOpeners(dialog: HTMLElement | null) {
+  const focused = focusedElement();
+  if (!focused) {
+    return [];
   }
-  const root = element?.getRootNode() as Partial<ShadowRoot> | undefined;
-  if (element === opener && !root?.host) {
+  const around = modalAround(focused);
+  if (!around) {
+    return [focused];
+  }
+  if (around === dialog) {
     return null;
   }
-  return element as HTMLElement | null;
+  const below = Array.from(openModals).find(([ref]) => ref.current === around);
+  return [focused, ...(below?.[1].openers ?? [])];
+}
+
+/**
+ * When a `Dialog` and the `Modal` it was opened from close at once, or the
+ * `Modal` is removed, the button in the `Modal` can not take focus. Then the
+ * one that opened the `Modal` gets it. `null` when the button is still there,
+ * as Ariakit finds it. But in a shadow root, Ariakit only sees the element
+ * around it.
+ */
+function openerOfClosed(openers: Element[]) {
+  const opener = openers.find((element) => {
+    const modal = modalAround(element);
+    // One that is removed while it is open keeps `data-open`.
+    return !modal || (modal.isConnected && modal.hasAttribute('data-open'));
+  });
+  const root = opener?.getRootNode() as Partial<ShadowRoot> | undefined;
+  if (!opener || (opener === openers[0] && !root?.host)) {
+    return null;
+  }
+  return opener as HTMLElement;
 }

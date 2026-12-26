@@ -48,6 +48,33 @@ function Editor({ name, dialogFirst }: { name: string; dialogFirst: boolean }) {
   );
 }
 
+// The Modal is not in the page before it opens, and is removed when the
+// question deletes the item.
+function Item() {
+  const [editing, setEditing] = useState(false);
+  const [asking, setAsking] = useState(false);
+
+  return (
+    <>
+      <Button onClick={() => setEditing(true)}>Edit item</Button>
+      {editing && (
+        <Modal title="Item" isOpen onDismiss={() => setEditing(false)}>
+          <Button onClick={() => setAsking(true)}>Delete</Button>
+        </Modal>
+      )}
+      <Dialog
+        title="Delete the item?"
+        isOpen={asking}
+        onCancel={() => setAsking(false)}
+        onConfirm={() => {
+          setAsking(false);
+          setEditing(false);
+        }}
+      />
+    </>
+  );
+}
+
 // The order can close and open again while the receipt is open on top of it.
 function Order({ name, orderFirst }: { name: string; orderFirst: boolean }) {
   const [ordering, setOrdering] = useState(false);
@@ -143,6 +170,7 @@ export default function Page() {
       <main>
         <Editor name="Kari" dialogFirst={false} />
         <Editor name="Ola" dialogFirst />
+        <Item />
         <Order name="First" orderFirst />
         <Order name="Last" orderFirst={false} />
         <Actions label="Actions" />
