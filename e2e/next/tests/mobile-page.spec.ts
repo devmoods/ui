@@ -371,10 +371,12 @@ test.describe('content that scrolls itself', () => {
 
       // In one go, so the message comes before the browser tells about the
       // scroll.
-      await page.getByRole('button', { name: 'Top' }).evaluate((button) => {
-        button.click();
-        document.querySelector('[role="log"]')!.append('One more line');
-      });
+      await page
+        .getByRole('button', { name: 'Top' })
+        .evaluate((button: HTMLElement) => {
+          button.click();
+          document.querySelector('[role="log"]')!.append('One more line');
+        });
 
       await expect
         .poll(() => log.evaluate((el) => Math.round(el.scrollTop)))
