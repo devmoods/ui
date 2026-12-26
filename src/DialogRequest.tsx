@@ -11,6 +11,7 @@ import {
 } from 'react';
 
 import { focusedElement } from './activeElement';
+import { ListGroupAppearanceContext } from './listGroupAppearance';
 import { LocaleContext } from './localeContext';
 import { ThemeScopeContext } from './themeScopeContext';
 import {
@@ -30,6 +31,7 @@ interface Place {
   portalPlace: ContextType<typeof PortalPlaceContext>;
   registerPortal: ContextType<typeof ViewPortalContext>;
   themeScope: ContextType<typeof ThemeScopeContext>;
+  listGroupAppearance: ContextType<typeof ListGroupAppearanceContext>;
   locale: ContextType<typeof LocaleContext>;
   texts: ContextType<typeof TextsContext>;
 }
@@ -291,12 +293,16 @@ export function DialogRequestProvider<Options, Result>({
             <LocaleContext value={question.locale}>
               <TextsContext value={question.texts}>
                 <ViewPortalContext value={question.registerPortal}>
-                  {render(
-                    question.options,
-                    isOpen,
-                    (value) => close(question, value),
-                    question.revision,
-                  )}
+                  <ListGroupAppearanceContext
+                    value={question.listGroupAppearance}
+                  >
+                    {render(
+                      question.options,
+                      isOpen,
+                      (value) => close(question, value),
+                      question.revision,
+                    )}
+                  </ListGroupAppearanceContext>
                 </ViewPortalContext>
               </TextsContext>
             </LocaleContext>
@@ -314,14 +320,22 @@ export function useDialogRequest<Options, Result>(
   const ask = use(context);
   const registerPortal = use(ViewPortalContext);
   const themeScope = use(ThemeScopeContext);
+  const listGroupAppearance = use(ListGroupAppearanceContext);
   const locale = use(LocaleContext);
   const texts = use(TextsContext);
   // Inline themes and texts can change identity on every render. Keep the
   // callback stable and capture the latest values before callers' layout effects.
-  const caller = useRef({ themeScope, locale, texts, registerPortal });
+  const place = {
+    themeScope,
+    listGroupAppearance,
+    locale,
+    texts,
+    registerPortal,
+  };
+  const caller = useRef(place);
   useInsertionEffect(() => {
-    caller.current = { themeScope, locale, texts, registerPortal };
-  }, [themeScope, locale, texts, registerPortal]);
+    caller.current = place;
+  });
 
   const request = useCallback(
     (options: Options) => {

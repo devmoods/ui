@@ -11,6 +11,7 @@
 /* eslint-disable no-console -- a command line script that prints results */
 
 import fs from 'node:fs';
+import path from 'node:path';
 import vm from 'node:vm';
 import zlib from 'node:zlib';
 
@@ -28,9 +29,11 @@ const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
 // development build.
 // `development`: bundle like an app in development. Without it, the
 // bundle is minified, and esbuild sets NODE_ENV to production.
-// `maxGzip`: the most KB the bundle may be, after gzip. A bit above the
-// size today, so a heavy new dependency or a big import is seen. Raise it
-// when the code really needs it.
+// `later`: a file the app must only load when it needs it, with `import()`.
+// `maxGzip`: the most KB the bundle may be, after gzip, without what
+// `import()` loads later. A bit above the size today, so a heavy new
+// dependency or a big import is seen. Raise it when the code really needs
+// it.
 const cases = [
   {
     code: "export { nbTexts } from '@devmoods/ui';",
@@ -120,16 +123,41 @@ const cases = [
     development: true,
     has: ['needs a name'],
   },
-  // With DateTimePicker, UploadList, the limits and messages of FileInput and
-  // the options Picker loads from a server, the full library gzips to
-  // ~196.9 KB on Node 26. Node 24 in CI gives about 0.7 KB more.
-  { code: "export * from '@devmoods/ui';", maxGzip: 198 },
+  {
+    code: "export { ListGroup, ListGroupItem } from '@devmoods/ui';",
+    uses: 'dist/ListGroup.js',
+    without: ['dist/theme.js', '@ariakit'],
+    // The menu of the row actions, with Ariakit. About 50 KB.
+    later: 'dist/ListGroupMenu.js',
+    // About 7 KB is the swipe, the long press and the buttons, which must be
+    // there for the first touch. It is ~9.4 KB on Node 26, and Node 24 in CI
+    // can give a little more.
+    maxGzip: 9.7,
+  },
+  // With DateTimePicker, UploadList, the limits and messages of FileInput,
+  // the options Picker loads from a server and the row actions of ListGroup,
+  // the full library gzips to ~202.4 KB on Node 26, and to 203.1 KB on Node 24
+  // in CI.
+  { code: "export * from '@devmoods/ui';", maxGzip: 204 },
 ];
 
 // Dependencies are bundled, like in an app, so the check also sees a
 // package the app does not need, like classnames for nbTexts. Only the
 // peer dependencies, which every app has anyway, are left out.
 const external = Object.keys(pkg.peerDependencies ?? {});
+
+// Apps put what `import()` loads in files of their own, so it is not a part
+// of what they load at the start.
+const loadLater = {
+  name: 'load-later',
+  setup(build) {
+    build.onResolve({ filter: /^\./ }, ({ kind, path: file, resolveDir }) =>
+      kind === 'dynamic-import'
+        ? { path: path.join(resolveDir, file), external: true }
+        : null,
+    );
+  },
+};
 
 const kb = (bytes) => `${(bytes / 1024).toFixed(1)} KB`;
 const errors = [];
@@ -141,6 +169,7 @@ for (const {
   notIn = [],
   has = [],
   development = false,
+  later,
   maxGzip,
 } of cases) {
   // The package imports itself by name, so the `exports` in package.json
@@ -156,6 +185,7 @@ for (const {
       : {},
     external,
     outfile: 'out.js',
+    plugins: [loadLater],
     write: false,
     metafile: true,
     logLevel: 'silent',
@@ -243,6 +273,11 @@ for (const {
   const unwanted = files.filter((file) =>
     without.some((part) => file.includes(part)),
   );
+  if (later && (inputs[later] || !text.includes(path.basename(later)))) {
+    errors.push(
+      `${label}\n  must load ${later} later, with import(), and not at the start.`,
+    );
+  }
   if (unwanted.length > 0) {
     errors.push(
       `${label}\n  must get no code from: ${unwanted.join(', ')}. Import less from these files, or move what is used to its own file.`,

@@ -21,9 +21,10 @@ import {
 
 import { type ConfirmOptions, ConfirmProvider, useConfirm } from './Confirm';
 import { DropdownMenu } from './DropdownMenu';
+import { ListGroup, ListGroupItem } from './ListGroup';
 import { LocaleProvider } from './LocaleProvider';
 import { Modal } from './Modal';
-import { convertToDarkTheme, createTheme } from './theme';
+import { convertToDarkTheme, createTheme, ThemeProvider } from './theme';
 import { ThemeScope } from './ThemeScope';
 
 const answers: boolean[] = [];
@@ -173,6 +174,41 @@ test('an inline theme keeps the question open and the next request uses the new 
   await user.click(screen.getByRole('button', { name: 'Cancel' }));
   await waitFor(() => expect(answers).toEqual([true, false]));
 });
+
+test.each(['grouped', 'default'] as const)(
+  'a list in the question has the %s look of the scope that asks',
+  async (appearance) => {
+    const user = userEvent.setup();
+    const other = appearance === 'grouped' ? 'default' : 'grouped';
+    const list = (name: string) => (
+      <ListGroup aria-label={name}>
+        <ListGroupItem title="Kyoto" />
+      </ListGroup>
+    );
+    render(
+      <ThemeProvider theme={createTheme({ listGroup: { appearance: other } })}>
+        <ConfirmProvider>
+          {list('Page')}
+          <ThemeScope theme={createTheme({ listGroup: { appearance } })}>
+            {list('Scope')}
+            <Ask title="Delete?" description={list('Question')} />
+          </ThemeScope>
+        </ConfirmProvider>
+      </ThemeProvider>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Ask' }));
+
+    const classOf = (name: string) =>
+      screen.getByRole('list', { name, hidden: true }).className;
+    await screen.findByRole('list', { name: 'Question' });
+
+    expect(classOf('Question')).toBe(classOf('Scope'));
+    expect(classOf('Question')).not.toBe(classOf('Page'));
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+  },
+);
 
 test('resolves to false on Cancel and Escape', async () => {
   const user = userEvent.setup();

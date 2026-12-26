@@ -191,6 +191,52 @@ test.each(Object.keys(themes) as ThemeKey[])(
   },
 );
 
+// The muted text of a grouped ListGroup, and of its header and footer, is
+// gray-60 with some of the text color. It is on the surface, or on a pressed
+// or lit row: 7% of the text color on the surface. Also the chevron, and the
+// gray button of a swipe. The other buttons have the colors of a Button.
+test('a grouped list, a pressed row and the gray button of a swipe are readable, light and dark', () => {
+  const failures: string[] = [];
+
+  for (const key of Object.keys(themes) as ThemeKey[]) {
+    const light: Theme = themes[key];
+
+    for (const [mode, { tokens }] of [
+      ['light', light],
+      ['dark', getDarkTheme(key) ?? convertToDarkTheme(light)],
+      ['automatic dark', convertToDarkTheme(light)],
+    ] as const) {
+      const { colors } = tokens;
+      const surface = compositeOver(RGBAToHex(colors.surface), '#ffffff');
+      const on = (color: string) =>
+        compositeOver(RGBAToHex(color), RGBAToHex(colors.surface));
+      const mix = (a: RGB, b: RGB, part: number) =>
+        a.map((x, i) => x * part + b[i] * (1 - part)) as unknown as RGB;
+      const text = on(colors.primaryText);
+      const muted = mix(on(colors.gray[60]), text, 0.8);
+      const chevron = mix(on(colors.gray[50]), text, 0.75);
+      const pressed = mix(text, surface, 0.07);
+
+      const pairs: Record<string, [RGB, RGB, number]> = {
+        muted: [muted, surface, 4.5],
+        'muted pressed': [muted, pressed, 4.5],
+        chevron: [chevron, surface, 3],
+        'chevron pressed': [chevron, pressed, 3],
+        neutral: [text, mix(text, surface, 0.14), 4.5],
+      };
+
+      for (const [name, [a, b, wanted]] of Object.entries(pairs)) {
+        const ratio = rgbContrast(a, b);
+        if (ratio < wanted) {
+          failures.push(`${key} ${mode} ${name}: ${ratio.toFixed(2)}`);
+        }
+      }
+    }
+  }
+
+  expect(failures).toEqual([]);
+});
+
 // The themes the Storybook tests check, light and in dark mode.
 const CANARY_THEMES = [
   'default',
