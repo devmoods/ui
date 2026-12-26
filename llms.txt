@@ -783,7 +783,9 @@ reload and links work. Make one for the app, outside the components.
 - `useStackHistory(history)` gives `{ path, entries, animate }`. `entries`
   has a `{ key, path }` for each page, from the first one over the root to
   the one that shows. Make a view of each, and put the root first yourself.
-  It has all paths in the URL, so leave out the ones you do not know. A
+  It has all paths in the URL, so leave out the ones you do not know.
+  When `path` is one of them, go to a page you know in an effect, with
+  `history.open(known, { replace: true, reset: true })`. A
   `path` is as in the URL, also the one `parent` gets: `#park/Bjørn` is
   `#park/Bj%C3%B8rn`. Read a name with `decodeURIComponent`, which throws on
   a broken link like `#park/%`. Use

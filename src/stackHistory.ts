@@ -4,6 +4,10 @@ import { canUseDOM } from './dom';
 
 // Where the trail is in `history.state`. Routers have their own keys there.
 const STATE_KEY = 'dmkStack';
+// In the session storage, as that lives as long as `history.state`.
+const CHANGES_KEY = 'dmkStackChanges';
+// Browsers keep 50 or 100 entries.
+const MAX_CHANGES = 100;
 // A blocked Back never changes the URL.
 const BACK_TIMEOUT = 1500;
 
@@ -62,11 +66,24 @@ export interface StackHistory {
   subscribe: (onChange: () => void) => () => void;
 }
 
-/** What is in `history.state` for each page. */
-interface Trail {
-  entries: StackHistoryEntry[];
-  /** True when the browser's entry before this one is the page below. */
-  pushed: boolean;
+/** An entry of the browser's history, and the pages it put on the stack. */
+interface Step {
+  id: string;
+  pages: readonly StackHistoryEntry[];
+}
+
+/**
+ * What is in `history.state`. The last step is the browser's entry itself, and
+ * those before it are the ones right before it in the browser, so `back` can
+ * go to them. A page that a link opened has its parents in its own step.
+ */
+type Trail = readonly Step[];
+
+/** The pages a step has now. The browser's entries after it have a copy. */
+interface Change {
+  pages: readonly StackHistoryEntry[];
+  /** The steps before it are not under it any more. */
+  alone: boolean;
 }
 
 const serverState: StackHistoryState = {
@@ -96,14 +113,42 @@ function isEntry(value: unknown): value is StackHistoryEntry {
   return typeof entry?.key === 'string' && typeof entry.path === 'string';
 }
 
-const topKey = (trail: Trail | null) => trail?.entries.at(-1)?.key;
+const isPages = (value: unknown): value is StackHistoryEntry[] =>
+  Array.isArray(value) && value.every(isEntry);
+
+function isStep(value: unknown): value is Step {
+  const step = value as Step | null;
+  return typeof step?.id === 'string' && isPages(step.pages);
+}
+
+const pagesOf = (trail: Trail) => trail.flatMap((step) => step.pages);
+
+// Says if two trails have the same page of the same entry on top.
+const markOf = (trail: Trail | null) => {
+  const top = trail?.at(-1);
+  return top && `${top.id} ${top.pages.at(-1)?.key}`;
+};
 
 // Anything can be in `history.state`, also from an older version of the app.
 function readTrail(): Trail | null {
   const trail = window.history.state?.[STATE_KEY];
-  return Array.isArray(trail?.entries) && trail.entries.every(isEntry)
-    ? { entries: trail.entries, pushed: trail.pushed === true }
+  return Array.isArray(trail) && trail.length && trail.every(isStep)
+    ? trail
     : null;
+}
+
+function readChanges(): Record<string, Change> {
+  try {
+    const saved: Record<string, Change> = JSON.parse(
+      window.sessionStorage.getItem(CHANGES_KEY) ?? '{}',
+    );
+    return Object.fromEntries(
+      Object.entries(saved).filter(([, change]) => isPages(change?.pages)),
+    );
+  } catch {
+    // Blocked, or not ours.
+    return {};
+  }
 }
 
 // Keeps what others have in the state of this page.
@@ -130,18 +175,20 @@ function writeTrail(trail: Trail, url?: string) {
 export function createStackHistory({
   parent,
 }: StackHistoryOptions = {}): StackHistory {
-  let trail: Trail = { entries: [], pushed: false };
+  let trail: Trail = [{ id: '', pages: [] }];
   let state = serverState;
-  // The key of the page in `history.state` when the URL was last read, and
+  // The mark of what was in `history.state` when the URL was last read, and
   // null before the first time.
-  let seenKey: string | undefined | null = null;
+  let seen: string | undefined | null = null;
+  // By the id of the step.
+  let changes: Record<string, Change> | undefined;
   // What the listeners know.
   let toldState = state;
   let pendingBack: Promise<void> | undefined;
   const listeners = new Set<() => void>();
 
-  // For a page that no page of the app opened.
-  function linkTo(path: string): Trail {
+  // The pages for one that no page of the app opened.
+  function linkTo(path: string) {
     const paths: string[] = [];
     let next: string | undefined = path;
     // Stops if the parents go in a circle.
@@ -151,13 +198,48 @@ export function createStackHistory({
       next = under && toHash(under);
     }
 
-    return { entries: paths.map(createEntry), pushed: false };
+    return paths.map(createEntry);
   }
 
   function set(next: Trail, animate: boolean) {
     trail = next;
-    state = { path: window.location.hash, entries: next.entries, animate };
-    seenKey = topKey(readTrail());
+    state = { path: window.location.hash, entries: pagesOf(next), animate };
+    seen = markOf(readTrail());
+  }
+
+  /** Puts the trail on this entry of the browser, and notes its last step. */
+  function write(next: Trail, url?: string) {
+    writeTrail(next, url);
+
+    const { id, pages } = next[next.length - 1];
+    const others = Object.entries(changes ?? readChanges()).filter(
+      ([other]) => other !== id,
+    );
+    changes = Object.fromEntries([
+      ...others.slice(1 - MAX_CHANGES),
+      [id, { pages, alone: next.length === 1 }],
+    ]);
+    try {
+      window.sessionStorage.setItem(CHANGES_KEY, JSON.stringify(changes));
+    } catch {
+      // Full or blocked. It still works until a reload.
+    }
+  }
+
+  // The user can go back, change a page there and go forward again. Then the
+  // steps under this one are not as they were when it was opened, and we can
+  // not write to an entry from another one.
+  function update(saved: Trail): Trail {
+    changes ??= readChanges();
+    let below: Step[] = [];
+    for (const step of saved.slice(0, -1)) {
+      const change = changes[step.id];
+      if (change?.alone) {
+        below = [];
+      }
+      below.push(change ? { id: step.id, pages: change.pages } : step);
+    }
+    return [...below, saved[saved.length - 1]];
   }
 
   // Safari and Chrome slide the page themselves when the user swipes in a
@@ -178,31 +260,38 @@ export function createStackHistory({
 
     // The same page. Other code can have dropped our part of the state.
     if (
-      seenKey !== null &&
+      seen !== null &&
       hash === state.path &&
-      (!saved || topKey(saved) === seenKey)
+      (!saved || markOf(saved) === seen)
     ) {
       return;
     }
 
     const animate = isOursToSlide();
-    if (saved && (saved.entries.at(-1)?.path ?? '') === hash) {
-      set(saved, animate);
-    } else if (saved?.entries.length && hash) {
-      // Other code changed the hash of this page and kept the state.
-      const below = saved.entries.slice(0, -1);
-      set({ ...saved, entries: [...below, createEntry(hash)] }, animate);
+    const top = saved?.at(-1);
+    const page = top?.pages.at(-1);
+    if (saved && (page?.path ?? '') === hash) {
+      set(update(saved), animate);
+      return;
+    }
+
+    // Other code can change the hash of this entry and keep the state.
+    const id = top?.id ?? createKey();
+    if (saved && top && page && hash) {
+      const pages = [...top.pages.slice(0, -1), createEntry(hash)];
+      set(update([...saved.slice(0, -1), { id, pages }]), animate);
     } else {
-      set(linkTo(hash), animate);
+      set([{ id, pages: linkTo(hash) }], animate);
     }
   }
 
   // Saves the keys of a page that a link opened, so they are the same after a
-  // reload.
+  // reload. And the id of this step, so entries after it can be told of a
+  // change.
   function save() {
-    if (trail.entries.length && topKey(readTrail()) !== topKey(trail)) {
-      writeTrail(trail);
-      seenKey = topKey(trail);
+    if (markOf(readTrail()) !== markOf(trail)) {
+      write(trail);
+      seen = markOf(trail);
     }
   }
 
@@ -223,11 +312,12 @@ export function createStackHistory({
 
   function subscribe(onChange: () => void) {
     if (!listeners.size) {
-      window.addEventListener('popstate', onNavigate);
-      window.addEventListener('hashchange', onNavigate);
+      // First, as `parent` or the browser can throw.
       read();
       save();
       toldState = state;
+      window.addEventListener('popstate', onNavigate);
+      window.addEventListener('hashchange', onNavigate);
     }
     listeners.add(onChange);
 
@@ -266,35 +356,40 @@ export function createStackHistory({
     }
 
     const { replace = false, reset = false } = options;
-    const below = replace ? trail.entries.slice(0, -1) : trail.entries;
-    let next: Trail;
+    const top = trail[trail.length - 1];
+    const id = replace ? top.id : createKey();
     // With nothing to keep below it, the page is like one from a link.
-    if (!hash || reset || (replace && !trail.pushed && !below.length)) {
-      next = linkTo(hash);
+    const isAlone = trail.length === 1 && top.pages.length < 2;
+    let next: Trail;
+    if (!hash || reset || (replace && isAlone)) {
+      next = [{ id, pages: linkTo(hash) }];
+    } else if (replace) {
+      const pages = [...top.pages.slice(0, -1), createEntry(hash)];
+      next = [...trail.slice(0, -1), { id, pages }];
     } else {
-      next = {
-        entries: [...below, createEntry(hash)],
-        // The browser's entry before this one stays the same.
-        pushed: replace ? trail.pushed : true,
-      };
+      next = [...trail, { id, pages: [createEntry(hash)] }];
     }
 
+    const url = withoutHash() + hash;
     if (replace) {
-      writeTrail(next, withoutHash() + hash);
+      write(next, url);
     } else {
       save();
-      window.history.pushState({ [STATE_KEY]: next }, '', withoutHash() + hash);
+      window.history.pushState({ [STATE_KEY]: next }, '', url);
     }
     set(next, true);
     notify();
   }
 
   async function goBack() {
-    // The browser's entry before a page that a link opened is not ours.
-    if (!trail.pushed) {
-      const entries = trail.entries.slice(0, -1);
-      const next = { entries, pushed: false };
-      writeTrail(next, withoutHash() + (entries.at(-1)?.path ?? ''));
+    // The browser's entry before a page that a link opened is not ours. And
+    // the browser drops its oldest entries when there are many. A browser that
+    // is too old to say so stays on the page.
+    if (trail.length === 1 || window.navigation?.canGoBack === false) {
+      const { id } = trail[trail.length - 1];
+      const pages = pagesOf(trail).slice(0, -1);
+      const next = [{ id, pages }];
+      write(next, withoutHash() + (pages.at(-1)?.path ?? ''));
       set(next, true);
       notify();
       // So a second call right after this one is the same Back.

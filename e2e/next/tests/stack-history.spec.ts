@@ -135,19 +135,92 @@ test('the URL stays when the Next.js router renders again', async ({
     );
     await page.getByText('Refresh', { exact: true }).dispatchEvent('click');
     await (await done).finished();
+    await page.waitForTimeout(300);
   };
+
   await expectCleanHydration(page, '/stack-history#item/a/b');
   await expectPages(page, '#item/a', '#item/a/b');
 
   await open(page, '#item/c', { replace: true });
   await expectPages(page, '#item/a', '#item/c');
+
   await refresh();
-  await page.waitForTimeout(300);
   await expectPages(page, '#item/a', '#item/c');
 
   await page.evaluate(() => window.stackHistory!.back());
   await expectPages(page, '#item/a');
+
   await refresh();
-  await page.waitForTimeout(300);
   await expectPages(page, '#item/a');
+});
+
+const back = (page: Page) => page.evaluate(() => window.stackHistory!.back());
+
+test('Forward shows the page that Back goes to, when it was replaced', async ({
+  page,
+}) => {
+  await expectCleanHydration(page, '/stack-history');
+  await open(page, '#item/a');
+  await open(page, '#item/b');
+  await back(page);
+  await expectPages(page, '#item/a');
+
+  await open(page, '#item/x', { replace: true });
+  await expectPages(page, '#item/x');
+
+  await page.reload();
+  await expectPages(page, '#item/x');
+
+  await page.goForward();
+  await expectPages(page, '#item/x', '#item/b');
+  const under = page.getByTestId('page #item/x');
+  await under.evaluate((el) => (el.dataset.same = 'yes'));
+
+  await back(page);
+  await expectPages(page, '#item/x');
+  await expect(under).toHaveAttribute('data-same', 'yes');
+});
+
+test('Forward shows the page that Back goes to, after two Backs from a link', async ({
+  page,
+}) => {
+  await expectCleanHydration(page, '/stack-history#item/a/b/c');
+  await open(page, '#item/d');
+  await expectPages(page, '#item/a', '#item/a/b', '#item/a/b/c', '#item/d');
+
+  await back(page);
+  await back(page);
+  await expectPages(page, '#item/a', '#item/a/b');
+
+  await page.goForward();
+  await expectPages(page, '#item/a', '#item/a/b', '#item/d');
+
+  await back(page);
+  await expectPages(page, '#item/a', '#item/a/b');
+});
+
+test('Back works at the oldest entry the browser has kept', async ({
+  page,
+  browserName,
+}) => {
+  // WebKit throws at 100 new entries in 10 seconds, before it drops any.
+  test.skip(browserName !== 'chromium', 'Others keep more entries.');
+  await expectCleanHydration(page, '/stack-history');
+  const kept = await page.evaluate(() => {
+    for (let i = 1; i <= 52; i++) {
+      window.stackHistory!.open(`#item/${i}`);
+    }
+    return window.history.length;
+  });
+  expect(kept).toBe(50);
+
+  await page.evaluate(() => window.history.go(1 - window.history.length));
+  await expectPages(page, '#item/1', '#item/2', '#item/3');
+
+  await back(page);
+  await expectPages(page, '#item/1', '#item/2');
+
+  await back(page);
+  await back(page);
+  await expectPages(page);
 });

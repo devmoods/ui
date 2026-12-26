@@ -347,6 +347,19 @@ function ParkPage({ park }: { park: string }) {
 
 export function PagesInTheUrl() {
   const { path, entries, animate } = useStackHistory(hikes);
+
+  // From a link to a park or cabin we do not know, go to the page under it that
+  // we know. Else the first Back only takes away a page that does not show.
+  // Another part of this page can have a hash of its own.
+  const isUnknown = /^#(park|cabin)\//.test(path) && !readHike(path);
+  const known =
+    entries.filter((entry) => readHike(entry.path)).at(-1)?.path ?? '';
+  useEffect(() => {
+    if (isUnknown) {
+      hikes.open(known, { replace: true, reset: true });
+    }
+  }, [isUnknown, known]);
+
   const views = [
     {
       key: 'parks',

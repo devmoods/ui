@@ -54,7 +54,9 @@ afterEach(() => {
   }
   stops = [];
   Reflect.deleteProperty(PopStateEvent.prototype, 'hasUAVisualTransition');
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
+  window.sessionStorage.clear();
   vi.useRealTimers();
 });
 
@@ -268,12 +270,14 @@ test('two fast calls go back once', async () => {
   history.open('#a');
   history.open('#b');
   const goBack = vi.spyOn(window.history, 'back');
+
   await act(() => Promise.all([history.back(), history.back()]));
 
   expect(goBack).toHaveBeenCalledOnce();
   expect(paths(history)).toEqual(['#a']);
 
   window.history.replaceState(null, '', '#x/y/z');
+
   await act(() => Promise.all([history.back(), history.back()]));
 
   expect(paths(history)).toEqual(['#x', '#x/y']);
@@ -334,6 +338,7 @@ test('Back gives up when the browser does not move, and can be tried again', asy
   vi.useFakeTimers();
   const goBack = vi.spyOn(window.history, 'back').mockReturnValue();
   const settled = vi.fn();
+
   void history.back().then(settled);
   await vi.advanceTimersByTimeAsync(1499);
 
@@ -355,9 +360,11 @@ test('a page opened while Back is on its way opens over the page below', async (
   const history = createStackHistory();
   history.open('#a');
   history.open('#b');
+
   const done = history.back();
   history.open('#c');
   await done;
+
   await vi.waitFor(() => expect(paths(history)).toEqual(['#a', '#c']));
 
   await history.back();
@@ -465,9 +472,12 @@ test('follows a hash that other code sets', async () => {
 test.each([
   'text',
   { dmkStack: null },
-  { dmkStack: { entries: 'a' } },
-  { dmkStack: { entries: [null] } },
-  { dmkStack: { entries: [{ key: 1, path: '#a' }] } },
+  { dmkStack: [] },
+  { dmkStack: [null] },
+  { dmkStack: [{ id: 1, pages: [] }] },
+  { dmkStack: [{ id: 'a', pages: 'a' }] },
+  { dmkStack: [{ id: 'a', pages: [null] }] },
+  { dmkStack: [{ id: 'a', pages: [{ key: 1, path: '#a' }] }] },
 ])('starts again from a state it can not read: %o', (state) => {
   window.history.replaceState(state, '', '#a');
   const history = createStackHistory();
@@ -537,4 +547,152 @@ test('a new URL has no mark that hides it from the Next.js router', () => {
 
   expect(window.history.state).not.toHaveProperty('__NA');
   expect(window.history.state).toMatchObject({ own: 1 });
+});
+
+test.each(['the same page load', 'a reload', 'blocked storage'])(
+  'Forward has the pages Back goes to, after a change below (%s)',
+  async (how) => {
+    if (how === 'blocked storage') {
+      vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+        throw new DOMException('Blocked', 'SecurityError');
+      });
+      vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+        throw new DOMException('Blocked', 'SecurityError');
+      });
+    }
+    let history = createStackHistory();
+    history.open('#a');
+    history.open('#b');
+    history.open('#c');
+    await navigate(() => window.history.go(-2));
+
+    history.open('#x', { replace: true });
+    if (how === 'a reload') {
+      history = createStackHistory();
+    }
+    await navigate(() => window.history.go(2));
+
+    expect(paths(history)).toEqual(['#x', '#b', '#c']);
+
+    const all = keys(history);
+    await history.back();
+
+    expect(keys(history)).toEqual(all.slice(0, 2));
+
+    await history.back();
+
+    expect(window.location.hash).toBe('#x');
+    expect(keys(history)).toEqual(all.slice(0, 1));
+  },
+);
+
+test('Forward after two Backs from a link shows the pages that are left', async () => {
+  window.history.replaceState(null, '', '#a/b/c');
+  const history = createStackHistory({ parent });
+  history.open('#d');
+  await history.back();
+  await history.back();
+
+  await navigate(() => window.history.forward());
+
+  expect(paths(history)).toEqual(['#a', '#a/b', '#d']);
+
+  const all = keys(history);
+  await history.back();
+
+  expect(window.location.hash).toBe('#a/b');
+  expect(keys(history)).toEqual(all.slice(0, 2));
+});
+
+test('Forward after a new trail or a new root below has only that under it', async () => {
+  const history = createStackHistory({ parent });
+  history.open('#a');
+  history.open('#b');
+  history.open('#c');
+  await navigate(() => window.history.go(-1));
+  history.open('#x/y', { replace: true, reset: true });
+
+  await navigate(() => window.history.forward());
+
+  expect(paths(history)).toEqual(['#x', '#x/y', '#c']);
+
+  await navigate(() => window.history.go(-3));
+  history.open('#root', { replace: true });
+  await navigate(() => window.history.forward());
+
+  expect(paths(history)).toEqual(['#root', '#a']);
+
+  await history.back();
+
+  expect(window.location.hash).toBe('#root');
+});
+
+test('starts without changes when others wrote in the session storage', () => {
+  window.sessionStorage.setItem(
+    'dmkStackChanges',
+    '{"a":null,"b":{"pages":1}}',
+  );
+  const history = createStackHistory();
+  history.open('#a');
+  history.open('#b');
+
+  expect(paths(createStackHistory())).toEqual(['#a', '#b']);
+});
+
+test('Back stays in place when the browser has dropped the entry before', async () => {
+  const history = createStackHistory();
+  history.open('#a');
+  history.open('#b');
+  history.open('#c');
+  const all = keys(history);
+  vi.stubGlobal('navigation', { canGoBack: false });
+  const goBack = vi.spyOn(window.history, 'back');
+
+  await history.back();
+
+  expect(window.location.hash).toBe('#b');
+  expect(keys(history)).toEqual(all.slice(0, 2));
+
+  await history.back();
+  await history.back();
+
+  expect(history.getState().path).toBe('');
+  expect(goBack).not.toHaveBeenCalled();
+});
+
+test('a first listener that fails leaves nothing behind, and can be tried again', async () => {
+  window.history.replaceState(null, '', '#a/b');
+  const failing = vi.fn(parent).mockImplementationOnce(() => {
+    throw new Error('No parent');
+  });
+  const history = createStackHistory({ parent: failing });
+  const added = vi.spyOn(window, 'addEventListener');
+
+  expect(() => history.subscribe(vi.fn())).toThrow('No parent');
+  expect(added).not.toHaveBeenCalled();
+
+  const onChange = vi.fn();
+  const stop = history.subscribe(onChange);
+
+  expect(paths(history)).toEqual(['#a', '#a/b']);
+
+  stop();
+  await navigate(() => {
+    window.location.hash = '#x';
+  });
+
+  expect(onChange).not.toHaveBeenCalled();
+});
+
+test('a change below is known also when other code dropped our state there', async () => {
+  const history = createStackHistory();
+  history.open('#a');
+  history.open('#b');
+  await history.back();
+  window.history.replaceState(null, '');
+
+  history.open('#x', { replace: true });
+  await navigate(() => window.history.forward());
+
+  expect(paths(history)).toEqual(['#x', '#b']);
 });

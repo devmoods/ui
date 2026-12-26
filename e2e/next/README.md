@@ -55,10 +55,12 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   on the page. The page under follows the finger and the curve in both
   directions, and half the width decides. Rows with actions, charts,
   carousels and text fields keep their own drags, and a finger that shakes
-  still scrolls. The stack stays over the keyboard.
+  still scrolls. The stack stays over the keyboard, also when it is held at
+  the bottom, and the focused field stays over a sticky bar.
 - `tests/stack-history.spec.ts`: `createStackHistory` in all three browsers.
   Back, Forward and reload keep the pages, a link has the pages above it,
-  and a Back that is turned around slides in again.
+  and a Back that is turned around slides in again. Forward shows the pages
+  Back goes to, also when one below was replaced.
 - `tests/navigation-stack-focus.spec.ts` checks focus in nested stacks in
   Chromium and WebKit. After tapping Back, the inner view shows a focus
   ring only when you press a key. Tapping the view hides the ring again.
