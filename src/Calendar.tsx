@@ -141,7 +141,7 @@ function subscribeToToday(onChange: () => void) {
   let timer: ReturnType<typeof setTimeout>;
   const waitForNextDay = () => {
     const now = new Date();
-    const nextDay = addDays(normalizeDay(now), 1);
+    const nextDay = normalizeDay(addDays(now, 1));
     timer = setTimeout(() => {
       onChange();
       waitForNextDay();
@@ -406,24 +406,21 @@ function getWeeks(
   locale: DateLocale | undefined,
 ) {
   const start = startOfWeek(startOfMonth(month), { weekStartsOn });
-  const end = addDays(start, 6 * 7 - 1);
-
-  const days: DayCell[] = [];
-  let current = start;
-
-  while (current <= end) {
-    days.push({
-      date: current,
-      key: dayKey(current),
-      isOutsideMonth: !isSameMonth(current, month),
-      label: formatCalendarText(current, 'day', locale),
-      dayOfMonth: String(current.getDate()),
-    });
-    current = addDays(current, 1);
-  }
+  // Each day is counted from the first, not from the day before. In zones
+  // like Cairo, summer time starts at midnight, so that day starts at 01:00,
+  // and the days after it would too.
+  const days = Array.from({ length: 6 * 7 }, (_, index): DayCell => {
+    const date = normalizeDay(addDays(start, index));
+    return {
+      date,
+      key: dayKey(date),
+      isOutsideMonth: !isSameMonth(date, month),
+      label: formatCalendarText(date, 'day', locale),
+      dayOfMonth: String(date.getDate()),
+    };
+  });
 
   const weeks: DayCell[][] = [];
-
   for (let i = 0; i < days.length; i += 7) {
     weeks.push(days.slice(i, i + 7));
   }

@@ -54,6 +54,27 @@ test.describe('in Pacific/Pago_Pago', () => {
   });
 });
 
+test.describe('in Africa/Cairo', () => {
+  test.use({ timezoneId: 'Africa/Cairo' });
+
+  test('the month where summer time starts at midnight has all its days', async ({
+    page,
+  }) => {
+    // 24 April 2026 starts at 01:00.
+    await page.clock.setFixedTime('2026-04-10T10:00:00Z');
+    await page.goto('/dates');
+    await page.waitForFunction(
+      () => document.documentElement.dataset.hydrated === 'true',
+    );
+
+    for (const calendar of [0, 1]) {
+      await expect(
+        page.getByRole('grid').nth(calendar).getByRole('gridcell'),
+      ).toHaveCount(42);
+    }
+  });
+});
+
 test('a prerendered calendar hydrates on a later day (#20)', async ({
   page,
 }) => {

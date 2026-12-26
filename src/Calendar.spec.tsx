@@ -2,7 +2,7 @@ import type * as DateFns from 'date-fns';
 
 import { act, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { addDays, format } from 'date-fns';
+import { addDays, format, startOfDay } from 'date-fns';
 import { enUS, nb } from 'date-fns/locale';
 import { createRef, type ReactElement } from 'react';
 import { hydrateRoot } from 'react-dom/client';
@@ -1744,3 +1744,23 @@ test('<Calendar /> does not double-render on initial mount with value', () => {
   // re-render on mount checks twice as many.
   expect(renders).toBeLessThanOrEqual(45);
 });
+
+// Run it with `TZ=Africa/Cairo` too, where a day in April starts at 01:00.
+// `e2e/next/tests/dates.spec.ts` has that zone.
+test.each(Array.from({ length: 12 }, (_, month) => month))(
+  'gives 42 days, each from its start, in month %i of the year',
+  async (month) => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<Calendar value={new Date(2026, month, 1)} onChange={onChange} />);
+    const cells = screen.getAllByRole('gridcell');
+
+    expect(cells).toHaveLength(42);
+
+    await user.click(cells[41]);
+
+    const picked = onChange.mock.lastCall![0];
+
+    expect(picked).toEqual(startOfDay(picked));
+  },
+);
