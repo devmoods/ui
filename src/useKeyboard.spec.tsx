@@ -20,6 +20,8 @@ beforeEach(() => {
   vi.stubGlobal('visualViewport', viewport);
   vi.stubGlobal('innerHeight', 768);
   Element.prototype.scrollIntoView = scrollIntoView;
+  // jsdom has no layout, so nothing is over a field.
+  document.elementFromPoint = () => null;
 });
 
 afterEach(() => {
@@ -29,6 +31,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   scrollIntoView.mockClear();
   Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
+  Reflect.deleteProperty(document, 'elementFromPoint');
 });
 
 function setViewport(
@@ -207,6 +210,26 @@ test('measures the stack again when the phone is turned', () => {
   expect(fitOf(stack)).toEqual({ height: '170px', shift: '190px' });
 });
 
+test('scrolls to the field again when the phone is turned, not for the bars of the browser', () => {
+  render(renderStack());
+  const stack = screen.getByTestId('stack');
+  placeStack(stack, { top: 0, height: 768 });
+  act(() => screen.getByRole('textbox').focus());
+  setViewport({ height: 468 });
+
+  expect(scrollIntoView).toHaveBeenCalledOnce();
+
+  vi.stubGlobal('innerHeight', window.innerHeight + 50);
+  setViewport({ height: 468 });
+
+  expect(scrollIntoView).toHaveBeenCalledOnce();
+
+  vi.stubGlobal('innerWidth', window.innerWidth + 300);
+  setViewport({ height: 468 });
+
+  expect(scrollIntoView).toHaveBeenCalledTimes(2);
+});
+
 test('leaves a stack that is all under the keyboard, or turned off', () => {
   const { rerender, unmount } = render(renderStack());
   const stack = screen.getByTestId('stack');
@@ -229,4 +252,53 @@ test('leaves a stack that is all under the keyboard, or turned off', () => {
   expect(fitOf(stack)).toBeNull();
 
   unmount();
+});
+
+test.each([
+  ['sticky', ['', '24px']],
+  // Only something that stays in place while the page scrolls.
+  ['static', ['']],
+])('scrolls the field out from under a %s bar', (position, margins) => {
+  render(
+    <MobileNavigationStack
+      data-testid="stack"
+      avoidKeyboard
+      views={[
+        {
+          key: 'form',
+          content: (
+            <>
+              <input aria-label="Reply" />
+              <footer style={{ position: position as 'sticky' }}>
+                <button type="button">Send</button>
+              </footer>
+            </>
+          ),
+        },
+      ]}
+      onBack={vi.fn()}
+    />,
+  );
+  placeStack(screen.getByTestId('stack'), { top: 0, height: 768 });
+  const reply = screen.getByRole('textbox');
+  const send = screen.getByRole('button');
+  vi.spyOn(reply, 'getBoundingClientRect').mockReturnValue(
+    new DOMRect(0, 420, 390, 40),
+  );
+  vi.spyOn(send.parentElement!, 'getBoundingClientRect').mockReturnValue(
+    new DOMRect(0, 440, 390, 28),
+  );
+  document.elementFromPoint = () => send;
+  const seen: string[] = [];
+  scrollIntoView.mockImplementation(() =>
+    seen.push(reply.style.scrollMarginBottom),
+  );
+  act(() => reply.focus());
+
+  setViewport({ height: 468 });
+
+  expect(seen).toEqual(margins);
+  expect(reply.style.scrollMarginBottom).toBe('');
+
+  scrollIntoView.mockReset();
 });

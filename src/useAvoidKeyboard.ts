@@ -4,6 +4,8 @@ import { getVisibleArea, watchVisibleArea } from './keyboard';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 
 const FITTED = 'data-over-keyboard';
+// Room for the focus ring under a field, in px.
+const FOCUS_RING = 4;
 
 /**
  * Keeps the stack inside the part of the window over the on-screen keyboard,
@@ -22,9 +24,10 @@ export function useAvoidKeyboard(
       return;
     }
 
-    // Set while it is fitted. `own` is the height it has without a keyboard,
-    // in a window of this size.
-    let own: { height: number; window: string } | null = null;
+    // Set while it is fitted. The height it has without a keyboard, in a
+    // window of this size.
+    let own: { height: number; winWidth: number; winHeight: number } | null =
+      null;
     let shift = 0;
     let visibleHeight = Infinity;
 
@@ -47,14 +50,20 @@ export function useAvoidKeyboard(
         return;
       }
 
-      // Measure again only when the phone was turned. Going back to the full
-      // height would move what is scrolled to the end.
-      const windowSize = `${win.innerWidth}x${win.innerHeight}`;
-      if (own?.window !== windowSize) {
+      // Measure again only when the window has another size. Going back to the
+      // full height would move what is scrolled to the end.
+      const { innerWidth: winWidth, innerHeight: winHeight } = win;
+      if (own?.winWidth !== winWidth || own.winHeight !== winHeight) {
+        // A turned phone lays out the page again, so show the field again. The
+        // bars of the browser only change the height.
+        const lastVisible =
+          own?.winWidth === winWidth ? visibleHeight : Infinity;
         clear();
+        visibleHeight = lastVisible;
         own = {
           height: element.getBoundingClientRect().height,
-          window: windowSize,
+          winWidth,
+          winHeight,
         };
       }
 
@@ -78,11 +87,12 @@ export function useAvoidKeyboard(
       // The browser scrolled to the field before the stack got lower. Not when
       // the page is only moved, as the user can have scrolled away from it.
       if (keyboardGrows) {
-        element
-          .querySelector(
-            ':is(input, textarea, select, [contenteditable]):focus',
-          )
-          ?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+        const field = element.querySelector<HTMLElement>(
+          ':is(input, textarea, select, [contenteditable]):focus',
+        );
+        if (field) {
+          revealField(field);
+        }
       }
     };
 
@@ -93,4 +103,33 @@ export function useAvoidKeyboard(
       clear();
     };
   }, [ref, enabled]);
+}
+
+function revealField(field: HTMLElement) {
+  const scroll = () =>
+    field.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  scroll();
+
+  // The browser only knows the edge of the scroll area. A sticky bar at the
+  // bottom can be over the field there.
+  const { left, width, bottom } = field.getBoundingClientRect();
+  const bar = getBarOver(field, left + width / 2, bottom - 1);
+  if (bar) {
+    const { scrollMarginBottom } = field.style;
+    const covered = bottom - bar.getBoundingClientRect().top;
+    field.style.scrollMarginBottom = `${covered + FOCUS_RING}px`;
+    scroll();
+    field.style.scrollMarginBottom = scrollMarginBottom;
+  }
+}
+
+function getBarOver(field: HTMLElement, x: number, y: number) {
+  let element = field.ownerDocument.elementFromPoint(x, y);
+  while (element && !element.contains(field) && !field.contains(element)) {
+    if (/sticky|fixed/.test(getComputedStyle(element).position)) {
+      return element;
+    }
+    element = element.parentElement;
+  }
+  return null;
 }
