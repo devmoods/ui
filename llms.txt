@@ -3210,7 +3210,9 @@ export function Inbox() {
 
 - `onRefresh` runs when the user lets go after pulling far enough. If it
   returns a promise, the spinner shows until the promise is done.
-- `refreshing` shows the spinner while it is `true`. With `useQuery`, pass
+- `refreshing` shows the spinner while it is `true`. If a refresh starts
+  while the user is pulling, that pull cannot start a second refresh,
+  even if the first one finishes before the user lets go. With `useQuery`, pass
   `loading && data != null`, so the first load shows your `Loader` and not
   the spinner.
 - `disabled` turns pulling off. Leave it out to enable the gesture in

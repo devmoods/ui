@@ -102,8 +102,10 @@ export function Playground() {
         Pull down at the top of the list and let go to load new messages, like
         in a phone app. It only works with touch: open this page on a phone, or
         turn on touch in the browser devtools. <code>onRefresh</code> can return
-        a promise, and the spinner shows until it is done. Pulling is hidden
-        from mouse and keyboard users, so give them a button too.
+        a promise, and the spinner shows until it is done. Setting{' '}
+        <code>refreshing</code> during a pull cancels that pending refresh.
+        Pulling is hidden from mouse and keyboard users, so give them a button
+        too.
       </Intro>
       <Intro>
         Added to the home screen, an app has no reload button.{' '}
