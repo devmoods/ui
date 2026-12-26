@@ -1,4 +1,4 @@
-import { type RefObject, use, useEffect, useEffectEvent, useRef } from 'react';
+import { type RefObject, use, useEffect, useEffectEvent } from 'react';
 
 import { ViewActiveContext } from './viewActiveContext';
 
@@ -242,6 +242,12 @@ interface Listener {
 
 const listeners = new Set<Listener>();
 
+// The key of the last press, when a hook handled it and stopped what the
+// browser does with it.
+let stoppedKey: string | null = null;
+
+const keyId = (event: KeyboardEvent) => event.code || event.key;
+
 /**
  * One listener on the window for every hook. The window is after React's
  * onKeyDown on its root and after components that listen on the document,
@@ -253,6 +259,10 @@ function dispatch(event: Event) {
   // autofill suggestion. It has no key and no getModifierState.
   if (typeof (event as KeyboardEvent).getModifierState !== 'function') {
     return;
+  }
+  const keyEvent = event as KeyboardEvent;
+  if (!keyEvent.repeat) {
+    stoppedKey = null;
   }
   const path = event.composedPath();
   const ranked: [Listener, number][] = [];
@@ -268,8 +278,13 @@ function dispatch(event: Event) {
   for (const [listener] of ranked) {
     // A callback can stop another hook.
     if (listeners.has(listener)) {
-      listener.handle(event as KeyboardEvent, path);
+      listener.handle(keyEvent, path);
     }
+  }
+  // Still the same press, also when it opened a modal or moved focus out of
+  // the target. Else a held `/` is typed into the field it gave focus to.
+  if (keyEvent.repeat && stoppedKey === keyId(keyEvent)) {
+    event.preventDefault();
   }
 }
 
@@ -310,31 +325,18 @@ export function useHotkeys(
   const listening = enabled && viewActive !== false && keysKey != null;
   const scoped = target != null;
 
-  // The key of the last press this hook handled.
-  const handledKey = useRef<string | null>(null);
-
   const getTarget = useEffectEvent(() => target?.current ?? undefined);
   const onKeyDown = useEffectEvent(
     (event: KeyboardEvent, path: EventTarget[]) => {
-      if (!event.repeat) {
-        handledKey.current = null;
-      }
       if (
         event.defaultPrevented ||
         event.isComposing ||
         // Safari ends a composition with a keydown that only has keyCode
         // 229.
         // oxlint-disable-next-line typescript/no-deprecated
-        event.keyCode === 229
+        event.keyCode === 229 ||
+        (event.repeat && !repeat)
       ) {
-        return;
-      }
-      if (event.repeat && !repeat) {
-        // Still the press this hook handled, also when it opened a modal or
-        // moved focus to a field. Else a held Space scrolls the page.
-        if (preventDefault && handledKey.current === event.code) {
-          event.preventDefault();
-        }
         return;
       }
       // Match first, so typing does not query the page at each key.
@@ -366,8 +368,8 @@ export function useHotkeys(
       }
       if (preventDefault) {
         event.preventDefault();
+        stoppedKey = keyId(event);
       }
-      handledKey.current = event.code;
       callback(event, text);
     },
   );

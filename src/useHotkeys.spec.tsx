@@ -511,6 +511,36 @@ describe('useHotkeys', () => {
     ).toBe(false);
   });
 
+  it('does not type a held key when focus leaves the target', () => {
+    function Page() {
+      const list = useRef<HTMLUListElement>(null);
+      const search = useRef<HTMLInputElement>(null);
+      useHotkeys('/', () => search.current?.focus(), { target: list });
+      return (
+        <>
+          <ul ref={list} data-testid="list" />
+          <input ref={search} aria-label="Search" />
+        </>
+      );
+    }
+    render(<Page />);
+    const field = screen.getByRole('textbox');
+    press({ key: '/', code: 'Slash' }, screen.getByTestId('list'));
+
+    expect(field).toHaveFocus();
+    expect(
+      press({ key: '/', code: 'Slash', repeat: true }, field).defaultPrevented,
+    ).toBe(true);
+
+    // After a release, it is typed like any other key.
+    expect(press({ key: '/', code: 'Slash' }, field).defaultPrevented).toBe(
+      false,
+    );
+    expect(
+      press({ key: '/', code: 'Slash', repeat: true }, field).defaultPrevented,
+    ).toBe(false);
+  });
+
   it('keeps the browser from acting on a held key that opened a modal', () => {
     function Page() {
       const [open, setOpen] = useState(false);
