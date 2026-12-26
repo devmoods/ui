@@ -522,6 +522,7 @@ function SpreadsheetContent({
   const [note, setNote] = useState<{
     at: string;
     text: string;
+    locked?: CellPosition;
   } | null>(null);
 
   const history = useRef<{ undo: Snapshot[]; redo: Snapshot[] }>({
@@ -781,6 +782,7 @@ function SpreadsheetContent({
   const announceLocked = (row: number, col: number) => {
     setNote({
       at: statsKey,
+      locked: { row, col },
       text: t('spreadsheet.readOnlyCell', { address: cellAddress(row, col) }),
     });
   };
@@ -804,6 +806,7 @@ function SpreadsheetContent({
     const to = from === 'undo' ? 'redo' : 'undo';
     setSelection(snapshot.selection);
     applyData(snapshot.data, () => {
+      setNote(null);
       history.current[from].pop();
       history.current[to].push(current);
     });
@@ -1692,6 +1695,15 @@ function SpreadsheetContent({
   const { row: top, col: left } = range.start;
   const { row: bottom, col: right } = range.end;
   const statsKey = `${top}:${left}:${bottom}:${right}`;
+  // A note must not come back on returning to an earlier selection.
+  if (
+    note &&
+    (note.at !== statsKey ||
+      (note.locked && !isLocked(note.locked.row, note.locked.col)))
+  ) {
+    setNote(null);
+  }
+
   const lastStatsRow = Math.min(bottom, data.length - 1);
   const smallStats =
     (lastStatsRow - top + 1) * (right - left + 1) <= STATS_AT_ONCE_CELLS;
@@ -2070,7 +2082,7 @@ function SpreadsheetContent({
       {/* Shift and an arrow keeps the active cell, so screen readers say
           nothing by themselves when the selection grows or shrinks. */}
       <VisuallyHidden aria-live="polite">
-        {note?.at === statsKey
+        {note
           ? note.text
           : !isSingleCell &&
             t('spreadsheet.selected', { range: rangeAddress(range) })}

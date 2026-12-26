@@ -4040,7 +4040,9 @@ export function Budget() {
   `statusBar` (sum, average and count of the selection) are on by
   default. `label` names the grid for screen readers.
 - Undo keeps the last 100 changes. If undo or redo would change a locked
-  cell, the whole step waits until you unlock it and try again.
+  cell, the whole step waits until you unlock it and try again. The grid
+  announces which cell prevented the change. Moving the selection or
+  unlocking the cell clears that message.
   Pass back the array `onChange` gave
   you. A new array counts as another file: the undo history is cleared, a
   fill that is going on stops, and an edit closes if its cell changed. So
