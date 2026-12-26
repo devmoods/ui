@@ -61,6 +61,8 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
 - `tests/images.spec.ts`: `Image` with a broken `src` (#31).
 - `tests/bitmap.spec.ts` switches records in a query that returns an
   `ImageBitmap` and refetches a cached bitmap in all three browsers.
+- `tests/audio-buffer.spec.ts` checks that a query returns the new
+  `AudioBuffer` after switching records in all three browsers.
 - `tests/input.spec.ts` checks that a growing reply keeps the caret visible
   and the page or panel in place in all three browsers. It also checks that
   an unlimited field starts at the requested number of rows, and that a

@@ -3070,9 +3070,9 @@ export function Todos({ userId }: { userId: number }) {
   to `fetch`, so old requests are stopped. `data` keeps the last
   result while a new request loads. Equal JSON results keep the same
   reference. Reusing the same cached file inside an otherwise equal result
-  keeps that reference too. A fresh `Blob`, `ArrayBuffer` or `ImageBitmap`
-  replaces the old one even if the sizes match. The download check uses
-  the new record if comparing a field would require calling a getter.
+  keeps that reference too. A fresh `Blob`, `ArrayBuffer`, `AudioBuffer` or
+  `ImageBitmap` replaces the old one even if the sizes match. The download
+  check uses the new record if comparing a field would require calling a getter.
   `useQuery` also gives `loading`, `error` and `refetch`. `loading` is true
   from the first render until the request is done, also in the server HTML,
   so show the loading state on it.

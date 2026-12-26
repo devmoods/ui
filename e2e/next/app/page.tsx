@@ -11,6 +11,7 @@ const pages = [
   '/content-layout',
   '/images',
   '/bitmap',
+  '/audio-buffer',
   '/chips',
   '/segmented',
   '/toggle-group',
