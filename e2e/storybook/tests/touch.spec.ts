@@ -566,6 +566,42 @@ test('a sheet with sizes stays above the keyboard with the field in view', async
   }
 });
 
+test('a prompt focuses its field in the same tap, with the text selected', async ({
+  page,
+}) => {
+  const finger = await fingers(page);
+  await page.goto('/components/Prompt');
+  // The last listener for the tap. iOS opens the keyboard only for a field
+  // that has focus by then.
+  await page.evaluate(() => {
+    window.addEventListener('click', () => {
+      const field = document.activeElement as HTMLInputElement;
+      document.body.dataset.selected = field.value.slice(
+        field.selectionStart!,
+        field.selectionEnd!,
+      );
+    });
+  });
+  await finger.tap(
+    await centerOf(page.getByRole('button', { name: 'Rename album' })),
+  );
+
+  await expect(page.locator('body')).toHaveAttribute(
+    'data-selected',
+    'Summer trip',
+  );
+
+  const dialog = page.getByRole('dialog', { name: 'Rename the album' });
+
+  await expect(dialog.getByRole('textbox', { name: 'Name' })).toBeFocused();
+
+  await page.keyboard.type('Fjelltur');
+  await page.keyboard.press('Enter');
+
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText('The album is called “Fjelltur”.')).toBeVisible();
+});
+
 test('the native look of an action sheet has a close button with a big tap area', async ({
   page,
 }) => {

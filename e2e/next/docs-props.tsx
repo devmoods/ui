@@ -77,6 +77,7 @@ export const props = {
   Commands: { navigate: noop },
   MessageList: { onSave: noop },
   AppHaptics: { children: <p>Inside AppHaptics</p> },
+  RenameButton: { name: 'Summer trip', onRename: noop },
   StopsSheet: { stops: ['Stortinget', 'Grønland'] },
   SaveRecipe: { save: async () => {} },
 };

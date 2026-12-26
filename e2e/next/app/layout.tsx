@@ -5,6 +5,7 @@ import {
   ConfirmProvider,
   enTexts,
   LocaleProvider,
+  PromptProvider,
   ThemeProvider,
   ToastProvider,
 } from '@devmoods/ui';
@@ -25,7 +26,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <ThemeProvider allowDarkMode respectDefaultDarkMode>
             <ToastProvider>
               <ConfirmProvider>
-                <ActionSheetProvider>{children}</ActionSheetProvider>
+                <PromptProvider>
+                  <ActionSheetProvider>{children}</ActionSheetProvider>
+                </PromptProvider>
               </ConfirmProvider>
             </ToastProvider>
           </ThemeProvider>
