@@ -7,6 +7,7 @@ import {
   useKeyboard,
   useStackHistory,
 } from '@devmoods/ui';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
 // A phone app with its pages in the URL. Every path is a page with the same
@@ -78,6 +79,8 @@ function Item({ path }: { path: string }) {
 
 export default function Page() {
   const { path, entries, animate } = useStackHistory(history);
+  const [swipeArea, setSwipeArea] = useState<'edge' | 'screen'>('screen');
+  const router = useRouter();
 
   return (
     <main>
@@ -93,9 +96,15 @@ export default function Page() {
         animate={animate}
         onBack={history.back}
         swipeBack
-        swipeArea="screen"
+        swipeArea={swipeArea}
         avoidKeyboard
       />
+      <button type="button" hidden onClick={() => setSwipeArea('edge')}>
+        Swipe from the edge
+      </button>
+      <button type="button" hidden onClick={() => router.refresh()}>
+        Refresh
+      </button>
       <output hidden>
         {JSON.stringify({ path, entries: entries.map((entry) => entry.path) })}
       </output>

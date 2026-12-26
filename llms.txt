@@ -698,8 +698,10 @@ button or Escape handler can pop a view by updating `views`. Changing
 `views` never calls `onBack`.
 
 Only turn on `swipeBack` in a host where you know there is no native back
-gesture, like an app on the home screen (`useIsStandalone`). Dragging from
-the leading edge reveals the previous view. Let go past half the width, or
+gesture. A browser tab has one. iOS can have one in an app on the home
+screen (`useIsStandalone`) too when the app has pages in the browser's
+history, so try it on a real iPhone first. Dragging from the leading edge
+reveals the previous view. Let go past half the width, or
 flick, to go back. With `swipeArea="screen"` the drag can start anywhere on
 the page, like in iOS 26. The default is `"edge"`. Text fields, sliders,
 charts, horizontal scrollers and nested swipe-enabled stacks keep their own
@@ -770,7 +772,8 @@ reload and links work. Make one for the app, outside the components.
 - A path is the hash with `#`, like `#note/12`. `''` is the root, the page
   under all the others.
 - `history.open(path)` opens a page over the one that shows. Call it from
-  any function. `{ replace: true }` puts the page in place of the top one.
+  any function. `{ replace: true }` puts the page in place of the top one,
+  and the pages below stay.
   `{ reset: true }` starts a new trail, for a pick in a list that stays
   beside the pages on a tablet. The browser's Back still goes to the pages
   before it. Opening the path that shows does nothing.
@@ -780,7 +783,10 @@ reload and links work. Make one for the app, outside the components.
 - `useStackHistory(history)` gives `{ path, entries, animate }`. `entries`
   has a `{ key, path }` for each page, from the first one over the root to
   the one that shows. Make a view of each, and put the root first yourself.
-  It has all paths in the URL, so leave out the ones you do not know. Use
+  It has all paths in the URL, so leave out the ones you do not know. A
+  `path` is as in the URL, also the one `parent` gets: `#park/Bjørn` is
+  `#park/Bj%C3%B8rn`. Read a name with `decodeURIComponent`, which throws on
+  a broken link like `#park/%`. Use
   `key` as the key of the view. It is new for each visit, and the same after
   a reload.
 - `animate` is false when the browser has already moved the page, like with
@@ -790,9 +796,11 @@ reload and links work. Make one for the app, outside the components.
   goes to the root.
 
 Outside React, `history.getState()` gives the same as the hook, and
-`history.subscribe(fn)` calls a function on each change. On the server, and
-until the page is hydrated, only the root is open. Use one history on a
-page. Open pages with `open`, also from links: a plain `<a href="#…">`
+`history.subscribe(fn)` calls a function on each change. `getState` only
+reads: a page that a link opened keeps its key after a reload when something
+uses the hook or `subscribe`, or when the app has opened a page over it. On
+the server, and until the page is hydrated, only the root is open. Use one
+history on a page. Open pages with `open`, also from links: a plain `<a href="#…">`
 starts a new trail. The hash belongs to the pages, so do not use it for
 other things. With a router, use the router's own location.
 
@@ -800,8 +808,8 @@ other things. With a router, use the router's own location.
 
 In iOS the on-screen keyboard covers the bottom of the page, and Safari can
 move the page up. With `avoidKeyboard` the stack stays in the part of the
-screen over the keyboard, and scrolls the focused field into view. Use it on
-a stack that fills the screen. While the keyboard is open the stack sets
+screen over the keyboard, and scrolls the focused field into view, above a
+sticky bar at the bottom. Use it on a stack that fills the screen. While the keyboard is open the stack sets
 `--safe-area-bottom: 0px`, as there is no home indicator over a keyboard. So
 end a bar at the bottom of a view with
 `padding-bottom: var(--safe-area-bottom, env(safe-area-inset-bottom, 0px))`.

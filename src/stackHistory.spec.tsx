@@ -149,6 +149,7 @@ test('replace changes the top page and keeps those below', async () => {
   history.open('#b');
   const [first, second] = keys(history);
   const { length } = window.history;
+
   history.open('#c', { replace: true });
 
   expect(paths(history)).toEqual(['#a', '#c']);
@@ -161,23 +162,41 @@ test('replace changes the top page and keeps those below', async () => {
   expect(paths(history)).toEqual(['#a']);
 });
 
-test('replace of a page from a link keeps the same page under it', async () => {
-  window.history.replaceState(null, '', '#agent/pr');
+test.each([
+  ['a link', () => window.history.replaceState(null, '', '#a/b/c')],
+  ['reset', (history: StackHistory) => history.open('#a/b/c', { reset: true })],
+])(
+  'replace after %s keeps the pages below, whatever the parent is',
+  async (_, start) => {
+    const history = createStackHistory({ parent });
+    start(history);
+    const below = keys(history).slice(0, 2);
+    const { length } = window.history;
+
+    history.open('#edit', { replace: true });
+
+    expect(paths(history)).toEqual(['#a', '#a/b', '#edit']);
+    expect(keys(history).slice(0, 2)).toEqual(below);
+
+    history.open('#other/page', { replace: true });
+
+    expect(paths(history)).toEqual(['#a', '#a/b', '#other/page']);
+
+    await history.back();
+
+    expect(window.location.hash).toBe('#a/b');
+    expect(keys(history)).toEqual(below);
+    expect(window.history).toHaveLength(length);
+  },
+);
+
+test('replace of a link with nothing below gives the new page its parent', () => {
+  window.history.replaceState(null, '', '#a');
   const history = createStackHistory({ parent });
-  const [agent] = keys(history);
-  history.open('#agent/diff', { replace: true });
 
-  expect(paths(history)).toEqual(['#agent', '#agent/diff']);
-  expect(keys(history)[0]).toBe(agent);
+  history.open('#x/y', { replace: true });
 
-  await history.back();
-
-  expect(keys(history)).toEqual([agent]);
-
-  // The pages under another page are others.
-  history.open('#other/pr', { replace: true });
-
-  expect(paths(history)).toEqual(['#other', '#other/pr']);
+  expect(paths(history)).toEqual(['#x', '#x/y']);
 });
 
 test('replace at the root does not take Back out of the app', async () => {
@@ -258,6 +277,47 @@ test('two fast calls go back once', async () => {
   await act(() => Promise.all([history.back(), history.back()]));
 
   expect(paths(history)).toEqual(['#x', '#x/y']);
+});
+
+test('Back called while listeners hear of a Back is the same Back', async () => {
+  window.history.replaceState(null, '', '#a/b/c');
+  const history = createStackHistory({ parent });
+  const inner: Promise<void>[] = [];
+  listen(history).mockImplementationOnce(() => inner.push(history.back()));
+
+  const outer = history.back();
+  await outer;
+
+  expect(inner).toEqual([outer]);
+  expect(inner[0]).toBe(outer);
+  expect(window.location.hash).toBe('#a/b');
+
+  await history.back();
+
+  expect(window.location.hash).toBe('#a');
+});
+
+test('Back cleans up when the browser throws, and can be tried again', async () => {
+  const history = createStackHistory();
+  history.open('#a');
+  const error = new DOMException('Not allowed', 'SecurityError');
+  const added = vi.spyOn(window, 'addEventListener');
+  const removed = vi.spyOn(window, 'removeEventListener');
+  vi.spyOn(window.history, 'back').mockImplementationOnce(() => {
+    throw error;
+  });
+  vi.useFakeTimers();
+
+  await expect(history.back()).rejects.toBe(error);
+
+  expect(vi.getTimerCount()).toBe(0);
+  expect(added).toHaveBeenCalledOnce();
+  expect(removed.mock.calls).toEqual(added.mock.calls);
+
+  vi.useRealTimers();
+  await history.back();
+
+  expect(history.getState().path).toBe('');
 });
 
 test('Back at the root does nothing', async () => {
@@ -463,4 +523,18 @@ test('runs the stack: opens from a plain function, and swipes need no more', asy
   expect(
     await screen.findByRole('button', { name: 'Back from #a' }),
   ).toBeInTheDocument();
+});
+
+test('a new URL has no mark that hides it from the Next.js router', () => {
+  window.history.replaceState({ __NA: true, own: 1 }, '', '#a');
+  const history = createStackHistory();
+  listen(history);
+
+  // The keys were saved, on the same URL.
+  expect(window.history.state).toMatchObject({ __NA: true, own: 1 });
+
+  history.open('#b', { replace: true });
+
+  expect(window.history.state).not.toHaveProperty('__NA');
+  expect(window.history.state).toMatchObject({ own: 1 });
 });

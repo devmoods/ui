@@ -52,7 +52,11 @@ export interface StackHistory {
    * this to `onBack` of `MobileNavigationStack`.
    */
   back: () => Promise<void>;
-  /** The pages now, outside React. The same object until something changes. */
+  /**
+   * The pages now, outside React. The same object until something changes.
+   * Only reads: the keys of a page that a link opened are saved for a reload
+   * when a component or `subscribe` listens, or when the app opens a page.
+   */
   getState: () => StackHistoryState;
   /** Calls the function after each change. Returns a function that stops it. */
   subscribe: (onChange: () => void) => () => void;
@@ -105,11 +109,17 @@ function readTrail(): Trail | null {
 // Keeps what others have in the state of this page.
 function writeTrail(trail: Trail, url?: string) {
   const { state } = window.history;
-  window.history.replaceState(
-    { ...(typeof state === 'object' ? state : null), [STATE_KEY]: trail },
-    '',
-    url,
-  );
+  const next = {
+    ...(typeof state === 'object' ? state : null),
+    [STATE_KEY]: trail,
+  };
+  if (url !== undefined) {
+    // The mark of the Next.js router on its own calls. With it, Next.js does
+    // not see the new URL, and writes the old one back later. It adds the mark
+    // again itself.
+    delete next.__NA;
+  }
+  window.history.replaceState(next, '', url);
 }
 
 /**
@@ -130,9 +140,8 @@ export function createStackHistory({
   let pendingBack: Promise<void> | undefined;
   const listeners = new Set<() => void>();
 
-  // For a page that no page of the app opened. Pages that are the same as in
-  // `known` keep their key, so they stay mounted.
-  function linkTo(path: string, known: StackHistoryEntry[] = []): Trail {
+  // For a page that no page of the app opened.
+  function linkTo(path: string): Trail {
     const paths: string[] = [];
     let next: string | undefined = path;
     // Stops if the parents go in a circle.
@@ -142,12 +151,7 @@ export function createStackHistory({
       next = under && toHash(under);
     }
 
-    return {
-      entries: paths.map((item, i) =>
-        known[i]?.path === item ? known[i] : createEntry(item),
-      ),
-      pushed: false,
-    };
+    return { entries: paths.map(createEntry), pushed: false };
   }
 
   function set(next: Trail, animate: boolean) {
@@ -264,12 +268,15 @@ export function createStackHistory({
     const { replace = false, reset = false } = options;
     const below = replace ? trail.entries.slice(0, -1) : trail.entries;
     let next: Trail;
-    if (!hash || reset) {
+    // With nothing to keep below it, the page is like one from a link.
+    if (!hash || reset || (replace && !trail.pushed && !below.length)) {
       next = linkTo(hash);
-    } else if (replace && !trail.pushed) {
-      next = linkTo(hash, below);
     } else {
-      next = { entries: [...below, createEntry(hash)], pushed: true };
+      next = {
+        entries: [...below, createEntry(hash)],
+        // The browser's entry before this one stays the same.
+        pushed: replace ? trail.pushed : true,
+      };
     }
 
     if (replace) {
@@ -295,25 +302,31 @@ export function createStackHistory({
       return;
     }
 
-    await new Promise<void>((resolve) => {
-      const done = () => {
-        clearTimeout(timer);
-        window.removeEventListener('popstate', onPopState);
-        resolve();
-      };
+    let stop = () => {};
+    try {
+      await new Promise<void>((resolve) => {
+        // Without a popstate the page slides back in, and the user can try
+        // again.
+        const timer = setTimeout(resolve, BACK_TIMEOUT);
+        // Read the URL first, also when no component listens.
+        const onPopState = () => {
+          try {
+            onNavigate();
+          } finally {
+            resolve();
+          }
+        };
+        stop = () => {
+          clearTimeout(timer);
+          window.removeEventListener('popstate', onPopState);
+        };
 
-      // Also when no component listens.
-      const onPopState = () => {
-        onNavigate();
-        done();
-      };
-
-      // Without a popstate the page slides back in, and the user can try
-      // again.
-      const timer = setTimeout(done, BACK_TIMEOUT);
-      window.addEventListener('popstate', onPopState);
-      window.history.back();
-    });
+        window.addEventListener('popstate', onPopState);
+        window.history.back();
+      });
+    } finally {
+      stop();
+    }
   }
 
   function back() {
@@ -325,9 +338,14 @@ export function createStackHistory({
       return Promise.resolve();
     }
 
-    pendingBack = goBack().finally(() => {
+    // Set before `goBack` tells the listeners, as they can call `back` too.
+    let settle!: (result: Promise<void>) => void;
+    pendingBack = new Promise<void>((resolve) => {
+      settle = resolve;
+    }).finally(() => {
       pendingBack = undefined;
     });
+    settle(goBack());
     return pendingBack;
   }
 
