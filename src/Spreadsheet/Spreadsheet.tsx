@@ -970,6 +970,9 @@ function SpreadsheetContent({
     ) {
       pageSelection.removeAllRanges();
     }
+    if (event.defaultPrevented) {
+      return;
+    }
     const source = copyRange();
     const cells = readRange(data, source);
     const texts = cells.map((rowCells, i) =>
@@ -1001,6 +1004,9 @@ function SpreadsheetContent({
   };
 
   const paste = (event: ClipboardEvent | globalThis.ClipboardEvent) => {
+    if (event.defaultPrevented) {
+      return;
+    }
     event.preventDefault();
     if (sheetReadOnly) {
       return;

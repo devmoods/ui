@@ -1444,6 +1444,45 @@ describe('Spreadsheet', () => {
   });
 
   describe('clipboard', () => {
+    it.each(['copy', 'cut', 'paste'] as const)(
+      'leaves the clipboard and cells alone after a cancelled %s',
+      async (type) => {
+        const cancel = (event: React.ClipboardEvent) => event.preventDefault();
+        const { user, onChange } = setup({
+          onCopyCapture: cancel,
+          onCutCapture: cancel,
+          onPasteCapture: cancel,
+        });
+        await user.click(cell(1, 0));
+
+        const contents = clipboard(type, 'Other text');
+
+        expect(text(1, 0)).toBe('Coffee');
+        expect(onChange).not.toHaveBeenCalled();
+        if (type !== 'paste') {
+          expect(contents).toBe('Other text');
+          expect(copiedData).toEqual({ 'text/plain': 'Other text' });
+        }
+      },
+    );
+
+    it('ignores a cancelled paste sent to the body', async () => {
+      const { user, onChange } = setup();
+      await user.click(cell(1, 0));
+      document.body.addEventListener(
+        'paste',
+        (event) => event.preventDefault(),
+        {
+          once: true,
+        },
+      );
+
+      clipboard('paste', 'Other text', document.body);
+
+      expect(text(1, 0)).toBe('Coffee');
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
     it('copies the values as tab separated text', async () => {
       const { user } = setup();
       await user.click(cell(2, 0));
