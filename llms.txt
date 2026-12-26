@@ -1624,22 +1624,24 @@ a `Date` in the time zone of the browser, or `null`. The two fields work like
 
 ```tsx
 import { Button, DateTimePicker, Stack } from '@devmoods/ui';
-import { type SubmitEvent, useState } from 'react';
+import { useState } from 'react';
 
 export function PublishForm() {
   const [publishAt, setPublishAt] = useState<Date | null>(null);
   const [submitted, setSubmitted] = useState(false);
 
-  const submit = (event: SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setSubmitted(true);
-    if (publishAt) {
-      // Send publishAt.toISOString() to your API.
-    }
-  };
-
   return (
-    <Stack as="form" noValidate onSubmit={submit}>
+    <Stack
+      as="form"
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault();
+        setSubmitted(true);
+        if (publishAt) {
+          // Send publishAt.toISOString() to your API.
+        }
+      }}
+    >
       <DateTimePicker
         label="Publish"
         value={publishAt}
@@ -1779,7 +1781,7 @@ Log in with a code. The form is sent when the last digit is in.
 
 ```tsx
 import { Button, OtpInput, Stack, useInputState } from '@devmoods/ui';
-import { useRef, type SubmitEvent } from 'react';
+import { useRef } from 'react';
 
 export function CodeForm({
   email,
@@ -1791,13 +1793,15 @@ export function CodeForm({
   const form = useRef<HTMLFormElement>(null);
   const code = useInputState('');
 
-  const submit = (event: SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    void logIn(code.value);
-  };
-
   return (
-    <Stack as="form" ref={form} onSubmit={submit}>
+    <Stack
+      as="form"
+      ref={form}
+      onSubmit={(event) => {
+        event.preventDefault();
+        void logIn(code.value);
+      }}
+    >
       <OtpInput
         label={`The code we sent to ${email}`}
         name="code"
