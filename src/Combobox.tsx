@@ -14,7 +14,11 @@ import {
   type ReactNode,
 } from 'react';
 
-import { isComposingKey, isCopyOfKey } from './isComposingKey';
+import {
+  isComposingKey,
+  isCopyOfComposingKey,
+  isCopyOfKey,
+} from './isComposingKey';
 import { SearchInput } from './SearchInput';
 import { searchText } from './searchText';
 import { isDisabledField, useOnDisabled } from './useDisabledField';
@@ -302,14 +306,9 @@ export function Combobox({
               event.stopPropagation();
             }
           }}
-          // The keys of an input method are not for the suggestions. Enter
-          // picks a word there, and must not also choose one of them.
+          // The keys of an input method are not for the suggestions.
           onKeyDownCapture={(event) => {
-            const inputKey = inputKeyRef.current;
-            if (
-              isCopyOfKey(event.nativeEvent, inputKey) &&
-              isComposingKey(inputKey)
-            ) {
+            if (isCopyOfComposingKey(event.nativeEvent, inputKeyRef.current)) {
               event.preventDefault();
             }
           }}

@@ -27,7 +27,7 @@ import { HiCheck, HiChevronUpDown, HiXMark } from 'react-icons/hi2';
 import { Backdrop } from './Backdrop';
 import { Button } from './Button';
 import { HelperText, Label, TextErrorMessage } from './Form';
-import { isComposingKey, isCopyOfKey } from './isComposingKey';
+import { isComposingKey, isCopyOfComposingKey } from './isComposingKey';
 import { isEmptyNode } from './isEmptyNode';
 import { OverlayPortal } from './OverlayPortal';
 import { SearchInput } from './SearchInput';
@@ -684,14 +684,9 @@ export function Picker(props: PickerProps) {
 
   const onListKeyDown = (e: KeyboardEvent<HTMLElement>) => {
     byTouch.current = false;
-    // Ariakit sends a copy of a key in the search field to the active option.
-    // The keys of an input method are not for the options. Enter picks a word
-    // there, and must not also choose one of them.
-    const searchKey = searchKeyRef.current;
-    if (isCopyOfKey(e.nativeEvent, searchKey)) {
-      if (isComposingKey(searchKey)) {
-        e.preventDefault();
-      }
+    // The keys of an input method are not for the options.
+    if (isCopyOfComposingKey(e.nativeEvent, searchKeyRef.current)) {
+      e.preventDefault();
       return;
     }
     const isInput =

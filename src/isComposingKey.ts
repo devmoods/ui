@@ -13,11 +13,20 @@ export function isComposingKey(event: KeyboardEvent) {
 
 /**
  * Whether `event` is the copy of `inputKey` that Ariakit sends to the active
- * option, while the key press in the text field is still being handled. The
- * copy does not say that an input method is composing.
+ * option, while the key press in the text field is still being handled.
  */
 export const isCopyOfKey = (
   event: KeyboardEvent,
   inputKey: KeyboardEvent | null,
 ): inputKey is KeyboardEvent =>
   inputKey !== null && inputKey !== event && inputKey.eventPhase !== Event.NONE;
+
+/**
+ * The same, for a key of an input method. Prevent it, or the Enter that picks
+ * a word there also chooses the option. The copy itself does not say that an
+ * input method is composing.
+ */
+export const isCopyOfComposingKey = (
+  event: KeyboardEvent,
+  inputKey: KeyboardEvent | null,
+) => isCopyOfKey(event, inputKey) && isComposingKey(inputKey);

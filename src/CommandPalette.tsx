@@ -17,7 +17,7 @@ import {
 import { IoIosSearch } from 'react-icons/io';
 
 import { Backdrop } from './Backdrop';
-import { isComposingKey } from './isComposingKey';
+import { isComposingKey, isCopyOfComposingKey } from './isComposingKey';
 import { isEmptyNode } from './isEmptyNode';
 import { useModalStack } from './modalStack';
 import { OverlayPortal } from './OverlayPortal';
@@ -417,10 +417,8 @@ function Commands({
     return () => observer.disconnect();
   }, [isOpen, defaultActiveId]);
 
-  // Ariakit passes Enter on to the active item as a new key press, which
-  // no longer says that an input method is composing text. Enter that picks
-  // a candidate must not also run the item.
-  const composing = useRef(false);
+  // The last key press in the search field.
+  const inputKeyRef = useRef<globalThis.KeyboardEvent | null>(null);
 
   // The same function on every render, so typing only renders the items that
   // change (see Item). It calls the newest `onChoose`.
@@ -439,7 +437,6 @@ function Commands({
       item={item}
       defaultActive={item === defaultActiveItem}
       onChoose={chooseItem}
-      composing={composing}
     />
   );
 
@@ -463,7 +460,7 @@ function Commands({
           onFocus={() => setInputFocused(true)}
           onBlur={() => setInputFocused(false)}
           onKeyDownCapture={(event) => {
-            composing.current = isComposingKey(event.nativeEvent);
+            inputKeyRef.current = event.nativeEvent;
           }}
           onKeyDown={(event) => {
             // On touch Safari Ariakit turns virtualFocus off and leaves
@@ -496,6 +493,12 @@ function Commands({
         alwaysVisible
         className={styles.list}
         aria-busy={loading || undefined}
+        // The keys of an input method are not for the items.
+        onKeyDownCapture={(event) => {
+          if (isCopyOfComposingKey(event.nativeEvent, inputKeyRef.current)) {
+            event.preventDefault();
+          }
+        }}
       >
         {shown.map((entry) =>
           isGroup(entry) ? (
@@ -572,12 +575,10 @@ const Item = memo(function Item({
   item,
   defaultActive,
   onChoose,
-  composing,
 }: {
   item: CommandPaletteItem;
   defaultActive: boolean;
   onChoose: (item: CommandPaletteItem) => void;
-  composing: RefObject<boolean>;
 }) {
   const store = Ariakit.useComboboxContext()!;
   const id = useId();
@@ -604,11 +605,6 @@ const Item = memo(function Item({
         return event.currentTarget.ownerDocument.defaultView!.matchMedia(
           '(hover: hover)',
         ).matches;
-      }}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter' && composing.current) {
-          event.preventDefault();
-        }
       }}
       aria-describedby={describedBy || undefined}
       // Ariakit does not click a disabled item.

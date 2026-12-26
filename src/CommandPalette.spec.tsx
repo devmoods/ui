@@ -283,6 +283,8 @@ test('keys of an input method do not run or close it', async () => {
   const user = userEvent.setup();
   render(<App />);
   await openPalette(user);
+  const active = input().getAttribute('aria-activedescendant');
+  fireEvent.keyDown(input(), { key: 'ArrowDown', isComposing: true });
   fireEvent.keyDown(input(), { key: 'Enter', isComposing: true });
   // Safari ends composition with isComposing false and keyCode 229.
   fireEvent.keyDown(input(), {
@@ -296,6 +298,8 @@ test('keys of an input method do not run or close it', async () => {
 
   expect(ran).not.toHaveBeenCalled();
   expect(isOpen()).toBeInTheDocument();
+  expect(active).toBeTruthy();
+  expect(input()).toHaveAttribute('aria-activedescendant', active);
 });
 
 test('opens again with an empty search and the first item active', async () => {
