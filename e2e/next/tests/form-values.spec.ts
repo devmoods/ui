@@ -146,6 +146,33 @@ test.describe('before JavaScript has loaded', () => {
   });
 });
 
+test('a code and a search typed while the page loads are kept', async ({
+  page,
+}) => {
+  let load = () => {};
+  const typed = new Promise<void>((resolve) => {
+    load = resolve;
+  });
+  await page.route('**/*.js*', async (route) => {
+    await typed;
+    await route.continue();
+  });
+  await page.goto('/one-time-code', { waitUntil: 'commit' });
+  const code = page.getByLabel('Code', { exact: true });
+
+  await page.getByRole('searchbox').fill('kiwi');
+  await code.fill('12-34');
+  load();
+  await waitForHydration(page);
+
+  await expect(code).toHaveValue('1234');
+  await expect(page.getByLabel('Codes')).toHaveText('1234');
+
+  await page.getByRole('button', { name: 'Clear search' }).click();
+
+  await expect(page.getByRole('searchbox')).toHaveValue('');
+});
+
 test('text typed while the page loads is kept and sent', async ({ page }) => {
   let load = () => {};
   const typed = new Promise<void>((resolve) => {

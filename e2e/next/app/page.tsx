@@ -49,6 +49,7 @@ const pages = [
   '/tables',
   '/times',
   '/form-values',
+  '/one-time-code',
   '/date-time',
   '/toast-overlays',
   '/top-layer',

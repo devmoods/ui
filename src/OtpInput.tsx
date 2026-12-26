@@ -15,6 +15,7 @@ import {
 import { HelperText, Label, TextErrorMessage } from './Form';
 import { useFormReset } from './useFormReset';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
+import { useTextBeforeHydration } from './useTextBeforeHydration';
 import { cx, useForkedRef, withAs } from './utils';
 
 export interface OtpInputProps {
@@ -179,6 +180,30 @@ export const OtpInput = withAs<OtpInputProps, 'input'>(function OtpInput({
       setCompleted({ code: next });
     }
   };
+
+  // Focus from before React, also from `autoFocus`, sent no event to it.
+  useSafeLayoutEffect(() => {
+    const input = inputRef.current!;
+    if (input.matches(':focus')) {
+      setFocused(true);
+      readSelection(input);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // A code can be typed or filled in while the page loads, before React is
+  // there. It goes the same way as one typed later.
+  useTextBeforeHydration(
+    inputRef,
+    code,
+    (text) => {
+      const input = inputRef.current!;
+      // React only calls onChange for text it has not seen in the field.
+      input.value = code;
+      setNativeValue(input, text);
+    },
+    () => {},
+  );
 
   // onComplete runs after the render with the new value, not in the change
   // handler. Then a parent that keeps the value in state has it too, and a
