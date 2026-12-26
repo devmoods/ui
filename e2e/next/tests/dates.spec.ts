@@ -115,10 +115,11 @@ test('what is on the page follows the machine to a new time zone', async ({
   await expect(day).toHaveValue('20.10.2026');
 
   await travelTo('America/Los_Angeles');
-  await page.getByRole('button', { name: 'Render' }).click();
+  // The time is read again when the user comes back to the tab.
+  await page.evaluate(() =>
+    document.dispatchEvent(new Event('visibilitychange')),
+  );
 
-  await expect(day).toHaveValue('19.10.2026');
-  await expect(trip).toHaveValue('19.10.2026 – 24.10.2026');
   await expect(page.getByTestId('time')).toHaveAttribute(
     'title',
     /^October 19, 2026/,
@@ -183,6 +184,11 @@ test.describe('layout', () => {
   };
 
   test('the calendar has the same size before and after hydration', async ({
+  await page.getByRole('button', { name: 'Render' }).click();
+
+  await expect(day).toHaveValue('19.10.2026');
+  await expect(trip).toHaveValue('19.10.2026 – 24.10.2026');
+
     page,
   }) => {
     // November 2026 has six weeks, with Monday first.

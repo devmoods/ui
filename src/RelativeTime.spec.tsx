@@ -318,6 +318,31 @@ test('the clock starts again after the last one was unmounted', async () => {
   expect(screen.getByText('1 minute ago')).toBeInTheDocument();
 });
 
+test('the full date follows the machine when the user comes back to the tab', async () => {
+  const machine = mockMachineZone('Europe/Oslo');
+  onTestFinished(machine.restore);
+  const date = new Date('2026-10-20T00:30:00Z');
+  render(
+    <>
+      <RelativeTime date={date} />
+      <RelativeTime date={date} timeZone="Europe/Oslo" />
+    </>,
+  );
+  const [local, oslo] = Array.from(document.querySelectorAll('time'));
+  const { textContent } = local;
+
+  expect(local.title).toMatch(/^October 20, 2026/);
+
+  await machine.travelTo('America/Los_Angeles');
+  act(() => {
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+
+  expect(local).toHaveTextContent(textContent);
+  expect(local.title).toMatch(/^October 19, 2026/);
+  expect(oslo.title).toMatch(/^October 20, 2026/);
+});
+
 test('shows a date without a time as a day, with no time in the tooltip', async () => {
   // Local time, so the test holds in every time zone.
   vi.setSystemTime(new Date(2026, 11, 11, 15, 0));

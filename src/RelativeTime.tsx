@@ -52,8 +52,6 @@ function subscribeToClock(listener: () => void) {
   };
 }
 
-const noSubscribe = () => () => {};
-
 // A number, so a new `Date` with the same time does not render again.
 // `NaN` when the date is missing or not valid.
 function toTime(date: DateIsh | number) {
@@ -172,21 +170,19 @@ export function RelativeTime({
   }, [text]);
 
   // The full date depends on the time zone, which can be another one on the
-  // server. It is only added in the browser, after hydration.
-  const hydrated = useSyncExternalStore(
-    noSubscribe,
-    () => true,
-    () => false,
+  // server. It is only added in the browser, after hydration. The machine can
+  // get a new time zone while the page is open, so it is read with the clock.
+  const machineZone = useSyncExternalStore(
+    subscribeToClock,
+    machineZoneKey,
+    () => null,
   );
+  const hasFullDate = machineZone !== null && valid && title === undefined;
   const timeZone =
-    hydrated && valid && title === undefined && isInstant(date!)
-      ? toTimeZone(timeZoneProp)
-      : undefined;
-  // Written again in each render, as the machine can have a new time zone.
-  const fullDate =
-    hydrated && valid && title === undefined
-      ? formatFullDate(time, locale ?? 'en', timeZone, dateOnly)
-      : undefined;
+    hasFullDate && isInstant(date!) ? toTimeZone(timeZoneProp) : undefined;
+  const fullDate = hasFullDate
+    ? formatFullDate(time, locale ?? 'en', timeZone, dateOnly)
+    : undefined;
 
   const dateTime = valid ? toHtmlDateTime(date, time) : undefined;
 
