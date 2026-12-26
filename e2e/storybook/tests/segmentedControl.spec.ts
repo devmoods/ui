@@ -212,12 +212,12 @@ function intentCountContrasts(group: Locator) {
         const under = ['white', page, track, ...fill(segment)];
         const behind = [...under, count.backgroundColor];
         return [
-          label.getAttribute('data-intent'),
+          label.getAttribute('data-intent')!,
           {
             count: contrast(paint(...behind), paint(...behind, count.color)),
             label: contrast(paint(...under), paint(...under, segment.color)),
           },
-        ];
+        ] as const;
       }),
     );
   });
