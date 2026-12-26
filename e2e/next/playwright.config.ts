@@ -53,6 +53,8 @@ export default defineConfig({
     // stack tests run in all three.
     // Sticky elements and focus after a tap differ between browsers, so the
     // floating bar and the message field run in all three.
+    // Browsers differ in their events and state for Back and Forward, so the
+    // stack history test runs in all three.
     // The useQuery tests use each engine's native ImageBitmap and AudioBuffer.
     // The remaining tests run in Chromium only.
     {
@@ -76,6 +78,7 @@ export default defineConfig({
         'form-values.spec.ts',
         'floating.spec.ts',
         'message-input.spec.ts',
+        'stack-history.spec.ts',
       ],
       use: { ...devices['Desktop Firefox'] },
     },
@@ -106,6 +109,7 @@ export default defineConfig({
         'form-values.spec.ts',
         'floating.spec.ts',
         'message-input.spec.ts',
+        'stack-history.spec.ts',
         'navigation-stack-focus.spec.ts',
         'date-time.spec.ts',
       ],

@@ -41,6 +41,8 @@ export * from './Loader';
 export * from './Logo';
 export * from './MessageInput';
 export * from './MobileNavigationStack';
+export * from './stackHistory';
+export * from './useKeyboard';
 export * from './Modal';
 export * from './Money';
 export * from './NumberInput';

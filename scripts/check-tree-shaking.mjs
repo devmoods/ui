@@ -130,15 +130,16 @@ const cases = [
     // The menu of the row actions, with Ariakit. About 50 KB.
     later: 'dist/ListGroupMenu.js',
     // About 7 KB is the swipe, the long press and the buttons, which must be
-    // there for the first touch. It is ~9.4 KB on Node 26, and Node 24 in CI
+    // there for the first touch. It is ~9.5 KB on Node 26, and Node 24 in CI
     // can give a little more.
     maxGzip: 9.7,
   },
   // With DateTimePicker, UploadList, the limits and messages of FileInput,
-  // the options Picker loads from a server, the row actions of ListGroup, and
-  // FloatingBar, MessageInput and ScrollToEndButton (~1.4 KB), the full
-  // library gzips to ~203.8 KB on Node 26. Node 24 in CI gives 0.7 KB more.
-  { code: "export * from '@devmoods/ui';", maxGzip: 205.5 },
+  // the options Picker loads from a server, the row actions of ListGroup,
+  // createStackHistory, and FloatingBar, MessageInput and ScrollToEndButton,
+  // the full library gzips to ~207.1 KB on Node 26. Node 24 in CI gives about
+  // 0.7 KB more.
+  { code: "export * from '@devmoods/ui';", maxGzip: 208.5 },
 ];
 
 // Dependencies are bundled, like in an app, so the check also sees a

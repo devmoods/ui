@@ -959,10 +959,13 @@ async function holdNavigationSlides(stack: Locator) {
   await stack.evaluate((el) => {
     new MutationObserver(() => {
       for (const panel of el.children) {
-        for (const slide of panel.getAnimations()) {
+        for (const slide of [
+          ...panel.getAnimations(),
+          ...panel.lastElementChild!.getAnimations(),
+        ]) {
           if (
             slide instanceof CSSTransition &&
-            slide.transitionProperty === 'transform' &&
+            /transform|opacity/.test(slide.transitionProperty) &&
             slide.playState === 'running'
           ) {
             slide.pause();
@@ -980,7 +983,7 @@ async function holdNavigationSlides(stack: Locator) {
 }
 
 for (const dir of ['ltr', 'rtl', 'CSS rtl']) {
-  test(`navigation slides over the stationary list and reverses on Escape in ${dir}`, async ({
+  test(`navigation slides, moves the list along and reverses on Escape in ${dir}`, async ({
     page,
   }) => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -1004,6 +1007,19 @@ for (const dir of ['ltr', 'rtl', 'CSS rtl']) {
       const box = (await editor.boundingBox())!;
       return ((box.x - origin.x) / box.width) * (dir === 'ltr' ? 1 : -1);
     };
+    // The list goes 30% to the side while the editor comes in, on the same
+    // curve, and gets darker.
+    const expectListAlong = async (entered: number) => {
+      const box = (await list.boundingBox())!;
+      const moved = ((origin.x - box.x) / box.width) * (dir === 'ltr' ? 1 : -1);
+
+      expect(moved).toBeCloseTo(0.3 * entered, 2);
+      expect(
+        await list.evaluate((el) =>
+          Number(getComputedStyle(el.lastElementChild!).opacity),
+        ),
+      ).toBeCloseTo(entered, 1);
+    };
     await finger.tap(point);
 
     await expect(editor).toBeVisible();
@@ -1012,7 +1028,7 @@ for (const dir of ['ltr', 'rtl', 'CSS rtl']) {
 
     expect(entering).toBeGreaterThan(0);
     expect(entering).toBeLessThan(1);
-    expect(await list.boundingBox()).toEqual(origin);
+    await expectListAlong(1 - entering);
     await expect(list.locator(':scope > [tabindex]')).toHaveJSProperty(
       'inert',
       true,
@@ -1030,7 +1046,7 @@ for (const dir of ['ltr', 'rtl', 'CSS rtl']) {
     );
     expect(await offset()).toBeGreaterThan(entering);
     expect(await offset()).toBeLessThan(1);
-    expect(await list.boundingBox()).toEqual(origin);
+    await expectListAlong(1 - (await offset()));
 
     // Reopen before the old pop finishes, then cancel a fresh pop.
     await page.keyboard.press('Enter');
@@ -1055,6 +1071,7 @@ for (const dir of ['ltr', 'rtl', 'CSS rtl']) {
 
     await expect(panels).toHaveCount(1);
     await expect(city).toBeInViewport();
+    expect(await list.boundingBox()).toEqual(origin);
   });
 }
 
@@ -1256,7 +1273,7 @@ for (const direction of ['push', 'pop']) {
     await expect(editor).toHaveCSS('transform', 'none');
 
     const x = (await editor.boundingBox())!.x + 8;
-    await finger.drag({ x, y }, { x: x + 180, y });
+    await finger.drag({ x, y }, { x: x + 240, y });
 
     await expect(editor).toHaveCount(0);
     await expect(
@@ -1397,7 +1414,7 @@ test('a view focused after a tap or a swipe has no focus ring, after a key it ha
   );
   const box = (await trips.boundingBox())!;
   const from = { x: box.x + 10, y: box.y + box.height * 0.7 };
-  await finger.drag(from, { x: from.x + 180, y: from.y });
+  await finger.drag(from, { x: from.x + 240, y: from.y });
 
   await expect(draft).toHaveCount(0);
 
@@ -1484,7 +1501,7 @@ test('edge swipe previews, cancels and goes back just one view', async ({
     .toBe(left);
   await expect(back).toBeVisible();
 
-  await finger.drag(from, { x: from.x + 180, y: from.y });
+  await finger.drag(from, { x: from.x + 240, y: from.y });
 
   await expect(back).toHaveCount(0);
   await expect(draft).toHaveValue(note);
@@ -1528,7 +1545,7 @@ test('React Router handles browser Back without an extra pop or slide', async ({
   );
   const box = (await account.boundingBox())!;
   const from = { x: box.x + 8, y: box.y + box.height - 30 };
-  await finger.drag(from, { x: from.x + 180, y: from.y });
+  await finger.drag(from, { x: from.x + 240, y: from.y });
 
   await expect(profile).toBeVisible();
 
@@ -1590,7 +1607,7 @@ test('React Router keeps a swiped profile off screen until browser Back updates 
       },
     };
   });
-  await finger.drag(from, { x: from.x + 180, y: from.y });
+  await finger.drag(from, { x: from.x + 240, y: from.y });
 
   await expect.poll(() => historyBack.evaluate((h) => h.calls)).toEqual([-1]);
 
