@@ -1152,6 +1152,71 @@ describe.each(controls)('$name', (control) => {
             : '2026-01-01 - 2026-01-05';
 
       test.each(['before', 'after'])(
+        'drops the draft when a reset disables the fieldset and is canceled %s blur',
+        async (order) => {
+          const user = userEvent.setup();
+          const change = vi.fn();
+
+          function Form() {
+            const [disabled, setDisabled] = useState(false);
+
+            return (
+              <form
+                data-testid="form"
+                onReset={(event) => {
+                  if (order === 'before') {
+                    event.preventDefault();
+                  }
+                  screen.getByText('Next').focus();
+                  setDisabled(true);
+                  if (order === 'after') {
+                    event.preventDefault();
+                  }
+                }}
+              >
+                <fieldset disabled={disabled}>
+                  {control.render({
+                    ...control.controlled,
+                    name: 'it',
+                    'data-testid': 'field',
+                    onChange: change,
+                  })}
+                </fieldset>
+                <button type="button" onClick={() => setDisabled(false)}>
+                  Next
+                </button>
+              </form>
+            );
+          }
+
+          render(<Form />);
+          const form = screen.getByTestId<HTMLFormElement>('form');
+          const sent = () => [...new FormData(form).entries()];
+          const saved = sent();
+          const shown = control.shown(field());
+
+          await user.clear(field());
+          await user.keyboard(draft);
+
+          expect(field()).toHaveValue(draft);
+
+          act(() => form.reset());
+          await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+
+          expect(field()).toBeDisabled();
+          expect(field()).toHaveValue(shown);
+          expect(sent()).toEqual([]);
+
+          await user.click(screen.getByText('Next'));
+
+          expect(field()).toBeEnabled();
+          expect(field()).toHaveValue(shown);
+          expect(sent()).toEqual(saved);
+          expect(change).not.toHaveBeenCalled();
+        },
+      );
+
+      test.each(['before', 'after'])(
         'keeps a new value when the app cancels %s moving focus during reset',
         async (order) => {
           const user = userEvent.setup();

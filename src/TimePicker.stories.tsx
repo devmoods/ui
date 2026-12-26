@@ -61,7 +61,8 @@ export function Playground() {
         time you picked but did not save with OK is dropped. Tab moves on to the
         next field, closes the list and saves a time you typed. A new time from
         the app replaces an unfinished edit even when the app cancels a form
-        reset. Watch the value under the field to see what is saved.
+        reset. If the handler moves focus and disables the surrounding fieldset,
+        the field shows the saved time.
       </Intro>
       <PlaygroundLayout
         code={code}

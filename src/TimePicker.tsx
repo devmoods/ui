@@ -764,6 +764,7 @@ function TimePickerContent({
     inputRef,
     hasUserInput ? textValue : null,
     () => commitFromText(),
+    () => discardTyping(),
   );
 
   // Parse and commit from text input

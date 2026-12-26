@@ -343,6 +343,7 @@ function DateRangePickerContent({
     inputRef,
     hasUserInput ? textValue : null,
     () => finishTyping(),
+    () => discardTyping(),
   );
 
   const commitFromText = () => {

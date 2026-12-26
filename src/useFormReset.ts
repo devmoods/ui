@@ -123,31 +123,37 @@ export function isResetting(
   return false;
 }
 
-// After a canceled reset, finish only the same editable draft, with the
-// latest limits. A picker passes null when the draft has been discarded.
+// After a canceled reset, finish only the same draft, with the latest
+// limits. A disabled fieldset can lock a field without changing its props.
+// Pickers then discard their text. Numeric fields keep it until unlocked.
 export function useDeferBlurOnReset(
   resets: ReadonlySet<PendingReset>,
   inputRef: RefObject<HTMLInputElement | null>,
   text: string | null,
   commit: (field: HTMLInputElement) => void,
+  discardOnLock?: () => void,
 ) {
-  const latest = useRef({ text, commit });
+  const latest = useRef({ text, commit, discardOnLock });
   useSafeLayoutEffect(() => {
-    latest.current = { text, commit };
+    latest.current = { text, commit, discardOnLock };
   });
 
   return () => {
     const field = inputRef.current;
     return isResetting(resets, () => {
       if (
-        field &&
-        field === inputRef.current &&
-        text !== null &&
-        text === latest.current.text &&
-        !isResetting(resets) &&
-        !field.readOnly &&
-        !isDisabledField(field)
+        !field ||
+        field !== inputRef.current ||
+        text === null ||
+        text !== latest.current.text ||
+        isResetting(resets)
       ) {
+        return;
+      }
+
+      if (field.readOnly || isDisabledField(field)) {
+        latest.current.discardOnLock?.();
+      } else {
         latest.current.commit(field);
       }
     });
