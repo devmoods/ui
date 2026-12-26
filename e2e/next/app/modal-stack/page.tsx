@@ -75,6 +75,23 @@ function Item() {
   );
 }
 
+// One modal closes as the other opens. The second is first in the page.
+function Steps() {
+  const [step, setStep] = useState(0);
+
+  return (
+    <>
+      <Modal title="Step 2" isOpen={step === 2} onDismiss={() => setStep(0)}>
+        <Button onClick={() => setStep(1)}>Back</Button>
+      </Modal>
+      <Button onClick={() => setStep(1)}>Sign up</Button>
+      <Modal title="Step 1" isOpen={step === 1} onDismiss={() => setStep(0)}>
+        <Button onClick={() => setStep(2)}>Next</Button>
+      </Modal>
+    </>
+  );
+}
+
 // The order can close and open again while the receipt is open on top of it.
 function Order({ name, orderFirst }: { name: string; orderFirst: boolean }) {
   const [ordering, setOrdering] = useState(false);
@@ -171,6 +188,7 @@ export default function Page() {
         <Editor name="Kari" dialogFirst={false} />
         <Editor name="Ola" dialogFirst />
         <Item />
+        <Steps />
         <Order name="First" orderFirst />
         <Order name="Last" orderFirst={false} />
         <Actions label="Actions" />

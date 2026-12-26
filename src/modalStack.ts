@@ -11,16 +11,16 @@ type DialogRef = RefObject<HTMLElement | null>;
 // backdrops, and empty means one of any dialog.
 const LEFT_ALONE = 'data-backdrop';
 
-// Every modal that is rendered, also the closed ones. They keep their portal
-// in the page. A list, as a search in the page does not see shadow roots.
-const modals = new Set<DialogRef>();
+// Every modal that is rendered, also the closed ones, with what opened it
+// last. They keep their portal in the page. A list, as a search in the page
+// does not see shadow roots.
+const modals = new Map<DialogRef, RefObject<Element[]>>();
 
 interface OpenModal {
   /** The modals that were open under it when it opened. They are inert. */
   covered: Set<DialogRef>;
   /** Lets Ariakit find out again what to make inert. */
   refresh: () => void;
-  openers: Element[];
 }
 
 // The modals that are open, in the order they opened.
@@ -31,7 +31,7 @@ function otherPortals(element: Element) {
   const around = new Set(composedAncestors(element));
   const portals: [HTMLElement, DialogRef][] = [];
 
-  for (const modal of modals) {
+  for (const modal of modals.keys()) {
     // The dialog is a child of its portal, next to its backdrop.
     const portal = modal.current?.parentElement;
     if (
@@ -63,7 +63,7 @@ export function useModalStack(
   const [treeKey, refresh] = useReducer((count: number) => count + 1, 0);
 
   useSafeLayoutEffect(() => {
-    modals.add(dialogRef);
+    modals.set(dialogRef, openersRef);
     return () => {
       modals.delete(dialogRef);
     };
@@ -90,11 +90,7 @@ export function useModalStack(
       }
     }
 
-    openModals.set(dialogRef, {
-      covered: new Set(openModals.keys()),
-      refresh,
-      openers: openersRef.current,
-    });
+    openModals.set(dialogRef, { covered: new Set(openModals.keys()), refresh });
     return () => {
       openModals.delete(dialogRef);
     };
@@ -189,8 +185,11 @@ function findOpeners(dialog: HTMLElement | null) {
   if (around === dialog) {
     return null;
   }
-  const below = Array.from(openModals).find(([ref]) => ref.current === around);
-  return [focused, ...(below?.[1].openers ?? [])];
+  // Also a modal that closes as this one opens, like the step before it.
+  const [, below] =
+    Array.from(modals).find(([ref]) => ref.current === around) ?? [];
+  // Each once, or the list grows when the user goes back and forth.
+  return Array.from(new Set([focused, ...(below?.current ?? [])]));
 }
 
 /**

@@ -71,6 +71,37 @@ test('a question that removes the Modal it was asked from gives focus to what op
   await expect(edit).toBeFocused();
 });
 
+test('a modal that opens as another closes gives focus to what opened the first', async ({
+  page,
+}) => {
+  const signUp = page.getByRole('button', { name: 'Sign up' });
+  const first = page.getByRole('dialog', { name: 'Step 1' });
+  const second = page.getByRole('dialog', { name: 'Step 2' });
+  const next = first.getByRole('button', { name: 'Next' });
+  await signUp.press('Enter');
+  await next.press('Enter');
+
+  await expect(first).toBeHidden();
+  await expect(second).toBeVisible();
+
+  await page.keyboard.press('Escape');
+
+  await expect(second).toBeHidden();
+  await expect(signUp).toBeFocused();
+
+  await signUp.press('Enter');
+  await next.press('Enter');
+  await second.getByRole('button', { name: 'Back' }).press('Enter');
+
+  await expect(second).toBeHidden();
+  await expect(next).toBeVisible();
+
+  await page.keyboard.press('Escape');
+
+  await expect(first).toBeHidden();
+  await expect(signUp).toBeFocused();
+});
+
 for (const name of ['First', 'Last']) {
   test(`a modal opened again from the one on top of it can be used (${name} in the page)`, async ({
     page,

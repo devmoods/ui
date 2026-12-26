@@ -283,6 +283,55 @@ test.each(['before', 'when'])(
   },
 );
 
+// One modal instead of the other, like the steps of a sign-up. The one that
+// opens knows what opened the one that closes in the same update.
+test.each([
+  ['before', 1],
+  ['after', 1],
+  ['after', 4],
+  ['before', 5],
+])(
+  'focus goes back after a swap to a modal placed %s the first one (swaps: %s)',
+  async (place, swaps) => {
+    const user = userEvent.setup();
+    function Steps() {
+      const [step, setStep] = useState(0);
+      const two = (
+        <Modal title="Two" isOpen={step === 2} onDismiss={() => setStep(0)}>
+          <Button onClick={() => setStep(1)}>To one</Button>
+        </Modal>
+      );
+      return (
+        <>
+          <Button onClick={() => setStep(1)}>Start</Button>
+          {place === 'before' && two}
+          <Modal title="One" isOpen={step === 1} onDismiss={() => setStep(0)}>
+            <Button onClick={() => setStep(2)}>To two</Button>
+          </Modal>
+          {place === 'after' && two}
+        </>
+      );
+    }
+    render(<Steps />);
+
+    await user.click(screen.getByRole('button', { name: 'Start' }));
+    for (let swap = 0; swap < swaps; swap++) {
+      const name = swap % 2 === 0 ? 'To two' : 'To one';
+      await user.click(await screen.findByRole('button', { name }));
+    }
+    const last = await screen.findByRole('dialog', {
+      name: swaps % 2 === 0 ? 'One' : 'Two',
+    });
+    await waitFor(() => expect(last).toContainElement(focused()));
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(last).not.toBeVisible());
+
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Start' })).toHaveFocus(),
+    );
+  },
+);
+
 test('the work to open one of many modals grows evenly with their number', async () => {
   const contains = vi.spyOn(Node.prototype, 'contains');
 
