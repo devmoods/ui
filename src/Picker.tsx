@@ -27,6 +27,7 @@ import { HiCheck, HiChevronUpDown, HiXMark } from 'react-icons/hi2';
 import { Backdrop } from './Backdrop';
 import { Button } from './Button';
 import { HelperText, Label, TextErrorMessage } from './Form';
+import { isComposingKey, isCopyOfKey } from './isComposingKey';
 import { isEmptyNode } from './isEmptyNode';
 import { OverlayPortal } from './OverlayPortal';
 import { SearchInput } from './SearchInput';
@@ -678,8 +679,21 @@ export function Picker(props: PickerProps) {
     setWindowStart(clampStart(index - WINDOW_SIZE / 2, total));
   };
 
+  // The last key press in the search field.
+  const searchKeyRef = useRef<globalThis.KeyboardEvent | null>(null);
+
   const onListKeyDown = (e: KeyboardEvent<HTMLElement>) => {
     byTouch.current = false;
+    // Ariakit sends a copy of a key in the search field to the active option.
+    // The keys of an input method are not for the options. Enter picks a word
+    // there, and must not also choose one of them.
+    const searchKey = searchKeyRef.current;
+    if (isCopyOfKey(e.nativeEvent, searchKey)) {
+      if (isComposingKey(searchKey)) {
+        e.preventDefault();
+      }
+      return;
+    }
     const isInput =
       e.target != null &&
       typeof e.target === 'object' &&
@@ -691,6 +705,12 @@ export function Picker(props: PickerProps) {
     if (e.key === 'Escape' && isInput) {
       e.stopPropagation();
       return;
+    }
+    if (isInput) {
+      searchKeyRef.current = e.nativeEvent;
+      if (isComposingKey(e.nativeEvent)) {
+        return;
+      }
     }
     const { activeId } = store.getState();
     const activeIndex = shownOptions.findIndex(

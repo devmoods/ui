@@ -10,3 +10,14 @@ export function isComposingKey(event: KeyboardEvent) {
   // oxlint-disable-next-line typescript/no-deprecated
   return event.isComposing || event.keyCode === 229;
 }
+
+/**
+ * Whether `event` is the copy of `inputKey` that Ariakit sends to the active
+ * option, while the key press in the text field is still being handled. The
+ * copy does not say that an input method is composing.
+ */
+export const isCopyOfKey = (
+  event: KeyboardEvent,
+  inputKey: KeyboardEvent | null,
+): inputKey is KeyboardEvent =>
+  inputKey !== null && inputKey !== event && inputKey.eventPhase !== Event.NONE;

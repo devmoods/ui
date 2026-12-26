@@ -2851,6 +2851,37 @@ describe('with a function in options', () => {
     );
   });
 
+  // Chrome and Firefox mark the key that ends the composing. Safari only
+  // gives it keyCode 229.
+  test.each([{ isComposing: true }, { keyCode: 229 }])(
+    'the keys of an input method do not choose an option (%o)',
+    async (composing) => {
+      const onChange = vi.fn();
+      const { user, field } = renderPicker({
+        options: customers,
+        searchable: true,
+        onChange,
+      });
+      await user.click(field);
+      await user.type(searchField(), 'fjord');
+      const [first, second] = screen.getAllByRole('option');
+      await waitFor(() => expect(first).toHaveAttribute('data-active-item'));
+
+      for (const key of ['ArrowDown', 'End', 'Enter']) {
+        fireEvent.keyDown(searchField(), { key, ...composing });
+      }
+      await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+
+      expect(onChange).not.toHaveBeenCalled();
+      expect(first).toHaveAttribute('data-active-item');
+      expect(second).not.toHaveAttribute('data-active-item');
+
+      await user.keyboard('{Enter}');
+
+      expect(onChange).toHaveBeenCalledExactlyOnceWith('1');
+    },
+  );
+
   test('stops an old request, and ignores its answer', async () => {
     const { loadOptions, request } = slowServer();
     const { user, field } = renderPicker({ options: loadOptions });

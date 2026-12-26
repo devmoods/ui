@@ -14,7 +14,7 @@ import {
   type ReactNode,
 } from 'react';
 
-import { isComposingKey } from './isComposingKey';
+import { isComposingKey, isCopyOfKey } from './isComposingKey';
 import { SearchInput } from './SearchInput';
 import { searchText } from './searchText';
 import { isDisabledField, useOnDisabled } from './useDisabledField';
@@ -295,16 +295,22 @@ export function Combobox({
           // on to a parent, like a menu that closes on Escape, as the input
           // handles the real one.
           onKeyDown={(event) => {
-            const inputKey = inputKeyRef.current;
-            // The key press on the input is still being handled, so this
-            // is the copy.
             if (
               event.key === 'Escape' &&
-              inputKey &&
-              inputKey !== event.nativeEvent &&
-              inputKey.eventPhase !== Event.NONE
+              isCopyOfKey(event.nativeEvent, inputKeyRef.current)
             ) {
               event.stopPropagation();
+            }
+          }}
+          // The keys of an input method are not for the suggestions. Enter
+          // picks a word there, and must not also choose one of them.
+          onKeyDownCapture={(event) => {
+            const inputKey = inputKeyRef.current;
+            if (
+              isCopyOfKey(event.nativeEvent, inputKey) &&
+              isComposingKey(inputKey)
+            ) {
+              event.preventDefault();
             }
           }}
           className={styles.combobox}
