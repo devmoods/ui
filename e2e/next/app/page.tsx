@@ -27,6 +27,7 @@ const pages = [
   '/list-actions',
   '/list-actions/layouts',
   '/list-actions/sheet',
+  '/list-actions/refresh',
   '/lightbox',
   '/lightbox-delete',
   '/lightbox-zoom',

@@ -19,6 +19,7 @@ import {
 } from './ListGroup';
 import { LocaleProvider } from './LocaleProvider';
 import { MobileNavigationStack } from './MobileNavigationStack';
+import { PullToRefresh } from './PullToRefresh';
 
 const ROW_WIDTH = 400;
 const BUTTONS_WIDTH = 159;
@@ -974,6 +975,46 @@ describe('the finger that opened the menu', () => {
       expect(onMove).toHaveBeenCalledTimes(2);
     },
   );
+
+  test.each([
+    ['', () => {}],
+    [
+      ', also when the browser cancels the pointer',
+      () => fireEvent.pointerCancel(screen.getByText('Kari'), pointer()),
+    ],
+  ])('does not refresh the page%s', async (_, afterHold) => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const onRefresh = vi.fn();
+    render(
+      <PullToRefresh onRefresh={onRefresh}>
+        <Messages onSelect={() => {}} />
+      </PullToRefresh>,
+    );
+    const title = screen.getByText('Kari');
+    const at = (clientY: number) => ({ touches: [{ clientX: 300, clientY }] });
+    const pull = async (hold: () => unknown) => {
+      fireEvent.pointerDown(title, pointer());
+      fireEvent.touchStart(title, at(20));
+      await hold();
+      fireEvent.touchMove(title, at(120));
+      fireEvent.touchMove(title, at(320));
+      fireEvent.pointerUp(title, pointer());
+      fireEvent.touchEnd(title, { touches: [] });
+    };
+
+    await pull(async () => {
+      await act(() => vi.advanceTimersByTimeAsync(500));
+      afterHold();
+    });
+
+    expect(await screen.findByRole('menu')).toBeVisible();
+    expect(onRefresh).not.toHaveBeenCalled();
+
+    // Without a hold it does.
+    await pull(() => {});
+
+    expect(onRefresh).toHaveBeenCalledTimes(1);
+  });
 
   test('moves it again when the end of the touch never came', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });

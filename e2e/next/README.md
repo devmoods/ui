@@ -300,7 +300,8 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   what is typed, and focus never goes to a part that is swiped away. When the
   menu can not load, the buttons of a swipe are all there. In a `Modal` with
   `sizes`, a swipe moves only the row, a drag up or down only the sheet, and
-  the finger that opened the menu moves neither. Touch and keys, in Chromium.
+  the finger that opened the menu moves neither. In a `PullToRefresh` that
+  finger does not refresh. Touch and keys, in Chromium.
 - `tests/slider.spec.ts`: the colored track of a `Slider` without a `value`
   follows the value when new limits or a new step move it.
 - `tests/modal-stack.spec.ts`: a `Dialog` or `CommandPalette` beside an

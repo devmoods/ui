@@ -37,6 +37,51 @@ async function finger(page: Page, row: Locator, fromEnd = 60) {
   };
 }
 
+const exactRow = (page: Page, name: string) =>
+  page
+    .getByRole('listitem')
+    .filter({ has: page.getByText(name, { exact: true }) });
+
+/** One finger that goes through all of these places, from the first. */
+async function path(page: Page, points: [number, number][]) {
+  const cdp = await page.context().newCDPSession(page);
+  const send = (type: 'touchStart' | 'touchMove', x: number, y: number) =>
+    cdp.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: [{ x, y, id: 1 }],
+    });
+  const [start, ...rest] = points;
+  let [x, y] = start;
+  await send('touchStart', x, y);
+  return {
+    go: async () => {
+      for (const [nextX, nextY] of rest) {
+        for (let i = 1; i <= 10; i++) {
+          await send(
+            'touchMove',
+            x + ((nextX - x) * i) / 10,
+            y + ((nextY - y) * i) / 10,
+          );
+          await page.waitForTimeout(16);
+        }
+        [x, y] = [nextX, nextY];
+      }
+      // Held still, so it is not a flick.
+      await page.waitForTimeout(150);
+    },
+    up: () =>
+      cdp.send('Input.dispatchTouchEvent', {
+        type: 'touchEnd',
+        touchPoints: [],
+      }),
+  };
+}
+
+const middleOf = async (row: Locator) => {
+  const box = (await row.boundingBox())!;
+  return box.y + box.height / 2;
+};
+
 const phone = {
   viewport: { width: 390, height: 844 },
   isMobile: true,
@@ -358,50 +403,8 @@ test.describe('in a sheet with sizes', () => {
     return sheet;
   }
 
-  const exactRow = (page: Page, name: string) =>
-    page
-      .getByRole('listitem')
-      .filter({ has: page.getByText(name, { exact: true }) });
-
-  /** One finger that goes through all of these places, from the first. */
-  async function path(page: Page, points: [number, number][]) {
-    const cdp = await page.context().newCDPSession(page);
-    const send = (type: 'touchStart' | 'touchMove', x: number, y: number) =>
-      cdp.send('Input.dispatchTouchEvent', {
-        type,
-        touchPoints: [{ x, y, id: 1 }],
-      });
-    const [start, ...rest] = points;
-    let [x, y] = start;
-    await send('touchStart', x, y);
-    return {
-      go: async () => {
-        for (const [nextX, nextY] of rest) {
-          for (let i = 1; i <= 10; i++) {
-            await send(
-              'touchMove',
-              x + ((nextX - x) * i) / 10,
-              y + ((nextY - y) * i) / 10,
-            );
-            await page.waitForTimeout(16);
-          }
-          [x, y] = [nextX, nextY];
-        }
-        // Held still, so it is not a flick.
-        await page.waitForTimeout(150);
-      },
-      up: () =>
-        cdp.send('Input.dispatchTouchEvent', {
-          type: 'touchEnd',
-          touchPoints: [],
-        }),
-    };
-  }
-
-  const middleOf = async (row: Locator) => {
-    const box = (await row.boundingBox())!;
-    return box.y + box.height / 2;
-  };
+  const scrollTop = (sheet: Locator) =>
+    sheet.locator('section').evaluate((element) => element.scrollTop);
 
   test('a swipe on a row leaves the sheet alone, also when it turns up or down', async ({
     page,
@@ -434,6 +437,7 @@ test.describe('in a sheet with sizes', () => {
 
     await expect(sheet).not.toHaveAttribute('data-moved');
     expect(Math.round((await sheet.boundingBox())!.y)).toBe(MEDIUM);
+    expect(await scrollTop(sheet)).toBe(0);
   });
 
   test('a drag up or down on a row moves the sheet, and not the row', async ({
@@ -476,7 +480,7 @@ test.describe('in a sheet with sizes', () => {
     ['up', -200],
     ['down', 200],
   ] as const) {
-    test(`the finger that opened the menu does not move the sheet ${way}`, async ({
+    test(`the finger that opened the menu does not move the sheet or its list ${way}`, async ({
       page,
     }) => {
       const sheet = await openSheet(page);
@@ -493,9 +497,54 @@ test.describe('in a sheet with sizes', () => {
       await hold.up();
 
       await expect(sheet).not.toHaveAttribute('data-moved');
+      expect(await scrollTop(sheet)).toBe(0);
       await expect(menu).toBeVisible();
     });
   }
+});
+
+test.describe('in a PullToRefresh', () => {
+  test.use(phone);
+
+  test('the finger that opened the menu does not refresh or scroll', async ({
+    page,
+  }) => {
+    await expectCleanHydration(page, '/list-actions/refresh');
+    const y = await middleOf(exactRow(page, 'Person 2'));
+    const menu = page.getByRole('menu', { name: 'Actions Person 2' });
+
+    for (const dy of [300, -80]) {
+      const hold = await path(page, [
+        [200, y],
+        [200, y + dy],
+      ]);
+      await expect(menu).toBeVisible();
+      await hold.go();
+
+      await expect(page.locator('[data-pulling]')).toHaveCount(0);
+
+      await hold.up();
+      // Longer than the spinner would show.
+      await page.waitForTimeout(700);
+
+      await expect(menu).toBeVisible();
+      await expect(page.getByText('Refreshed 0 times')).toBeVisible();
+      expect(await page.evaluate(() => window.scrollY)).toBe(0);
+
+      await page.keyboard.press('Escape');
+      await expect(menu).toBeHidden();
+    }
+
+    // The next touch pulls as usual.
+    const pull = await path(page, [
+      [200, y],
+      [200, y + 300],
+    ]);
+    await pull.go();
+    await pull.up();
+
+    await expect(page.getByText('Refreshed 1 times')).toBeVisible();
+  });
 });
 
 test.describe('when the menu can not load', () => {
