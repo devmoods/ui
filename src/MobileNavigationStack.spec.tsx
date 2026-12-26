@@ -1,15 +1,17 @@
 import {
   act,
+  cleanup,
   fireEvent,
   render,
   screen,
   waitFor,
 } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { createRef, type ReactNode, useState } from 'react';
+import { Children, createRef, type ReactNode, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { MobileNavigationStack } from './MobileNavigationStack';
+import { PagesInTheUrl } from './MobileNavigationStack.stories';
 import { Modal } from './Modal';
 import { Popover } from './Popover';
 import { Tooltip } from './Tooltip';
@@ -1031,4 +1033,298 @@ test('a nested view focused again after a tap has no ring until a key', async ()
   await user.keyboard('{ArrowDown}');
 
   expect(itemView).not.toHaveAttribute('data-pointer-focus');
+});
+
+const rows = {
+  key: 'rows',
+  content: (
+    <>
+      <p>Text</p>
+      <ul>
+        <li data-swipe-row="" style={{ touchAction: 'pan-y' }}>
+          Closed
+        </li>
+        <li data-swipe-row="open" style={{ touchAction: 'pan-y' }}>
+          Opened
+        </li>
+      </ul>
+      <div style={{ touchAction: 'pan-y' }}>Chart</div>
+      {/* oxlint-disable-next-line jsx_a11y/media-has-caption */}
+      <audio controls data-testid="audio" />
+      <textarea aria-label="Note" />
+    </>
+  ),
+};
+
+test.each([
+  ['edge', 5, ['Text', 'Closed', 'audio']],
+  ['edge', 100, []],
+  ['screen', 5, ['Text', 'Closed', 'audio']],
+  ['screen', 100, ['Text', 'Closed']],
+] as const)(
+  'with the area %s, a swipe from %ipx goes back on %j',
+  (swipeArea, start, expected) => {
+    const targets = {
+      Text: () => screen.getByText('Text'),
+      Closed: () => screen.getByText('Closed'),
+      Opened: () => screen.getByText('Opened'),
+      Chart: () => screen.getByText('Chart'),
+      audio: () => screen.getByTestId('audio'),
+      Note: () => screen.getByRole('textbox'),
+    };
+    const went = Object.entries(targets).filter(([, getTarget]) => {
+      const onBack = vi.fn();
+      const { unmount } = render(
+        <MobileNavigationStack
+          views={[list, rows]}
+          onBack={onBack}
+          swipeBack
+          swipeArea={swipeArea}
+        />,
+      );
+      drag(getTarget(), start, start + 200);
+      unmount();
+      return onBack.mock.calls.length > 0;
+    });
+
+    expect(went.map(([name]) => name)).toEqual(expected);
+  },
+);
+
+test('the page under a swipe moves in from the side and gets lighter', () => {
+  const { rerender } = render(
+    <MobileNavigationStack
+      swipeBack
+      views={[list, preview]}
+      onBack={vi.fn()}
+    />,
+  );
+  const panel = movingPanel(screen.getByText('Back'));
+  const under = panel.previousElementSibling as HTMLElement;
+  const dim = under.lastElementChild as HTMLElement;
+  Object.defineProperty(panel, 'offsetWidth', { value: 400 });
+
+  expect(under).toHaveAttribute('data-covered', 'left');
+
+  fireEvent.pointerDown(panel, { ...pointer, clientX: 0 });
+  fireEvent.pointerMove(panel, { ...pointer, clientX: 100 });
+
+  expect(under.style.transform).toBe('translateX(-22.5%)');
+  expect(dim.style.opacity).toBe('0.75');
+
+  rerender(<MobileNavigationStack views={[list]} onBack={vi.fn()} />);
+
+  expect(under).not.toHaveAttribute('data-covered');
+  expect(under.style.transform).toBe('');
+  expect(dim.style.opacity).toBe('');
+});
+
+test('with reduced motion the page under a swipe only gets lighter', () => {
+  vi.spyOn(window, 'matchMedia').mockImplementation(
+    (query) => ({ matches: query.includes('reduce') }) as MediaQueryList,
+  );
+  render(
+    <MobileNavigationStack
+      swipeBack
+      views={[list, preview]}
+      onBack={vi.fn()}
+    />,
+  );
+  const panel = movingPanel(screen.getByText('Back'));
+  const under = panel.previousElementSibling as HTMLElement;
+  Object.defineProperty(panel, 'offsetWidth', { value: 400 });
+  fireEvent.pointerDown(panel, { ...pointer, clientX: 0 });
+  fireEvent.pointerMove(panel, { ...pointer, clientX: 200 });
+
+  expect(under.style.transform).toBe('');
+  expect((under.lastElementChild as HTMLElement).style.opacity).toBe('0.5');
+
+  vi.restoreAllMocks();
+});
+
+test('a stack that wraps its views still swipes back', () => {
+  function Wrapped({ children }: { children?: ReactNode }) {
+    return (
+      <div>
+        {Children.map(children, (child) => (
+          <section>{child}</section>
+        ))}
+      </div>
+    );
+  }
+  const onBack = vi.fn();
+  render(
+    <MobileNavigationStack
+      as={Wrapped}
+      swipeBack
+      views={[list, preview]}
+      onBack={onBack}
+    />,
+  );
+  const panel = movingPanel(screen.getByText('Back'));
+  const under = movingPanel(screen.getByText('Open'));
+  Object.defineProperty(panel, 'offsetWidth', {
+    configurable: true,
+    value: 400,
+  });
+
+  fireEvent.pointerDown(panel, { ...pointer, clientX: 0 });
+  fireEvent.pointerMove(panel, { ...pointer, clientX: 200 });
+
+  expect((under.lastElementChild as HTMLElement).style.opacity).toBe('0.5');
+
+  fireEvent.pointerCancel(panel, { ...pointer, clientX: 200 });
+  Reflect.deleteProperty(panel, 'offsetWidth');
+  drag(screen.getByText('Back'));
+
+  expect(onBack).toHaveBeenCalledOnce();
+});
+
+test('two quick pops keep both pages until each has slid out', async () => {
+  const stack = (views: Array<typeof list>) => (
+    <MobileNavigationStack views={views} onBack={vi.fn()} />
+  );
+  const { rerender } = render(stack([list, detail, preview]));
+  const top = movingPanel(screen.getByText('Back'));
+  const middle = movingPanel(screen.getByRole('textbox', { hidden: true }));
+  const first = holdSlide(top);
+  const second = holdSlide(middle);
+
+  rerender(stack([list, detail]));
+  rerender(stack([list]));
+
+  expect(top).toBeInTheDocument();
+  expect(middle).toHaveAttribute('data-slide', 'pop');
+
+  await act(async () => first.finish());
+
+  expect(top).not.toBeInTheDocument();
+  expect(middle).toBeInTheDocument();
+
+  await act(async () => second.finish());
+
+  expect(middle).not.toBeInTheDocument();
+});
+
+test('a page that opens during a pop comes over the one that leaves', async () => {
+  const stack = (views: Array<typeof list>) => (
+    <MobileNavigationStack views={views} onBack={vi.fn()} />
+  );
+  const other = { key: 'other', content: <p>Other</p> };
+  const { rerender } = render(stack([list, preview]));
+  const leaving = movingPanel(screen.getByText('Back'));
+  const pop = holdSlide(leaving);
+  rerender(stack([list]));
+  // Hold the push too, which starts as the page is mounted.
+  const push = holdSlide(HTMLElement.prototype as HTMLElement);
+  holdSlide(leaving);
+
+  rerender(stack([list, other]));
+  Reflect.deleteProperty(HTMLElement.prototype, 'getAnimations');
+  const entering = movingPanel(screen.getByText('Other'));
+
+  expect(leaving.nextElementSibling).toBe(entering);
+  expect(entering).toHaveAttribute('data-slide', 'push');
+
+  await act(async () => push.finish());
+
+  // Swipes wait for both.
+  expect(entering).not.toHaveAttribute('data-slide');
+  expect(leaving).toBeInTheDocument();
+
+  await act(async () => pop.finish());
+
+  expect(leaving).not.toBeInTheDocument();
+  expect(entering).toBeInTheDocument();
+});
+
+test('a page that opens again during its pop comes over the page under it now', () => {
+  const stack = (...views: Array<typeof list>) => (
+    <MobileNavigationStack views={views} onBack={vi.fn()} />
+  );
+  const other = { key: 'other', content: <p>Other</p> };
+  const { rerender } = render(stack(list, preview));
+  const again = movingPanel(screen.getByText('Back'));
+  holdSlide(again);
+  rerender(stack(list));
+  rerender(stack(list, other));
+
+  rerender(stack(list, other, preview));
+
+  expect(movingPanel(screen.getByText('Back'))).toBe(again);
+  expect(again).toHaveAttribute('data-slide', 'push');
+  expect(again.previousElementSibling).toBe(
+    movingPanel(screen.getByText('Other')),
+  );
+});
+
+test('a covered page rests at the side of the direction now', () => {
+  render(
+    <MobileNavigationStack
+      swipeBack
+      views={[list, preview]}
+      onBack={vi.fn()}
+    />,
+  );
+  const panel = movingPanel(screen.getByText('Back'));
+  const under = panel.previousElementSibling as HTMLElement;
+  const stack = panel.parentElement!;
+
+  expect(under).toHaveAttribute('data-covered', 'left');
+
+  stack.style.direction = 'rtl';
+  fireEvent.pointerDown(panel, { ...pointer, clientX: 0 });
+
+  expect(under).toHaveAttribute('data-covered', 'right');
+  expect(under.style.transition).toBe('');
+});
+
+test.each([
+  ['#park/%', 'Parks'],
+  ['#park/constructor', 'Parks'],
+  ['#cabin/constructor/name', 'Parks'],
+  ['#cabin/Jotunheimen/Nothing', 'Jotunheimen'],
+  ['#cabin/Rondane/Bj%C3%B8rnhollia', 'Bjørnhollia'],
+])('the story with pages in the URL can open %s', (hash, title) => {
+  window.history.replaceState(null, '', hash);
+  render(<PagesInTheUrl />);
+
+  expect(
+    screen.getByRole('heading', { level: 3, name: title }),
+  ).toBeInTheDocument();
+
+  cleanup();
+  window.history.replaceState(null, '', window.location.pathname);
+});
+
+test.each([
+  ['#cabin/Jotunheimen/Nothing', '#park/Jotunheimen'],
+  ['#cabin/Nowhere/Nothing', ''],
+])('the story goes from %s to the page it shows', async (hash, shown) => {
+  window.history.replaceState(null, '', hash);
+  render(<PagesInTheUrl />);
+
+  await waitFor(() => expect(window.location.hash).toBe(shown));
+
+  cleanup();
+  window.history.replaceState(null, '', window.location.pathname);
+});
+
+test('in the story, Back from a cabin that is not there needs one click', async () => {
+  const user = userEvent.setup();
+  window.history.replaceState(null, '', '#cabin/Jotunheimen/Nothing');
+  render(<PagesInTheUrl />);
+
+  await waitFor(() => expect(window.location.hash).toBe('#park/Jotunheimen'));
+  await user.click(screen.getByRole('button', { name: 'All parks' }));
+
+  await waitFor(() => expect(window.location.hash).toBe(''));
+  await waitFor(() =>
+    expect(
+      screen.queryByRole('heading', { name: 'Jotunheimen' }),
+    ).not.toBeInTheDocument(),
+  );
+
+  cleanup();
+  window.history.replaceState(null, '', window.location.pathname);
 });

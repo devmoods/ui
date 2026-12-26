@@ -1373,3 +1373,161 @@ test('finishes a declined swipe when the app removed the panel', async () => {
   expect(screen.getByText('Removed')).toBeInTheDocument();
   expect(onParkedChange.mock.calls).toEqual([[true], [false]]);
 });
+
+function Page({
+  onClose,
+  forwardOnly,
+  waitForSwipe,
+  onParkedChange,
+}: {
+  onClose: () => void;
+  forwardOnly?: boolean;
+  waitForSwipe?: boolean;
+  onParkedChange?: (parked: boolean) => void;
+}) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  const underRef = useRef<HTMLDivElement>(null);
+  const handlers = useSwipeToClose({
+    enabled: true,
+    onClose,
+    onParkedChange,
+    panelRef,
+    directions: ['right'],
+    closeFraction: 0.5,
+    forwardOnly,
+    waitForSwipe,
+    follow: (progress) => [
+      [underRef.current!, { opacity: `${1 - progress}`, transform: 'none' }],
+    ],
+  });
+  return (
+    <>
+      <div ref={underRef} data-testid="under" />
+      <div ref={panelRef} data-testid="panel" {...handlers}>
+        Page
+      </div>
+    </>
+  );
+}
+
+test('with a fraction, a part of the size decides and not 80px', () => {
+  const onClose = vi.fn();
+  render(<Page onClose={onClose} />);
+  const panel = screen.getByTestId('panel');
+
+  setWidth(panel, 400);
+  swipe(panel, [{ x: 20 }, { x: 199 }]);
+
+  expect(onClose).not.toHaveBeenCalled();
+
+  vi.runAllTimers();
+  swipe(panel, [{ x: 20 }, { x: 200 }]);
+
+  expect(onClose).toHaveBeenCalledOnce();
+
+  vi.runAllTimers();
+  // A flick is enough.
+  swipe(panel, [{ x: 20 }, { x: 60 }], { duration: 50 });
+
+  expect(onClose).toHaveBeenCalledTimes(2);
+
+  vi.runAllTimers();
+  setWidth(panel, 0);
+  swipe(panel, [{ x: 20 }, { x: 79 }]);
+
+  expect(onClose).toHaveBeenCalledTimes(2);
+});
+
+test('followers move with the panel, on the same curve, and are cleaned up', () => {
+  render(<Page onClose={vi.fn()} />);
+  const panel = screen.getByTestId('panel');
+  const under = screen.getByTestId('under');
+  setWidth(panel, 400);
+  down(panel);
+  move(panel, 300);
+
+  expect(under.style.opacity).toBe('0.75');
+  expect(under.style.transition).toBe('none');
+
+  now = 1000;
+  up(panel);
+  const curve = /^transform (.+)$/.exec(panel.style.transition)![1];
+
+  expect(under.style.opacity).toBe('1');
+  expect(under.style.transition).toBe(`transform ${curve}, opacity ${curve}`);
+
+  vi.runAllTimers();
+
+  expect(under.getAttribute('style')).toBe('');
+});
+
+test('followers go back with a panel the app kept, and stop when it is removed', async () => {
+  vi.useRealTimers();
+  const { unmount } = render(
+    <Page onClose={vi.fn()} onParkedChange={vi.fn()} />,
+  );
+  const panel = screen.getByTestId('panel');
+  const under = screen.getByTestId('under');
+  setWidth(panel, 400);
+  Object.defineProperty(panel, 'getAnimations', {
+    value: () => [
+      { transitionProperty: 'transform', finished: Promise.resolve() },
+    ],
+  });
+  const opacities: string[] = [];
+  new MutationObserver(() => opacities.push(under.style.opacity)).observe(
+    under,
+    { attributes: true },
+  );
+  swipe(panel, [{ x: 20 }, { x: 300 }]);
+
+  await vi.waitFor(() => expect(under.getAttribute('style')).toBe(''));
+
+  expect(opacities).toEqual(['0', '1', '']);
+
+  down(panel);
+  move(panel, 300);
+
+  expect(under.style.opacity).toBe('0.75');
+
+  unmount();
+
+  expect(under.getAttribute('style')).toBe('');
+});
+
+test('a swipe can leave the other way and small moves to the content', () => {
+  const onClose = vi.fn();
+  const capture = vi.fn();
+  render(<Page onClose={onClose} forwardOnly waitForSwipe />);
+  const panel = screen.getByTestId('panel');
+  panel.setPointerCapture = capture;
+  // Sends the touch of the last move, and says if the browser can scroll.
+  const canScroll = () => fireEvent.touchMove(panel, { cancelable: true });
+
+  setWidth(panel, 100);
+  down(panel);
+  move(panel, 180);
+  move(panel, 300);
+  up(panel);
+
+  expect(capture).not.toHaveBeenCalled();
+  expect(onClose).not.toHaveBeenCalled();
+
+  down(panel);
+  move(panel, 206);
+
+  expect(canScroll()).toBe(true);
+
+  move(panel, 206, 300);
+  move(panel, 300, 300);
+
+  expect(canScroll()).toBe(true);
+  expect(panel.style.transform).toBe('');
+
+  up(panel);
+  down(panel);
+  move(panel, 215);
+
+  expect(canScroll()).toBe(false);
+  expect(capture).toHaveBeenCalledOnce();
+});
