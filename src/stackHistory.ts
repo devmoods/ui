@@ -180,8 +180,8 @@ export function createStackHistory({
   // The mark of what was in `history.state` when the URL was last read, and
   // null before the first time.
   let seen: string | undefined | null = null;
-  // By the id of the step.
-  let changes: Record<string, Change> | undefined;
+  // Those this page made, by the id of the step.
+  const changes: Record<string, Change> = {};
   // What the listeners know.
   let toldState = state;
   let pendingBack: Promise<void> | undefined;
@@ -207,20 +207,26 @@ export function createStackHistory({
     seen = markOf(readTrail());
   }
 
+  // Reads the storage again each time, as another page in this tab can have
+  // written to it. A step belongs to one page, so ours are the newest.
+  const allChanges = () => ({ ...readChanges(), ...changes });
+
   /** Puts the trail on this entry of the browser, and notes its last step. */
   function write(next: Trail, url?: string) {
     writeTrail(next, url);
 
     const { id, pages } = next[next.length - 1];
-    const others = Object.entries(changes ?? readChanges()).filter(
+    const change = { pages, alone: next.length === 1 };
+    const others = Object.entries(allChanges()).filter(
       ([other]) => other !== id,
     );
-    changes = Object.fromEntries([
-      ...others.slice(1 - MAX_CHANGES),
-      [id, { pages, alone: next.length === 1 }],
-    ]);
+    changes[id] = change;
+    const newest = [...others, [id, change]].slice(-MAX_CHANGES);
     try {
-      window.sessionStorage.setItem(CHANGES_KEY, JSON.stringify(changes));
+      window.sessionStorage.setItem(
+        CHANGES_KEY,
+        JSON.stringify(Object.fromEntries(newest)),
+      );
     } catch {
       // Full or blocked. It still works until a reload.
     }
@@ -230,10 +236,10 @@ export function createStackHistory({
   // steps under this one are not as they were when it was opened, and we can
   // not write to an entry from another one.
   function update(saved: Trail): Trail {
-    changes ??= readChanges();
+    const known = allChanges();
     let below: Step[] = [];
     for (const step of saved.slice(0, -1)) {
-      const change = changes[step.id];
+      const change = known[step.id];
       if (change?.alone) {
         below = [];
       }

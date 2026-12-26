@@ -696,3 +696,39 @@ test('a change below is known also when other code dropped our state there', asy
 
   expect(paths(history)).toEqual(['#x', '#b']);
 });
+
+test('two pages in one tab keep the changes of each other', async () => {
+  const history = createStackHistory();
+  history.open('#a');
+  history.open('#b');
+  await history.back();
+  history.open('#x', { replace: true });
+  const [, change] = Object.entries<object>(
+    JSON.parse(window.sessionStorage.getItem('dmkStackChanges')!),
+  ).at(-1)!;
+
+  // Another page, that started before or after this one.
+  window.sessionStorage.setItem(
+    'dmkStackChanges',
+    JSON.stringify({ other: change }),
+  );
+  await navigate(() => window.history.forward());
+
+  expect(paths(history)).toEqual(['#x', '#b']);
+
+  history.open('#c', { replace: true });
+
+  expect(
+    JSON.parse(window.sessionStorage.getItem('dmkStackChanges')!),
+  ).toHaveProperty('other', change);
+
+  window.sessionStorage.setItem(
+    'dmkStackChanges',
+    JSON.stringify({ other: { pages: [], alone: true } }),
+  );
+  history.open('#d', { replace: true });
+
+  expect(
+    JSON.parse(window.sessionStorage.getItem('dmkStackChanges')!).other,
+  ).toEqual({ pages: [], alone: true });
+});
