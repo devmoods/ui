@@ -10,6 +10,7 @@ const pages = [
   '/upload-list',
   '/content-layout',
   '/images',
+  '/bitmap',
   '/chips',
   '/segmented',
   '/toggle-group',
