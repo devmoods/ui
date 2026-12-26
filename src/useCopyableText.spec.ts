@@ -139,6 +139,7 @@ test('a late failure cannot copy old text over a newer copy', async () => {
   const { result, rerender } = renderHook((text) => useCopyableText(text), {
     initialProps: 'first',
   });
+
   const first = result.current.onCopy();
 
   rerender('second');
@@ -160,6 +161,7 @@ test('a copy that fails after unmount does not focus a fallback field', async ()
   });
   setClipboard({ writeText: () => pending });
   const { result, unmount } = renderHook(() => useCopyableText('link'));
+
   const copy = result.current.onCopy();
 
   unmount();
@@ -181,6 +183,7 @@ test('a late success does not hide a newer failure', async () => {
   setClipboard({ writeText });
   document.execCommand = vi.fn(() => false);
   const { result } = renderHook(() => useCopyableText('test'));
+
   const first = result.current.onCopy();
 
   await act(() => result.current.onCopy());

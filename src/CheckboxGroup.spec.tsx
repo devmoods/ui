@@ -248,7 +248,9 @@ test.each(['checkbox', 'switch'])(
     const input = screen.getByLabelText<HTMLInputElement>('Wi-Fi');
     const label = input.labels![0];
     const form = input.form!;
+
     await user.click(label);
+
     expect(input).toBeChecked();
 
     // Both operations must happen in the same task, before microtasks run.
