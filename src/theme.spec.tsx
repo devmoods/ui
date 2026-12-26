@@ -1159,6 +1159,59 @@ describe('convertToDarkTheme', () => {
     );
   });
 
+  test.each(['#fde047', '#7dd3fc', '#86efac', '#f4a261'])(
+    'makes a page with the strong color %s dark',
+    (surface) => {
+      const dark = convertToDarkTheme(createTheme({ colors: { surface } }));
+      const { colors } = dark.tokens;
+
+      expect(isDarkTheme(dark)).toBe(true);
+
+      for (const text of [
+        colors.primaryText,
+        colors.gray[50],
+        colors.gray[70],
+        colors.linkText,
+        colors.dangerText,
+      ]) {
+        expect(contrast(text, colors.surface)).toBeGreaterThanOrEqual(4.5);
+      }
+      expect(
+        contrast(colors.formsText, colors.formsBackground),
+      ).toBeGreaterThanOrEqual(4.5);
+    },
+  );
+
+  test('keeps a strong primary color bright', () => {
+    const { colors } = convertToDarkTheme(
+      createTheme({ colors: { primary: '#fde047', surface: '#fde047' } }),
+    ).tokens;
+
+    expect(contrast(colors.primary, colors.surface)).toBeGreaterThanOrEqual(
+      4.5,
+    );
+  });
+
+  test('makes tinted grays dark, and the lines made from them', () => {
+    const { colors } = convertToDarkTheme(
+      createTheme({
+        colors: {
+          surface: '#fbf3e0',
+          gray: { 20: '#e6cfa1', 30: '#d9bc85', 40: '#c9a35c' },
+        },
+      }),
+    ).tokens;
+
+    // The initials in an Avatar, and text on a hovered item.
+    expect(contrast(colors.gray[80], colors.gray[30])).toBeGreaterThanOrEqual(
+      4.5,
+    );
+    expect(contrast(colors.primaryText, colors.gray[20])).toBeGreaterThan(4.5);
+    expect(colors.border).toBe(colors.gray[20]);
+    expect(colors.formsBorder).toBe(colors.gray[30]);
+    expect(colors.formsBorderHover).toBe(colors.gray[40]);
+  });
+
   test('keeps fields that differ from the light surface', () => {
     const light = createTheme({
       colors: {

@@ -322,6 +322,12 @@ function replaceColors(
 const darkestFlippedLightness = 7;
 const liftedUpTo = 20;
 
+/** A saturated color that is not a light tint. */
+function isAccent(rgba: RGBA) {
+  const [, s, l] = RGBAToHSLA(...rgba);
+  return s >= 35 && l <= 75;
+}
+
 /**
  * Flips the lightness of a color. With `keepLightAccents`, saturated colors
  * (except light tints) never get darker, and get lighter until they are
@@ -329,7 +335,7 @@ const liftedUpTo = 20;
  */
 function invertColor(rgba: RGBA, keepLightAccents = true) {
   const [h, s, l, a] = RGBAToHSLA(...rgba);
-  if (!keepLightAccents || s < 35 || l > 75) {
+  if (!keepLightAccents || !isAccent(rgba)) {
     const flipped =
       100 - l >= liftedUpTo
         ? 100 - l
@@ -418,6 +424,7 @@ export function convertToDarkTheme(theme: ThemeWithOptionalSelection): Theme {
   }
   const colors: Record<string, any> = darkTheme.tokens.colors;
   const lightColors: Record<string, any> = theme.tokens.colors;
+  darkenNeutrals(colors, lightColors);
   liftFieldsOffSurface(colors, lightColors);
 
   // The surfaces to measure other colors on. One that can not be read,
@@ -625,6 +632,70 @@ export function convertToDarkTheme(theme: ThemeWithOptionalSelection): Theme {
   }
 
   return darkTheme;
+}
+
+// Lines and backgrounds that `createTheme` takes from the gray scale.
+const grayTokens = [
+  'border',
+  'formsBorder',
+  'formsBorderHover',
+  'formsBorderDisabled',
+  'formsBackgroundDisabled',
+];
+
+/**
+ * Flips the lightness of a strong color. Yellow and green look brighter
+ * than gray with the same lightness, so they get darker than that.
+ */
+function darkNeutral(rgba: RGBA, maxLuminance = 1) {
+  const [h, s, l, a] = RGBAToHSLA(...rgba);
+  const limit = Math.min(
+    maxLuminance,
+    relativeLuminance(HSLToRGB(0, 0, 100 - l)),
+  );
+  let lightness = 100 - l;
+  let rgb = HSLToRGB(h, s * 0.9, lightness);
+
+  while (relativeLuminance(rgb) > limit && lightness > 0) {
+    lightness -= 1;
+    rgb = HSLToRGB(h, s * 0.9, lightness);
+  }
+  return RGBAArrayToHex([...rgb, a]);
+}
+
+/**
+ * The surface and the gray scale are no accents, also when they have a
+ * strong color, like a yellow page or sand grays. As accents they stay
+ * bright, under text that turns light.
+ */
+function darkenNeutrals(
+  colors: Record<string, any>,
+  lightColors: Record<string, any>,
+) {
+  const surface = parseSurfaceColor(String(lightColors.surface));
+  if (surface != null && isAccent(surface)) {
+    colors.surface = darkNeutral(surface, 0.05);
+  }
+
+  const lightGray: unknown = lightColors.gray;
+  if (lightGray == null || typeof lightGray !== 'object') {
+    return;
+  }
+  const darkened = new Map<unknown, string>();
+
+  for (const [step, value] of Object.entries(lightGray)) {
+    const rgba = parseCssColor(String(value));
+    // The dark steps are text, and already turn light.
+    if (rgba != null && isAccent(rgba) && RGBAToHSLA(...rgba)[2] > 50) {
+      colors.gray[step] = darkNeutral(rgba);
+      darkened.set(value, colors.gray[step]);
+    }
+  }
+  for (const key of grayTokens) {
+    if (darkened.has(lightColors[key])) {
+      colors[key] = darkened.get(lightColors[key]);
+    }
+  }
 }
 
 /**
