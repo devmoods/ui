@@ -6,7 +6,7 @@ import {
   waitFor,
 } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { createRef, type HTMLProps, useState } from 'react';
+import { createRef, type HTMLProps, startTransition, useState } from 'react';
 
 import { Counter, useCounterState } from './Counter';
 import { LocaleProvider } from './LocaleProvider';
@@ -625,6 +625,48 @@ describe('<Counter /> in a form', () => {
   }
 
   beforeEach(() => sent.mockReset());
+
+  test.each(['transition', 'timer'])(
+    'blur applies the limits after a %s returns the typed number',
+    async (delay) => {
+      const user = userEvent.setup();
+      const changed = vi.fn();
+
+      function Quantity() {
+        const [count, setCount] = useState(4);
+
+        return (
+          <Order
+            max={9}
+            value={count}
+            onChange={(event) => {
+              const next = Number(event.target.value);
+              changed(next);
+              if (delay === 'transition') {
+                startTransition(() => setCount(next));
+              } else {
+                setTimeout(() => setCount(next));
+              }
+            }}
+          />
+        );
+      }
+
+      render(<Quantity />);
+      const amount = screen.getByRole<HTMLInputElement>('spinbutton');
+
+      await user.click(amount);
+      await user.paste('12');
+      await waitFor(() => expect(amount).toHaveValue('12'));
+
+      await user.tab();
+
+      await waitFor(() => expect(amount).toHaveValue('9'));
+      expect(changed.mock.calls).toEqual([[12], [9]]);
+      await user.click(screen.getByRole('button', { name: 'Send' }));
+      expect(sent).toHaveBeenCalledExactlyOnceWith({ amount: '9' });
+    },
+  );
 
   test.each([
     ['{Tab}', '', '0', '1'],

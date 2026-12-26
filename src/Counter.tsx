@@ -37,6 +37,7 @@ export interface CounterProps extends Omit<
 }
 
 type CounterValue = string | number;
+type CounterEdit = { from: number } | { pending: number };
 
 type CounterChangeEventTarget = Omit<
   React.ChangeEvent<HTMLInputElement>['target'],
@@ -95,7 +96,7 @@ export function Counter({
       : number;
   const isControlled = value !== undefined;
   const inputRef = useRef<HTMLInputElement>(null);
-  const [edit, setEdit] = useState<'typing' | 'pending' | null>(null);
+  const [edit, setEdit] = useState<CounterEdit | null>(null);
   const forkedRef = useForkedRef(inputRef, ref);
   const setFormValueRef = useRef<(value: string) => void>(null);
 
@@ -105,16 +106,21 @@ export function Counter({
     (isControlled ? value : defaultValue) ?? '',
   );
 
-  // A parent can convert the text in onChange, e.g. turn an empty string
-  // into zero. That render still belongs to the edit. Only a later change
-  // from the app replaces the draft.
-  if (edit === 'typing') {
-    setEdit('pending');
+  const appNumber = toNumber(value);
+  const inputNumber = toNumber(inputValue);
+  const sync = isControlled && !Object.is(appNumber, inputNumber);
+
+  // The first render after typing can already have a number converted by
+  // onChange. If it still has the old prop, remember the number we sent
+  // before syncing the field back, so a delayed reply keeps the edit.
+  if (edit && 'from' in edit) {
+    setEdit({
+      pending: Object.is(appNumber, edit.from) ? inputNumber : appNumber,
+    });
+  } else if (sync && edit && !Object.is(appNumber, edit.pending)) {
+    setEdit(null);
   }
-  if (isControlled && !Object.is(toNumber(value), toNumber(inputValue))) {
-    if (edit === 'pending') {
-      setEdit(null);
-    }
+  if (sync) {
     setInputValue(value);
   }
 
@@ -140,10 +146,16 @@ export function Counter({
   // Enter, so the user can type "25" when `min` is 18 without "2" turning
   // into 18.
   const updateValue = (newValue: string | number, clamp = true) => {
-    setEdit(clamp ? null : isControlled ? 'typing' : 'pending');
     const nextValue = clamp
       ? clampValue(newValue, min, max)
       : toNumberOrText(newValue);
+    setEdit(
+      clamp
+        ? null
+        : isControlled
+          ? { from: appNumber }
+          : { pending: toNumber(nextValue) },
+    );
 
     // Keep the text while the user is typing, like "1." or "0,5".
     const isTypedText =
@@ -155,7 +167,7 @@ export function Counter({
     if (
       clamp &&
       typeof nextValue === 'number' &&
-      Object.is(nextValue, toNumber(inputValue))
+      Object.is(nextValue, inputNumber)
     ) {
       return;
     }
@@ -173,7 +185,7 @@ export function Counter({
     onChange?.(event as unknown as CounterChangeEvent);
   };
 
-  const currentNumber = () => toNumber(inputValue) || 0;
+  const currentNumber = inputNumber || 0;
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     onKeyDown?.(e);
@@ -188,13 +200,13 @@ export function Counter({
       updateValue(max);
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      updateValue(addStep(currentNumber(), step));
+      updateValue(addStep(currentNumber, step));
     } else if (e.key === 'ArrowDown') {
       e.preventDefault();
-      updateValue(addStep(currentNumber(), -step));
+      updateValue(addStep(currentNumber, -step));
     } else if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
-      // Enter can send the form, so the number is fixed first, like on
-      // blur. At once, so the form gets the fixed number.
+      // Apply limits before Enter submits. A controlled form still sends
+      // the value the parent has accepted by then.
       flushSync(fixTyped);
     }
   };
@@ -223,13 +235,12 @@ export function Counter({
       return;
     }
     setEdit(null);
-    const number = toNumber(inputValue);
-    if (isNaN(number)) {
+    if (isNaN(inputNumber)) {
       if (`${inputValue}` !== '') {
         updateValue('');
       }
-    } else if (number < min || number > max) {
-      updateValue(number);
+    } else if (inputNumber < min || inputNumber > max) {
+      updateValue(inputNumber);
     }
   };
 
@@ -251,7 +262,7 @@ export function Counter({
   };
 
   const handleButtonClick = (offset: number) => () => {
-    updateValue(addStep(currentNumber(), offset));
+    updateValue(addStep(currentNumber, offset));
 
     if (!isTouchDevice()) {
       inputRef.current?.focus();
@@ -276,7 +287,7 @@ export function Counter({
         type="button"
         onClick={handleButtonClick(-step)}
         className={cx(styles.button)}
-        disabled={disabled || props.readOnly || currentNumber() <= min}
+        disabled={disabled || props.readOnly || currentNumber <= min}
         aria-label={t('counter.decrease')}
         tabIndex={-1}
       >
@@ -289,9 +300,7 @@ export function Counter({
         id={id}
         role="spinbutton"
         // Screen readers read the number and the limits from these.
-        aria-valuenow={
-          isNaN(toNumber(inputValue)) ? undefined : toNumber(inputValue)
-        }
+        aria-valuenow={isNaN(inputNumber) ? undefined : inputNumber}
         aria-valuemin={min === -Infinity ? undefined : min}
         aria-valuemax={max === Infinity ? undefined : max}
         aria-invalid={error || props['aria-invalid']}
@@ -322,7 +331,7 @@ export function Counter({
           name={name}
           form={props.form}
           disabled={disabled}
-          value={toFormNumber(toNumber(inputValue))}
+          value={toFormNumber(inputNumber)}
           resetValue={toFormNumber(
             toNumber(isControlled ? value : (defaultValue ?? '')),
           )}
@@ -332,7 +341,7 @@ export function Counter({
         type="button"
         onClick={handleButtonClick(step)}
         className={styles.button}
-        disabled={disabled || props.readOnly || currentNumber() >= max}
+        disabled={disabled || props.readOnly || currentNumber >= max}
         aria-label={t('counter.increase')}
         tabIndex={-1}
       >
