@@ -175,6 +175,66 @@ test.each([true, false])(
   },
 );
 
+// The one under it closes, like after a save, and is opened again from the top.
+test.each([true, false])(
+  'a modal opened again from the one on top of it can be used (first in the page: %s)',
+  async (lowerFirst) => {
+    const user = userEvent.setup();
+    function Pair() {
+      const [lower, setLower] = useState(false);
+      const [upper, setUpper] = useState(false);
+      const lowerModal = (
+        <Modal title="Lower" isOpen={lower} onDismiss={() => setLower(false)}>
+          <Button onClick={() => setUpper(true)}>Open upper</Button>
+        </Modal>
+      );
+      return (
+        <>
+          <Button onClick={() => setLower(true)}>Start</Button>
+          {lowerFirst && lowerModal}
+          <Modal title="Upper" isOpen={upper} onDismiss={() => setUpper(false)}>
+            <Button onClick={() => setLower(false)}>Close lower</Button>
+            <Button onClick={() => setLower(true)}>Open lower</Button>
+          </Modal>
+          {!lowerFirst && lowerModal}
+        </>
+      );
+    }
+    render(<Pair />);
+    const modal = (title: string) =>
+      screen.getByText(title).closest<HTMLElement>('[data-dmk-modal]')!;
+    const isUsable = (title: string) => !modal(title).closest('[inert]');
+
+    await user.click(screen.getByRole('button', { name: 'Start' }));
+    await user.click(await screen.findByRole('button', { name: 'Open upper' }));
+    await screen.findByRole('dialog', { name: 'Upper' });
+
+    expect(isUsable('Upper')).toBe(true);
+    expect(isUsable('Lower')).toBe(false);
+
+    await user.click(screen.getByRole('button', { name: 'Close lower' }));
+    await waitFor(() => expect(modal('Lower')).not.toBeVisible());
+
+    const openLower = screen.getByRole('button', { name: 'Open lower' });
+    await user.click(openLower);
+    await screen.findByRole('dialog', { name: 'Lower' });
+
+    expect(isUsable('Lower')).toBe(true);
+    expect(isUsable('Upper')).toBe(false);
+
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(modal('Lower')).not.toBeVisible());
+
+    expect(isUsable('Upper')).toBe(true);
+    await waitFor(() => expect(openLower).toHaveFocus());
+
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(modal('Upper')).not.toBeVisible());
+
+    expect(document.querySelector('[inert]')).toBeNull();
+  },
+);
+
 test('the work to open one of many modals grows evenly with their number', async () => {
   const contains = vi.spyOn(Node.prototype, 'contains');
   const countFor = async (count: number) => {

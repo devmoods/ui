@@ -49,6 +49,41 @@ for (const name of ['Kari', 'Ola']) {
   });
 }
 
+for (const name of ['First', 'Last']) {
+  test(`a modal opened again from the one on top of it can be used (${name} in the page)`, async ({
+    page,
+  }) => {
+    const lower = page.getByRole('dialog', { name: `${name} order` });
+    const upper = page.getByRole('dialog', { name: `${name} receipt` });
+    const reopen = upper.getByRole('button', { name: 'Open the order' });
+
+    await page.getByRole('button', { name: `${name} order` }).press('Enter');
+    await lower.getByRole('button', { name: 'Pay' }).press('Enter');
+
+    await expect(upper).toBeVisible();
+
+    await upper.getByRole('button', { name: 'Close the order' }).click();
+
+    await expect(lower).toBeHidden();
+
+    // It is on top now, and a click checks that nothing covers it.
+    await reopen.press('Enter');
+    await lower.getByRole('button', { name: 'Count' }).click();
+
+    await expect(lower.getByText('1 click')).toBeVisible();
+
+    // The other one gets focus back, and can be used again.
+    await page.keyboard.press('Escape');
+
+    await expect(lower).toBeHidden();
+    await expect(reopen).toBeFocused();
+
+    await upper.getByRole('button', { name: 'Done' }).click();
+
+    await expect(upper).toBeHidden();
+  });
+}
+
 test('a CommandPalette beside an open Modal takes the typing', async ({
   page,
 }) => {

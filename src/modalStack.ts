@@ -1,4 +1,4 @@
-import { type RefObject, useState } from 'react';
+import { type RefObject, useReducer, useState } from 'react';
 
 import { focusedElement } from './activeElement';
 import { getToastRegions } from './toastRegion';
@@ -14,8 +14,16 @@ const LEFT_ALONE = 'data-backdrop';
 // Every modal that is rendered, also the closed ones. They keep their portal
 // in the page. A list, as a search in the page does not see shadow roots.
 const modals = new Set<DialogRef>();
+
+interface OpenModal {
+  /** The modals that were open under it when it opened. They are inert. */
+  covered: Set<DialogRef>;
+  /** Lets Ariakit find out again what to make inert. */
+  refresh: () => void;
+}
+
 // The modals that are open, in the order they opened.
-const openModals = new Set<DialogRef>();
+const openModals = new Map<DialogRef, OpenModal>();
 // What had focus when each modal opened.
 const openers = new WeakMap<Element, { current: Element | null }>();
 
@@ -53,6 +61,7 @@ export function useModalStack(
   finalFocus?: DialogRef | null,
 ) {
   const [opener] = useState<{ current: Element | null }>({ current: null });
+  const [treeKey, refresh] = useReducer((count: number) => count + 1, 0);
 
   useSafeLayoutEffect(() => {
     modals.add(dialogRef);
@@ -73,8 +82,16 @@ export function useModalStack(
       dialog.parentElement?.removeAttribute(LEFT_ALONE);
       moveToTop(dialog);
     }
+    // Closed and opened again while one that opened on top of it is still
+    // open. Now that one is under it. The others are not asked, as Ariakit
+    // then also makes a popup inert that another library opened since.
+    for (const other of openModals.values()) {
+      if (other.covered.delete(dialogRef)) {
+        other.refresh();
+      }
+    }
 
-    openModals.add(dialogRef);
+    openModals.set(dialogRef, { covered: new Set(openModals.keys()), refresh });
     return () => {
       openModals.delete(dialogRef);
     };
@@ -89,6 +106,7 @@ export function useModalStack(
   return {
     finalFocus: finalFocus ?? closedFocus,
     getPersistentElements: () => getPersistentElements(dialogRef),
+    unstable_treeSnapshotKey: treeKey,
   };
 }
 
@@ -108,7 +126,7 @@ function getPersistentElements(dialogRef: DialogRef) {
   if (!dialog) {
     return [];
   }
-  const open = Array.from(openModals);
+  const open = Array.from(openModals.keys());
   const above = new Set(
     openModals.has(dialogRef) ? open.slice(open.indexOf(dialogRef) + 1) : [],
   );
@@ -135,7 +153,7 @@ function moveToTop(dialog: HTMLElement) {
   if (!portal || !root) {
     return;
   }
-  const isCovered = Array.from(openModals).some((modal) => {
+  const isCovered = Array.from(openModals.keys()).some((modal) => {
     const other = modal.current?.parentElement;
     return (
       other?.parentElement === root &&

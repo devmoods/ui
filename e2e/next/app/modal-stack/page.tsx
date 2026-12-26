@@ -48,6 +48,41 @@ function Editor({ name, dialogFirst }: { name: string; dialogFirst: boolean }) {
   );
 }
 
+// The order can close and open again while the receipt is open on top of it.
+function Order({ name, orderFirst }: { name: string; orderFirst: boolean }) {
+  const [ordering, setOrdering] = useState(false);
+  const [paid, setPaid] = useState(false);
+  const [clicks, setClicks] = useState(0);
+  const order = (
+    <Modal
+      title={`${name} order`}
+      isOpen={ordering}
+      onDismiss={() => setOrdering(false)}
+    >
+      <Button onClick={() => setPaid(true)}>Pay</Button>
+      <Button onClick={() => setClicks((count) => count + 1)}>Count</Button>
+      <p>{clicks} click</p>
+    </Modal>
+  );
+
+  return (
+    <>
+      {orderFirst && order}
+      <Button onClick={() => setOrdering(true)}>{name} order</Button>
+      <Modal
+        title={`${name} receipt`}
+        isOpen={paid}
+        onDismiss={() => setPaid(false)}
+      >
+        <Button onClick={() => setOrdering(false)}>Close the order</Button>
+        <Button onClick={() => setOrdering(true)}>Open the order</Button>
+        <Button onClick={() => setPaid(false)}>Done</Button>
+      </Modal>
+      {!orderFirst && order}
+    </>
+  );
+}
+
 function Actions({ label }: { label: string }) {
   const confirm = useConfirm();
   return (
@@ -108,6 +143,8 @@ export default function Page() {
       <main>
         <Editor name="Kari" dialogFirst={false} />
         <Editor name="Ola" dialogFirst />
+        <Order name="First" orderFirst />
+        <Order name="Last" orderFirst={false} />
         <Actions label="Actions" />
         <InShadow />
       </main>
