@@ -2,8 +2,8 @@
 
 A small Next.js app that uses `@devmoods/ui` the way an app does, and
 Playwright tests that check server rendering (SSR) and hydration in
-Chromium. The hotkeys, Input, FileInput, UploadList, Spreadsheet, toast, toast
-overlay, top layer and table selection tests also run in Firefox and WebKit.
+Chromium. Some of them also run in Firefox and WebKit: the lists are in
+`playwright.config.ts`.
 Background: issue #16.
 
 ```sh
@@ -273,6 +273,9 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   the trigger, including a button inside a shadow root. Search keeps
   focus across a resize and Enter leaves the surrounding form alone.
   Runs in Chromium, Firefox and WebKit.
+- `tests/pull-to-refresh.spec.ts`: a pull in the app layouts refreshes, also
+  on the empty space under a short page. A box that keeps its
+  own scrolling and a drag in a multiline field do not. Touch, in Chromium.
 - `tests/slider.spec.ts`: the colored track of a `Slider` without a `value`
   follows the value when new limits or a new step move it.
 - `tests/modal-stack.spec.ts`: a `Dialog` or `CommandPalette` beside an

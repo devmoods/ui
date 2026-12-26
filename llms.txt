@@ -91,7 +91,8 @@ export function Providers({ children }: { children: ReactNode }) {
 - Right-to-left languages, like Arabic and Hebrew, are not supported. Their
   dates, times and numbers are right, but the layout, arrow keys, swipes
   and back and forward icons stay left to right, also with `dir="rtl"` on
-  the page.
+  the page. Only `Slider` and the slide and swipe of `MobileNavigationStack`
+  follow it.
 - The default font is Inter, with Plus Jakarta Sans for headings. The
   library does not load fonts. Load them yourself (for example from Google
   Fonts), or set `fonts.base` in the theme. Without Plus Jakarta Sans,
@@ -864,7 +865,7 @@ From `global.css`:
 - Spacing: `dmk-margin-{side}-{token}` and `dmk-padding-{side}-{token}`,
   where side is `top`, `bottom`, `left`, `right`, `x`, `y`, or left out for all
   sides. Short forms: `dmk-mt-m`, `dmk-px-l`, `dmk-py-s`, …
-- `dmk-line-clamp-{n}` cuts text after n lines. `dmk-visually-hidden` hides
+- `dmk-line-clamp-{n}` cuts text after n lines, from 1 to 5. `dmk-visually-hidden` hides
   content but keeps it for screen readers (or use `VisuallyHidden`).
   `dmk-visually-hidden-focusable` (or `<VisuallyHidden focusable>`) is
   hidden until it has focus. Use it for a skip link, and give it your own
@@ -2077,7 +2078,8 @@ export function TaskList() {
 - `useToast()`: `toast({ title, description, intent, duration, action })`.
   Only `title` is needed: `toast({ title: 'Saved' })` is a short toast.
   `duration` is in ms (default 10000). `duration: Infinity` keeps the
-  toast until the user closes it. Toasts can be swiped away.
+  toast until the user closes it. At most five toasts show at once: a sixth
+  removes the oldest, also one with `Infinity`. Toasts can be swiped away.
   `action: { label: 'Undo', onClick }` adds a button, and the toast closes
   when it is clicked. To delete something, delete it at once and offer Undo
   in a toast, rather than asking first. Screen readers read new toasts.
