@@ -154,7 +154,7 @@ export function createRowSwipe(row: HTMLElement, options: RowSwipeOptions) {
       openRow?.close();
       openRow = self;
       listenWhileOpen();
-    } else if (openRow === self) {
+    } else {
       openRow = null;
     }
     options.onOpenChange(open);

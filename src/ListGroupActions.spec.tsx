@@ -693,3 +693,266 @@ test('a list in a row has its own rows', () => {
   expect(isOpen('Inner')).toBe(true);
   expect(isOpen('Outer')).toBe(false);
 });
+
+describe('while the row slides', () => {
+  /** Slides that end when the test says so, like in a browser. */
+  function stubSlides() {
+    const slides: { end: () => void }[] = [];
+
+    Element.prototype.getAnimations = function getAnimations(
+      this: HTMLElement,
+    ) {
+      if (!this.style.transition.startsWith('translate')) {
+        return [];
+      }
+      const finished = new Promise<Animation>((resolve) =>
+        slides.push({ end: () => resolve({} as Animation) }),
+      );
+      return [
+        { transitionProperty: 'background-color' },
+        { transitionProperty: 'translate', finished },
+      ] as unknown as Animation[];
+    };
+    return slides;
+  }
+
+  afterEach(() => {
+    delete (Element.prototype as Partial<Element>).getAnimations;
+  });
+
+  test('the buttons stay until it is back in place', async () => {
+    const slides = stubSlides();
+    render(<Messages onSelect={() => {}} />);
+    drag(screen.getByText('Kari'), OPEN);
+    await act(async () => slides[0].end());
+
+    expect(rowOf('Kari').style.transition).toBe('');
+
+    fireEvent.scroll(document);
+
+    expect(isOpen('Kari')).toBe(false);
+    expect(screen.getByText('Pin').closest('[inert]')).not.toBeNull();
+
+    await act(async () => slides[1].end());
+
+    expect(screen.queryByText('Pin')).toBeNull();
+  });
+
+  test('a new swipe keeps the buttons when the old slide ends', async () => {
+    const slides = stubSlides();
+    render(<Messages onSelect={() => {}} />);
+    drag(screen.getByText('Kari'), OPEN);
+    fireEvent.scroll(document);
+
+    drag(screen.getByText('Kari'), OPEN);
+    await act(async () => slides[1].end());
+
+    expect(isOpen('Kari')).toBe(true);
+    expect(screen.getByRole('button', { name: 'Pin' })).toBeInTheDocument();
+  });
+
+  test('it does not slide with reduced motion', () => {
+    const slides = stubSlides();
+    vi.spyOn(window, 'matchMedia').mockImplementation(
+      (query) =>
+        ({ matches: query.includes('reduced-motion') }) as MediaQueryList,
+    );
+    render(<Messages onSelect={() => {}} />);
+
+    drag(screen.getByText('Kari'), OPEN);
+
+    expect(slides).toHaveLength(0);
+    expect(isOpen('Kari')).toBe(true);
+  });
+});
+
+test('an open row moves when its buttons get wider', () => {
+  const { rerender } = render(<Messages onSelect={() => {}} />);
+  drag(screen.getByText('Kari'), OPEN);
+
+  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(
+    function offsetWidth(this: HTMLElement) {
+      return this.hasAttribute('data-swipe-row') ? ROW_WIDTH : 199;
+    },
+  );
+  rerender(<Messages onSelect={() => {}} extra={{ label: 'Delete it' }} />);
+
+  expect(rowOf('Kari').style.translate).toBe('-200px');
+});
+
+test('a second finger does not move the row or let it go', () => {
+  render(<Messages onSelect={() => {}} />);
+  const title = screen.getByText('Kari');
+  const other = { pointerId: 2, isPrimary: false, clientX: 10 };
+  drag(title, OPEN, { release: false });
+
+  fireEvent.pointerMove(title, pointer(other));
+  fireEvent.pointerUp(title, pointer(other));
+  fireEvent.pointerCancel(title, pointer(other));
+
+  expect(rowOf('Kari').style.translate).toBe('-120px');
+  expect(isOpen('Kari')).toBe(false);
+
+  now += 200;
+  fireEvent.pointerUp(title, pointer());
+
+  expect(isOpen('Kari')).toBe(true);
+});
+
+test('a touch that the browser takes before a swipe changes nothing', () => {
+  render(<Messages onSelect={() => {}} />);
+  const title = screen.getByText('Kari');
+
+  fireEvent.pointerDown(title, pointer());
+  fireEvent.pointerCancel(title, pointer());
+  fireEvent.pointerMove(title, pointer({ clientX: 100 }));
+
+  expect(rowOf('Kari').style.translate).toBe('');
+});
+
+test('a row without a title is named by its content', () => {
+  render(
+    <ListGroup>
+      <ListGroupItem
+        actions={[
+          {
+            id: 'pin',
+            label: 'Pin',
+            icon: <svg data-testid="icon" />,
+            onSelect: () => {},
+          },
+        ]}
+      >
+        Kari
+      </ListGroupItem>
+    </ListGroup>,
+  );
+
+  expect(
+    screen.getByRole('button', { name: 'Actions Kari' }),
+  ).toBeInTheDocument();
+
+  drag(screen.getByText('Kari'), OPEN);
+
+  expect(screen.getByRole('button', { name: 'Pin' })).toContainElement(
+    screen.getByTestId('icon'),
+  );
+});
+
+test('a finger that shakes a little still taps', () => {
+  render(<Messages onSelect={() => {}} />);
+  const title = screen.getByText('Kari');
+
+  fireEvent.pointerDown(title, pointer());
+  fireEvent.pointerMove(title, pointer({ clientX: 295 }));
+  fireEvent.pointerUp(title, pointer({ clientX: 295 }));
+
+  expect(fireEvent.click(title, { detail: 1 })).toBe(true);
+});
+
+test('a part that scrolls sideways keeps its swipe', () => {
+  render(
+    <ListGroup>
+      <ListGroupItem
+        title="Kari"
+        description={<span style={{ overflowX: 'auto' }}>Photos</span>}
+        actions={[{ id: 'pin', label: 'Pin', onSelect: () => {} }]}
+      />
+    </ListGroup>,
+  );
+  vi.spyOn(screen.getByText('Photos'), 'scrollWidth', 'get').mockReturnValue(
+    900,
+  );
+
+  drag(screen.getByText('Photos'), OPEN);
+
+  expect(isOpen('Kari')).toBe(false);
+
+  drag(screen.getByText('Kari'), OPEN);
+
+  expect(isOpen('Kari')).toBe(true);
+});
+
+test('a screen reader can press a link right after a swipe', () => {
+  render(<Messages onSelect={() => {}} />);
+
+  drag(screen.getByText('Kari'), OPEN);
+
+  // Its click has no detail, and is not the one from the swipe.
+  expect(fireEvent.click(screen.getByText('Ola'), { detail: 0 })).toBe(true);
+  expect(fireEvent.click(screen.getByText('Ola'), { detail: 1 })).toBe(false);
+});
+
+test('another key than Escape leaves the row open', () => {
+  render(<Messages onSelect={() => {}} />);
+  drag(screen.getByText('Kari'), OPEN);
+
+  fireEvent.keyDown(document.body, { key: 'a' });
+
+  expect(isOpen('Kari')).toBe(true);
+});
+
+describe('the long press of the browser', () => {
+  test('opens the menu once when it comes first', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const haptic = vi.fn();
+    render(
+      <HapticsProvider haptic={haptic}>
+        <Messages onSelect={() => {}} />
+      </HapticsProvider>,
+    );
+    const title = screen.getByText('Kari');
+
+    fireEvent.pointerDown(title, pointer());
+    fireEvent.contextMenu(title, { clientX: 300, clientY: 20 });
+    await act(() => vi.advanceTimersByTimeAsync(700));
+    fireEvent.pointerUp(title, pointer());
+
+    expect(
+      await screen.findByRole('menu', { name: 'Actions Kari' }),
+    ).toBeVisible();
+    expect(haptic).toHaveBeenCalledTimes(1);
+    expect(fireEvent.click(title, { detail: 1 })).toBe(false);
+  });
+
+  test('does nothing in a swipe', () => {
+    render(<Messages onSelect={() => {}} />);
+    drag(screen.getByText('Kari'), OPEN, { release: false });
+
+    fireEvent.contextMenu(screen.getByText('Kari'));
+
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(rowOf('Kari').style.translate).toBe('-120px');
+  });
+});
+
+test('the menu closes with a tap outside, or when the actions go away', async () => {
+  const user = userEvent.setup();
+  const row = (actions: ListGroupItemAction[]) => (
+    <ListGroup>
+      <ListGroupItem title="Kari" actions={actions} />
+    </ListGroup>
+  );
+  const pin = [{ id: 'pin', label: 'Pin', icon: <svg />, onSelect: () => {} }];
+  const { rerender } = render(row(pin));
+  const open = async () => {
+    fireEvent.contextMenu(screen.getByText('Kari'), { clientX: 9, clientY: 9 });
+    return screen.findByRole('menu');
+  };
+  const menu = await open();
+
+  await user.click(
+    document.querySelector(`[data-backdrop="${menu.id}"]`) as Element,
+  );
+
+  await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+
+  await open();
+  rerender(row([]));
+
+  await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+
+  rerender(row(pin));
+
+  expect(screen.queryByRole('menu')).toBeNull();
+});

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createRef, useState } from 'react';
 
@@ -324,6 +324,35 @@ describe('in a MobileNavigationStack', () => {
     await user.click(screen.getByRole('button', { name: 'Settings' }));
 
     expect(lit()).toEqual([]);
+  });
+
+  test('the row fades on the way back, and a row can open again before that', async () => {
+    const ends: (() => void)[] = [];
+    Element.prototype.getAnimations = function getAnimations() {
+      const finished = new Promise<Animation>((resolve) =>
+        ends.push(() => resolve({} as Animation)),
+      );
+      return [{ animationName: 'fade', finished }] as unknown as Animation[];
+    };
+    const user = userEvent.setup();
+    render(<Trips appearance="grouped" />);
+    const row = () => document.querySelector('[data-lit]');
+
+    await user.click(screen.getByRole('button', { name: 'Kyoto' }));
+    await user.click(screen.getByRole('button', { name: 'Back' }));
+
+    expect(row()).toHaveAttribute('data-lit', 'fading');
+
+    await user.click(screen.getByRole('button', { name: 'Kyoto' }));
+    await act(async () => ends.forEach((end) => end()));
+
+    expect(row()).toHaveAttribute('data-lit', '');
+
+    await user.click(screen.getByRole('button', { name: 'Back' }));
+    await act(async () => ends.forEach((end) => end()));
+
+    expect(row()).toBeNull();
+    delete (Element.prototype as Partial<Element>).getAnimations;
   });
 
   test('not from another button in the row, or in the default look', async () => {

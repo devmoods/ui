@@ -328,4 +328,34 @@ test.describe('with a mouse and a keyboard', () => {
 
     await expect(row).toHaveCount(0);
   });
+
+  test('the menu opens at its button in right to left too', async ({
+    page,
+  }) => {
+    const list = await openStory(page);
+    await page.evaluate(() => {
+      document.dir = 'rtl';
+    });
+    const row = rowOf(list, 'Kari');
+    const button = row.getByRole('button', { name: 'Actions Kari Nordmann' });
+    await row.getByRole('link').focus();
+    await page.keyboard.press('Tab');
+    await expect(button).toBeFocused();
+    const { x: left, width } = (await button.boundingBox())!;
+
+    expect(left - (await row.boundingBox())!.x).toBeLessThan(12);
+
+    await page.keyboard.press('Enter');
+    const menu = page.getByRole('menu', { name: 'Actions Kari Nordmann' });
+    await expect(menu).toBeVisible();
+    const box = (await menu.boundingBox())!;
+
+    // One of its sides is at the same side of the button.
+    expect(
+      Math.min(
+        Math.abs(box.x - left),
+        Math.abs(box.x + box.width - left - width),
+      ),
+    ).toBeLessThan(2);
+  });
 });

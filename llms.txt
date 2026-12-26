@@ -565,8 +565,8 @@ One list of `actions` gives all the ways to reach them:
   a time. A tap elsewhere, a scroll, a swipe to the right or Escape closes it.
 - A long press or a right click on the row opens a menu with them. A field
   or another link in the row keeps the browser's own menu.
-- With the keyboard, Tab goes from the link of the row to a button that opens
-  the menu. The menu key works too.
+- With the keyboard, Tab goes from the content of the row to a button that
+  opens the menu. The menu key works too.
 
 Each action has an `id`, a `label` and `onSelect`, and can have an `icon`,
 an `intent` and `disabled`. `intent` is `neutral` (gray, the default), `none`
@@ -3431,9 +3431,9 @@ export function Inbox() {
 ### Haptics
 
 `PullToRefresh` ticks when a pull is far enough, and `Switch` when the
-user toggles it. A `ListGroupItem` with `actions` ticks when a long swipe is
-far enough, and when a long press opens its menu. In the browser, Android
-vibrates for these, but not for `Switch`, and iOS ticks for all of them. An app in a native shell, like a `WKWebView`, can give
+user toggles it. In the browser, Android vibrates for the pull, and iOS
+ticks for both. A `ListGroupItem` with `actions` asks for a tick when a
+long swipe is far enough, and when a long press opens its menu. An app in a native shell, like a `WKWebView`, can give
 its own haptics with `HapticsProvider`. It gets `'impact'` (a gesture
 reached its goal) or `'selection'` (a value changed). With a provider,
 the components do not use the browser fallback, so nothing ticks twice.
