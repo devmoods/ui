@@ -87,19 +87,24 @@ test.each([
   ['CAFÉ', 'café'],
   ['sao paulo', 'São Paulo'],
   ['alesund', 'Ålesund'],
-])('<Combobox /> search ignores accents: %s finds %s', async (value, found) => {
-  render(
-    <Combobox
-      suggestions={[found, 'Tromsø', 'Oslo']}
-      onChange={() => {}}
-      value={value}
-    />,
-  );
-  await userEvent.click(screen.getByRole('combobox'));
+  // Phones put a space after a word from the keyboard.
+  ['malmö ', 'Malmö'],
+])(
+  '<Combobox /> search ignores accents and spaces around: "%s" finds %s',
+  async (value, found) => {
+    render(
+      <Combobox
+        suggestions={[found, 'Tromsø', 'Oslo']}
+        onChange={() => {}}
+        value={value}
+      />,
+    );
+    await userEvent.click(screen.getByRole('combobox'));
 
-  expect(screen.getByRole('option', { name: found })).toBeInTheDocument();
-  expect(screen.queryByRole('option', { name: 'Oslo' })).toBeNull();
-});
+    expect(screen.getByRole('option', { name: found })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'Oslo' })).toBeNull();
+  },
+);
 
 test('<Combobox /> ø is a letter of its own, not an o', async () => {
   render(

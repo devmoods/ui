@@ -122,7 +122,8 @@ function useComboboxSuggestions(
   // Each suggestion once, as two options with the same text would look the
   // same and share a key.
   if (!isAsync) {
-    const search = searchText(searchValue);
+    // Phones put a space after a word picked from the keyboard.
+    const search = searchText(searchValue.trim());
     return unique(
       searchable
         .filter(({ text }) => text.includes(search))
