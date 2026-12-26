@@ -1,4 +1,5 @@
 import { columnIndex, columnName, parseCellAddress } from './address';
+import { type Area, AreaIndex } from './areaIndex';
 
 import { DOT_STYLE, type NumberStyle, numberStyleFor } from '../numberStyle';
 
@@ -213,14 +214,6 @@ interface ParsedFormula {
   ast: Node | null;
   /** Every cell and range the formula can read. */
   deps: RangeDep[];
-}
-
-/** A rectangle of cells on the sheet, from row 0 and column 0. */
-interface Area {
-  r1: number;
-  c1: number;
-  r2: number;
-  c2: number;
 }
 
 function resolve(dep: RangeDep, row: number, col: number): Area {
@@ -1127,6 +1120,10 @@ const MAX_ROW = 2 ** 37;
 // to keep would be slower than computing again.
 const MAX_CHANGED_CELLS = 50_000;
 const MAX_INVALIDATION_WORK = 5_000_000;
+// Adding an area to the index, or finding the areas of a cell in it, takes
+// about as long as looking at this many areas. So an index pays off when
+// more cells than this are out of date, and there are more areas than this.
+const INDEX_WORK = 50;
 
 const isEmptyCell = (cell: SpreadsheetCell) => cell == null || cell === '';
 
@@ -1185,6 +1182,17 @@ class Readers {
       }
       this.areaCount++;
     }
+  }
+
+  indexAreas() {
+    const index = new AreaIndex();
+
+    for (const [reader, areas] of this.areas) {
+      for (const area of areas) {
+        index.add(area, reader);
+      }
+    }
+    return index;
   }
 
   remove(reader: number) {
@@ -1272,7 +1280,6 @@ class Engine implements SpreadsheetEngine {
     const readers = previous.readers;
     const invalid = new Set(changed);
     const work = [...changed];
-    let budget = MAX_INVALIDATION_WORK;
     const mark = (reader: number) => {
       if (!invalid.has(reader)) {
         invalid.add(reader);
@@ -1280,26 +1287,52 @@ class Engine implements SpreadsheetEngine {
       }
     };
 
-    while (work.length > 0) {
-      budget -= readers.areaCount + 1;
-      if (budget < 0) {
-        return;
+    const { areaCount } = readers;
+    const indexWork = areaCount * INDEX_WORK;
+    let areaIndex: AreaIndex | null = null;
+    let done = 0;
+
+    for (let seen = 1; work.length > 0; seen++) {
+      // `invalid` has the cells it has looked at and those it knows it must
+      // look at. In a chain of formulas it finds them one at a time.
+      if (
+        !areaIndex &&
+        invalid.size > INDEX_WORK &&
+        areaCount > INDEX_WORK &&
+        done + indexWork < MAX_INVALIDATION_WORK
+      ) {
+        areaIndex = readers.indexAreas();
+        done += indexWork;
       }
+
       const cellKey = work.pop()!;
       const row = Math.floor(cellKey / COLUMNS_PER_KEY);
       const col = cellKey % COLUMNS_PER_KEY;
       readers.cells.get(cellKey)?.forEach(mark);
-      for (const [reader, areas] of readers.areas) {
-        for (const area of areas) {
-          if (
-            row >= area.r1 &&
-            row <= area.r2 &&
-            col >= area.c1 &&
-            col <= area.c2
-          ) {
-            mark(reader);
+
+      if (areaIndex) {
+        done += INDEX_WORK + areaIndex.take(row, col, mark);
+      } else {
+        for (const [reader, areas] of readers.areas) {
+          for (const area of areas) {
+            if (
+              row >= area.r1 &&
+              row <= area.r2 &&
+              col >= area.c1 &&
+              col <= area.c2
+            ) {
+              mark(reader);
+            }
           }
         }
+        done += areaCount + 1;
+      }
+
+      // Not before looking at all areas for each cell would be too much, so
+      // the index never makes an update give up earlier.
+      const workWithoutIndex = seen * (areaCount + 1);
+      if (Math.min(done, workWithoutIndex) > MAX_INVALIDATION_WORK) {
+        return;
       }
     }
     this.readers = readers;
