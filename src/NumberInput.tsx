@@ -178,7 +178,7 @@ const patternFor = (style: NumberStyle | undefined) => {
     return '[\\-\\u2212]?[0-9\\s]*([.,][0-9]*)?';
   }
   const marks = `[${style.dotToo ? `${style.decimal}.` : style.decimal}]`;
-  const plain = `([0-9]+${marks}?[0-9]*|${marks}[0-9]+)([eE][+\\-]?[0-9]+)?`;
+  const plain = `([0-9]+(${marks}[0-9]*)?|${marks}[0-9]+)([eE][+\\-]?[0-9]+)?`;
   const grouped = `[0-9]{1,3}([${style.groups}][0-9]{3})+([${style.decimal}][0-9]*)?`;
   const number = style.groups ? `(${plain}|${grouped})` : plain;
   return `\\s*[+\\-\\u2212]?${number}\\s*`;

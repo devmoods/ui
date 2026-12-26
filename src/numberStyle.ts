@@ -2,7 +2,7 @@ import { cacheGetOrSet } from './format/cache';
 import { intlLocales, toLanguageTag } from './languageTag';
 
 /** A JavaScript number as text, like `-1.5` or `1e3`. */
-export const NUMERIC = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/;
+export const NUMERIC = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/;
 
 /**
  * Writes a number as plain digits, like `0.0000001`. JavaScript writes very
@@ -58,8 +58,10 @@ export function makeNumberStyle(
     .join('');
   const groupClass = escapeRegex(groups);
   const point = escapeRegex(decimal);
+  // Require the point before the second run of digits. Otherwise a long
+  // invalid paste tries every way to split the digits between the runs.
   const plain = new RegExp(
-    `^[+-]?(?:\\d+${point}?\\d*|${point}\\d+)(?:[eE][+-]?\\d+)?$`,
+    `^[+-]?(?:\\d+(?:${point}\\d*)?|${point}\\d+)(?:[eE][+-]?\\d+)?$`,
   );
   const grouped = new RegExp(
     `^[+-]?\\d{1,3}(?:[${groupClass}]\\d{3})+(?:${point}\\d+)?$`,
