@@ -1987,7 +1987,9 @@ function linkTextColor(
       return readable;
     }
   }
-  return primary;
+  // No color is both readable and clearly different from the text, like on
+  // a green surface. Readable comes first.
+  return readableOn(primary, [surface]);
 }
 
 /**

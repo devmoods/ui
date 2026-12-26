@@ -638,6 +638,17 @@ describe('link text', () => {
     expect(colors.linkText).toBe('var(--brand)');
   });
 
+  test.each([
+    ['#16a34a', '#2563eb'],
+    ['#ec4899', '#7c3aed'],
+  ])('is readable on a strong surface, like %s', (surface, primary) => {
+    const { colors } = createTheme({ colors: { surface, primary } }).tokens;
+
+    expect(contrast(colors.linkText, colors.surface)).toBeGreaterThanOrEqual(
+      4.5,
+    );
+  });
+
   test('keeps a link color set by the theme', () => {
     const { colors } = createTheme({
       colors: { primary: '#111111', linkText: '#7c3aed' },
