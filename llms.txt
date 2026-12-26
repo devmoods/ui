@@ -3068,10 +3068,12 @@ export function Todos({ userId }: { userId: number }) {
   to `fetch`, so old requests are stopped. `data` keeps the last
   result while a new request loads. Equal JSON results keep the same
   reference. Reusing the same cached file inside an otherwise equal result
-  keeps that reference too. A fresh download, like a `Blob` or `ArrayBuffer`,
-  replaces the old one even if the sizes match. It also gives `loading`, `error` and
-  `refetch`. `loading` is true from the first render until the request
-  is done, also in the server HTML, so show the loading state on it.
+  keeps that reference too. A fresh `Blob` or `ArrayBuffer`
+  replaces the old one even if the sizes match. The download check uses
+  the new record if comparing a field would require calling a getter.
+  `useQuery` also gives `loading`, `error` and `refetch`. `loading` is true
+  from the first render until the request is done, also in the server HTML,
+  so show the loading state on it.
 - `useMutation(fn)` gives `mutate`, `isPending`, `error` and `reset`.
   `mutate` and `reset` keep the same identity across renders, so they are
   safe in dependency arrays. `mutate` always calls the latest `fn`.

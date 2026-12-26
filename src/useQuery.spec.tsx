@@ -335,6 +335,65 @@ test('useQuery skips identical branches inside new results', async () => {
   expect(read).not.toHaveBeenCalled();
 });
 
+test.each(['toString', 'valueOf'])(
+  'useQuery does not read lazy fields after comparison by %s',
+  async (method) => {
+    const read = vi.fn(() => {
+      throw new Error('photo not loaded');
+    });
+
+    const record = () => ({
+      id: 3,
+      [method]() {
+        return 'User 3';
+      },
+      get photo() {
+        return read();
+      },
+    });
+
+    let user = record();
+    const { result } = renderHook(() => useQuery(async () => user, []));
+    await waitFor(() => expect(result.current.resolvedCount).toBe(1));
+
+    user = record();
+    act(() => result.current.refetch());
+    await waitFor(() => expect(result.current.resolvedCount).toBe(2));
+
+    expect(read).not.toHaveBeenCalled();
+    expect(result.current.data).toBe(user);
+  },
+);
+
+test('useQuery does not call a lazy type tag to check for downloads', async () => {
+  const read = vi.fn(() => {
+    throw new Error('type not loaded');
+  });
+
+  class RecordWithTag {
+    get [Symbol.toStringTag]() {
+      return read();
+    }
+
+    toString() {
+      return 'User 3';
+    }
+  }
+
+  const { result } = renderHook(() =>
+    useQuery(async () => new RecordWithTag(), []),
+  );
+  await waitFor(() => expect(result.current.resolvedCount).toBe(1));
+  const first = result.current.data;
+
+  act(() => result.current.refetch());
+  await waitFor(() => expect(result.current.resolvedCount).toBe(2));
+
+  // Passing the record to the matcher would read the tag in the test.
+  expect(Object.is(result.current.data, first)).toBe(false);
+  expect(read).not.toHaveBeenCalled();
+});
+
 test('useQuery keeps the same object when the data is equal', async () => {
   const { result } = renderHook(() =>
     useQuery(async () => ({ name: 'Ola' }), []),

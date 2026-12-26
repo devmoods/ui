@@ -31,38 +31,59 @@ function hasNewDownload(
     return false;
   }
   seen.set(value, previous);
-  const tag = Object.prototype.toString.call(value);
-  if (
-    /^\[object (ArrayBuffer|SharedArrayBuffer|Blob|File|FormData|Headers|Request|Response|ReadableStream)\]$/.test(
-      tag,
-    )
-  ) {
-    return true;
+  if (ArrayBuffer.isView(value)) {
+    // The equality check already compared the bytes.
+    return false;
   }
-  if (
-    tag === '[object Map]' &&
-    typeof (value as Map<unknown, unknown>).entries === 'function' &&
-    typeof (previous as Map<unknown, unknown>).get === 'function'
-  ) {
-    const old = previous as Map<unknown, unknown>;
-    for (const [key, item] of (value as Map<unknown, unknown>).entries()) {
-      if (hasNewDownload(item, old.get(key), seen)) {
+  if (Symbol.toStringTag in value) {
+    // Native downloads have a data property on their prototype. Calling
+    // Object.prototype.toString would also run an app's lazy tag getter.
+    let owner = value;
+    while (owner && !Object.hasOwn(owner, Symbol.toStringTag)) {
+      owner = Object.getPrototypeOf(owner);
+    }
+    const tag =
+      owner &&
+      Object.getOwnPropertyDescriptor(owner, Symbol.toStringTag)?.value;
+    if (
+      typeof tag !== 'string' ||
+      /^(ArrayBuffer|SharedArrayBuffer|Blob|File|FormData|Headers|Request|Response|ReadableStream)$/.test(
+        tag,
+      )
+    ) {
+      return true;
+    }
+    if (tag === 'Map') {
+      // Use the native methods so this pass does not read custom accessors.
+      try {
+        for (const [key, item] of Map.prototype.entries.call(value)) {
+          if (
+            hasNewDownload(item, Map.prototype.get.call(previous, key), seen)
+          ) {
+            return true;
+          }
+        }
+        return false;
+      } catch {
+        // A custom tag can claim to be a Map.
         return true;
       }
     }
-    return false;
   }
-  if (Array.isArray(value)) {
-    const old = previous as unknown[];
-    return value.some((item, index) => hasNewDownload(item, old[index], seen));
-  }
-  const old = previous as Record<string, unknown>;
-  return (
-    tag === '[object Object]' &&
-    Object.keys(value).some((key) =>
-      hasNewDownload((value as Record<string, unknown>)[key], old[key], seen),
-    )
-  );
+
+  // The equality check can use toString or valueOf without reading fields.
+  // Use the fresh result for accessors it skipped.
+  return Object.keys(value).some((key) => {
+    const next = Object.getOwnPropertyDescriptor(value, key);
+    const old = Object.getOwnPropertyDescriptor(previous, key);
+    return (
+      !next ||
+      !old ||
+      !('value' in next) ||
+      !('value' in old) ||
+      hasNewDownload(next.value, old.value, seen)
+    );
+  });
 }
 
 export function useQuery<T>(
