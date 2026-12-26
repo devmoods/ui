@@ -113,6 +113,16 @@ export interface ComponentTexts {
   // Added after 2.29, so optional (see the zoom texts of ImageLightbox).
   /** The button in the bar of `MobilePage` that goes back. */
   'mobilePage.back'?: string;
+  /**
+   * The button that opens the menu of a `ListGroupItem` with `actions`. The
+   * title of the row is read after it.
+   */
+  'listGroup.actions'?: string;
+  /**
+   * The button of a swipe that opens the menu, when a row has no room for all
+   * of its `actions`.
+   */
+  'listGroup.more'?: string;
 
   'pagination.page': string;
   /** The rows that are shown. Takes `{from}`, `{to}` and `{total}`. */
@@ -337,6 +347,8 @@ export const enTexts: Required<ComponentTexts> = {
   'imageLightbox.resetZoom': 'Reset zoom ({zoom})',
 
   'mobilePage.back': 'Back',
+  'listGroup.actions': 'Actions',
+  'listGroup.more': 'More',
 
   'pagination.page': 'Page',
   'pagination.range': '{from} to {to} of {total}',
@@ -491,6 +503,8 @@ export const nbTexts: Required<ComponentTexts> = {
   'imageLightbox.resetZoom': 'Tilbakestill zoom ({zoom})',
 
   'mobilePage.back': 'Tilbake',
+  'listGroup.actions': 'Handlinger',
+  'listGroup.more': 'Mer',
 
   'pagination.page': 'Side',
   'pagination.range': '{from} til {to} av {total}',
@@ -645,6 +659,8 @@ export const nnTexts: Required<ComponentTexts> = {
   'imageLightbox.resetZoom': 'Tilbakestill zoom ({zoom})',
 
   'mobilePage.back': 'Tilbake',
+  'listGroup.actions': 'Handlingar',
+  'listGroup.more': 'Meir',
 
   'pagination.page': 'Side',
   'pagination.range': '{from} til {to} av {total}',

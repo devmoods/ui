@@ -283,9 +283,18 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   also over the keyboard, and what gets focus is not behind the bars. A pull
   under a short page refreshes. A tap on the status bar leaves the page under
   a sheet alone. Content that scrolls itself keeps away from the notch, also
-  in columns. A hidden page does not take the tap. `useStickToEnd` keeps a chat at its end, but not while the
-  user reads further up, unfolds something or has a finger on it. Runs in
-  Chromium and WebKit, the touch gestures only in Chromium.
+  in columns. A hidden page does not take the tap. `useStickToEnd` keeps a
+  chat at its end, but not while the user reads further up, unfolds something
+  or has a finger on it. Runs in Chromium and WebKit, the touch gestures only
+  in Chromium.
+- `tests/list-actions.spec.ts`: a swipe on a `ListGroup` row shows its
+  actions and a scroll closes it, a long swipe runs its action, and a long
+  press opens the menu and not the link. After `useConfirm` from the menu,
+  focus goes back to its button. A narrow row has a More button for what it
+  has no room for, link rows in a card line up, a footer that shows keeps
+  what is typed, and focus never goes to a part that is swiped away. When the
+  menu can not load, the buttons of a swipe are all there. Touch and keys, in
+  Chromium.
 - `tests/slider.spec.ts`: the colored track of a `Slider` without a `value`
   follows the value when new limits or a new step move it.
 - `tests/modal-stack.spec.ts`: a `Dialog` or `CommandPalette` beside an
