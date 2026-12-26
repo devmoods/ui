@@ -6,7 +6,7 @@ import {
   waitFor,
 } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { createRef, type HTMLProps } from 'react';
+import { createRef, type HTMLProps, useState } from 'react';
 
 import { Counter, useCounterState } from './Counter';
 import { LocaleProvider } from './LocaleProvider';
@@ -18,25 +18,36 @@ function Controlled(props: Parameters<typeof Counter>[0]) {
 
 const input = () => screen.getByRole('spinbutton');
 
-test.each(['readOnly', 'disabled', 'fieldset'])(
-  'does not clamp typed text after %s locks the field',
-  async (lock) => {
+test.each([
+  ['readOnly', '{Tab}'],
+  ['disabled', '{Enter}'],
+  ['fieldset', '{Tab}'],
+])(
+  'keeps a draft while locked by %s and applies limits on %s after unlocking',
+  async (lock, key) => {
     const user = userEvent.setup();
     const onChange = vi.fn();
     const onBlur = vi.fn();
+
     const field = (active: string) => (
-      <fieldset disabled={active === 'fieldset'}>
-        <Counter
-          label="Amount"
-          max={9}
-          onChange={onChange}
-          onBlur={onBlur}
-          readOnly={active === 'readOnly'}
-          disabled={active === 'disabled'}
-        />
-      </fieldset>
+      <form onSubmit={(e) => e.preventDefault()}>
+        <fieldset disabled={active === 'fieldset'}>
+          <Counter
+            label="Amount"
+            name="amount"
+            max={9}
+            onChange={onChange}
+            onBlur={onBlur}
+            readOnly={active === 'readOnly'}
+            disabled={active === 'disabled'}
+          />
+        </fieldset>
+      </form>
     );
+
     const { rerender } = render(field(''));
+    const form = screen.getByLabelText<HTMLInputElement>('Amount').form!;
+
     await user.type(input(), '25');
     onChange.mockClear();
 
@@ -51,8 +62,50 @@ test.each(['readOnly', 'disabled', 'fieldset'])(
     expect(input()).toHaveValue('25');
     expect(onChange).not.toHaveBeenCalled();
     expect(onBlur).toHaveBeenCalledOnce();
+
+    rerender(field(''));
+    await user.click(input());
+    await user.keyboard(key);
+
+    expect(input()).toHaveValue('9');
+    expect(onChange).toHaveBeenCalledOnce();
+    expect(onChange.mock.calls[0][0].target.value).toBe(9);
+    expect(new FormData(form).get('amount')).toBe('9');
   },
 );
+
+test('an app value that replaces a pending draft is left alone on blur', async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+
+  function Amount({ replacement }: { replacement?: number }) {
+    const [value, setValue] = useState<number | string>('');
+
+    return (
+      <Counter
+        label="Amount"
+        max={9}
+        value={replacement ?? value}
+        onChange={(event) => {
+          setValue(event.target.value);
+          onChange(event.target.value);
+        }}
+      />
+    );
+  }
+
+  const { rerender } = render(<Amount />);
+
+  await user.type(input(), '25');
+  expect(input()).toHaveValue('25');
+  onChange.mockClear();
+
+  rerender(<Amount replacement={30} />);
+  await user.tab();
+
+  expect(input()).toHaveValue('30');
+  expect(onChange).not.toHaveBeenCalled();
+});
 
 test('<Counter /> can type decimals and negative numbers', async () => {
   const onChange = vi.fn();

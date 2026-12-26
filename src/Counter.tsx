@@ -95,9 +95,9 @@ export function Counter({
       : number;
   const isControlled = value !== undefined;
   const inputRef = useRef<HTMLInputElement>(null);
-  // Whether the user typed since the field got focus. Only typed text is
-  // clamped on blur and Enter.
-  const typed = useRef(false);
+  // A draft can survive a blur while locked. Only the user's own text is
+  // clamped on the next editable blur or Enter.
+  const [typed, setTyped] = useState(false);
   const forkedRef = useForkedRef(inputRef, ref);
   const setFormValueRef = useRef<(value: string) => void>(null);
 
@@ -108,6 +108,7 @@ export function Counter({
   );
 
   if (isControlled && !Object.is(toNumber(value), toNumber(inputValue))) {
+    setTyped(false);
     setInputValue(value);
   }
 
@@ -117,7 +118,7 @@ export function Counter({
   useFormReset(
     inputRef,
     () => {
-      typed.current = false;
+      setTyped(false);
       setInputValue(resetValue);
     },
     true,
@@ -133,6 +134,7 @@ export function Counter({
   // Enter, so the user can type "25" when `min` is 18 without "2" turning
   // into 18.
   const updateValue = (newValue: string | number, clamp = true) => {
+    setTyped(!clamp);
     const nextValue = clamp
       ? clampValue(newValue, min, max)
       : toNumberOrText(newValue);
@@ -199,7 +201,6 @@ export function Counter({
   // mark of the locale.
   const typeText = (text: string) => {
     if (typedNumber.test(text)) {
-      typed.current = true;
       updateValue(text, false);
     }
   };
@@ -208,13 +209,15 @@ export function Counter({
   // text without a number, like "-", is cleared. A `value` from the app is
   // left alone.
   const fixTyped = () => {
-    if (!typed.current) {
+    if (
+      !typed ||
+      props.readOnly ||
+      disabled ||
+      isDisabledField(inputRef.current)
+    ) {
       return;
     }
-    typed.current = false;
-    if (props.readOnly || disabled || isDisabledField(inputRef.current)) {
-      return;
-    }
+    setTyped(false);
     const number = toNumber(inputValue);
     if (isNaN(number)) {
       if (`${inputValue}` !== '') {
