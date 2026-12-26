@@ -25,7 +25,7 @@ import {
   toFormNumber,
 } from './numberStyle';
 import { isDisabledField } from './useDisabledField';
-import { isResetting, useFormReset } from './useFormReset';
+import { useFormReset, useResetBlur } from './useFormReset';
 import { useLocaleProp } from './useLocaleProp';
 import { useTextBeforeHydration } from './useTextBeforeHydration';
 import {
@@ -320,21 +320,6 @@ const NumberInputBase = withAs<
       typeText(e.currentTarget, e.currentTarget.value);
     };
 
-    const handleBlur: FocusEventHandler<HTMLInputElement> = (e) => {
-      const field = e.currentTarget;
-      // The user can not change a read-only or disabled field, so leaving
-      // it must not change it either.
-      if (
-        !props.readOnly &&
-        !props.disabled &&
-        !isDisabledField(field) &&
-        !isResetting(resets, () => fixText(field))
-      ) {
-        fixText(field);
-      }
-      onBlur?.(e);
-    };
-
     useTextBeforeHydration(
       inputRef,
       shownText,
@@ -388,6 +373,13 @@ const NumberInputBase = withAs<
         // error style.
         setChecked(true);
       }
+    };
+
+    const finishBlur = useResetBlur(resets, inputRef, shownText, fixText);
+
+    const handleBlur: FocusEventHandler<HTMLInputElement> = (e) => {
+      finishBlur(e.currentTarget);
+      onBlur?.(e);
     };
 
     const isTextarea = Boolean(

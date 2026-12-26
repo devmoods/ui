@@ -54,10 +54,11 @@ ${jsx('Counter', [
         the next keystroke uses the new number. A delayed update keeps the edit
         if it matches a pending change. If the field locks during an edit, the
         text stays until the next blur or Enter after it unlocks. Moving focus
-        during a form reset discards the edit unless the reset is canceled. Give
-        it a name with <code>Label</code> and <code>htmlFor</code>. It is as
-        tall as the other fields. <code>compact</code> keeps it small in a list,
-        with 44px for taps on touch screens.
+        during a form reset discards the edit unless the reset is canceled. A
+        new value from the app takes precedence. Give it a name with{' '}
+        <code>Label</code> and <code>htmlFor</code>. It is as tall as the other
+        fields. <code>compact</code> keeps it small in a list, with 44px for
+        taps on touch screens.
       </Intro>
       <PlaygroundLayout
         code={code}

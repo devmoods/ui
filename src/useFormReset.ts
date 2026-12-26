@@ -1,5 +1,12 @@
-import { type RefObject, useState, useEffect, useEffectEvent } from 'react';
+import {
+  type RefObject,
+  useRef,
+  useState,
+  useEffect,
+  useEffectEvent,
+} from 'react';
 
+import { isDisabledField } from './useDisabledField';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 
 interface PendingReset {
@@ -113,6 +120,38 @@ export function isResetting(
     }
   }
   return false;
+}
+
+// A reset handler can move focus, then replace the edit or lock the field
+// before canceling. Only finish the same draft, with the latest limits,
+// unless another reset has already succeeded in this turn.
+export function useResetBlur(
+  resets: ReadonlySet<PendingReset>,
+  inputRef: RefObject<HTMLInputElement | null>,
+  text: string,
+  commit: (field: HTMLInputElement) => void,
+) {
+  const latest = useRef({ text, commit });
+  useSafeLayoutEffect(() => {
+    latest.current = { text, commit };
+  });
+
+  return (field: HTMLInputElement) => {
+    const finish = () => {
+      if (
+        !isResetting(resets) &&
+        field === inputRef.current &&
+        text === latest.current.text &&
+        !field.readOnly &&
+        !isDisabledField(field)
+      ) {
+        latest.current.commit(field);
+      }
+    };
+    if (!isResetting(resets, finish)) {
+      finish();
+    }
+  };
 }
 
 /**

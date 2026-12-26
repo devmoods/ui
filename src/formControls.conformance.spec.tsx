@@ -855,22 +855,46 @@ describe.each([
   { name: 'Counter', Field: Counter },
   { name: 'NumberInput', Field: NumberInput },
 ])('$name', ({ Field }) => {
-  test.each([true, false])(
-    'clamps on blur during a reset only when canceled: %s',
-    async (cancel) => {
+  test.each([
+    { action: 'reset', expected: '3' },
+    { action: 'cancel', expected: '5' },
+    { action: 'cancel then reset', expected: '3' },
+    { action: 'cancel then reset without changing the value', expected: '9' },
+    { action: 'replace', expected: '3' },
+    { action: 'replace outside the limits', expected: '8' },
+    { action: 'disable', expected: '9' },
+    { action: 'lock', expected: '9' },
+  ])(
+    'resolves a blur during a reset when handlers $action',
+    async ({ action, expected }) => {
       const user = userEvent.setup();
       const change = vi.fn();
+      let resetCount = 0;
+
       function Form() {
         const [value, setValue] = useState<string | number>(3);
+        const [locked, setLocked] = useState(false);
+
         return (
           <form
             data-testid="form"
             onReset={(event) => {
-              if (!cancel) {
-                setValue(3);
-              }
+              resetCount++;
               screen.getByText('Next').focus();
-              if (cancel) {
+
+              if (
+                action === 'reset' ||
+                action === 'replace' ||
+                (action === 'cancel then reset' && resetCount === 2)
+              ) {
+                setValue(3);
+              } else if (action === 'replace outside the limits') {
+                setValue(8);
+              } else if (action === 'disable' || action === 'lock') {
+                setLocked(true);
+              }
+
+              if (action !== 'reset' && resetCount === 1) {
                 event.preventDefault();
               }
             }}
@@ -879,6 +903,8 @@ describe.each([
               data-testid="field"
               name="amount"
               max={5}
+              disabled={locked && action === 'disable'}
+              readOnly={locked && action === 'lock'}
               value={value}
               onChange={(event: { target: { value: string | number } }) => {
                 setValue(event.target.value);
@@ -889,18 +915,27 @@ describe.each([
           </form>
         );
       }
+
       render(<Form />);
       const form = screen.getByTestId<HTMLFormElement>('form');
+
       await user.clear(field());
       await user.keyboard('9');
       change.mockClear();
 
-      act(() => form.reset());
+      act(() => {
+        form.reset();
+        if (action.startsWith('cancel then reset')) {
+          form.reset();
+        }
+      });
       await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
 
-      expect(change).toHaveBeenCalledTimes(cancel ? 1 : 0);
-      expect(field()).toHaveValue(cancel ? '5' : '3');
-      expect(new FormData(form).get('amount')).toBe(cancel ? '5' : '3');
+      expect(change).toHaveBeenCalledTimes(action === 'cancel' ? 1 : 0);
+      expect(field()).toHaveValue(expected);
+      expect(new FormData(form).get('amount')).toBe(
+        action === 'disable' ? null : expected,
+      );
     },
   );
 });

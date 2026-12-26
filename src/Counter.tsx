@@ -14,7 +14,7 @@ import { FormValue } from './FormValue';
 import { useLocale } from './LocaleProvider';
 import { numberStyleFor, plainNumber, toFormNumber } from './numberStyle';
 import { isDisabledField } from './useDisabledField';
-import { isResetting, useFormReset } from './useFormReset';
+import { useFormReset, useResetBlur } from './useFormReset';
 import { useText } from './useText';
 import { useTextBeforeHydration } from './useTextBeforeHydration';
 import { cx, useForkedRef } from './utils';
@@ -272,11 +272,10 @@ export function Counter({
     fixTyped,
   );
 
+  const finishBlur = useResetBlur(resets, inputRef, shownText, fixTyped);
+
   const handleBlur = (e: React.FocusEvent<HTMLInputElement>) => {
-    // A reset handler can move focus before the reset is canceled.
-    if (!isResetting(resets, fixTyped)) {
-      fixTyped();
-    }
+    finishBlur(e.currentTarget);
     onBlur?.(e);
   };
 
