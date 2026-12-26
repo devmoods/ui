@@ -1,0 +1,32 @@
+'use client';
+import { Button, FloatingBar, FloatingButton } from '@devmoods/ui';
+import { useState } from 'react';
+
+// The page has a fixed height, so new padding does not change its size.
+export default function FixedHeightPage() {
+  const [paddingBottom, setPaddingBottom] = useState(0);
+  const [rows, setRows] = useState(40);
+
+  return (
+    <main
+      style={{
+        boxSizing: 'border-box',
+        height: 600,
+        overflow: 'auto',
+        paddingTop: 20,
+        paddingBottom,
+      }}
+    >
+      {Array.from({ length: rows }, (_, index) => (
+        <p key={index}>Note {index + 1}</p>
+      ))}
+      <FloatingBar as="nav" aria-label="Notes">
+        <Button onClick={() => setPaddingBottom((now) => (now ? 0 : 50))}>
+          Change padding
+        </Button>
+        <Button onClick={() => setRows(2)}>Few</Button>
+      </FloatingBar>
+      <FloatingButton icon={<b>+</b>} aria-label="New note" />
+    </main>
+  );
+}

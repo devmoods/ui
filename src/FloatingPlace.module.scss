@@ -1,6 +1,7 @@
 @media (prefers-reduced-motion: no-preference) {
   .place {
     --FloatingPlace-slide: 0.32s;
+    --FloatingPlace-fade: 0.18s;
     --FloatingPlace-away: translateY(20px);
   }
 }
@@ -24,6 +25,8 @@
   // The padding at the bottom of the page, set in the component. It is a
   // part of the room, or the bar would be lifted by it at the end.
   --FloatingPlace-padding: 0px;
+  // The same when it is the page itself that scrolls, or else 0.
+  --FloatingPlace-scrollPadding: 0px;
   --FloatingPlace-inside: min(
     var(--FloatingPlace-padding),
     var(--FloatingPlace-height)
@@ -46,22 +49,20 @@
   );
 
   position: sticky;
+  display: flex;
+  align-items: flex-start;
   // Not `100%` alone: the browser bars on a phone come and go, and it could
   // push the bar under them.
   top: calc(
-    min(100%, 100svh) - var(--FloatingPlace-height) -
-      var(--MobilePage-toolbar, 0px)
+    min(100% + var(--FloatingPlace-scrollPadding), 100svh) -
+      var(--FloatingPlace-height) - var(--MobilePage-toolbar, 0px)
   );
-  bottom: var(--FloatingPlace-below);
-  // Keeps away from the sides of the screen, unless the page does already.
-  right: var(--FloatingPlace-right);
-  left: var(--FloatingPlace-left);
+  bottom: calc(var(--FloatingPlace-below) - var(--FloatingPlace-scrollPadding));
   // Over the content, and under the bars of the page.
   z-index: var(--z-index-5);
   box-sizing: border-box;
   flex-shrink: 0;
-  width: fit-content;
-  max-width: var(--FloatingPlace-width);
+  width: 100%;
   height: calc(var(--FloatingPlace-height) - var(--FloatingPlace-inside));
   padding-top: var(--FloatingPlace-gutter);
   // The content behind the empty part can be tapped.
@@ -69,20 +70,26 @@
   transition:
     transform var(--FloatingPlace-slide, 0s) cubic-bezier(0.32, 0.72, 0, 1),
     visibility 0s;
+}
+
+// Follows the direction of the page around it. The build makes left and right
+// of `inline-start`, and of `:dir(rtl)` a rule that also counts in a part of
+// the page that goes the other way.
+.end {
+  justify-content: flex-end;
+}
+
+.inner {
+  position: sticky;
+  // Keeps away from the sides of the screen, unless the page does already.
+  right: var(--FloatingPlace-right);
+  left: var(--FloatingPlace-left);
+  min-width: 0;
+  max-width: var(--FloatingPlace-width);
 
   > * {
     pointer-events: auto;
   }
-}
-
-// Not `margin-inline-start`, as the build makes `margin-left` of it.
-.end {
-  margin-left: auto;
-}
-
-.end:dir(rtl) {
-  margin-right: auto;
-  margin-left: 0;
 }
 
 // The bar and the button are on one line.
@@ -91,11 +98,11 @@
 }
 
 // Room for the button, and a gap before it.
-.place + .start {
+.place + .start > .inner {
   max-width: calc(var(--FloatingPlace-width) - 68px);
 }
 
-.start:has(+ .place) {
+.start:has(+ .place) > .inner {
   max-width: calc(var(--FloatingPlace-width) - 68px);
 }
 
@@ -107,7 +114,8 @@
 }
 
 // Away while the user types, as the keyboard takes most of the screen.
-// `visibility` also takes it out of the tab order. `:read-write` is a field
+// `visibility` also takes it out of the tab order, and `inert` in the
+// component does it until it has faded. `:read-write` is a field
 // for text, also `contenteditable`, but not a checkbox.
 //
 // Not for a field in the bar itself. A field in one view of a navigation
@@ -117,11 +125,11 @@
   visibility: hidden;
   transition:
     transform var(--FloatingPlace-slide, 0s) cubic-bezier(0.32, 0.72, 0, 1),
-    visibility 0s 0.18s;
+    visibility 0s var(--FloatingPlace-fade, 0s);
 
   // Not on the place, as the blur of the bar does not work in an element
   // that is see-through.
-  > * {
+  > .inner > * {
     opacity: 0;
     pointer-events: none;
   }

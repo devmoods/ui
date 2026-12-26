@@ -29,7 +29,7 @@ export default function FloatingPage() {
         <span>{rows} notes</span>
         <Button intent="neutral" icon={<b>…</b>} aria-label="More" />
       </FloatingBar>
-      <FloatingButton icon={<b>+</b>} aria-label="New note" />
+      <FloatingButton icon={<b>+</b>} aria-label="New note" indicator />
     </main>
   );
 }

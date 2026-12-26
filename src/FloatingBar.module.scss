@@ -8,7 +8,7 @@
   box-sizing: border-box;
   max-width: 100%;
   height: 56px;
-  padding: 5px 5px 5px 18px;
+  padding: 5px;
   border: 1px solid var(--colors-border);
   border-radius: 40px;
   background: color-mix(in srgb, var(--colors-surface) 82%, transparent);
@@ -25,9 +25,25 @@
   -webkit-touch-callout: none;
   transition: opacity 0.18s;
 
-  // A long text can be cut with "…", and does not push the buttons out.
+  // Text needs more room at the start than a button at the end: 18px with the
+  // padding and the gap. Not `padding-inline-start`, as the build makes left
+  // of it.
+  &::before {
+    content: '';
+    flex-shrink: 0;
+    width: 5px;
+  }
+
   > * {
     min-width: 0;
+  }
+
+  // A long text is cut, or it would lie over the buttons and make the page
+  // scroll sideways. Not all elements, as that also cuts focus rings.
+  > :where(span, p):not([class]) {
+    overflow: hidden;
+    margin: 0;
+    text-overflow: ellipsis;
   }
 
   // Safari can not type in a field that can not be selected.
@@ -41,10 +57,4 @@
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
-}
-
-// Not `padding-inline`, as the build makes left and right of it.
-.bar:dir(rtl) {
-  padding-right: 18px;
-  padding-left: 5px;
 }

@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
 
-import { expectCleanHydration } from './helpers';
+import { expectCleanHydration, watchErrors } from './helpers';
 
 test.use({ viewport: { width: 390, height: 700 } });
 
@@ -77,8 +77,43 @@ test.describe('when the window scrolls', () => {
     // The page has 24px at its sides.
     expect(Math.round(barBox.x + barBox.width)).toBe(390 - 24);
     expect(buttonBox.x).toBe(24);
-    await expect(bar(page)).toHaveCSS('padding-right', '18px');
     expect(await bottoms(page)).toEqual([16, 16]);
+
+    // The text has more room than the button at the other end.
+    const text = (await bar(page).locator('span').first().boundingBox())!;
+    expect(Math.round(barBox.x + barBox.width - text.x - text.width)).toBe(19);
+  });
+
+  test('they stay apart in a part of the page with another direction', async ({
+    page,
+  }) => {
+    const more = bar(page).getByRole('button', { name: 'More' });
+
+    for (const [outer, inner] of [
+      ['rtl', 'ltr'],
+      ['ltr', 'rtl'],
+    ]) {
+      await page.evaluate(
+        ([root, main]) => {
+          document.documentElement.dir = root;
+          document.querySelector('main')!.dir = main;
+        },
+        [outer, inner],
+      );
+
+      const barBox = (await bar(page).boundingBox())!;
+      const buttonBox = (await button(page).boundingBox())!;
+      const [first, last] =
+        inner === 'ltr' ? [barBox, buttonBox] : [buttonBox, barBox];
+
+      expect(first.x).toBe(24);
+      expect(Math.round(last.x + last.width)).toBe(390 - 24);
+      expect(first.x + first.width).toBeLessThan(last.x);
+
+      // Throws when something lies over them.
+      await more.click({ trial: true });
+      await button(page).click({ trial: true });
+    }
   });
 
   test('they are away while a text field has focus', async ({ page }) => {
@@ -102,6 +137,74 @@ test.describe('when the window scrolls', () => {
     await search.blur();
     await expect(bar(page)).toBeVisible();
     await expect(button(page)).toBeVisible();
+  });
+
+  for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+    test(`Tab does not reach them while they fade (motion: ${reducedMotion})`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion });
+      // Hold the fade, so the test does not depend on speed.
+      await page.addStyleTag({
+        content:
+          '* { transition-delay: 60s !important; transition-duration: 60s !important; }',
+      });
+      const more = bar(page).getByRole('button', { name: 'More' });
+      const canGetFocus = () =>
+        more.evaluate((element) => {
+          const before = document.activeElement as HTMLElement;
+          element.focus({ preventScroll: true });
+          const gotFocus = document.activeElement === element;
+          before.focus({ preventScroll: true });
+          return gotFocus;
+        });
+
+      expect(await canGetFocus()).toBe(true);
+
+      // In one step, as `inert` is only there while it fades.
+      const states = await page.evaluate(() => {
+        const search =
+          document.querySelector<HTMLInputElement>('input[name=search]')!;
+        const target = document.querySelector<HTMLElement>(
+          'nav button[aria-label=More]',
+        )!;
+        const tryFocus = () => {
+          target.focus({ preventScroll: true });
+          return document.activeElement === target;
+        };
+
+        search.focus();
+        const { visibility } = getComputedStyle(target);
+        const whileFading = tryFocus();
+        // Back at once.
+        search.blur();
+        const after = tryFocus();
+
+        return { visibility, whileFading, after };
+      });
+
+      // It still shows, so this is not what `visibility` does.
+      expect(states).toEqual({
+        visibility: 'visible',
+        whileFading: false,
+        after: true,
+      });
+    });
+  }
+
+  test('they can be used when a field with focus is removed', async ({
+    page,
+  }) => {
+    await page.evaluate(() => {
+      const field = document.createElement('input');
+      document.querySelector('main')!.prepend(field);
+      field.focus();
+      field.remove();
+    });
+
+    await button(page).click();
+
+    await expect(bar(page)).toBeVisible();
   });
 
   test('a link that gets focus is not behind the bar', async ({ page }) => {
@@ -145,6 +248,17 @@ test.describe('in a navigation stack', () => {
     expect(barBox.x).toBe(16);
     expect(barBox.x + barBox.width).toBeLessThanOrEqual(buttonBox.x - 8);
     expect(buttonBox.x + buttonBox.width).toBe(374);
+
+    // The text is cut in its own box, and the view does not scroll sideways.
+    const widths = await view.evaluate((element) => {
+      const text = element.querySelector('nav > span')!;
+      return {
+        view: element.scrollWidth - element.clientWidth,
+        isCut: text.scrollWidth > text.clientWidth,
+        overflow: getComputedStyle(text).overflowX,
+      };
+    });
+    expect(widths).toEqual({ view: 0, isCut: true, overflow: 'hidden' });
   });
 
   test('the last field is over the keyboard, and they come back after', async ({
@@ -196,6 +310,57 @@ test.describe('in a navigation stack', () => {
     await expect(page.getByLabel('Save')).toBeHidden();
     await expect(button(page)).toHaveCSS('visibility', 'visible');
   });
+});
+
+test('they follow new padding on a page with a fixed height', async ({
+  page,
+}) => {
+  await expectCleanHydration(page, '/floating/fixed');
+  const errors = watchErrors(page);
+  const main = page.getByRole('main');
+  const gaps = () =>
+    main.evaluate((element) => {
+      element.scrollTo(0, element.scrollHeight);
+      const { bottom } = element.getBoundingClientRect();
+      const bottomOf = (selector: string) =>
+        element.querySelector(selector)!.getBoundingClientRect().bottom;
+      const { top } = element.querySelector('nav')!.getBoundingClientRect();
+
+      return {
+        bar: Math.round(bottom - bottomOf('nav')),
+        button: Math.round(bottom - bottomOf('[aria-label="New note"]')),
+        isLastRowClear: bottomOf('p:last-of-type') < top,
+      };
+    });
+  const inPlace = { bar: 16, button: 16, isLastRowClear: true };
+
+  await expect.poll(gaps).toEqual(inPlace);
+
+  const changePadding = async (padding: string) => {
+    await page.getByRole('button', { name: 'Change padding' }).click();
+    await expect(main).toHaveCSS('padding-bottom', padding);
+
+    await expect.poll(gaps).toEqual(inPlace);
+
+    // Also before the end.
+    await main.evaluate((element) => element.scrollTo(0, 100));
+    const barBox = (await bar(page).boundingBox())!;
+    const box = (await main.boundingBox())!;
+
+    expect(Math.round(box.y + box.height - barBox.y - barBox.height)).toBe(16);
+  };
+
+  await changePadding('50px');
+  await changePadding('0px');
+  await changePadding('50px');
+
+  // Also when the page is too short to scroll.
+  await page.getByRole('button', { name: 'Few' }).click();
+  await expect.poll(gaps).toEqual(inPlace);
+  await changePadding('0px');
+
+  // Like "ResizeObserver loop completed with undelivered notifications".
+  expect(errors).toEqual([]);
 });
 
 test('the bar is solid for less transparency', async ({

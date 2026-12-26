@@ -7,7 +7,7 @@ import { createRef } from 'react';
 import { FloatingBar } from './FloatingBar';
 import { FloatingButton } from './FloatingButton';
 
-const placeOf = (element: HTMLElement) => element.parentElement!;
+const placeOf = (element: HTMLElement) => element.parentElement!.parentElement!;
 
 const paddingOf = (element: HTMLElement) =>
   placeOf(element).style.getPropertyValue('--FloatingPlace-padding');
@@ -122,4 +122,16 @@ test('works right in a shadow root, which has no padding', () => {
 
   unmount();
   host.remove();
+});
+
+test('works in the tests of an app, where jsdom has no ResizeObserver', () => {
+  vi.stubGlobal('ResizeObserver', undefined);
+
+  try {
+    render(<FloatingBar>14 notes</FloatingBar>);
+
+    expect(screen.getByText('14 notes')).toBeInTheDocument();
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });
