@@ -478,6 +478,15 @@ function DatePickerContent({
             finishTyping();
           }
           pressInCalendarRef.current = false;
+          // Still the active element, so the user went to another tab or app.
+          // The browser gives focus back on return, and a closed picker
+          // stays closed then.
+          if (
+            !open &&
+            getActiveElement(inputRef.current) === inputRef.current
+          ) {
+            skipOpenOnFocusRef.current = true;
+          }
           onBlur?.(event);
         }}
         onKeyDown={handleInputKeyDown}

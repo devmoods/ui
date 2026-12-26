@@ -2786,3 +2786,26 @@ test('does not treat Object.prototype property names as valid AM/PM periods', as
 
   expect(onChange).not.toHaveBeenCalled();
 });
+
+// The browser blurs the field when the user goes to another tab or app, and
+// focuses it again on the way back. It is the active element all the time.
+test('<TimePicker /> does not open when the user comes back to the tab', async () => {
+  const user = userEvent.setup();
+  render(<TimePicker label="Time" defaultValue="09:30" onChange={() => {}} />);
+  const input = screen.getByLabelText('Time');
+  await user.click(input);
+  await user.keyboard('{Escape}');
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+  fireEvent.blur(input);
+  fireEvent.focus(input);
+
+  expect(input).toHaveFocus();
+  expect(input).toHaveAttribute('aria-expanded', 'false');
+
+  // Focus that the user moves there opens it, as before.
+  await user.tab();
+  await user.tab({ shift: true });
+
+  expect(input).toHaveAttribute('aria-expanded', 'true');
+});

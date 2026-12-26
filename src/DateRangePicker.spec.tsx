@@ -1457,3 +1457,28 @@ describe.each([
     });
   });
 });
+
+// The browser blurs the field when the user goes to another tab or app, and
+// focuses it again on the way back. It is the active element all the time.
+test('<DateRangePicker /> does not open when the user comes back to the tab', async () => {
+  const user = userEvent.setup();
+  render(
+    <DateRangePicker label="Date" defaultValue={october} onChange={() => {}} />,
+  );
+  const input = screen.getByLabelText('Date');
+  await user.click(input);
+  await user.keyboard('{Escape}');
+  await waitForClose();
+
+  fireEvent.blur(input);
+  fireEvent.focus(input);
+
+  expect(input).toHaveFocus();
+  expect(input).toHaveAttribute('aria-expanded', 'false');
+
+  // Focus that the user moves there opens it, as before.
+  await user.tab();
+  await user.tab({ shift: true });
+
+  expect(input).toHaveAttribute('aria-expanded', 'true');
+});
