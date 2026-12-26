@@ -37,12 +37,19 @@ async function openPage(page: Page, dir = 'ltr') {
 const hasNoGap = (page: Page) =>
   stack(page).evaluate((el) => {
     const boxes = [...el.children]
+      .map((child) =>
+        child.matches('[data-wrap]') ? child.firstElementChild! : child,
+      )
       .filter((panel) => getComputedStyle(panel).opacity !== '0')
       .map((panel) => panel.getBoundingClientRect());
     return Array.from({ length: el.clientWidth }, (_, x) => x + 0.5).every(
       (x) => boxes.some((box) => box.left <= x && box.right >= x),
     );
   });
+
+/** Clicks a hidden button of the page, that sets up the stack in another way. */
+const setUp = (page: Page, name: string) =>
+  page.getByText(name, { exact: true }).dispatchEvent('click');
 
 async function finger(page: Page) {
   const cdp = await page.context().newCDPSession(page);
@@ -195,6 +202,35 @@ for (const [from, to] of [
   });
 }
 
+test('the page under also follows when `as` wraps each page', async ({
+  page,
+}) => {
+  await openPage(page);
+  await setUp(page, 'Wrap the pages');
+  const covered = stack(page).locator('[data-covered]');
+  await expect(stack(page).locator('[data-wrap]')).toHaveCount(2);
+  const touch = await finger(page);
+
+  await touch.down(40, 700);
+  await touch.move(320);
+  expect(await left(covered)).toBeCloseTo(-0.3 * (width - 320), 0);
+  expect(await hasNoGap(page)).toBe(true);
+
+  await touch.move(-250);
+  expect(await hasNoGap(page)).toBe(true);
+
+  await touch.up();
+  await expect.poll(() => left(covered)).toBeCloseTo(-0.3 * width, 0);
+  await expect(page).toHaveURL(/#item\/a$/);
+
+  await touch.down(40, 700);
+  await touch.move(320);
+  await touch.up();
+  await expect(page).toHaveURL(/\/stack-history$/);
+  await expect(stack(page)).toHaveText('Home');
+  expect(await hasNoGap(page)).toBe(true);
+});
+
 test('both pages use the same curve when the page is let go', async ({
   page,
 }) => {
@@ -287,9 +323,7 @@ for (const [area, dir, start] of [
     const side = dir === 'ltr' ? 1 : -1;
     await openPage(page, dir);
     if (area === 'edge') {
-      await page
-        .getByText('Swipe from the edge', { exact: true })
-        .dispatchEvent('click');
+      await setUp(page, 'Swipe from the edge');
     }
     const row = page.getByTestId('row');
     const moves = await row.evaluateHandle((el) => {
@@ -410,4 +444,81 @@ test('the stack stays over the keyboard, and follows when the page is moved', as
   await expect(page.getByText('Keyboard closed 0')).toBeAttached();
   expect(await edges()).toEqual([0, 844]);
   await expect(footer).toHaveCSS('padding-bottom', '34px');
+});
+
+const edgesOf = (page: Page) =>
+  stack(page).evaluate((el) => {
+    const { top: y, bottom } = el.getBoundingClientRect();
+    return [Math.round(y), Math.round(bottom)];
+  });
+
+test('a field that is partly behind a sticky bar is scrolled over it', async ({
+  page,
+}) => {
+  await openPage(page);
+  const field = page.getByRole('textbox', { name: 'Message' });
+  const footer = page.getByText('Footer', { exact: true });
+  await field.focus();
+  await setVisualViewport(page, 500);
+
+  // The user scrolls, and then the keyboard gets a bit higher.
+  const end = (box: { y: number; height: number } | null) =>
+    box!.y + box!.height;
+  const overlap = 10;
+  const by =
+    end(await field.boundingBox()) - (await footer.boundingBox())!.y - overlap;
+  await top(page)
+    .locator(':scope > [tabindex]')
+    .evaluate((el, y) => el.scrollBy(0, y), by);
+  await expect
+    .poll(async () =>
+      Math.round(
+        end(await field.boundingBox()) - (await footer.boundingBox())!.y,
+      ),
+    )
+    .toBe(overlap);
+
+  await setVisualViewport(page, 499);
+
+  expect(end(await field.boundingBox())).toBeLessThanOrEqual(
+    (await footer.boundingBox())!.y,
+  );
+  await page.touchscreen.tap(...(await middleOf(field)));
+  await expect(field).toBeFocused();
+});
+
+test('a stack that is held at the bottom stays over the keyboard', async ({
+  page,
+}) => {
+  await openPage(page);
+  await stack(page).evaluate((el) => {
+    Object.assign(el.style, { position: 'fixed', bottom: '0', width: '100%' });
+  });
+
+  await setVisualViewport(page, 500);
+  expect(await edgesOf(page)).toEqual([0, 500]);
+
+  await setVisualViewport(page, 500);
+  expect(await edgesOf(page)).toEqual([0, 500]);
+
+  await setVisualViewport(page, 450, 120);
+  expect(await edgesOf(page)).toEqual([120, 570]);
+
+  await setVisualViewport(page, 844);
+  expect(await edgesOf(page)).toEqual([0, 844]);
+});
+
+test('the stack stays over the keyboard when its element changes', async ({
+  page,
+}) => {
+  await openPage(page);
+  await setVisualViewport(page, 500);
+  await setUp(page, 'Wrap the pages');
+  await expect(stack(page).locator('[data-wrap]')).toHaveCount(2);
+
+  expect(await edgesOf(page)).toEqual([0, 500]);
+
+  await setVisualViewport(page, 450);
+
+  expect(await edgesOf(page)).toEqual([0, 450]);
 });

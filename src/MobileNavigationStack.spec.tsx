@@ -1161,6 +1161,20 @@ test('a stack that wraps its views still swipes back', () => {
       onBack={onBack}
     />,
   );
+  const panel = movingPanel(screen.getByText('Back'));
+  const under = movingPanel(screen.getByText('Open'));
+  Object.defineProperty(panel, 'offsetWidth', {
+    configurable: true,
+    value: 400,
+  });
+
+  fireEvent.pointerDown(panel, { ...pointer, clientX: 0 });
+  fireEvent.pointerMove(panel, { ...pointer, clientX: 200 });
+
+  expect((under.lastElementChild as HTMLElement).style.opacity).toBe('0.5');
+
+  fireEvent.pointerCancel(panel, { ...pointer, clientX: 200 });
+  Reflect.deleteProperty(panel, 'offsetWidth');
   drag(screen.getByText('Back'));
 
   expect(onBack).toHaveBeenCalledOnce();
@@ -1278,6 +1292,38 @@ test.each([
   expect(
     screen.getByRole('heading', { level: 3, name: title }),
   ).toBeInTheDocument();
+
+  cleanup();
+  window.history.replaceState(null, '', window.location.pathname);
+});
+
+test.each([
+  ['#cabin/Jotunheimen/Nothing', '#park/Jotunheimen'],
+  ['#cabin/Nowhere/Nothing', ''],
+])('the story goes from %s to the page it shows', async (hash, shown) => {
+  window.history.replaceState(null, '', hash);
+  render(<PagesInTheUrl />);
+
+  await waitFor(() => expect(window.location.hash).toBe(shown));
+
+  cleanup();
+  window.history.replaceState(null, '', window.location.pathname);
+});
+
+test('in the story, Back from a cabin that is not there needs one click', async () => {
+  const user = userEvent.setup();
+  window.history.replaceState(null, '', '#cabin/Jotunheimen/Nothing');
+  render(<PagesInTheUrl />);
+
+  await waitFor(() => expect(window.location.hash).toBe('#park/Jotunheimen'));
+  await user.click(screen.getByRole('button', { name: 'All parks' }));
+
+  await waitFor(() => expect(window.location.hash).toBe(''));
+  await waitFor(() =>
+    expect(
+      screen.queryByRole('heading', { name: 'Jotunheimen' }),
+    ).not.toBeInTheDocument(),
+  );
 
   cleanup();
   window.history.replaceState(null, '', window.location.pathname);

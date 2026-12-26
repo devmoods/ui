@@ -101,6 +101,7 @@ test('is closed on a server and without a visual viewport', () => {
 function placeStack(
   stack: HTMLElement,
   place: { top: number; height: number },
+  heldAt: 'top' | 'bottom' = 'top',
 ) {
   vi.spyOn(stack, 'getBoundingClientRect').mockImplementation(() => {
     const { style } = stack;
@@ -111,7 +112,8 @@ function placeStack(
     const height = fitted
       ? parseFloat(style.getPropertyValue('--stack-height'))
       : place.height;
-    return new DOMRect(0, place.top + shift, 390, height);
+    const top = heldAt === 'top' ? 0 : place.height - height;
+    return new DOMRect(0, place.top + top + shift, 390, height);
   });
 }
 
@@ -194,6 +196,75 @@ test('a stack under a header only loses what the keyboard covers', () => {
   expect(scrollIntoView).toHaveBeenCalledOnce();
 });
 
+test('a stack held at the bottom stays over the keyboard', () => {
+  render(renderStack());
+  const stack = screen.getByTestId('stack');
+  placeStack(stack, { top: 0, height: 768 }, 'bottom');
+  const edges = () => {
+    const { top, bottom } = stack.getBoundingClientRect();
+    return [top, bottom];
+  };
+
+  setViewport({ height: 468 });
+  setViewport({ height: 468 });
+
+  expect(edges()).toEqual([0, 468]);
+
+  setViewport({ offsetTop: 100 }, 'scroll');
+  setViewport({ height: 400 });
+
+  expect(edges()).toEqual([100, 500]);
+
+  setViewport({ height: 768, offsetTop: 0 });
+
+  expect(fitOf(stack)).toBeNull();
+});
+
+test('follows the element of the stack when `as` changes, but not each render', () => {
+  const stack = (as: 'div' | 'section', draft = '') => (
+    <MobileNavigationStack
+      as={as}
+      // A new function on each render.
+      ref={() => {}}
+      data-testid="stack"
+      avoidKeyboard
+      views={[
+        {
+          key: 'form',
+          content: <input aria-label="Reply" value={draft} readOnly />,
+        },
+      ]}
+      onBack={vi.fn()}
+    />
+  );
+  const { rerender, unmount } = render(stack('div'));
+  const first = screen.getByTestId('stack');
+  act(() => screen.getByRole('textbox').focus());
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
+    new DOMRect(0, 0, 390, 768),
+  );
+  setViewport({ height: 468 });
+  rerender(stack('div', 'Hi'));
+
+  expect(scrollIntoView).toHaveBeenCalledOnce();
+
+  rerender(stack('section'));
+  const second = screen.getByTestId('stack');
+
+  expect(second).not.toBe(first);
+  expect(fitOf(first)).toBeNull();
+  expect(fitOf(second)).toMatchObject({ height: '468px' });
+
+  setViewport({ height: 400 });
+
+  expect(fitOf(first)).toBeNull();
+  expect(fitOf(second)).toMatchObject({ height: '400px' });
+
+  unmount();
+
+  expect(fitOf(second)).toBeNull();
+});
+
 test('measures the stack again when the phone is turned', () => {
   render(renderStack());
   const stack = screen.getByTestId('stack');
@@ -255,7 +326,8 @@ test('leaves a stack that is all under the keyboard, or turned off', () => {
 });
 
 test.each([
-  ['sticky', ['', '24px']],
+  // The stack ends at 468, the bar starts at 440, and 4 for the focus ring.
+  ['sticky', ['', '32px']],
   // Only something that stays in place while the page scrolls.
   ['static', ['']],
 ])('scrolls the field out from under a %s bar', (position, margins) => {

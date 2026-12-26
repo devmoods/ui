@@ -8,7 +8,7 @@ import {
   useStackHistory,
 } from '@devmoods/ui';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { Children, type ComponentProps, useState } from 'react';
 
 // A phone app with its pages in the URL. Every path is a page with the same
 // content, and `#item/a/b` is over `#item/a`.
@@ -25,6 +25,17 @@ declare global {
 
 if (typeof window !== 'undefined') {
   window.stackHistory = history;
+}
+
+/** An `as` that puts an element around each page. */
+function Wrapped({ children, ...props }: ComponentProps<'section'>) {
+  return (
+    <section {...props}>
+      {Children.map(children, (child) => (
+        <div data-wrap>{child}</div>
+      ))}
+    </section>
+  );
 }
 
 function Item({ path }: { path: string }) {
@@ -80,11 +91,13 @@ function Item({ path }: { path: string }) {
 export default function Page() {
   const { path, entries, animate } = useStackHistory(history);
   const [swipeArea, setSwipeArea] = useState<'edge' | 'screen'>('screen');
+  const [isWrapped, setIsWrapped] = useState(false);
   const router = useRouter();
 
   return (
     <main>
       <MobileNavigationStack
+        as={isWrapped ? Wrapped : 'div'}
         data-testid="stack"
         views={[
           { key: 'home', content: 'Home' },
@@ -101,6 +114,9 @@ export default function Page() {
       />
       <button type="button" hidden onClick={() => setSwipeArea('edge')}>
         Swipe from the edge
+      </button>
+      <button type="button" hidden onClick={() => setIsWrapped(true)}>
+        Wrap the pages
       </button>
       <button type="button" hidden onClick={() => router.refresh()}>
         Refresh

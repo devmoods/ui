@@ -1,4 +1,4 @@
-import { type RefObject } from 'react';
+import { type RefObject, useRef } from 'react';
 
 import { getVisibleArea, watchVisibleArea } from './keyboard';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
@@ -17,95 +17,119 @@ export function useAvoidKeyboard(
   ref: RefObject<HTMLElement | null>,
   enabled: boolean,
 ) {
+  const fitted = useRef<{ element: HTMLElement; stop: () => void } | null>(
+    null,
+  );
+
+  // After each render, as another `as` gives another element.
   useSafeLayoutEffect(() => {
-    const element = ref.current;
-    const win = element?.ownerDocument.defaultView;
-    if (!enabled || !element || !win) {
+    const element = enabled ? ref.current : null;
+    if (element !== (fitted.current?.element ?? null)) {
+      fitted.current?.stop();
+      fitted.current = element && { element, stop: fitOverKeyboard(element) };
+    }
+  });
+
+  useSafeLayoutEffect(
+    () => () => {
+      fitted.current?.stop();
+      fitted.current = null;
+    },
+    [],
+  );
+}
+
+function fitOverKeyboard(element: HTMLElement) {
+  const win = element.ownerDocument.defaultView ?? window;
+
+  // Set while it is fitted. The height it has without a keyboard, in a window
+  // of this size.
+  let own: { height: number; winWidth: number; winHeight: number } | null =
+    null;
+  // How far it is from the place it has without a keyboard.
+  let moved = 0;
+  // The part of that we did. A stack that is held at the bottom also moves
+  // down when it gets lower.
+  let shift = 0;
+  let visibleHeight = Infinity;
+
+  const clear = () => {
+    element.removeAttribute(FITTED);
+    element.style.removeProperty('--stack-height');
+    element.style.removeProperty('--stack-shift');
+    own = null;
+    moved = 0;
+    shift = 0;
+    visibleHeight = Infinity;
+  };
+
+  const fit = () => {
+    const area = getVisibleArea(win);
+    if (!area) {
+      return;
+    }
+    if (!area.covered) {
+      clear();
       return;
     }
 
-    // Set while it is fitted. The height it has without a keyboard, in a
-    // window of this size.
-    let own: { height: number; winWidth: number; winHeight: number } | null =
-      null;
-    let shift = 0;
-    let visibleHeight = Infinity;
-
-    const clear = () => {
-      element.removeAttribute(FITTED);
-      element.style.removeProperty('--stack-height');
-      element.style.removeProperty('--stack-shift');
-      own = null;
-      shift = 0;
-      visibleHeight = Infinity;
-    };
-
-    const fit = () => {
-      const area = getVisibleArea(win);
-      if (!area) {
-        return;
-      }
-      if (!area.covered) {
-        clear();
-        return;
-      }
-
-      // Measure again only when the window has another size. Going back to the
-      // full height would move what is scrolled to the end.
-      const { innerWidth: winWidth, innerHeight: winHeight } = win;
-      if (own?.winWidth !== winWidth || own.winHeight !== winHeight) {
-        // A turned phone lays out the page again, so show the field again. The
-        // bars of the browser only change the height.
-        const lastVisible =
-          own?.winWidth === winWidth ? visibleHeight : Infinity;
-        clear();
-        visibleHeight = lastVisible;
-        own = {
-          height: element.getBoundingClientRect().height,
-          winWidth,
-          winHeight,
-        };
-      }
-
-      const ownTop = element.getBoundingClientRect().top - shift;
-      const top = Math.max(ownTop, area.top);
-      const bottom = Math.min(ownTop + own.height, area.top + area.height);
-      const height = bottom - top;
-      // Not shown, or all of it is under the keyboard.
-      if (height <= 0) {
-        clear();
-        return;
-      }
-
-      const keyboardGrows = area.height < visibleHeight;
-      shift = top - ownTop;
-      visibleHeight = area.height;
-      element.style.setProperty('--stack-height', `${height}px`);
-      element.style.setProperty('--stack-shift', `${shift}px`);
-      element.setAttribute(FITTED, '');
-
-      // The browser scrolled to the field before the stack got lower. Not when
-      // the page is only moved, as the user can have scrolled away from it.
-      if (keyboardGrows) {
-        const field = element.querySelector<HTMLElement>(
-          ':is(input, textarea, select, [contenteditable]):focus',
-        );
-        if (field) {
-          revealField(field);
-        }
-      }
-    };
-
-    fit();
-    const stop = watchVisibleArea(win, fit);
-    return () => {
-      stop();
+    // Measure again only when the window has another size. Going back to the
+    // full height would move what is scrolled to the end.
+    const { innerWidth: winWidth, innerHeight: winHeight } = win;
+    if (own?.winWidth !== winWidth || own.winHeight !== winHeight) {
+      // A turned phone lays out the page again, so show the field again. The
+      // bars of the browser only change the height.
+      const lastVisible = own?.winWidth === winWidth ? visibleHeight : Infinity;
       clear();
-    };
-  }, [ref, enabled]);
+      visibleHeight = lastVisible;
+      own = {
+        height: element.getBoundingClientRect().height,
+        winWidth,
+        winHeight,
+      };
+    }
+
+    const ownTop = element.getBoundingClientRect().top - moved;
+    const top = Math.max(ownTop, area.top);
+    const bottom = Math.min(ownTop + own.height, area.top + area.height);
+    const height = bottom - top;
+    // Not shown, or all of it is under the keyboard.
+    if (height <= 0) {
+      clear();
+      return;
+    }
+
+    element.style.setProperty('--stack-height', `${height}px`);
+    element.style.setProperty('--stack-shift', `${shift}px`);
+    element.setAttribute(FITTED, '');
+    shift += top - element.getBoundingClientRect().top;
+    element.style.setProperty('--stack-shift', `${shift}px`);
+    moved = top - ownTop;
+
+    // The browser scrolled to the field before the stack got lower. Not when
+    // the page is only moved, as the user can have scrolled away from it.
+    const keyboardGrows = area.height < visibleHeight;
+    visibleHeight = area.height;
+    if (keyboardGrows) {
+      const field = element.querySelector<HTMLElement>(
+        ':is(input, textarea, select, [contenteditable]):focus',
+      );
+      if (field) {
+        revealField(field, bottom);
+      }
+    }
+  };
+
+  fit();
+  const stop = watchVisibleArea(win, fit);
+  return () => {
+    stop();
+    clear();
+  };
 }
 
-function revealField(field: HTMLElement) {
+/** Scrolls to the field. `end` is where the stack ends, from the top. */
+function revealField(field: HTMLElement, end: number) {
   const scroll = () =>
     field.scrollIntoView({ block: 'nearest', behavior: 'instant' });
   scroll();
@@ -116,8 +140,9 @@ function revealField(field: HTMLElement) {
   const bar = getBarOver(field, left + width / 2, bottom - 1);
   if (bar) {
     const { scrollMarginBottom } = field.style;
-    const covered = bottom - bar.getBoundingClientRect().top;
-    field.style.scrollMarginBottom = `${covered + FOCUS_RING}px`;
+    // The browser counts from the edge, and not from where the field is.
+    const reserved = end - bar.getBoundingClientRect().top + FOCUS_RING;
+    field.style.scrollMarginBottom = `${reserved}px`;
     scroll();
     field.style.scrollMarginBottom = scrollMarginBottom;
   }

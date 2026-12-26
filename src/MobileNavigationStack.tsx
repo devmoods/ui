@@ -56,6 +56,9 @@ const UNDER_SHIFT = 30;
 
 type Views = MobileNavigationStackProps['views'];
 
+/** The element of each view, by its key. */
+type PanelElements = Map<string, HTMLElement>;
+
 interface Slide {
   /** All that shows, from the bottom to the top. */
   panels: Views;
@@ -167,6 +170,7 @@ export const MobileNavigationStack = withAs<MobileNavigationStackProps, 'div'>(
     const activeKey = views.at(-1)?.key;
     const mounted = useRef(false);
     const rootRef = useRef<HTMLElement>(null);
+    const panelElements = useRef<PanelElements>(new Map());
     const forkedRef = useForkedRef(ref, rootRef);
     const lastInput = useRef<'pointer' | 'keyboard' | null>(null);
     useAvoidKeyboard(rootRef, avoidKeyboard);
@@ -201,6 +205,8 @@ export const MobileNavigationStack = withAs<MobileNavigationStackProps, 'div'>(
           <View
             key={key}
             viewKey={key}
+            underKey={panels[index - 1]?.key}
+            panelElements={panelElements}
             mounted={mounted}
             lastInput={lastInput}
             active={key === activeKey}
@@ -239,6 +245,8 @@ function hideViewFocusRing(content: HTMLElement) {
 
 function View({
   viewKey,
+  underKey,
+  panelElements,
   active,
   slide,
   isSliding,
@@ -251,6 +259,9 @@ function View({
   children,
 }: {
   viewKey: string;
+  /** The view under this one. */
+  underKey?: string;
+  panelElements: RefObject<PanelElements>;
   active: boolean;
   /** Its own slide, in or out. */
   slide?: 'push' | 'pop';
@@ -272,9 +283,21 @@ function View({
   const covered = !active && slide !== 'pop';
   const { portals, registerPortal } = useViewPortals();
 
+  useSafeLayoutEffect(() => {
+    const elements = panelElements.current;
+    elements.set(viewKey, panelRef.current!);
+    return () => {
+      elements.delete(viewKey);
+    };
+  }, [viewKey, panelElements]);
+
+  // Not the element before it, as an `as` component can wrap each view.
+  const getUnder = () =>
+    underKey === undefined ? undefined : panelElements.current.get(underKey);
+
   // A covered view rests a bit to the side, and moves in place when the page
-  // over it goes away. The first effect here, so the attribute is set before
-  // moving focus applies the styles and starts the slide.
+  // over it goes away. This is before the effects for focus, so the attribute
+  // is set before moving focus applies the styles and starts the slide.
   useSafeLayoutEffect(() => {
     const panel = panelRef.current!;
     if (covered) {
@@ -338,8 +361,8 @@ function View({
       const directions = isSliding
         ? []
         : backDirection(event, portals, swipeArea);
-      const under = directions.length && getUnder(panelRef.current);
-      if (under) {
+      const under = getUnder();
+      if (directions.length && under) {
         updateSide(under);
       }
       return directions;
@@ -347,7 +370,7 @@ function View({
     closeFraction: 0.5,
     forwardOnly: true,
     waitForSwipe: swipeArea === 'screen',
-    follow: (progress) => moveUnder(panelRef.current, progress),
+    follow: (progress) => moveUnder(getUnder(), progress),
     onParkedChange: setParked,
     onClose: onBack,
   });
@@ -460,13 +483,6 @@ function View({
 const openDialog =
   'dialog[open], [role="dialog"]:not([hidden]), [role="alertdialog"]:not([hidden])';
 
-// The view under this one. An `as` component can put other elements around
-// the views, and then there is none.
-function getUnder(panel: HTMLElement | null) {
-  const under = panel?.previousElementSibling as HTMLElement | null | undefined;
-  return under?.dataset.covered ? under : null;
-}
-
 // The side a covered view rests at. CSS cannot see a `direction` that is set
 // with CSS. It can change while the view is covered, so this runs again before
 // the view moves, and puts it at the other side without a slide.
@@ -486,10 +502,9 @@ function updateSide(panel: HTMLElement) {
 
 // The page under follows the finger from its place in the CSS.
 function moveUnder(
-  panel: HTMLElement | null,
+  under: HTMLElement | undefined,
   progress: number,
 ): SwipeFollower[] {
-  const under = getUnder(panel);
   if (!under) {
     return [];
   }
