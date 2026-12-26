@@ -26,7 +26,7 @@ export function useAvoidKeyboard(
     // in a window of this size.
     let own: { height: number; window: string } | null = null;
     let shift = 0;
-    let fittedHeight = Infinity;
+    let visibleHeight = Infinity;
 
     const clear = () => {
       element.removeAttribute(FITTED);
@@ -34,7 +34,7 @@ export function useAvoidKeyboard(
       element.style.removeProperty('--stack-shift');
       own = null;
       shift = 0;
-      fittedHeight = Infinity;
+      visibleHeight = Infinity;
     };
 
     const fit = () => {
@@ -68,15 +68,16 @@ export function useAvoidKeyboard(
         return;
       }
 
-      const shrinks = height < fittedHeight;
+      const keyboardGrows = area.height < visibleHeight;
       shift = top - ownTop;
-      fittedHeight = height;
+      visibleHeight = area.height;
       element.style.setProperty('--stack-height', `${height}px`);
       element.style.setProperty('--stack-shift', `${shift}px`);
       element.setAttribute(FITTED, '');
 
-      // The browser scrolled to the field before the stack got lower.
-      if (shrinks) {
+      // The browser scrolled to the field before the stack got lower. Not when
+      // the page is only moved, as the user can have scrolled away from it.
+      if (keyboardGrows) {
         element
           .querySelector(
             ':is(input, textarea, select, [contenteditable]):focus',

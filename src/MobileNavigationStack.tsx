@@ -393,8 +393,9 @@ function moveUnder(
   panel: HTMLElement | null,
   progress: number,
 ): SwipeFollower[] {
-  const under = panel?.previousElementSibling;
-  if (!(under instanceof HTMLElement)) {
+  const under = panel?.previousElementSibling as HTMLElement | null | undefined;
+  // An `as` component can put other elements around the views.
+  if (!under?.dataset.covered) {
     return [];
   }
   const followers: SwipeFollower[] = [

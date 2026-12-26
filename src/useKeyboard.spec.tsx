@@ -173,6 +173,7 @@ test('a stack under a header only loses what the keyboard covers', () => {
   render(renderStack());
   const stack = screen.getByTestId('stack');
   placeStack(stack, { top: 100, height: 500 });
+  act(() => screen.getByRole('textbox').focus());
   setViewport({ height: 468 });
 
   expect(fitOf(stack)).toEqual({ height: '368px', shift: '0px' });
@@ -181,6 +182,13 @@ test('a stack under a header only loses what the keyboard covers', () => {
 
   // 200 to 600, where the stack ends.
   expect(fitOf(stack)).toEqual({ height: '400px', shift: '100px' });
+  expect(scrollIntoView).toHaveBeenCalledOnce();
+
+  // The stack gets lower, but the keyboard is the same.
+  setViewport({ offsetTop: 280 }, 'scroll');
+
+  expect(fitOf(stack)).toEqual({ height: '320px', shift: '180px' });
+  expect(scrollIntoView).toHaveBeenCalledOnce();
 });
 
 test('measures the stack again when the phone is turned', () => {

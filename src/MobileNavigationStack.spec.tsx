@@ -6,7 +6,7 @@ import {
   waitFor,
 } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { createRef, type ReactNode, useState } from 'react';
+import { Children, createRef, type ReactNode, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { MobileNavigationStack } from './MobileNavigationStack';
@@ -1138,4 +1138,28 @@ test('with reduced motion the page under a swipe only gets lighter', () => {
   expect((under.lastElementChild as HTMLElement).style.opacity).toBe('0.5');
 
   vi.restoreAllMocks();
+});
+
+test('a stack that wraps its views still swipes back', () => {
+  function Wrapped({ children }: { children?: ReactNode }) {
+    return (
+      <div>
+        {Children.map(children, (child) => (
+          <section>{child}</section>
+        ))}
+      </div>
+    );
+  }
+  const onBack = vi.fn();
+  render(
+    <MobileNavigationStack
+      as={Wrapped}
+      swipeBack
+      views={[list, preview]}
+      onBack={onBack}
+    />,
+  );
+  drag(screen.getByText('Back'));
+
+  expect(onBack).toHaveBeenCalledOnce();
 });
