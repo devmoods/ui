@@ -10,7 +10,7 @@ import {
 import { renderToString } from 'react-dom/server';
 
 import { Counter } from './Counter';
-import { DatePicker } from './DatePicker';
+import { DatePicker, type DatePickerProps } from './DatePicker';
 import { DateRangePicker } from './DateRangePicker';
 import { DateTimePicker } from './DateTimePicker';
 import { LocaleProvider } from './LocaleProvider';
@@ -336,6 +336,78 @@ describe.each(fields)('$name', ({ element, text, values }) => {
     await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
 
     expect(sent()).toEqual(values);
+  });
+});
+
+describe('a form is not sent when the typed text can not be saved', () => {
+  const failOnce = () => {
+    let failed = false;
+    return () => {
+      if (!failed) {
+        failed = true;
+        throw new Error('No connection');
+      }
+    };
+  };
+  const cases: Record<string, () => Partial<DatePickerProps>> = {
+    'onChange throws': () => ({ name: 'it', onChange: failOnce() }),
+    'onChange throws, and it has no name': () => ({ onChange: failOnce() }),
+    'parseInput throws': () => {
+      const fail = failOnce();
+      return {
+        name: 'it',
+        parseInput: () => {
+          fail();
+          return october.start;
+        },
+      };
+    },
+  };
+
+  test.each(Object.entries(cases))('%s', async (_name, props) => {
+    const user = userEvent.setup();
+    const onSend = vi.fn();
+    const errors: string[] = [];
+    // The browser reports the error, and vitest would fail on it.
+    const onError = (event: ErrorEvent) => {
+      event.preventDefault();
+      errors.push(event.message);
+    };
+    window.addEventListener('error', onError);
+    onTestFinished(() => window.removeEventListener('error', onError));
+    const picker = props();
+
+    function Controlled() {
+      const [value, setValue] = useState<Date | null>(null);
+      return (
+        <Form onSend={onSend}>
+          <DatePicker
+            label="Field"
+            required
+            {...picker}
+            value={value}
+            onChange={(next) => {
+              picker.onChange?.(next);
+              setValue(next);
+            }}
+          />
+        </Form>
+      );
+    }
+    render(<Controlled />);
+
+    await user.type(field(), '10/1/2026');
+    act(() => formElement().requestSubmit());
+
+    expect(errors).toEqual([expect.stringContaining('No connection')]);
+    expect(onSend).not.toHaveBeenCalled();
+
+    await user.clear(field());
+    await user.type(field(), '10/1/2026');
+    act(() => formElement().requestSubmit());
+
+    expect(onSend).toHaveBeenCalledOnce();
+    expect(field()).toHaveValue('10/01/2026');
   });
 });
 

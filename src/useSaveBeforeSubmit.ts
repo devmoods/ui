@@ -9,6 +9,11 @@ import {
 
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 
+function stop(event: Event) {
+  event.preventDefault();
+  event.stopImmediatePropagation();
+}
+
 /**
  * Saves typed text before the form of `fieldRef` is sent. A form can be sent
  * with focus still in a field or its popup, like with a keyboard shortcut,
@@ -42,15 +47,20 @@ export function useSaveBeforeSubmit(
     if (!isTyping || isSavedRef.current || !form || event.target !== form) {
       return;
     }
-    save();
+    try {
+      save();
+    } catch (error) {
+      // The browser reports it and goes on to send the form.
+      stop(event);
+      throw error;
+    }
 
     const { submitter } = event as SubmitEvent;
     const isChecked =
       !form.noValidate &&
       !(submitter as HTMLButtonElement | null)?.formNoValidate;
     if (isChecked && !form.reportValidity()) {
-      event.preventDefault();
-      event.stopImmediatePropagation();
+      stop(event);
     }
   });
 
