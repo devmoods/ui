@@ -24,6 +24,7 @@ const pages = [
   '/header-actions/icon',
   '/header-scroll',
   '/header-scroll/wrapped',
+  '/list-actions',
   '/lightbox',
   '/lightbox-delete',
   '/lightbox-zoom',

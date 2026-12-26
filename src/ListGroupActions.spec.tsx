@@ -8,6 +8,7 @@ import {
 import userEvent from '@testing-library/user-event';
 import { StrictMode, useState } from 'react';
 
+import { ConfirmProvider, useConfirm } from './Confirm';
 import { HapticsProvider } from './haptics';
 import { Input } from './Input';
 import { LinkOverlay } from './LinkOverlay';
@@ -20,6 +21,8 @@ import { LocaleProvider } from './LocaleProvider';
 
 const ROW_WIDTH = 400;
 const BUTTONS_WIDTH = 159;
+
+const { matchMedia } = window;
 
 let now = 0;
 
@@ -38,6 +41,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
+  window.matchMedia = matchMedia;
 });
 
 const pointer = (extra: object = {}) => ({
@@ -753,10 +757,10 @@ describe('while the row slides', () => {
 
   test('it does not slide with reduced motion', () => {
     const slides = stubSlides();
-    vi.spyOn(window, 'matchMedia').mockImplementation(
-      (query) =>
-        ({ matches: query.includes('reduced-motion') }) as MediaQueryList,
-    );
+    window.matchMedia = (query) =>
+      Object.assign(matchMedia(query), {
+        matches: query.includes('reduced-motion'),
+      });
     render(<Messages onSelect={() => {}} />);
 
     drag(screen.getByText('Kari'), OPEN);
@@ -955,4 +959,74 @@ test('the menu closes with a tap outside, or when the actions go away', async ()
   rerender(row(pin));
 
   expect(screen.queryByRole('menu')).toBeNull();
+});
+
+describe('an action that asks with useConfirm', () => {
+  function Row() {
+    const confirm = useConfirm();
+    return (
+      <ListGroup>
+        <ListGroupItem
+          title={<LinkOverlay href="#kari">Kari</LinkOverlay>}
+          actions={[
+            {
+              id: 'delete',
+              label: 'Delete',
+              onSelect: () => void confirm({ title: 'Delete it?' }),
+            },
+          ]}
+        />
+      </ListGroup>
+    );
+  }
+
+  /** Ariakit only moves focus to elements that take up room. */
+  function renderRow() {
+    vi.spyOn(HTMLElement.prototype, 'getClientRects').mockImplementation(
+      () => [new DOMRect(0, 0, 100, 20)] as unknown as DOMRectList,
+    );
+    render(
+      <ConfirmProvider>
+        <Row />
+      </ConfirmProvider>,
+    );
+  }
+
+  async function cancel(user: ReturnType<typeof userEvent.setup>) {
+    await screen.findByRole('dialog', { name: 'Delete it?' });
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  }
+
+  test('gives focus back to the menu button with the keyboard', async () => {
+    const user = userEvent.setup();
+    renderRow();
+    await user.tab();
+    await user.tab();
+    await user.keyboard('{Enter}');
+    await screen.findByRole('menu');
+    await user.keyboard('{Enter}');
+
+    await cancel(user);
+
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'Actions Kari' }),
+      ).toHaveFocus(),
+    );
+  });
+
+  test('gives focus back to the link after a right click', async () => {
+    const user = userEvent.setup();
+    renderRow();
+    await user.tab();
+    fireEvent.contextMenu(screen.getByText('Kari'), { clientX: 9, clientY: 9 });
+    await user.click(await screen.findByRole('menuitem', { name: 'Delete' }));
+
+    await cancel(user);
+
+    await waitFor(() =>
+      expect(screen.getByRole('link', { name: 'Kari' })).toHaveFocus(),
+    );
+  });
 });

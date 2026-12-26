@@ -278,6 +278,10 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
 - `tests/pull-to-refresh.spec.ts`: a pull in the app layouts refreshes, also
   on the empty space under a short page. A box that keeps its
   own scrolling and a drag in a multiline field do not. Touch, in Chromium.
+- `tests/list-actions.spec.ts`: a swipe on a `ListGroup` row shows its
+  actions and a scroll closes it, a long swipe runs its action, and a long
+  press opens the menu and not the link. After `useConfirm` from the menu,
+  focus goes back to its button. Touch and keys, in Chromium.
 - `tests/slider.spec.ts`: the colored track of a `Slider` without a `value`
   follows the value when new limits or a new step move it.
 - `tests/modal-stack.spec.ts`: a `Dialog` or `CommandPalette` beside an

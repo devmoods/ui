@@ -20,15 +20,10 @@
   border-radius: 0;
 }
 
-// A swiped row and its buttons move under the edge of the list.
+// A swiped row and its buttons move under the edge of the list. Browsers
+// without :has() do not clip it, as a list without actions must stay as it is.
 .listGroup:has([data-swipe-row]) {
   overflow: clip;
-}
-
-@supports not selector(:has(a)) {
-  .listGroup {
-    overflow: clip;
-  }
 }
 
 .grouped {
