@@ -28,6 +28,7 @@ const pages = [
   '/list-actions/layouts',
   '/floating',
   '/floating/stack',
+  '/message-input',
   '/lightbox',
   '/lightbox-delete',
   '/lightbox-zoom',

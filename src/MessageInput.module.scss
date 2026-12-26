@@ -1,0 +1,99 @@
+@use 'press' as *;
+
+.root {
+  width: 100%;
+}
+
+.row {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+// As tall as a box with one line, so its buttons are in the middle of that
+// line, and stay at the bottom when the text grows.
+.start {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+}
+
+.box {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.field {
+  // One line of text, the padding and the border are 44px.
+  --input-padding: max(
+    4px,
+    (44px - 22px * var(--typography-scale, 1)) / 2 -
+      var(--colors-forms-border-width)
+  );
+  --colors-forms-border-radius: 22px;
+
+  // Stronger than the padding of a multiline Input on a touch screen. Under
+  // the send button there is no text.
+  .text[rows] {
+    padding: var(--input-padding);
+    padding-inline: 14px 44px;
+  }
+}
+
+.send {
+  position: absolute;
+  inset-inline-end: 5px;
+  bottom: 5px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  appearance: none;
+  background: var(--colors-primary);
+  color: var(--colors-on-primary);
+  cursor: var(--cursor-pointer);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 0.17s,
+    scale 0.2s cubic-bezier(0.32, 0.72, 0, 1);
+  --CircularProgress-color: currentColor;
+  --CircularProgress-trackColor: transparent;
+
+  // Taps count in 44px.
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -5px;
+  }
+
+  &:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+    outline-offset: 2px;
+  }
+
+  &:not(:disabled, [aria-disabled='true']):active:not(#{$dragged}) {
+    scale: 0.92;
+  }
+
+  &:is(:disabled, [aria-disabled='true']) {
+    cursor: default;
+  }
+
+  &:is(:disabled, [aria-disabled='true']):not([data-state='pending']) {
+    background: var(--colors-gray-20);
+    color: var(--colors-gray-50);
+  }
+
+  > svg {
+    width: 20px;
+    height: 20px;
+  }
+}

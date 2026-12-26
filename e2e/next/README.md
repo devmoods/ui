@@ -293,6 +293,10 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   focus. They are away while a text field in the same view has focus, but not
   for a checkbox or a field in the bar. The bar is solid for a user who asked
   for less transparency (Chromium).
+- `tests/message-input.spec.ts`: `MessageInput` grows to its limit and shrinks
+  when the text is sent, and its buttons keep focus in the field, also with a
+  tap at the edge of the send button. `ScrollToEndButton` can only be reached
+  while it shows, and a tinted `Badge` keeps the case.
 - `tests/slider.spec.ts`: the colored track of a `Slider` without a `value`
   follows the value when new limits or a new step move it.
 - `tests/modal-stack.spec.ts`: a `Dialog` or `CommandPalette` beside an

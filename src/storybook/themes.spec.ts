@@ -286,6 +286,32 @@ test('a tinted badge is readable, light and dark', () => {
   expect(failures).toEqual([]);
 });
 
+// ScrollToEndButton has the colors of the page the other way round.
+test('the text of a scroll to end button is readable, light and dark', () => {
+  const failures: string[] = [];
+
+  for (const key of Object.keys(themes) as ThemeKey[]) {
+    const light: Theme = themes[key];
+
+    for (const [mode, { tokens }] of [
+      ['light', light],
+      ['dark', getDarkTheme(key) ?? convertToDarkTheme(light)],
+      ['automatic dark', convertToDarkTheme(light)],
+    ] as const) {
+      const { primaryText, surface } = tokens.colors;
+      const ratio = compositedContrast(
+        RGBAToHex(surface),
+        RGBAToHex(primaryText),
+      );
+      if (ratio < 4.5) {
+        failures.push(`${key} ${mode}: ${ratio.toFixed(2)}`);
+      }
+    }
+  }
+
+  expect(failures).toEqual([]);
+});
+
 // The themes the Storybook tests check, light and in dark mode.
 const CANARY_THEMES = [
   'default',
