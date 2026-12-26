@@ -282,7 +282,8 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   to the bar, a tap on it goes to the top, the toolbar never hides the end,
   also over the keyboard, and what gets focus is not behind the bars. A pull
   under a short page refreshes. A tap on the status bar leaves the page under
-  a sheet alone. `useStickToEnd` keeps a chat at its end, but not while the
+  a sheet alone. Content that scrolls itself keeps away from the notch, also
+  in columns. `useStickToEnd` keeps a chat at its end, but not while the
   user reads further up, unfolds something or has a finger on it. Runs in
   Chromium and WebKit, the touch gestures only in Chromium.
 - `tests/slider.spec.ts`: the colored track of a `Slider` without a `value`

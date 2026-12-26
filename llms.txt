@@ -763,7 +763,9 @@ or in a column beside another page.
 
 - `title` and `subtitle` are in the bar. A long title is cut with "…".
   `largeTitle` shows them big first on the page. When they have scrolled
-  away they show in the bar. The title is always the only `h1`.
+  away they show in the bar. The title is always the only `h1`. The one in
+  the bar is only to look at, so put buttons in `start` or `end`, and not in
+  a large title.
 - `onBack` shows the Back button and is called when it is pressed.
   `backIcon="close"` makes it a Close button, for a page beside another.
 - `start` and `end` put more in the bar, before the title and at the end.
@@ -873,14 +875,16 @@ one with focus, or else the last one.
 With `scroll="content"` the page is as tall as its place, and the content
 scrolls between the bar and the toolbar. Give the part that scrolls
 `flex: 1`, `min-height: 0` and `overflow: auto`. The page has no spacing
-around it, and `largeTitle` does nothing. `scrollPageToTop()` scrolls the
-largest scroll area in the page.
+around it, but keeps the content away from the notch and the home indicator.
+`largeTitle` does nothing. `scrollPageToTop()` scrolls the largest scroll
+area in the page.
 
 `useStickToEnd(ref)` keeps a scroll area at its end while content comes in,
 when a picture in it loads and when it changes size. When the user scrolls
 up it stays where they read. It follows again when they are back at the end.
 What they unfold in it (a `<details>` or a button with `aria-expanded`) stays
-in place too. `ref` is the element that scrolls. It gives:
+in place too. Give your own button that opens a popup there `aria-haspopup`,
+like `DropdownMenu` does, so the hook does not wait for it. `ref` is the element that scrolls. It gives:
 
 - `atEnd`: `false` when the user has scrolled up. Show a button then.
 - `scrollToEnd()`: goes to the end and follows again. It scrolls smoothly, but

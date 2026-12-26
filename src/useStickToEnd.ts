@@ -6,6 +6,8 @@ import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 const NEAR_END = 40;
 // How long what the user unfolds may take to open, with its animation.
 const UNFOLD_TIME = 500;
+// How long to wait for a flick to roll on after the finger lifts.
+const SETTLE_TIME = 100;
 
 export interface UseStickToEndOptions {
   /**
@@ -24,6 +26,12 @@ export interface UseStickToEndResult {
 
 const distanceToEnd = (area: HTMLElement) =>
   area.scrollHeight - area.scrollTop - area.clientHeight;
+
+// Not what opens a popup, as that is not in the content.
+const DISCLOSURE = 'summary, [aria-expanded]:not([aria-haspopup])';
+
+const isUnfolded = (control: Element) =>
+  control.matches('[aria-expanded="true"], details[open] > summary');
 
 const idsOf = (event: TouchEvent) =>
   Array.from(event.changedTouches, (touch) => touch.identifier);
@@ -64,36 +72,64 @@ export function useStickToEnd(
       return;
     }
 
+    const stop = new AbortController();
+    const { signal } = stop;
     const fingers = new Set<number>();
+    const clicked = new Set<Element>();
     let lastTop = area.scrollTop;
+    let settling: ReturnType<typeof setTimeout> | undefined;
     let unfolding: ReturnType<typeof setTimeout> | undefined;
 
-    const report = () =>
+    const report = () => {
       setAtEnd(following.current || distanceToEnd(area) < NEAR_END);
-
-    // Setting `scrollTop` under a finger would stop its scroll.
-    const update = () => {
-      if (following.current && fingers.size === 0 && unfolding === undefined) {
-        area.scrollTop = area.scrollHeight;
-        lastTop = area.scrollTop;
-      }
-      report();
+      // When lines at the top are taken away, the browser scrolls up to keep
+      // the rest in place. At the end that would look like the user did it.
+      area.style.setProperty(
+        'overflow-anchor',
+        following.current ? 'none' : null,
+      );
     };
 
     // Goes by the direction, and not only by the distance: the content can
     // have grown since the browser scrolled, and then we are not at the end
     // even if the user did nothing. When the content shrinks the browser
     // moves up too, but then to the end.
-    const onScroll = () => {
+    const track = () => {
+      // Hidden, so it has no place to scroll to.
+      if (area.clientHeight === 0) {
+        lastTop = 0;
+        return;
+      }
+
       const distance = distanceToEnd(area);
       const movedUp = area.scrollTop < lastTop;
+      const movedDown = area.scrollTop > lastTop;
       lastTop = area.scrollTop;
 
-      if (distance <= 1 || (!movedUp && distance < NEAR_END)) {
+      if (distance <= 1 || (movedDown && distance < NEAR_END)) {
         following.current = true;
       } else if (movedUp && (distance >= NEAR_END || fingers.size === 0)) {
         following.current = false;
       }
+    };
+
+    // The browser scrolls before it sends the event, so look for a move up
+    // first, or new content in between would undo it.
+    const update = () => {
+      track();
+
+      // Setting `scrollTop` under a finger would stop its scroll.
+      const isWaiting =
+        fingers.size > 0 || settling !== undefined || unfolding !== undefined;
+      if (following.current && !isWaiting) {
+        area.scrollTop = area.scrollHeight;
+        lastTop = area.scrollTop;
+      }
+      report();
+    };
+
+    const onScroll = () => {
+      track();
       report();
     };
 
@@ -112,32 +148,49 @@ export function useStickToEnd(
         }
         target.removeEventListener('touchend', onTouchEnd);
         target.removeEventListener('touchcancel', onTouchEnd);
-        update();
+
+        // A short flick rolls on, and going to the end now would stop it.
+        clearTimeout(settling);
+        settling = setTimeout(() => {
+          settling = undefined;
+          update();
+        }, SETTLE_TIME);
       };
-      target.addEventListener('touchend', onTouchEnd);
-      target.addEventListener('touchcancel', onTouchEnd);
+      target.addEventListener('touchend', onTouchEnd, { signal });
+      target.addEventListener('touchcancel', onTouchEnd, { signal });
     };
 
-    // What the user unfolds stays where it is, and the end moves away.
-    const onClick = (event: MouseEvent) => {
-      const { target } = event;
+    // What the user unfolds stays where it is, and the end moves away. This
+    // runs before the click opens anything.
+    const onClick = ({ target }: MouseEvent) => {
+      const control = (target as Element).closest(DISCLOSURE);
       if (
-        !(target instanceof Element) ||
-        !target.closest('summary, [aria-expanded]')
+        !control ||
+        control === area ||
+        !area.contains(control) ||
+        isUnfolded(control)
       ) {
         return;
       }
+
+      clicked.add(control);
       clearTimeout(unfolding);
       unfolding = setTimeout(() => {
         unfolding = undefined;
-        following.current &&= distanceToEnd(area) < NEAR_END;
-        report();
+        if ([...clicked].some(isUnfolded)) {
+          following.current &&= distanceToEnd(area) < NEAR_END;
+        }
+        clicked.clear();
+        update();
       }, UNFOLD_TIME);
     };
 
-    area.addEventListener('scroll', onScroll, { passive: true });
-    area.addEventListener('touchstart', onTouchStart, { passive: true });
-    area.addEventListener('click', onClick, true);
+    area.addEventListener('scroll', onScroll, { passive: true, signal });
+    area.addEventListener('touchstart', onTouchStart, {
+      passive: true,
+      signal,
+    });
+    area.addEventListener('click', onClick, { capture: true, signal });
 
     // The area, for the keyboard, and what is in it, for pictures and
     // animations. Text right in the area has no size to observe.
@@ -176,12 +229,12 @@ export function useStickToEnd(
     update();
 
     return () => {
+      clearTimeout(settling);
       clearTimeout(unfolding);
       sizes?.disconnect();
       content.disconnect();
-      area.removeEventListener('scroll', onScroll);
-      area.removeEventListener('touchstart', onTouchStart);
-      area.removeEventListener('click', onClick, true);
+      stop.abort();
+      area.style.removeProperty('overflow-anchor');
     };
   }, [area]);
 

@@ -229,6 +229,16 @@
   white-space: nowrap;
 }
 
+// The bar is see-through. Muted text is hard to read there when something
+// dark is under a light bar, or the other way round.
+.bar .subtitle {
+  color: color-mix(
+    in srgb,
+    var(--colors-primary-text) 85%,
+    var(--colors-gray-50)
+  );
+}
+
 // Shows when the large title is under the bar.
 .barTitle {
   opacity: 0;
@@ -285,8 +295,24 @@
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
+  box-sizing: border-box;
   min-height: 0;
+  padding: 0 var(--MobilePage-safeRight) var(--MobilePage-safeBottom)
+    var(--MobilePage-safeLeft);
   overflow: clip;
+
+  // The toolbar has the room for the home indicator.
+  &:has(+ .toolbar) {
+    padding-bottom: 0;
+  }
+
+  // The room is made, so what is in here must not make it again.
+  > * {
+    --safe-area-top: 0px;
+    --safe-area-right: 0px;
+    --safe-area-bottom: 0px;
+    --safe-area-left: 0px;
+  }
 }
 
 .largeTitle {

@@ -1,6 +1,9 @@
+import styles from './MobilePage.module.scss';
+
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { renderToString } from 'react-dom/server';
 import { type Mock } from 'vitest';
 
@@ -28,16 +31,18 @@ class MockIntersectionObserver {
     this.disconnected = true;
   }
 
-  /** `top` is where the mark is, in a box from 100 to 500. */
+  /** `mark` is a class in the CSS, and `top` is where the mark is, in a box from 100 to 500. */
   move(
-    mark: string,
+    mark: 'pageStart' | 'titleEnd' | 'pageEnd',
     top: number,
     rootBounds: { top: number; bottom: number } | null = {
       top: 100,
       bottom: 500,
     },
   ) {
-    const target = this.observed.find((el) => el.dataset.mark === mark);
+    const target = this.observed.find((el) =>
+      el.classList.contains(styles[mark]),
+    );
     const box = rootBounds ?? { top: 0, bottom: window.innerHeight };
     act(() =>
       this.callback(
@@ -182,9 +187,17 @@ test('has one heading with a large title', () => {
   expect(screen.getAllByText('Trips')).toHaveLength(1);
 });
 
-test('a control in a large title is there once for keyboards', () => {
-  render(<MobilePage title={<button>Rename</button>} largeTitle />);
+test('warns about a control in a large title, as it does not work in the bar', () => {
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const { rerender } = render(<MobilePage title="Trips" largeTitle />);
+  rerender(<MobilePage title={<button>Rename</button>} />);
+  expect(warn).not.toHaveBeenCalled();
 
+  rerender(<MobilePage title={<button>Rename</button>} largeTitle />);
+
+  expect(warn).toHaveBeenCalledExactlyOnceWith(
+    expect.stringContaining('Put it in start or end'),
+  );
   const [inBar, large] = screen.getAllByText('Rename');
   expect(inBar.closest('[inert]')).not.toBeNull();
   expect(large.closest('[inert]')).toBeNull();
@@ -212,19 +225,19 @@ describe('marks for the lines and the title', () => {
 
     expect(observer().options.root).toBe(screen.getByTestId('box'));
 
-    observer().move('scrolled', 98);
+    observer().move('pageStart', 98);
     expect(page()).toHaveAttribute('data-scrolled');
     expect(page()).not.toHaveAttribute('data-title-gone');
 
-    observer().move('title-gone', 90);
+    observer().move('titleEnd', 90);
     expect(page()).toHaveAttribute('data-title-gone');
 
-    observer().move('more', 700);
+    observer().move('pageEnd', 700);
     expect(page()).toHaveAttribute('data-more');
 
-    observer().move('scrolled', 100);
-    observer().move('title-gone', 130);
-    observer().move('more', 499);
+    observer().move('pageStart', 100);
+    observer().move('titleEnd', 130);
+    observer().move('pageEnd', 499);
     for (const mark of ['scrolled', 'title-gone', 'more']) {
       expect(page()).not.toHaveAttribute(`data-${mark}`);
     }
@@ -235,14 +248,14 @@ describe('marks for the lines and the title', () => {
     render(<MobilePage data-testid="page" title="Trips" />);
     expect(observer().options.root).toBeNull();
 
-    observer().move('scrolled', 5000, null);
+    observer().move('pageStart', 5000, null);
     expect(page()).not.toHaveAttribute('data-scrolled');
-    observer().move('more', 5000, null);
+    observer().move('pageEnd', 5000, null);
     expect(page()).toHaveAttribute('data-more');
 
-    observer().move('scrolled', -50, null);
+    observer().move('pageStart', -50, null);
     expect(page()).toHaveAttribute('data-scrolled');
-    observer().move('more', -50, null);
+    observer().move('pageEnd', -50, null);
     expect(page()).not.toHaveAttribute('data-more');
   });
 
@@ -250,8 +263,8 @@ describe('marks for the lines and the title', () => {
     const { rerender } = render(
       <MobilePage data-testid="page" title="Trips" largeTitle />,
     );
-    observer().move('title-gone', 0);
-    observer().move('scrolled', 0);
+    observer().move('titleEnd', 0);
+    observer().move('pageStart', 0);
 
     rerender(<MobilePage data-testid="page" title="Trips" scroll="content" />);
 
@@ -270,6 +283,23 @@ describe('marks for the lines and the title', () => {
     const observed = observers().flatMap((item) => item.observed);
     expect(observed).toHaveLength(6);
     expect(new Set(observed).size).toBe(6);
+  });
+
+  test('do not mix with attributes in the content or on the page', () => {
+    const { unmount } = render(
+      <MobilePage data-testid="page" data-mark="mine" title="Trips">
+        <span data-mark="red pen">Red</span>
+        <span data-mark="scrolled">Blue</span>
+      </MobilePage>,
+    );
+    const element = page();
+
+    expect(observer().observed).toHaveLength(2);
+    expect(observer().observed).not.toContain(screen.getByText('Red'));
+    expect(observer().observed).not.toContain(screen.getByText('Blue'));
+
+    unmount();
+    expect(element).toHaveAttribute('data-mark', 'mine');
   });
 
   test('need no IntersectionObserver', () => {
@@ -293,6 +323,32 @@ describe('the box around the page', () => {
     fireEvent(window, new Event('resize'));
 
     expect(observer().options.root).toBeNull();
+  });
+
+  test('is found when its CSS comes after the page', () => {
+    const callbacks = new Map<Element, () => void>();
+    class MockResizeObserver {
+      constructor(private callback: () => void) {}
+
+      observe(element: Element) {
+        callbacks.set(element, this.callback);
+      }
+
+      disconnect() {}
+    }
+    vi.stubGlobal('ResizeObserver', MockResizeObserver);
+    render(
+      <div data-testid="late">
+        <MobilePage title="Trips" />
+      </div>,
+    );
+    expect(observer().options.root).toBeNull();
+
+    const late = screen.getByTestId('late');
+    late.style.overflow = 'auto';
+    act(() => callbacks.get(late)!());
+
+    expect(observer().options.root).toBe(late);
   });
 
   test('is body only when html does not leave the scrolling to it', () => {
@@ -328,7 +384,7 @@ describe('the box around the page', () => {
     );
     rerender(<MobilePage as="main" data-testid="page" title="Trips" />);
 
-    observer().move('scrolled', 0);
+    observer().move('pageStart', 0);
 
     expect(screen.getByRole('main')).toHaveAttribute('data-scrolled');
   });
@@ -377,11 +433,11 @@ describe('the keyboard', () => {
   });
 
   test('leaves the page alone in a box that makes room', () => {
-    let resize = () => {};
+    const callbacks: (() => void)[] = [];
     const observed: Element[] = [];
     class MockResizeObserver {
       constructor(callback: () => void) {
-        resize = callback;
+        callbacks.push(callback);
       }
 
       observe(element: Element) {
@@ -406,7 +462,7 @@ describe('the keyboard', () => {
 
     // Like a stack that hears about the keyboard after the page does.
     place.mockReturnValue({ bottom: 500 } as DOMRect);
-    resize();
+    act(() => callbacks.forEach((callback) => callback()));
     expect(keyboard()).toBe('0px');
   });
 
@@ -489,6 +545,28 @@ describe('to the top', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Rename' }));
 
     expect(scrollWindow).not.toHaveBeenCalled();
+  });
+
+  test('a tap in a menu that was opened from the title is for the menu', async () => {
+    render(
+      <MobilePage
+        title={
+          <>
+            Trips
+            {createPortal(<div>Newest first</div>, document.body)}
+          </>
+        }
+        // oxlint-disable-next-line jsx_a11y/click-events-have-key-events, jsx_a11y/no-static-element-interactions
+        subtitle={<span onClick={(event) => event.preventDefault()}>12</span>}
+      />,
+    );
+
+    await userEvent.click(screen.getByText('Newest first'));
+    await userEvent.click(screen.getByText('12'));
+    expect(scrollWindow).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByText('Trips'));
+    expect(scrollWindow).toHaveBeenCalledOnce();
   });
 
   test('is instant with reduced motion', () => {
@@ -601,6 +679,7 @@ describe('to the top', () => {
       large: [300, 400, 900],
       inner: [500, 500, 900],
       covered: [600, 600, 900],
+      behind: [700, 700, 900],
       fits: [900, 900, 900],
     };
     const areas = (
@@ -615,6 +694,7 @@ describe('to the top', () => {
         <div inert>
           <div data-testid="covered" style={{ overflow: 'auto' }} />
         </div>
+        <div data-testid="behind" inert style={{ overflow: 'auto' }} />
       </MobilePage>
     );
     render(areas);

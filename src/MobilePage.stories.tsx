@@ -8,7 +8,6 @@ import {
 } from 'react-icons/hi2';
 
 import { Button } from './Button';
-import { Stack } from './Layout';
 import { LinkOverlay } from './LinkOverlay';
 import { ListGroup, ListGroupItem } from './ListGroup';
 import { MobileNavigationStack } from './MobileNavigationStack';
@@ -181,7 +180,23 @@ export function InANavigationStack() {
     {
       key: 'trips',
       content: (
-        <MobilePage title="Trips" largeTitle>
+        <MobilePage
+          title="Trips"
+          largeTitle
+          end={
+            <Button
+              variant="outlined"
+              onClick={(event) => {
+                // Safari does not focus a button on a tap, and there are
+                // more pages here. The page with focus is the one to scroll.
+                event.currentTarget.focus();
+                scrollPageToTop();
+              }}
+            >
+              To the top
+            </Button>
+          }
+        >
           <Trips onOpen={setCity} />
         </MobilePage>
       ),
@@ -222,20 +237,13 @@ export function InANavigationStack() {
         never one that is covered. Call it when the user taps the status bar in
         an iOS app.
       </Intro>
-      <Stack spacing="m">
-        <div>
-          <Button variant="outlined" onClick={scrollPageToTop}>
-            Scroll the page to the top
-          </Button>
-        </div>
-        <MobileNavigationStack
-          as="section"
-          aria-label="Trips"
-          className={styles.phone}
-          views={views}
-          onBack={() => setCity(undefined)}
-        />
-      </Stack>
+      <MobileNavigationStack
+        as="section"
+        aria-label="Trips"
+        className={styles.phone}
+        views={views}
+        onBack={() => setCity(undefined)}
+      />
     </>
   );
 }

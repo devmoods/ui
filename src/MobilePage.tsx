@@ -22,6 +22,15 @@ import { ViewActiveContext } from './viewActiveContext';
 // lower. A keyboard is at least this tall.
 const MIN_KEYBOARD = 40;
 
+const CONTROLS = 'a, button, input, select, textarea, summary, [role="button"]';
+
+// What tells that the page has scrolled, and the attribute it gives the page.
+const MARKS = [
+  [styles.pageStart, 'data-scrolled'],
+  [styles.titleEnd, 'data-title-gone'],
+  [styles.pageEnd, 'data-more'],
+] as const;
+
 export interface MobilePageProps {
   /** The heading of the page. A long one is cut with "…" in the bar. */
   title: ReactNode;
@@ -29,7 +38,8 @@ export interface MobilePageProps {
   subtitle?: ReactNode;
   /**
    * Starts the page with a large title that scrolls away, and then shows in
-   * the bar. Only with `scroll="page"`.
+   * the bar. Only with `scroll="page"`. The one in the bar is only to look
+   * at, so put buttons in `start` or `end`, and not in the title.
    */
   largeTitle?: boolean;
   /** Shows a button that goes back. Without it there is no button. */
@@ -121,12 +131,30 @@ export const MobilePage = withAs<MobilePageProps, 'section'>(
       const area = pageScrolls
         ? (box ?? window)
         : findScrollArea(contentRef.current!);
+      if (area instanceof Element) {
+        // A small step at once, so `useStickToEnd` lets go also when content
+        // comes in before the smooth scroll has started.
+        area.scrollTop -= 4;
+      }
       const instant = window.matchMedia?.(
         '(prefers-reduced-motion: reduce)',
       ).matches;
       area?.scrollTo({ top: 0, behavior: instant ? 'instant' : 'smooth' });
     };
     usePage(root, scrollToTop);
+
+    useEffect(() => {
+      if (
+        process.env.NODE_ENV !== 'production' &&
+        isLarge &&
+        root?.querySelector(`.${styles.barTitle}`)?.querySelector(CONTROLS)
+      ) {
+        // oxlint-disable-next-line no-console
+        console.warn(
+          'MobilePage: with largeTitle, a button in the title does not work in the bar. Put it in start or end.',
+        );
+      }
+    }, [root, isLarge]);
 
     const subtitleLine = !isEmptyNode(subtitle) && (
       <div className={styles.subtitle}>{subtitle}</div>
@@ -151,9 +179,7 @@ export const MobilePage = withAs<MobilePageProps, 'section'>(
           className,
         )}
       >
-        {pageScrolls && (
-          <span className={styles.pageStart} data-mark="scrolled" aria-hidden />
-        )}
+        {pageScrolls && <span className={styles.pageStart} aria-hidden />}
         <header className={styles.bar}>
           {onBack && (
             <button
@@ -174,14 +200,13 @@ export const MobilePage = withAs<MobilePageProps, 'section'>(
           <div
             className={styles.heading}
             onClick={(event) => {
-              if (!isOnControl(event)) {
+              if (isOnText(event)) {
                 scrollToTop();
               }
             }}
           >
             {isLarge ? (
-              // Only to look at. The large title is the heading for screen
-              // readers, and has the focus if there is a control in it.
+              // Only to look at. The large title is the heading.
               <div className={styles.barTitle} inert>
                 <div className={styles.title}>{title}</div>
                 {subtitleLine}
@@ -202,11 +227,7 @@ export const MobilePage = withAs<MobilePageProps, 'section'>(
         >
           {isLarge && (
             <div className={styles.largeTitle}>
-              <span
-                className={styles.titleEnd}
-                data-mark="title-gone"
-                aria-hidden
-              />
+              <span className={styles.titleEnd} aria-hidden />
               {heading}
             </div>
           )}
@@ -217,9 +238,7 @@ export const MobilePage = withAs<MobilePageProps, 'section'>(
             {toolbar}
           </div>
         )}
-        {pageScrolls && (
-          <span className={styles.pageEnd} data-mark="more" aria-hidden />
-        )}
+        {pageScrolls && <span className={styles.pageEnd} aria-hidden />}
       </Component>
     );
   },
@@ -257,11 +276,15 @@ const isShown = (element: HTMLElement) =>
   ) &&
   (element.checkVisibility?.({ visibilityProperty: true }) ?? true);
 
-const isOnControl = ({ target, currentTarget }: MouseEvent) => {
-  const control = (target as Element).closest(
-    'a, button, input, select, textarea, summary, [role="button"]',
+// Not on a control in the title. React also sends clicks in a menu that was
+// opened from the title, but that is somewhere else in the page.
+const isOnText = ({ target, currentTarget, defaultPrevented }: MouseEvent) => {
+  const control = (target as Element).closest(CONTROLS);
+  return (
+    !defaultPrevented &&
+    currentTarget.contains(target as Element) &&
+    !(control && currentTarget.contains(control))
   );
-  return control !== null && currentTarget.contains(control);
 };
 
 function usePage(root: HTMLElement | null, scrollToTop: () => void) {
@@ -292,11 +315,21 @@ function useBox(root: HTMLElement | null, pageScrolls: boolean) {
     if (!root) {
       return;
     }
-    // A column can be a box only on a wide screen.
     const update = () => setBox(findBox(root, pageScrolls));
     update();
+
+    // A column can be a box only on a wide screen, or get its CSS late.
     window.addEventListener('resize', update);
-    return () => window.removeEventListener('resize', update);
+    const sizes =
+      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update);
+    if (root.parentElement) {
+      sizes?.observe(root.parentElement);
+    }
+
+    return () => {
+      window.removeEventListener('resize', update);
+      sizes?.disconnect();
+    };
   }, [root, pageScrolls]);
 
   return box;
@@ -341,35 +374,38 @@ function useScrollMarks(
       return;
     }
 
+    const marks = MARKS.flatMap(([mark, attribute]) =>
+      [...root.querySelectorAll(`.${mark}`)]
+        // Not those of a page in this page.
+        .filter((element) => element.closest(`.${styles.root}`) === root)
+        .map((element) => ({ element, attribute })),
+    );
+
     // Measured against the box and not the screen, since a view in a stack
     // is outside the screen when it slides in.
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           const { target, isIntersecting, boundingClientRect: rect } = entry;
-          const mark = (target as HTMLElement).dataset.mark!;
+          const { attribute } = marks.find(
+            ({ element }) => element === target,
+          )!;
           // Only out over the top, or under the bottom for the end. A page
           // further down in the window is not scrolled.
           const isOut =
-            mark === 'more'
+            attribute === 'data-more'
               ? rect.top >= (entry.rootBounds?.bottom ?? window.innerHeight) - 1
               : rect.bottom <= (entry.rootBounds?.top ?? 0) + 1;
-          root.toggleAttribute(`data-${mark}`, !isIntersecting && isOut);
+          root.toggleAttribute(attribute, !isIntersecting && isOut);
         }
       },
       { root: box },
     );
-    const marks = [...root.querySelectorAll<HTMLElement>('[data-mark]')].filter(
-      // Not those of a page in this page.
-      (mark) => mark.closest(`.${styles.root}`) === root,
-    );
-    marks.forEach((mark) => observer.observe(mark));
+    marks.forEach(({ element }) => observer.observe(element));
 
     return () => {
       observer.disconnect();
-      marks.forEach(({ dataset }) =>
-        root.removeAttribute(`data-${dataset.mark}`),
-      );
+      marks.forEach(({ attribute }) => root.removeAttribute(attribute));
     };
   }, [root, box, pageScrolls, isLarge]);
 }
@@ -450,6 +486,11 @@ function findScrollArea(content: HTMLElement) {
 
   // The queue grows while the loop runs.
   for (const element of queue) {
+    // Covered by something else in the page.
+    if (element.matches('[inert]')) {
+      continue;
+    }
+
     const { clientHeight, clientWidth } = element;
     if (
       element.scrollHeight > clientHeight &&
@@ -460,7 +501,7 @@ function findScrollArea(content: HTMLElement) {
         size = clientHeight * clientWidth;
         largest = element;
       }
-    } else if (!element.matches('[inert]')) {
+    } else {
       queue.push(...element.children);
     }
   }

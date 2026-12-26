@@ -182,6 +182,24 @@ test.describe('a page that scrolls with the window', () => {
   });
 });
 
+test('a page finds the box around it when its CSS comes late', async ({
+  page,
+}) => {
+  await expectCleanHydration(page, '/mobile-page');
+  const box = page.getByTestId('page').locator('..');
+  const top = () => box.evaluate((el) => el.scrollTop);
+
+  await box.evaluate((el) => {
+    el.style.height = '100dvh';
+    el.style.overflow = 'auto';
+  });
+  await box.evaluate((el) => el.scrollTo({ top: 400, behavior: 'instant' }));
+  await expect(page.getByTestId('page')).toHaveAttribute('data-title-gone');
+
+  await page.locator('header').tap();
+  await expect.poll(top).toBe(0);
+});
+
 test('the bar is see-through with a blur, and can be solid', async ({
   page,
 }) => {
@@ -304,6 +322,87 @@ test.describe('content that scrolls itself', () => {
     await expect(latest).toBeVisible();
   });
 
+  for (const reducedMotion of ['reduce', 'no-preference'] as const) {
+    test(`a message does not undo a scroll to the top, motion: ${reducedMotion}`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion });
+      const log = page.getByRole('log');
+
+      // In one go, so the message comes before the browser tells about the
+      // scroll.
+      await page.getByRole('button', { name: 'Top' }).evaluate((button) => {
+        button.click();
+        document.querySelector('[role="log"]')!.append('One more line');
+      });
+
+      await expect
+        .poll(() => log.evaluate((el) => Math.round(el.scrollTop)))
+        .toBe(0);
+      await expect(page.getByRole('button', { name: 'Latest' })).toBeVisible();
+      await log.evaluate((el) => el.append('And one more'));
+      await page.waitForTimeout(300);
+      expect(await log.evaluate((el) => el.scrollTop)).toBe(0);
+    });
+  }
+
+  test('it stays at the end when old lines are taken away', async ({
+    page,
+  }) => {
+    const log = page.getByRole('log');
+    // Like a terminal that keeps only the last lines, in one go.
+    const change = (remove: number, add: number) =>
+      log.evaluate(
+        (el, count) => {
+          const old = [...el.querySelectorAll('.mine')].slice(0, count.remove);
+          old.forEach((line) => line.remove());
+          for (let i = 0; i < count.add; i++) {
+            const line = document.createElement('div');
+            line.className = 'mine';
+            line.textContent = 'A line';
+            el.append(line);
+          }
+        },
+        { remove, add },
+      );
+    await change(0, 200);
+    await expect.poll(() => fromEnd(page)).toBe(0);
+
+    // The browser can move up by itself, to keep what shows in place.
+    for (const [remove, add] of [
+      [3, 8],
+      [5, 5],
+      [8, 3],
+      [2, 20],
+      [10, 10],
+    ]) {
+      await change(remove, add);
+      await expect.poll(() => fromEnd(page)).toBe(0);
+    }
+
+    await expect(page.getByRole('button', { name: 'Latest' })).toBeHidden();
+  });
+
+  test('it follows again when it was cleared', async ({ page }) => {
+    const log = page.getByRole('log');
+    const latest = page.getByRole('button', { name: 'Latest' });
+    const hide = (hidden: boolean) =>
+      log.evaluate((el, value) => {
+        for (const child of el.children) {
+          (child as HTMLElement).hidden = value;
+        }
+      }, hidden);
+    await log.evaluate((el) => el.scrollTo({ top: 0, behavior: 'instant' }));
+    await expect(latest).toBeVisible();
+
+    await hide(true);
+    await expect(latest).toBeHidden();
+    await hide(false);
+
+    await expect.poll(() => fromEnd(page)).toBe(0);
+    await expect(latest).toBeHidden();
+  });
+
   test('what the user unfolds stays in place', async ({ page }) => {
     const summary = page.getByText('Older');
     const { top } = await rectOf(summary);
@@ -334,4 +433,46 @@ test.describe('content that scrolls itself', () => {
     await lift();
     await expect.poll(() => fromEnd(page)).toBe(0);
   });
+});
+
+test('content that scrolls itself keeps away from the notch', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expectCleanHydration(page, '/mobile-page/columns');
+  await page.evaluate(() => {
+    for (const [side, size] of [
+      ['left', 50],
+      ['right', 50],
+      ['bottom', 36],
+    ]) {
+      document.documentElement.style.setProperty(
+        `--safe-area-${side}`,
+        `${size}px`,
+      );
+    }
+  });
+  const mail = page.getByRole('region', { name: 'Mail' });
+  const letter = page.getByRole('region', { name: 'Letter' });
+
+  const first = await rectOf(mail.getByText('Line 1', { exact: true }));
+  expect(first.left).toBe(50);
+  // The notch is only on the outer side of each column.
+  expect((await rectOf(letter)).left).toBe(422);
+  expect((await rectOf(letter)).right).toBe(844 - 50);
+
+  for (const area of [mail, letter]) {
+    await area.evaluate((el) =>
+      el.scrollTo({ top: el.scrollHeight, behavior: 'instant' }),
+    );
+  }
+
+  const last = await rectOf(mail.getByText('Line 60'));
+  expect(last.bottom).toBeCloseTo(390 - 36, 0);
+
+  // The toolbar has the room, and not the content too.
+  const toolbar = await rectOf(page.getByText('Answer'));
+  const lastOverToolbar = await rectOf(letter.getByText('Line 60'));
+  expect(Math.abs(lastOverToolbar.bottom - toolbar.top)).toBeLessThan(1);
+  expect(toolbar.bottom).toBeCloseTo(390, 0);
 });

@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { type ReactNode, useRef } from 'react';
+import { type ReactNode, useRef, useState } from 'react';
 import { renderToString } from 'react-dom/server';
 
 import { useStickToEnd, type UseStickToEndOptions } from './useStickToEnd';
@@ -193,6 +193,7 @@ test('stays when the user scrolls up, until they are back at the end', () => {
 
   scrollTo(300);
   expect(reading()).toBe(true);
+
   resize(600);
   expect(area().scrollTop).toBe(300);
 
@@ -205,6 +206,7 @@ test('stays when the user scrolls up, until they are back at the end', () => {
   // About a line from the end counts.
   scrollTo(570);
   expect(reading()).toBe(false);
+
   resize(800);
   expect(area().scrollTop).toBe(700);
 });
@@ -218,7 +220,21 @@ test('a small move up is enough to stop following', () => {
   resize(520);
   expect(area().scrollTop).toBe(390);
   expect(reading()).toBe(false);
+
   resize(600);
+  expect(reading()).toBe(true);
+});
+
+test('new content does not undo a scroll the browser has not told about', () => {
+  render(<Log>Hello</Log>);
+
+  area().scrollTop = 0;
+  resize(520);
+  expect(area().scrollTop).toBe(0);
+  expect(reading()).toBe(true);
+
+  // The event comes after.
+  fireEvent.scroll(area());
   expect(reading()).toBe(true);
 });
 
@@ -227,8 +243,8 @@ test('content that grows before the scroll event is not the user', () => {
 
   contentHeight = 600;
   fireEvent.scroll(area());
-
   expect(reading()).toBe(false);
+
   resize(600);
   expect(area().scrollTop).toBe(500);
 });
@@ -243,101 +259,237 @@ test('content that gets shorter keeps it at the end', () => {
   expect(area().scrollTop).toBe(300);
 });
 
-test('waits while a finger is on it', () => {
+test('follows again when it was cleared, and fills up', () => {
   render(<Log>Hello</Log>);
-
-  fireEvent.touchStart(area(), finger(1));
-  fireEvent.touchStart(area(), finger(2));
-  scrollTo(380);
-  resize(510);
-  expect(area().scrollTop).toBe(380);
-
-  fireEvent.touchEnd(area(), finger(1));
-  expect(area().scrollTop).toBe(380);
-  fireEvent.touchEnd(area(), finger(2));
-  expect(area().scrollTop).toBe(410);
-});
-
-test('a finger that scrolls up stops it', () => {
-  render(<Log>Hello</Log>);
-
-  fireEvent.touchStart(area(), finger(1));
-  scrollTo(300);
-  fireEvent.touchEnd(area(), finger(1));
-  resize(600);
-
-  expect(area().scrollTop).toBe(300);
+  scrollTo(0);
   expect(reading()).toBe(true);
-});
 
-test('follows again when the touched line was taken out of the page', async () => {
-  const { rerender } = render(
-    <Log>
-      <p key="a">One</p>
-    </Log>,
-  );
-  const line = screen.getByText('One');
-  fireEvent.touchStart(line, finger(1, line));
-
-  rerender(
-    <Log>
-      <p key="b">Two</p>
-    </Log>,
-  );
-  await act(async () => {});
-  resize(600);
-  expect(area().scrollTop).toBe(400);
-  fireEvent.touchCancel(line, finger(1, line));
-
-  expect(area().scrollTop).toBe(500);
-});
-
-test('what the user unfolds stays in place', async () => {
-  vi.useFakeTimers({ shouldAdvanceTime: true });
-  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-  render(
-    <Log>
-      <button aria-expanded={false}>
-        <b>More</b>
-      </button>
-    </Log>,
-  );
-
-  await user.click(screen.getByText('More'));
-  await user.click(screen.getByText('More'));
-  resize(560);
-  resize(800);
-  expect(area().scrollTop).toBe(400);
+  // All of it fits, and nothing has scrolled.
+  resize(50);
   expect(reading()).toBe(false);
 
-  act(() => {
-    vi.advanceTimersByTime(500);
-  });
+  resize(600);
+  expect(area().scrollTop).toBe(500);
+});
+
+test('remembers what it did while it was hidden', () => {
+  render(<Log>Hello</Log>);
+
+  scrollTo(100);
+  resize(0, 0);
+  resize(500, 100);
+  expect(area().scrollTop).toBe(100);
   expect(reading()).toBe(true);
-  resize(900);
+
+  scrollTo(400);
+  resize(0, 0);
+  // Some browsers lose the place.
+  area().scrollTop = 0;
+  resize(500, 100);
   expect(area().scrollTop).toBe(400);
 });
 
-test('follows after a click that unfolds nothing', async () => {
-  vi.useFakeTimers({ shouldAdvanceTime: true });
-  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-  render(
-    <Log>
-      <p>Hello</p>
-      <button aria-expanded={false}>Menu</button>
-    </Log>,
-  );
+describe('touch', () => {
+  const settle = () =>
+    act(() => {
+      vi.advanceTimersByTime(100);
+    });
 
-  await user.click(screen.getByText('Hello'));
-  resize(600);
-  expect(area().scrollTop).toBe(500);
-
-  await user.click(screen.getByText('Menu'));
-  act(() => {
-    vi.advanceTimersByTime(500);
+  beforeEach(() => {
+    vi.useFakeTimers();
   });
-  resize(700);
-  expect(area().scrollTop).toBe(600);
+
+  test('waits while a finger is on it', () => {
+    render(<Log>Hello</Log>);
+
+    fireEvent.touchStart(area(), finger(1));
+    fireEvent.touchStart(area(), finger(2));
+    scrollTo(380);
+    resize(510);
+    expect(area().scrollTop).toBe(380);
+
+    fireEvent.touchEnd(area(), finger(1));
+    settle();
+    expect(area().scrollTop).toBe(380);
+
+    fireEvent.touchEnd(area(), finger(2));
+    expect(area().scrollTop).toBe(380);
+
+    settle();
+    expect(area().scrollTop).toBe(410);
+  });
+
+  test('a finger that scrolls up stops it', () => {
+    render(<Log>Hello</Log>);
+
+    fireEvent.touchStart(area(), finger(1));
+    scrollTo(300);
+    fireEvent.touchEnd(area(), finger(1));
+    settle();
+    resize(600);
+
+    expect(area().scrollTop).toBe(300);
+    expect(reading()).toBe(true);
+  });
+
+  test('a short flick up rolls on', () => {
+    render(<Log>Hello</Log>);
+
+    fireEvent.touchStart(area(), finger(1));
+    scrollTo(385);
+    fireEvent.touchEnd(area(), finger(1));
+    resize(520);
+    expect(area().scrollTop).toBe(385);
+
+    scrollTo(350);
+    settle();
+    expect(area().scrollTop).toBe(350);
+    expect(reading()).toBe(true);
+  });
+
+  test('follows again when the touched line was taken out of the page', async () => {
+    const { rerender } = render(
+      <Log>
+        <p key="a">One</p>
+      </Log>,
+    );
+    const line = screen.getByText('One');
+    fireEvent.touchStart(line, finger(1, line));
+
+    rerender(
+      <Log>
+        <p key="b">Two</p>
+      </Log>,
+    );
+    await act(async () => {});
+    resize(600);
+    expect(area().scrollTop).toBe(400);
+
+    fireEvent.touchCancel(line, finger(1, line));
+    settle();
+
+    expect(area().scrollTop).toBe(500);
+  });
+
+  test.each(['touchEnd', 'touchCancel'] as const)(
+    'a %s on an old area does not change the new one',
+    (type) => {
+      const { rerender } = render(<Log>Chat</Log>);
+      const old = area();
+      fireEvent.touchStart(old, finger(1, old));
+
+      rerender(<Log id="terminal">Terminal</Log>);
+      scrollTo(100);
+      expect(reading()).toBe(true);
+
+      fireEvent[type](old, finger(1, old));
+      settle();
+
+      expect(reading()).toBe(true);
+      expect(area().scrollTop).toBe(100);
+    },
+  );
+});
+
+describe('a click', () => {
+  function Unfold({ name, open = false }: { name: string; open?: boolean }) {
+    const [isOpen, setOpen] = useState(open);
+
+    return (
+      <button aria-expanded={isOpen} onClick={() => setOpen(!isOpen)}>
+        <b>{name}</b>
+      </button>
+    );
+  }
+
+  const setup = (children: ReactNode) => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    render(<Log>{children}</Log>);
+    return userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  };
+
+  const wait = () =>
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+
+  test('that unfolds something leaves it in place', async () => {
+    const user = setup(
+      <>
+        <Unfold name="First" />
+        <Unfold name="Second" />
+      </>,
+    );
+
+    await user.click(screen.getByText('First'));
+    await user.click(screen.getByText('Second'));
+    resize(560);
+    resize(800);
+    expect(area().scrollTop).toBe(400);
+    expect(reading()).toBe(false);
+
+    wait();
+    expect(reading()).toBe(true);
+
+    resize(900);
+    expect(area().scrollTop).toBe(400);
+  });
+
+  test('that unfolds nothing does not stop it', async () => {
+    const user = setup(
+      <>
+        <button aria-expanded={false}>Nothing</button>
+        <p>Hello</p>
+      </>,
+    );
+
+    await user.click(screen.getByText('Hello'));
+    resize(600);
+    expect(area().scrollTop).toBe(500);
+
+    // Content that comes in just after the click.
+    await user.click(screen.getByText('Nothing'));
+    resize(900);
+    wait();
+    expect(area().scrollTop).toBe(800);
+
+    resize(1000);
+    expect(area().scrollTop).toBe(900);
+  });
+
+  test('that folds or opens a popup does not make it wait', async () => {
+    const user = setup(
+      <>
+        <Unfold name="Less" open />
+        <button aria-haspopup="menu" aria-expanded={false}>
+          Menu
+        </button>
+      </>,
+    );
+
+    await user.click(screen.getByText('Less'));
+    resize(600);
+    expect(area().scrollTop).toBe(500);
+
+    await user.click(screen.getByText('Menu'));
+    resize(900);
+    expect(area().scrollTop).toBe(800);
+  });
+
+  test('in an area that is folded out by something around it', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    render(
+      <div aria-expanded={false} role="treeitem" aria-selected={false}>
+        <Log>Hello</Log>
+      </div>,
+    );
+
+    await user.click(screen.getByText('Hello'));
+    resize(900);
+
+    expect(area().scrollTop).toBe(800);
+  });
 });
 
 describe('scrollToEnd', () => {
@@ -359,9 +511,11 @@ describe('scrollToEnd', () => {
       behavior: 'smooth',
     });
     expect(reading()).toBe(false);
+
     // On the way down.
     scrollTo(200);
     expect(reading()).toBe(false);
+
     resize(600);
     expect(area().scrollTop).toBe(500);
   });
@@ -404,6 +558,7 @@ test('an area that comes later, or a new one, starts at its end', () => {
 
   scrollTo(100);
   expect(reading()).toBe(true);
+
   const first = MockObserver.last;
   rerender(<Log id="terminal">Terminal</Log>);
 
