@@ -27,6 +27,16 @@ test('Shift and a click on a row box selects the rows between', async ({
   await expectCleanHydration(page, '/tables');
 
   await box(page, 'Anna').click();
+  await page.locator('#selection').evaluate((table) => {
+    table.addEventListener('click', (event) => event.preventDefault(), {
+      capture: true,
+      once: true,
+    });
+  });
+  await box(page, 'Cato').click({ modifiers: ['Shift'] });
+
+  expect(await checked(page)).toEqual(['Anna']);
+
   await box(page, 'Cato').click({ modifiers: ['Shift'] });
 
   await expect.poll(() => checked(page)).toEqual(['Anna', 'Bo', 'Cato']);

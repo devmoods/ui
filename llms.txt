@@ -3330,7 +3330,9 @@ export function Invoices({ invoices }: { invoices: Invoice[] }) {
   comes after Z. Without one it sorts as English, so the server and the
   browser give the same order.
 - Sortable headers are buttons, so they work with the keyboard and screen
-  readers. Shift and click sorts by more columns. Keep the header text
+  readers. Shift and click sorts by more columns. In `SmartTable`, calling
+  `preventDefault()` in `onClickCapture` stops that click from sorting or
+  selecting rows. Keep the header text
   plain: no `Tooltip`, links or buttons inside it.
 
 ### Search in a table

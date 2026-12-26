@@ -61,6 +61,39 @@ const row = (name: string) =>
 const pageBox = () =>
   screen.getByRole('checkbox', { name: 'Select all rows on this page' });
 
+test('a canceled header click leaves the sort order alone', async () => {
+  const user = userEvent.setup();
+  const onSortChange = vi.fn();
+  render(
+    <Selectable
+      onClickCapture={(e) => e.preventDefault()}
+      onSortChange={onSortChange}
+    />,
+  );
+
+  await user.click(screen.getByRole('button', { name: 'Name' }));
+
+  expect(onSortChange).not.toHaveBeenCalled();
+});
+
+test('a canceled Shift click on a label leaves row selection alone', async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  render(
+    <Selectable
+      onClickCapture={(e) => e.preventDefault()}
+      onChange={onChange}
+    />,
+  );
+
+  await user.keyboard('{Shift>}');
+  await user.click(row('Banana').closest('label')!);
+  await user.keyboard('{/Shift}');
+
+  expect(onChange).not.toHaveBeenCalled();
+  expect(row('Banana')).not.toBeChecked();
+});
+
 test('<SmartTable /> has no checkboxes without selectedIds', () => {
   render(<SmartTable items={fruits} columns={columns} />);
 

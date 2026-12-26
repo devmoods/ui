@@ -245,6 +245,7 @@ export function ProductList() {
 /**
  * Pick rows with the checkboxes, then act on all of them at once. The
  * header checkbox picks every row, and is half checked when only some are.
+ * Cancel a click in `onClickCapture` to stop a range selection or sort.
  * Archived rows leave the list, and the selection drops them.
  */
 export function RowSelection() {

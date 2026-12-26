@@ -755,7 +755,9 @@ export function useSorting<T extends Record<string, any>, SortingContext = any>(
           type="button"
           className={styles.sortButton}
           onClick={(e: MouseEvent<HTMLButtonElement>) => {
-            toggleSortColumn({ column, shiftKey: e.shiftKey });
+            if (!e.defaultPrevented) {
+              toggleSortColumn({ column, shiftKey: e.shiftKey });
+            }
           }}
         >
           {renderSortColumnLabel(column, label, hiddenText)}
