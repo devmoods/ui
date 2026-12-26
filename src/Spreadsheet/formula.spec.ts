@@ -1,3 +1,4 @@
+import { columnName } from './address';
 import {
   cellText,
   commitSpreadsheetEngine,
@@ -879,8 +880,7 @@ describe('updateSpreadsheetEngine', () => {
     expect(updateSpreadsheetEngine(engine, other).getValue(0, 0)).toBe(2);
   });
 
-  it('starts over when finding what to keep is too much work', () => {
-    // 3 000 cells each read a range, and a change touches all of them.
+  it('updates many formulas that each read a range up to their own row', () => {
     const rows = 3000;
     const data: SpreadsheetData = Array.from({ length: rows }, (_, row) => [
       1,
@@ -891,10 +891,124 @@ describe('updateSpreadsheetEngine', () => {
     for (let row = 0; row < rows; row++) {
       expect(engine.getValue(row, 1)).toBe(row + 1);
     }
+
     const next = updateSpreadsheetEngine(engine, set(data, 0, 0, '2'));
 
     expect(next.getValue(rows - 1, 1)).toBe(rows + 1);
     expect(next.getValue(0, 1)).toBe(2);
+  });
+
+  it('keeps the rest when a change goes through many formulas with ranges', () => {
+    // A sum per row, a running total of the sums, and a running total of
+    // another column that the edit does not touch.
+    const rows = 3000;
+    const data: SpreadsheetData = Array.from({ length: rows }, (_, i) => {
+      const row = i + 1;
+      return [
+        1,
+        2,
+        `=SUM(A${row}:B${row})`,
+        i === 0 ? '=C1' : `=D${i}+C${row}`,
+        1,
+        i === 0 ? '=E1' : `=F${i}+E${row}`,
+      ];
+    });
+    const engine = createSpreadsheetEngine(data);
+
+    expect(engine.getValue(rows - 1, 3)).toBe(3 * rows);
+    expect(engine.getValue(rows - 1, 5)).toBe(rows);
+
+    const next = commitNext(engine, set(data, 0, 0, '11'));
+
+    // Counts the values written to maps, not the time. Computing the column
+    // again would write more than one per row.
+    const writes = vi.spyOn(Map.prototype, 'set');
+    onTestFinished(() => writes.mockRestore());
+    const untouched = next.getValue(rows - 1, 5);
+    const written = writes.mock.calls.length;
+
+    expect(untouched).toBe(rows);
+    expect(written).toBe(0);
+    expect(next.getValue(rows - 1, 3)).toBe(3 * rows + 10);
+  });
+
+  it('gives the same values as a new engine after edits of any sheet', () => {
+    // The same numbers in each run, so a failure can be repeated.
+    let seed = 1;
+    const random = (below: number) => {
+      seed = (seed * 48_271) % 2_147_483_647;
+      return seed % below;
+    };
+
+    const rows = 40;
+    const cols = 6;
+    // Reads cells above, or to the left in its own row, so most formulas
+    // are not in a cycle.
+    const randomCell = (row: number, col: number) => {
+      const top = random(row + 1);
+      const bottom = top + random(row - top + 1);
+      const left = random(cols);
+      const right = left + random(cols - left);
+      const name = (r: number, c: number) => `${'ABCDEF'[c]}${r + 1}`;
+      switch (random(5)) {
+        case 0:
+          return `=SUM(${name(top, left)}:${name(bottom, right)})`;
+        case 1:
+          return `=SUM(${name(0, left)}:${name(row, left)})`;
+        case 2:
+          return `=${name(top, left)}+1`;
+        case 3:
+          return col === 0
+            ? 1
+            : `=COUNT(${name(row, 0)}:${name(row, col - 1)})`;
+        default:
+          return random(100);
+      }
+    };
+
+    for (let sheet = 0; sheet < 20; sheet++) {
+      let data: SpreadsheetData = Array.from({ length: rows }, (_, row) =>
+        Array.from({ length: cols }, (_cell, col) => randomCell(row, col)),
+      );
+      let engine = createSpreadsheetEngine(data);
+      const values = (from: SpreadsheetEngine) =>
+        data.map((cells, row) =>
+          cells!.map((_, col) => String(from.getValue(row, col))),
+        );
+
+      values(engine);
+      for (let edit = 0; edit < 20; edit++) {
+        const row = random(rows);
+        const col = random(cols);
+        data = set(data, row, col, String(randomCell(row, col)));
+        engine = commitNext(engine, data);
+
+        expect(values(engine)).toEqual(values(createSpreadsheetEngine(data)));
+      }
+    }
+  });
+
+  it('starts over when finding what to keep is too much work', () => {
+    // A long chain in column A, next to 2 500 ranges that all have other
+    // columns.
+    const rows = 2500;
+    const data: SpreadsheetData = Array.from({ length: rows }, (_, row) => [
+      row === 0 ? 1 : `=A${row}+1`,
+      `=COUNT(D$1:${columnName(row + 4)}$${rows})`,
+    ]);
+    const engine = createSpreadsheetEngine(data);
+
+    for (let row = 0; row < rows; row++) {
+      expect(engine.getValue(row, 0)).toBe(row + 1);
+      expect(engine.getValue(row, 1)).toBe(0);
+    }
+
+    const next = updateSpreadsheetEngine(engine, set(data, 0, 0, '2'));
+
+    // It has no links from the engine before it.
+    expect(dependencyCount(next)).toBe(0);
+    expect(next.getValue(rows - 1, 0)).toBe(rows + 1);
+    expect(next.getValue(0, 1)).toBe(0);
   });
 });
 

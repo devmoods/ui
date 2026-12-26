@@ -1,4 +1,5 @@
 import { columnIndex, columnName, parseCellAddress } from './address';
+import { type Area, AreaIndex } from './areaIndex';
 
 import { DOT_STYLE, type NumberStyle, numberStyleFor } from '../numberStyle';
 
@@ -213,14 +214,6 @@ interface ParsedFormula {
   ast: Node | null;
   /** Every cell and range the formula can read. */
   deps: RangeDep[];
-}
-
-/** A rectangle of cells on the sheet, from row 0 and column 0. */
-interface Area {
-  r1: number;
-  c1: number;
-  r2: number;
-  c2: number;
 }
 
 function resolve(dep: RangeDep, row: number, col: number): Area {
@@ -1127,6 +1120,12 @@ const MAX_ROW = 2 ** 37;
 // to keep would be slower than computing again.
 const MAX_CHANGED_CELLS = 50_000;
 const MAX_INVALIDATION_WORK = 5_000_000;
+// An update that finds more cells than this out of date makes an index of
+// the areas. For fewer, looking at all areas for each cell is faster.
+const CELLS_BEFORE_INDEX = 16;
+// Adding an area to the index, or finding the areas of a cell in it, takes
+// about as long as looking at this many areas.
+const INDEX_WORK = 50;
 
 const isEmptyCell = (cell: SpreadsheetCell) => cell == null || cell === '';
 
@@ -1185,6 +1184,20 @@ class Readers {
       }
       this.areaCount++;
     }
+  }
+
+  forEachArea(fn: (area: Area, reader: number) => void) {
+    for (const [reader, areas] of this.areas) {
+      for (const area of areas) {
+        fn(area, reader);
+      }
+    }
+  }
+
+  indexAreas() {
+    const index = new AreaIndex();
+    this.forEachArea((area, reader) => index.add(area, reader));
+    return index;
   }
 
   remove(reader: number) {
@@ -1280,27 +1293,40 @@ class Engine implements SpreadsheetEngine {
       }
     };
 
-    while (work.length > 0) {
-      budget -= readers.areaCount + 1;
+    let areaIndex: AreaIndex | null = null;
+
+    for (let seen = 0; work.length > 0; seen++) {
+      const useIndex = seen >= CELLS_BEFORE_INDEX;
+      budget -= useIndex
+        ? Math.min(readers.areaCount, INDEX_WORK) + 1
+        : readers.areaCount + 1;
+      if (useIndex && !areaIndex) {
+        budget -= readers.areaCount * INDEX_WORK;
+      }
       if (budget < 0) {
         return;
       }
+
       const cellKey = work.pop()!;
       const row = Math.floor(cellKey / COLUMNS_PER_KEY);
       const col = cellKey % COLUMNS_PER_KEY;
       readers.cells.get(cellKey)?.forEach(mark);
-      for (const [reader, areas] of readers.areas) {
-        for (const area of areas) {
-          if (
-            row >= area.r1 &&
-            row <= area.r2 &&
-            col >= area.c1 &&
-            col <= area.c2
-          ) {
-            mark(reader);
-          }
-        }
+
+      if (useIndex) {
+        areaIndex ??= readers.indexAreas();
+        budget -= areaIndex.take(row, col, mark);
+        continue;
       }
+      readers.forEachArea((area, reader) => {
+        if (
+          row >= area.r1 &&
+          row <= area.r2 &&
+          col >= area.c1 &&
+          col <= area.c2
+        ) {
+          mark(reader);
+        }
+      });
     }
     this.readers = readers;
     this.newLinks = new Map();
