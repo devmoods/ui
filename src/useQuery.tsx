@@ -14,11 +14,23 @@ import { isDeepEqual } from './utils';
 // These results keep their contents outside enumerable properties. Even
 // files of the same size and type can hold different downloads. Check
 // inside response objects too, but only when a comparison would reuse one.
-function hasOpaqueData(value: unknown, seen = new WeakSet<object>()): boolean {
-  if (!value || typeof value !== 'object' || seen.has(value)) {
+function hasNewDownload(
+  value: unknown,
+  previous: unknown,
+  seen = new WeakMap<object, object>(),
+): boolean {
+  // Skip shared branches before reading their keys or any lazy getters.
+  if (
+    value === previous ||
+    !value ||
+    typeof value !== 'object' ||
+    !previous ||
+    typeof previous !== 'object' ||
+    seen.get(value) === previous
+  ) {
     return false;
   }
-  seen.add(value);
+  seen.set(value, previous);
   const tag = Object.prototype.toString.call(value);
   if (
     /^\[object (ArrayBuffer|SharedArrayBuffer|Blob|File|FormData|Headers|Request|Response|ReadableStream)\]$/.test(
@@ -29,21 +41,27 @@ function hasOpaqueData(value: unknown, seen = new WeakSet<object>()): boolean {
   }
   if (
     tag === '[object Map]' &&
-    typeof (value as Map<unknown, unknown>).values === 'function'
+    typeof (value as Map<unknown, unknown>).entries === 'function' &&
+    typeof (previous as Map<unknown, unknown>).get === 'function'
   ) {
-    for (const item of (value as Map<unknown, unknown>).values()) {
-      if (hasOpaqueData(item, seen)) {
+    const old = previous as Map<unknown, unknown>;
+    for (const [key, item] of (value as Map<unknown, unknown>).entries()) {
+      if (hasNewDownload(item, old.get(key), seen)) {
         return true;
       }
     }
     return false;
   }
   if (Array.isArray(value)) {
-    return value.some((item) => hasOpaqueData(item, seen));
+    const old = previous as unknown[];
+    return value.some((item, index) => hasNewDownload(item, old[index], seen));
   }
+  const old = previous as Record<string, unknown>;
   return (
     tag === '[object Object]' &&
-    Object.values(value).some((item) => hasOpaqueData(item, seen))
+    Object.keys(value).some((key) =>
+      hasNewDownload((value as Record<string, unknown>)[key], old[key], seen),
+    )
   );
 }
 
@@ -78,7 +96,8 @@ export function useQuery<T>(
       resolvedCount: result.resolvedCount,
       data:
         result.data === last.data ||
-        (isDeepEqual(result.data, last.data) && !hasOpaqueData(result.data))
+        (isDeepEqual(result.data, last.data) &&
+          !hasNewDownload(result.data, last.data))
           ? last.data
           : result.data,
     });

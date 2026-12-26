@@ -86,8 +86,8 @@ const cases = [
     uses: 'dist/useQuery.js',
     // Not free of side effects, so bundlers keep it once it is imported.
     without: ['node_modules/classnames/'],
-    // Checking nested query results for fresh downloads brings the import
-    // to about 2.64 KB gzip on Node 24 and 26.
+    // Comparing nested downloads while skipping shared cache entries
+    // brings the import to about 2.69 KB gzip on Node 24 and 26.
     maxGzip: 2.7,
   },
   {

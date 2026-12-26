@@ -307,6 +307,34 @@ test('useQuery does not walk the result again when a cache returns the same obje
   expect(result.current.data).toBe(cached);
 });
 
+test('useQuery skips identical branches inside new results', async () => {
+  const read = vi.fn(() => 'Ola');
+  const cached = {
+    get name() {
+      return read();
+    },
+  };
+  let file = new Blob(['one']);
+  const { result } = renderHook(() =>
+    useQuery(async () => ({ user: cached, files: new Map([[1, [file]]]) }), []),
+  );
+  await waitFor(() => expect(result.current.resolvedCount).toBe(1));
+  const first = result.current.data;
+
+  act(() => result.current.refetch());
+  await waitFor(() => expect(result.current.resolvedCount).toBe(2));
+
+  expect(read).not.toHaveBeenCalled();
+  expect(result.current.data).toBe(first);
+
+  file = new Blob(['two']);
+  act(() => result.current.refetch());
+  await waitFor(() => expect(result.current.resolvedCount).toBe(3));
+
+  expect(result.current.data?.files.get(1)?.[0]).toBe(file);
+  expect(read).not.toHaveBeenCalled();
+});
+
 test('useQuery keeps the same object when the data is equal', async () => {
   const { result } = renderHook(() =>
     useQuery(async () => ({ name: 'Ola' }), []),
