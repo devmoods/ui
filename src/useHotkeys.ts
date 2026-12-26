@@ -191,12 +191,16 @@ function isOpenModal(node: EventTarget) {
     : !element.closest('[hidden]');
 }
 
-/** `node` is `ancestor` or inside it, also through shadow roots. */
+/** Follow the displayed tree, including slotted content in a modal. */
 function isWithin(node: Node, ancestor: Element) {
   for (
     let current: Node | null = node;
     current;
-    current = current.parentNode ?? (current as ShadowRoot).host ?? null
+    current =
+      (current as Element).assignedSlot ??
+      current.parentNode ??
+      (current as ShadowRoot).host ??
+      null
   ) {
     if (current === ancestor) {
       return true;

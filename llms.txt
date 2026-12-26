@@ -2950,7 +2950,8 @@ export function MessageList({ onSave }: { onSave: () => void }) {
   `Picker` sheet on a phone, a `<dialog>` opened with `showModal()`, or
   a shown element with `aria-modal="true"`), hooks for the whole page do
   not run. A hook with a `target` runs only when the target is inside
-  the open modal, also when focus is outside it, like on the field of a
+  the open modal, including content displayed through a slot. The page
+  shortcut also waits when focus is outside it, like on the field of a
   `Picker` sheet. For shortcuts inside a modal, give a `target` inside
   it.
 - In a view of a `MobileNavigationStack` that another view covers, it
