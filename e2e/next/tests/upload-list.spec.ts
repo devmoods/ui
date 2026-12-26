@@ -76,6 +76,20 @@ test('focus follows when files are removed with the keyboard', async ({
   await expect(page.getByRole('group', { name: 'Chosen files' })).toBeFocused();
 });
 
+test('the app can focus the file field when the last file is removed', async ({
+  page,
+}) => {
+  await choose(page, 'a.png');
+  await page.getByLabel('Return focus to the file field').check();
+  const input = page.getByTestId('stack').locator('input[type=file]');
+  const group = page.getByRole('group', { name: 'Chosen files' });
+
+  await removeButton(page, 'a.png').press('Enter');
+
+  await expect(input).toBeFocused();
+  await expect(group).not.toHaveAttribute('tabindex');
+});
+
 test('Tab goes on from the place of an empty list', async ({
   page,
   browserName,

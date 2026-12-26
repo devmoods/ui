@@ -1,6 +1,12 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { createRef, StrictMode, useState } from 'react';
+import {
+  createRef,
+  StrictMode,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 
 import { LocaleProvider } from './LocaleProvider';
 import {
@@ -372,6 +378,47 @@ describe.each(['list', 'grid'] as const)('focus in a %s', (layout) => {
 });
 
 describe('focus', () => {
+  test('keeps focus on the file field chosen by the parent layout effect', async () => {
+    const user = userEvent.setup();
+
+    function Form() {
+      const [files, setFiles] = useState([items[0]]);
+      const input = useRef<HTMLInputElement>(null);
+
+      useLayoutEffect(() => {
+        if (!files.length) {
+          input.current?.focus();
+        }
+      }, [files]);
+
+      return (
+        <>
+          <input ref={input} aria-label="File" type="file" />
+          <UploadList items={files} onRemove={() => setFiles([])} />
+        </>
+      );
+    }
+
+    render(<Form />);
+    const group = screen.getByRole('group', { name: 'Files' });
+
+    await user.click(remove('a.pdf'));
+
+    expect(screen.getByLabelText('File')).toHaveFocus();
+    expect(group).not.toHaveAttribute('tabindex');
+  });
+
+  test('clears the temporary tab index if the group cannot take focus', async () => {
+    const user = userEvent.setup();
+    render(<Files initial={[items[0]]} />);
+    const group = screen.getByRole('group', { name: 'Files' });
+    vi.spyOn(group, 'focus').mockImplementation(() => {});
+
+    await user.click(remove('a.pdf'));
+
+    expect(group).not.toHaveAttribute('tabindex');
+  });
+
   test('drops the temporary tab stop when the app redirects focus immediately', () => {
     const list = (files: UploadItem[]) => (
       <>

@@ -1300,8 +1300,9 @@ export function PhotoUpload() {
   files without a picture. Screen readers hear when an upload is done or fails,
   so do not add a toast for each file. Render the list with an empty `items`
   too, and not `items.length > 0 && <UploadList … />`: it takes no space then,
-  and focus has a place to go when the last file is removed. A `tabIndex`
-  you give the list stays in effect when focus leaves. Give the list a
+  and focus has a place to go when the last file is removed. If your app
+  moves focus to the file field instead, it stays there. A `tabIndex` you
+  give the list stays in effect when focus leaves. Give the list a
   name with `aria-label` when there is more than one on the page.
 
 ```tsx

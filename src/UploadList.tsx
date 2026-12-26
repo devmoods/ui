@@ -16,6 +16,7 @@ import {
   IoIosDocument,
 } from 'react-icons/io';
 
+import { getActiveElement } from './activeElement';
 import { Button } from './Button';
 import { CircularProgress } from './CircularProgress';
 import { sizeText } from './fileSize';
@@ -324,11 +325,20 @@ export function UploadList<T extends UploadItem>({
     }
   });
 
-  // Let React install the temporary tabIndex before focusing. The app
-  // may move focus again inside onFocus and immediately clear it on blur.
+  // The app may have focused another field while React installed the
+  // temporary tabIndex. A failed focus also leaves no blur to clear it.
   useSafeLayoutEffect(() => {
-    if (focusGroup) {
-      rootRef.current!.focus();
+    if (!focusGroup) {
+      return;
+    }
+
+    const root = rootRef.current!;
+    const active = getActiveElement(root);
+    if (!active || active === root.ownerDocument.body) {
+      root.focus();
+    }
+    if (getActiveElement(root) !== root) {
+      setFocusGroup(false);
     }
   }, [focusGroup]);
 

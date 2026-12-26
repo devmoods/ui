@@ -105,7 +105,9 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   Chromium, Firefox and WebKit.
 - `tests/upload-list.spec.ts` checks the pictures in an `UploadList`, where
   focus goes when a file is removed or tried again, the tap area on a photo,
-  and that an empty list makes no gap. Runs in Chromium, Firefox and WebKit.
+  and that an empty list makes no gap. It also checks that focus stays
+  on the file field when the app moves it there after removing the last
+  file. Runs in Chromium, Firefox and WebKit.
 - `tests/content-layout.spec.ts` checks footer buttons, nested lists and
   tables, dense alerts, long hero text and bars in forced colors.
 - `tests/header-actions.spec.ts` keeps header actions on one row on a phone.

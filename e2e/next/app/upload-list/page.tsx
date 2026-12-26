@@ -1,6 +1,6 @@
 'use client';
 import { FileInput, Stack, UploadList, type UploadItem } from '@devmoods/ui';
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 
 const saved: UploadItem[] = [
   { id: 'saved', name: 'saved.png', src: '/test.png' },
@@ -11,6 +11,14 @@ export default function Page() {
   const [files, setFiles] = useState<UploadItem[]>([]);
   const [photos, setPhotos] = useState(saved);
   const lastId = useRef(0);
+  const input = useRef<HTMLInputElement>(null);
+  const [returnFocus, setReturnFocus] = useState(false);
+
+  useLayoutEffect(() => {
+    if (returnFocus && !files.length) {
+      input.current?.focus();
+    }
+  }, [files, returnFocus]);
 
   const add = (chosen: FileList) => {
     const added = Array.from(chosen, (file) => ({
@@ -24,7 +32,7 @@ export default function Page() {
   return (
     <Stack padding="m" spacing="m">
       <Stack spacing="m" data-testid="stack">
-        <FileInput label="Files" multiple onChange={add}>
+        <FileInput ref={input} label="Files" multiple onChange={add}>
           Add files
         </FileInput>
         <UploadList
@@ -36,6 +44,15 @@ export default function Page() {
         />
         <button type="button">After the files</button>
       </Stack>
+
+      <label>
+        <input
+          type="checkbox"
+          checked={returnFocus}
+          onChange={(event) => setReturnFocus(event.target.checked)}
+        />
+        Return focus to the file field
+      </label>
 
       <div style={{ width: 240 }}>
         <UploadList
