@@ -1120,11 +1120,9 @@ const MAX_ROW = 2 ** 37;
 // to keep would be slower than computing again.
 const MAX_CHANGED_CELLS = 50_000;
 const MAX_INVALIDATION_WORK = 5_000_000;
-// An update that finds more cells than this out of date makes an index of
-// the areas, when MAX_INVALIDATION_WORK has room for it. For fewer, looking at all areas for each cell is faster.
-const CELLS_BEFORE_INDEX = 16;
 // Adding an area to the index, or finding the areas of a cell in it, takes
-// about as long as looking at this many areas.
+// about as long as looking at this many areas. So an index pays off when
+// more cells than this are out of date, and there are more areas than this.
 const INDEX_WORK = 50;
 
 const isEmptyCell = (cell: SpreadsheetCell) => cell == null || cell === '';
@@ -1186,17 +1184,14 @@ class Readers {
     }
   }
 
-  forEachArea(fn: (area: Area, reader: number) => void) {
-    for (const [reader, areas] of this.areas) {
-      for (const area of areas) {
-        fn(area, reader);
-      }
-    }
-  }
-
   indexAreas() {
     const index = new AreaIndex();
-    this.forEachArea((area, reader) => index.add(area, reader));
+
+    for (const [reader, areas] of this.areas) {
+      for (const area of areas) {
+        index.add(area, reader);
+      }
+    }
     return index;
   }
 
@@ -1285,7 +1280,6 @@ class Engine implements SpreadsheetEngine {
     const readers = previous.readers;
     const invalid = new Set(changed);
     const work = [...changed];
-    let budget = MAX_INVALIDATION_WORK;
     const mark = (reader: number) => {
       if (!invalid.has(reader)) {
         invalid.add(reader);
@@ -1296,13 +1290,19 @@ class Engine implements SpreadsheetEngine {
     const { areaCount } = readers;
     const indexWork = areaCount * INDEX_WORK;
     let areaIndex: AreaIndex | null = null;
+    let done = 0;
 
-    for (let seen = 0; work.length > 0; seen++) {
-      // With too many areas to pay for an index, it goes on without one. A
-      // small change can still be done before the budget is used.
-      if (seen === CELLS_BEFORE_INDEX && budget > indexWork) {
-        budget -= indexWork;
+    for (let seen = 1; work.length > 0; seen++) {
+      // `invalid` has the cells it has looked at and those it knows it must
+      // look at. In a chain of formulas it finds them one at a time.
+      if (
+        !areaIndex &&
+        invalid.size > INDEX_WORK &&
+        areaCount > INDEX_WORK &&
+        done + indexWork < MAX_INVALIDATION_WORK
+      ) {
         areaIndex = readers.indexAreas();
+        done += indexWork;
       }
 
       const cellKey = work.pop()!;
@@ -1310,27 +1310,28 @@ class Engine implements SpreadsheetEngine {
       const col = cellKey % COLUMNS_PER_KEY;
       readers.cells.get(cellKey)?.forEach(mark);
 
-      let cellWork = areaCount;
       if (areaIndex) {
-        // Never more than for looking at all areas, so the index does not
-        // use up the budget faster.
-        const found = areaIndex.take(row, col, mark);
-        cellWork = Math.min(areaCount, INDEX_WORK + found);
+        done += INDEX_WORK + areaIndex.take(row, col, mark);
       } else {
-        readers.forEachArea((area, reader) => {
-          if (
-            row >= area.r1 &&
-            row <= area.r2 &&
-            col >= area.c1 &&
-            col <= area.c2
-          ) {
-            mark(reader);
+        for (const [reader, areas] of readers.areas) {
+          for (const area of areas) {
+            if (
+              row >= area.r1 &&
+              row <= area.r2 &&
+              col >= area.c1 &&
+              col <= area.c2
+            ) {
+              mark(reader);
+            }
           }
-        });
+        }
+        done += areaCount + 1;
       }
 
-      budget -= cellWork + 1;
-      if (budget < 0) {
+      // Not before looking at all areas for each cell would be too much, so
+      // the index never makes an update give up earlier.
+      const workWithoutIndex = seen * (areaCount + 1);
+      if (Math.min(done, workWithoutIndex) > MAX_INVALIDATION_WORK) {
         return;
       }
     }

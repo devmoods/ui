@@ -993,9 +993,12 @@ describe('updateSpreadsheetEngine', () => {
     }
   });
 
-  it('keeps the rest after a small paste in a sheet with very many ranges', () => {
-    // Too many ranges to make an index of them.
-    const rows = 80_000;
+  it.each([
+    // Room for an index, but not for the last cell after it.
+    { rows: 75_756 },
+    // No room for an index.
+    { rows: 80_000 },
+  ])('keeps the rest after a small paste next to $rows ranges', ({ rows }) => {
     const data: SpreadsheetData = Array.from({ length: rows }, (_, i) => [
       1,
       2,
@@ -1008,7 +1011,6 @@ describe('updateSpreadsheetEngine', () => {
     expect(engine.getValue(0, 4)).toBe(3 * rows);
     expect(dependencyCount(engine)).toBe(rows + 1);
 
-    // One more than the cells it looks at before it wants an index.
     const pasted = data.map((cells, row) =>
       row < 17 ? [...cells!.slice(0, 3), `other ${row}`, cells![4]] : cells,
     );
@@ -1019,36 +1021,44 @@ describe('updateSpreadsheetEngine', () => {
     expect(next.getValue(16, 3)).toBe('other 16');
   });
 
-  it('keeps the rest when a long chain runs past some ranges', () => {
-    // Two chains, from the last row up to the first, and sums of 42 other
-    // columns over the same rows.
-    const rows = 65_000;
-    const sums = Array.from({ length: 42 }, (_, i) => {
-      const name = columnName(i + 2);
-      return `=SUM(${name}2:${name}${rows})`;
-    });
-    const data: SpreadsheetData = Array.from({ length: rows }, (_, i) => {
-      if (i === rows - 1) {
-        return [1, 1];
+  // An update looks at most at 5 million ranges. The second case takes
+  // exactly that when it looks at all of them for each cell.
+  it.each([
+    { rows: 65_000, ranges: 42 },
+    { rows: 100_000, ranges: 49 },
+    { rows: 65_000, ranges: 75 },
+  ])(
+    'keeps the rest when a chain of $rows runs past $ranges ranges',
+    ({ rows, ranges }) => {
+      // Two chains, from the last row up to the first, and sums of other
+      // columns over the same rows.
+      const sums = Array.from({ length: ranges }, (_, i) => {
+        const name = columnName(i + 2);
+        return `=SUM(${name}2:${name}${rows})`;
+      });
+      const data: SpreadsheetData = Array.from({ length: rows }, (_, i) => {
+        if (i === rows - 1) {
+          return [1, 1];
+        }
+        const chains = [`=A${i + 2}+1`, `=B${i + 2}+1`];
+        return i === 0 ? [...chains, ...sums] : chains;
+      });
+      const engine = createSpreadsheetEngine(data);
+
+      for (let col = 0; col < ranges + 2; col++) {
+        engine.getValue(0, col);
       }
-      const chains = [`=A${i + 2}+1`, `=B${i + 2}+1`];
-      return i === 0 ? [...chains, ...sums] : chains;
-    });
-    const engine = createSpreadsheetEngine(data);
+      const links = 2 * (rows - 1) + ranges;
 
-    for (let col = 0; col < 44; col++) {
-      engine.getValue(0, col);
-    }
-    const links = 2 * (rows - 1) + 42;
+      expect(dependencyCount(engine)).toBe(links);
 
-    expect(dependencyCount(engine)).toBe(links);
+      const next = updateSpreadsheetEngine(engine, set(data, rows - 1, 0, '5'));
 
-    const next = updateSpreadsheetEngine(engine, set(data, rows - 1, 0, '5'));
-
-    expect(dependencyCount(next)).toBe(links);
-    expect(next.getValue(0, 0)).toBe(rows + 4);
-    expect(next.getValue(0, 1)).toBe(rows);
-  });
+      expect(dependencyCount(next)).toBe(links);
+      expect(next.getValue(0, 0)).toBe(rows + 4);
+      expect(next.getValue(0, 1)).toBe(rows);
+    },
+  );
 
   it('starts over when finding what to keep is too much work', () => {
     // A long chain in column A, next to 2 500 ranges that all have other
