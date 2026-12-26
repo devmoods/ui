@@ -220,6 +220,11 @@ export function Sparkline({
         role="img"
         aria-label={ariaLabel}
         aria-describedby={ariaDescribedBy}
+        onPointerMove={onPointerMove}
+        onPointerDown={onPointerDown}
+        onPointerLeave={onPointerLeave}
+        onKeyDown={onKeyDownProp}
+        onBlur={onBlur}
       />
     );
   }

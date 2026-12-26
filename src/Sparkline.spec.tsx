@@ -597,6 +597,30 @@ test('<Sparkline /> portals its tooltip into a native <dialog> and keeps ThemeSc
   expect(tooltip.style.getPropertyValue('--colors-surface')).toBe('#06131c');
 });
 
+test('an empty chart keeps the pointer and keyboard handlers of the app', async () => {
+  const user = userEvent.setup();
+  const handlers = {
+    onPointerMove: vi.fn(),
+    onPointerDown: vi.fn(),
+    onPointerLeave: vi.fn(),
+    onKeyDown: vi.fn(),
+    onBlur: vi.fn(),
+  };
+  render(<Sparkline data={[]} aria-label="Loading" {...handlers} />);
+  const chart = screen.getByRole('img');
+  // An app can make its loading placeholder focusable via a ref.
+  chart.tabIndex = 0;
+
+  await user.click(chart);
+  await user.unhover(chart);
+  await user.keyboard('{ArrowLeft}');
+  await user.tab();
+
+  for (const handler of Object.values(handlers)) {
+    expect(handler).toHaveBeenCalled();
+  }
+});
+
 test('emptying the chart dismisses the active point until the next interaction', async () => {
   const user = userEvent.setup();
   const chart = (data: number[]) => (

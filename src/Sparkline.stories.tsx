@@ -50,7 +50,8 @@ export function Playground() {
         bars for amounts per day or week. Hover, touch or use the arrow keys to
         see each value with its label. Escape hides the value. A value that is
         not a number, like <code>NaN</code> for a week with no data, is left
-        out: the line joins the points around it, and the bar is empty.
+        out: the line joins the points around it, and the bar is empty. An empty
+        array leaves space for the chart and keeps your event handlers.
       </Intro>
       <PlaygroundLayout
         code={code}

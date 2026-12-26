@@ -2483,6 +2483,7 @@ export function Widget({ children }: { children: ReactNode }) {
   reads "No value". Escape hides the active value first, so the dialog
   around the chart stays open. It fills the width of its parent. Other props
   (`className`, `style`, `ref`, `id`, `aria-*`, `data-*`) go on the chart.
+  Pointer, keyboard and blur handlers stay attached when `data` is empty.
   For full charts with axes, use a chart library.
 - `Stat`: one key number. `label`, `value` (format it first, for example
   with `Money`), `change` (with its sign, like `+2.4%`), `trend` (`up`,
