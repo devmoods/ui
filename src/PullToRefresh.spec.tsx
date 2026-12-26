@@ -500,8 +500,10 @@ test.each([true, false])(
 
     expect(onRefresh).not.toHaveBeenCalled();
     expect(indicator()).not.toHaveAttribute('data-pulling');
+
     rerender(<List onRefresh={onRefresh} refreshing={false} />);
     pull(item, [100]);
+
     expect(onRefresh).toHaveBeenCalledOnce();
   },
 );

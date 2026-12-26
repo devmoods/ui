@@ -1089,10 +1089,12 @@ describe('useHotkeys', () => {
       const user = userEvent.setup();
       const scoped = vi.fn();
       const page = vi.fn();
+
       function Page() {
         const ref = useRef<HTMLButtonElement>(null);
         useHotkeys('n', scoped, { target: ref, preventDefault: false });
         useHotkeys('n', page);
+
         return (
           <div data-testid="host">
             <button type="button" ref={ref}>
@@ -1101,6 +1103,7 @@ describe('useHotkeys', () => {
           </div>
         );
       }
+
       render(<Page />);
       const root = screen.getByTestId('host').attachShadow({ mode: 'open' });
       const dialog = document.createElement('div');
