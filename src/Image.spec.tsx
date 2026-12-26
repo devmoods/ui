@@ -194,6 +194,48 @@ test('<Image fallback srcSet /> puts srcset and sizes back for a new src', () =>
   expect(img).toHaveAttribute('sizes', '50vw');
 });
 
+test('a fallback can arrive after the source failed', () => {
+  mockComplete(false);
+  const { rerender } = render(<Image src="missing.jpg" alt="Profile" />);
+  const image = screen.getByRole('img');
+  fireEvent.error(image);
+
+  rerender(<Image src="missing.jpg" alt="Profile" fallback="new.jpg" />);
+
+  expect(image).toHaveAttribute('src', 'new.jpg');
+});
+
+test('a failed image follows a changed or removed fallback', () => {
+  mockComplete(false);
+  const picture = (fallback?: string) => (
+    <Image
+      src="missing.jpg"
+      srcSet="large.jpg 800w"
+      sizes="50vw"
+      fallback={fallback}
+      alt="Profile"
+    />
+  );
+  const { rerender } = render(picture('first.jpg'));
+  const image = screen.getByRole('img');
+  fireEvent.error(image);
+  fireEvent.load(image);
+
+  rerender(picture('second.jpg'));
+
+  expect(image).toHaveAttribute('src', 'second.jpg');
+  expect(image).not.toHaveAttribute('srcset');
+  expect(image).not.toHaveAttribute('sizes');
+  fireEvent.load(image);
+  expect(image).toHaveAttribute('data-state', 'loaded');
+
+  rerender(picture());
+
+  expect(image).toHaveAttribute('src', 'missing.jpg');
+  expect(image).toHaveAttribute('srcset', 'large.jpg 800w');
+  expect(image).toHaveAttribute('sizes', '50vw');
+});
+
 test('<Image fallback /> keeps the fallback until src changes', () => {
   mockComplete(false);
   const { rerender } = render(

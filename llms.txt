@@ -2447,7 +2447,9 @@ export function Widget({ children }: { children: ReactNode }) {
 }
 ```
 
-- `Image` with `fallback`. Always give
+- `Image` shows `fallback` if the source fails. Changing the fallback
+  then shows the new one. Removing it restores `src`, `srcSet` and `sizes`.
+  Always give
   `Image` an `alt` that says what it shows, or `alt=""` when it is only
   decoration. Without `alt`, screen readers read the file name, and it
   warns in development. `Image` takes
