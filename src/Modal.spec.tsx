@@ -1205,19 +1205,25 @@ describe('Modal stories', () => {
   });
 });
 
-test('a modal without onDismiss protects its native dialog on every Escape', async () => {
-  const user = userEvent.setup();
-  render(
-    <dialog open data-testid="native">
-      <Modal title="Saving" />
-    </dialog>,
-  );
-  const native = watchDialogEscape(screen.getByTestId('native'));
-  await screen.findByRole('dialog', { name: 'Saving' });
-  await user.keyboard('{Escape}{Escape}');
+test.each([
+  ['without onDismiss', {}],
+  ['with dismissDisabled', { onDismiss: () => {}, dismissDisabled: true }],
+])(
+  'a modal %s protects its native dialog on every Escape',
+  async (_, props) => {
+    const user = userEvent.setup();
+    render(
+      <dialog open data-testid="native">
+        <Modal title="Saving" {...props} />
+      </dialog>,
+    );
+    const native = watchDialogEscape(screen.getByTestId('native'));
+    await screen.findByRole('dialog', { name: 'Saving' });
+    await user.keyboard('{Escape}{Escape}');
 
-  expect(native.closed).toEqual([false, false]);
-});
+    expect(native.closed).toEqual([false, false]);
+  },
+);
 
 test('a fixed modal leaves the final Escape of IME composition alone', async () => {
   render(
@@ -1246,7 +1252,7 @@ describe('sizes of a sheet', () => {
     vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(
       function height(this: HTMLElement) {
         const inline = this.style.height;
-        const size = inline || `var(--sheet-${this.dataset.size})`;
+        const size = inline || `var(--sheet-${this.dataset.dmkSheetSize})`;
         return size === 'var(--sheet-medium)'
           ? 400
           : size === 'var(--sheet-large)'
@@ -1311,7 +1317,7 @@ describe('sizes of a sheet', () => {
   test('opens in the first size, and a drag up in the content makes it larger', async () => {
     const { dialog, onDismiss } = await openSheet();
 
-    expect(dialog).toHaveAttribute('data-size', 'medium');
+    expect(dialog).toHaveAttribute('data-dmk-sheet-size', 'medium');
 
     const { release } = drag(-250);
 
@@ -1321,7 +1327,7 @@ describe('sizes of a sheet', () => {
 
     release();
 
-    expect(dialog).toHaveAttribute('data-size', 'large');
+    expect(dialog).toHaveAttribute('data-dmk-sheet-size', 'large');
     expect(dialog.style.height).toBe('var(--sheet-large)');
     expect(dialog.style.transition).toContain('height');
 
@@ -1337,24 +1343,24 @@ describe('sizes of a sheet', () => {
     const { dialog } = await openSheet();
     drag(-150).release();
 
-    expect(dialog).toHaveAttribute('data-size', 'medium');
+    expect(dialog).toHaveAttribute('data-dmk-sheet-size', 'medium');
 
     await settle();
     drag(-210).release();
 
-    expect(dialog).toHaveAttribute('data-size', 'large');
+    expect(dialog).toHaveAttribute('data-dmk-sheet-size', 'large');
   });
 
   test('a flick goes to the next size, and closes only from the smallest', async () => {
     const { dialog, onDismiss } = await openSheet();
     drag(-60, { ms: 60 }).release();
 
-    expect(dialog).toHaveAttribute('data-size', 'large');
+    expect(dialog).toHaveAttribute('data-dmk-sheet-size', 'large');
 
     await settle();
     drag(60, { ms: 60 }).release();
 
-    expect(dialog).toHaveAttribute('data-size', 'medium');
+    expect(dialog).toHaveAttribute('data-dmk-sheet-size', 'medium');
     expect(onDismiss).not.toHaveBeenCalled();
 
     await settle();
@@ -1369,7 +1375,7 @@ describe('sizes of a sheet', () => {
       sizes: ['large', 'medium'],
     });
 
-    expect(dialog).toHaveAttribute('data-size', 'large');
+    expect(dialog).toHaveAttribute('data-dmk-sheet-size', 'large');
 
     const { release } = drag(500);
 
@@ -1385,7 +1391,7 @@ describe('sizes of a sheet', () => {
     // The app keeps it open: it comes back in the smallest size.
     await settle();
 
-    expect(dialog).toHaveAttribute('data-size', 'medium');
+    expect(dialog).toHaveAttribute('data-dmk-sheet-size', 'medium');
     expect(dialog.style.transform).toBe('');
   });
 
@@ -1428,7 +1434,7 @@ describe('sizes of a sheet', () => {
     // At medium the list can scroll up too, but the sheet grows.
     drag(-250).release();
 
-    expect(dialog).toHaveAttribute('data-size', 'large');
+    expect(dialog).toHaveAttribute('data-dmk-sheet-size', 'large');
 
     await settle();
     drag(-100).release();
@@ -1439,12 +1445,12 @@ describe('sizes of a sheet', () => {
     list.scrollTop = 80;
     drag(250).release();
 
-    expect(dialog).toHaveAttribute('data-size', 'large');
+    expect(dialog).toHaveAttribute('data-dmk-sheet-size', 'large');
 
     list.scrollTop = 0;
     drag(250).release();
 
-    expect(dialog).toHaveAttribute('data-size', 'medium');
+    expect(dialog).toHaveAttribute('data-dmk-sheet-size', 'medium');
   });
 
   test('the handle is a button for the keyboard and screen readers', async () => {
@@ -1463,30 +1469,30 @@ describe('sizes of a sheet', () => {
 
     await user.keyboard('{ArrowDown}');
 
-    expect(dialog).toHaveAttribute('data-size', 'medium');
+    expect(dialog).toHaveAttribute('data-dmk-sheet-size', 'medium');
 
     await user.keyboard('{ArrowUp}{ArrowUp}');
 
-    expect(dialog).toHaveAttribute('data-size', 'large');
+    expect(dialog).toHaveAttribute('data-dmk-sheet-size', 'large');
 
     await user.keyboard('{Enter}');
 
-    expect(dialog).toHaveAttribute('data-size', 'medium');
+    expect(dialog).toHaveAttribute('data-dmk-sheet-size', 'medium');
   });
 
   test('has no button for one size, and no size when it is not a sheet', async () => {
     const { dialog, update } = await openSheet({ sizes: ['large'] });
 
-    expect(dialog).toHaveAttribute('data-size', 'large');
+    expect(dialog).toHaveAttribute('data-dmk-sheet-size', 'large');
     expect(screen.queryByRole('button', { name: 'Full height' })).toBeNull();
 
     update({ sizes: [] });
 
-    expect(dialog).not.toHaveAttribute('data-size');
+    expect(dialog).not.toHaveAttribute('data-dmk-sheet-size');
 
     update({ sizes: ['medium', 'large'], sheet: false });
 
-    expect(dialog).not.toHaveAttribute('data-size');
+    expect(dialog).not.toHaveAttribute('data-dmk-sheet-size');
     expect(screen.queryByRole('button', { name: 'Full height' })).toBeNull();
 
     await nextFrame();
@@ -1501,11 +1507,11 @@ describe('sizes of a sheet', () => {
     // It keeps its height while it slides out, and slides at once.
     expect(dialog.style.height).toBe('800px');
     expect(dialog.style.transform).toBe('');
-    expect(dialog).toHaveAttribute('data-size', 'large');
+    expect(dialog).toHaveAttribute('data-dmk-sheet-size', 'large');
 
     update({ isOpen: true });
 
-    expect(dialog).toHaveAttribute('data-size', 'medium');
+    expect(dialog).toHaveAttribute('data-dmk-sheet-size', 'medium');
     expect(dialog.style.height).toBe('');
 
     await nextFrame();
@@ -1513,15 +1519,79 @@ describe('sizes of a sheet', () => {
 
   test('without onDismiss it changes size but does not close', async () => {
     const { dialog } = await openSheet({ onDismiss: undefined });
+
+    expect(screen.getByRole('button', { name: 'Full height' })).toBeVisible();
+
     drag(-250).release();
 
-    expect(dialog).toHaveAttribute('data-size', 'large');
+    expect(dialog).toHaveAttribute('data-dmk-sheet-size', 'large');
 
     await settle();
     drag(700).release();
 
-    expect(dialog).toHaveAttribute('data-size', 'medium');
+    expect(dialog).toHaveAttribute('data-dmk-sheet-size', 'medium');
     expect(dialog.style.transform).toBe('translateY(0px)');
+  });
+
+  test('a size that goes away during a drag ends the drag', async () => {
+    const { dialog, update } = await openSheet();
+    const { release } = drag(-250);
+    update({ sizes: ['medium'] });
+
+    // It springs back to a size it still has.
+    expect(dialog.style.height).toBe('var(--sheet-medium)');
+
+    release();
+    await settle();
+
+    expect(dialog).toHaveAttribute('data-dmk-sheet-size', 'medium');
+    expect(dialog.style.height).toBe('');
+
+    // The next drag uses the new sizes.
+    drag(-250);
+
+    expect(dialog.style.height).toBe('400px');
+  });
+
+  test('keeps no height when it becomes a centered modal', async () => {
+    const user = userEvent.setup();
+    const { dialog, update } = await openSheet();
+    await user.click(screen.getByRole('button', { name: 'Full height' }));
+
+    expect(dialog.style.height).toBe('var(--sheet-large)');
+
+    update({ sheet: false });
+
+    expect(dialog.style.height).toBe('');
+    expect(dialog.style.transition).toBe('');
+
+    // Also when it was closed as a sheet, and opens as a centered modal.
+    update({ sheet: true });
+    await user.click(screen.getByRole('button', { name: 'Full height' }));
+    update({ isOpen: false });
+
+    expect(dialog.style.height).not.toBe('');
+
+    update({ isOpen: true, sheet: false });
+
+    expect(dialog.style.height).toBe('');
+
+    await nextFrame();
+  });
+
+  test('leaves the data-size of the app alone', async () => {
+    const user = userEvent.setup();
+    const size = { 'data-size': 'compact' } as Partial<ModalProps>;
+    const { dialog, update } = await openSheet(size);
+    await user.click(screen.getByRole('button', { name: 'Full height' }));
+
+    expect(dialog).toHaveAttribute('data-size', 'compact');
+
+    update({ sheet: false });
+
+    expect(dialog).toHaveAttribute('data-size', 'compact');
+
+    await nextFrame();
   });
 
   test('a drag can catch the sheet while it changes size', async () => {

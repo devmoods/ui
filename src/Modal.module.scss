@@ -276,16 +276,16 @@
   }
 
   // Not under the clock and the notch.
-  &[data-size] {
+  &[data-dmk-sheet-size] {
     --sheet-top-gap: max(32px, env(safe-area-inset-top, 0px) + 12px);
   }
 
   // useSwipeToClose animates from one to the other.
-  &[data-size='medium'] {
+  &[data-dmk-sheet-size='medium'] {
     height: var(--sheet-medium);
   }
 
-  &[data-size='large'] {
+  &[data-dmk-sheet-size='large'] {
     height: var(--sheet-large);
   }
 
@@ -378,6 +378,11 @@
   user-select: none;
   touch-action: none;
 
+  // The bar is all that shows of the button, so it needs 3:1 contrast.
+  .handle {
+    background: color-mix(in srgb, var(--colors-primary-text) 65%, transparent);
+  }
+
   &:focus-visible {
     outline: none;
 
@@ -391,14 +396,14 @@
     &:hover .handle {
       background: color-mix(
         in srgb,
-        var(--colors-primary-text) 45%,
+        var(--colors-primary-text) 80%,
         transparent
       );
     }
   }
 
   &:active:not(#{$dragged}) .handle {
-    background: color-mix(in srgb, var(--colors-primary-text) 60%, transparent);
+    background: var(--colors-primary-text);
   }
 }
 

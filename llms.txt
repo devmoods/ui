@@ -1965,15 +1965,16 @@ export function TaskList() {
     scrolls when the sheet is at its largest. The handle is a button named
     "Full height" that the keyboard and screen readers can use (the text
     `modal.fullHeight`), and the up and down arrows work on it. Use it for
-    a long list, or for details where the first part is often enough. Without `sizes`, the height fits the content. That is best for a
-    form or a few choices. With one size, like `['large']`, the height
-    does not change with the content. It starts in the first size each
-    time it opens.
+    a long list, or for details where the first part is often enough.
+    Without `sizes`, the height fits the content. That is best for a form or
+    a few choices. With one size, like `['large']`, the height does not
+    change with the content. It starts in the first size each time it
+    opens.
   - `dismissDisabled` keeps any `Modal` open for now, like while it saves.
     A swipe gives a little and springs back. Escape, a click outside and
     the close button do nothing, and the close button shows as disabled.
-    Do not take away `onDismiss` for this, as the close button and the handle
-    then disappear.
+    Do not take away `onDismiss` for this, as the close button then
+    disappears, and the handle too when the sheet has only one height.
   - `appearance="native"` is the look of a sheet in an iOS app: round
     corners at the top, a smaller title of at most two lines, and a close
     button on a soft circle. Set it for the whole app with

@@ -95,7 +95,7 @@ test('the field has focus before the tap is over, so iOS opens the keyboard', ()
   expect((focused as unknown as HTMLInputElement).selectionEnd).toBe(4);
 });
 
-test('Enter confirms, also an empty text, but not while an input method composes', async () => {
+test('Enter confirms, also an empty text, but not while an input method composes or the key is held', async () => {
   const user = userEvent.setup();
   render(
     <PromptProvider>
@@ -107,6 +107,8 @@ test('Enter confirms, also an empty text, but not while an input method composes
   await user.keyboard('{Backspace}');
 
   fireEvent.keyDown(field, { key: 'Enter', isComposing: true });
+  // Still held down from the button that asked.
+  fireEvent.keyDown(field, { key: 'Enter', repeat: true });
   await act(async () => {});
 
   expect(answers).toEqual([]);
@@ -181,14 +183,18 @@ test('inputProps go to the field, and a rule there must hold', async () => {
 
 test('a new question takes the place of the open one, with its own text and focus', async () => {
   const user = userEvent.setup();
+
   function AskTwice() {
     const prompt = usePrompt();
+
     const first = async () => {
       answers.push(await prompt({ title: 'First', defaultValue: 'one' }));
     };
+
     const second = async () => {
       answers.push(await prompt({ title: 'Second', defaultValue: 'two' }));
     };
+
     // Asked later, as when a timer runs, so not in an event of the user.
     const later = useRef(second);
     useEffect(() => {
@@ -196,45 +202,56 @@ test('a new question takes the place of the open one, with its own text and focu
       document.addEventListener('later', listener);
       return () => document.removeEventListener('later', listener);
     }, []);
+
     return (
       <button type="button" onClick={first}>
         Ask
       </button>
     );
   }
+
   render(
     <PromptProvider>
       <AskTwice />
     </PromptProvider>,
   );
+
   await user.click(askButton());
   await user.keyboard('changed');
+
   await act(async () => {
     fireEvent(document, createEvent('later', document, {}));
   });
+
   const field = await screen.findByRole('textbox', { name: 'Second' });
 
   expect(answers).toEqual([null]);
   expect(field).toHaveValue('two');
 
   await waitFor(() => expect(field).toHaveFocus());
+
   await user.keyboard('{Enter}');
+
   await waitFor(() => expect(answers).toEqual([null, 'two']));
 });
 
 test('works when it is asked outside an event', async () => {
   function AskOnMount() {
     const prompt = usePrompt();
+
     useEffect(() => {
       void prompt({ title: 'Name' }).then((answer) => answers.push(answer));
     }, [prompt]);
+
     return null;
   }
+
   const { unmount } = render(
     <PromptProvider>
       <AskOnMount />
     </PromptProvider>,
   );
+
   const field = await screen.findByRole('textbox', { name: 'Name' });
   await waitFor(() => expect(field).toHaveFocus());
 

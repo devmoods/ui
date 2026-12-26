@@ -564,6 +564,64 @@ test('a sheet with sizes stays above the keyboard with the field in view', async
     expect(box.y).toBeGreaterThan(top);
     expect(box.y + box.height).toBeLessThan(visible);
   }
+
+  // Both sizes are equally tall now, so a drag up scrolls the list.
+  const content = sheet.locator('section');
+  await content.evaluate((el) =>
+    el.addEventListener('scrollend', () => (el.dataset.scrolled = 'true')),
+  );
+  await finger.drag({ x: 200, y: 340 }, { x: 200, y: 140 });
+
+  // A finger on a list that still moves goes on scrolling it.
+  await expect(content).toHaveAttribute('data-scrolled', 'true');
+  expect(await content.evaluate((el) => el.scrollTop)).toBeGreaterThan(50);
+
+  // Without the keyboard it has two heights again.
+  await setVisualViewport(page, 844);
+
+  await expect
+    .poll(async () => (await sheet.boundingBox())!.height)
+    .toBeCloseTo(422, -1);
+
+  await finger.drag({ x: 200, y: 800 }, { x: 200, y: 500 });
+
+  await expect
+    .poll(async () => (await sheet.boundingBox())!.height)
+    .toBeGreaterThan(800);
+});
+
+test('a mouse drags the handle of a sheet up and down, and a click works too', async ({
+  page,
+}) => {
+  await page.goto('/components/Modal');
+  await page.getByRole('button', { name: 'Show stops' }).click();
+  const sheet = page.getByRole('dialog', { name: /^Line 4/ });
+  const handle = sheet.getByRole('button', { name: 'Full height' });
+  const height = async () => (await sheet.boundingBox())!.height;
+  await expect
+    .poll(async () => (await sheet.boundingBox())!.y)
+    .toBeCloseTo(422, -1);
+
+  const drag = async (distance: number) => {
+    const bar = await centerOf(handle.locator('span'));
+    await page.mouse.move(bar.x, bar.y);
+    await page.mouse.down();
+    await page.mouse.move(bar.x, bar.y + distance, {
+      steps: Math.abs(distance) / 3,
+    });
+    await page.mouse.up();
+  };
+  // Small steps, so the mouse is outside the sheet before the drag starts.
+  await drag(-300);
+
+  await expect.poll(height).toBeGreaterThan(800);
+  await expect(sheet).toHaveJSProperty('style.height', '');
+  await expect(handle).toHaveAttribute('aria-pressed', 'true');
+
+  await handle.click();
+
+  await expect.poll(height).toBeCloseTo(422, -1);
+  await expect(handle).toHaveAttribute('aria-pressed', 'false');
 });
 
 test('a prompt focuses its field in the same tap, with the text selected', async ({

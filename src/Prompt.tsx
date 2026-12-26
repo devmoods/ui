@@ -197,6 +197,8 @@ function PromptField({
         inputProps?.onKeyDown?.(event);
         if (
           event.key === 'Enter' &&
+          // Still held down from the button that asked.
+          !event.repeat &&
           !event.defaultPrevented &&
           !isComposingKey(event.nativeEvent)
         ) {
@@ -222,7 +224,7 @@ export function usePrompt(): Prompt {
   return useCallback(
     (options) => {
       const fieldRef: Request['fieldRef'] = { current: null };
-      if (!isInEvent()) {
+      if (!isInTap()) {
         // The dialog moves focus to the field when it has opened.
         return request({ ...options, fieldRef });
       }
@@ -239,7 +241,11 @@ export function usePrompt(): Prompt {
   );
 }
 
-// Not `navigator.userActivation`: it also counts for some seconds after a tap,
-// so it is on in an effect too, where React can not render at once.
-// oxlint-disable-next-line typescript/no-deprecated
-const isInEvent = () => window.event != null;
+// Only a tap opens the keyboard on the screen. Not `navigator.userActivation`:
+// it also counts for some seconds after a tap, so it is on in an effect too,
+// where React can not render at once.
+const isInTap = () =>
+  ['click', 'pointerup', 'mouseup', 'touchend'].includes(
+    // oxlint-disable-next-line typescript/no-deprecated
+    window.event?.type ?? '',
+  );

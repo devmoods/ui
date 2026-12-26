@@ -114,6 +114,8 @@ interface Gesture {
   visible: number;
   /** The `sizes` in pixels. */
   heights: number[];
+  /** With `sizes`, if a drag up makes the panel taller. Null: not measured. */
+  canGrow: boolean | null;
 }
 
 interface Release {
@@ -162,6 +164,8 @@ export function useSwipeToClose({
   // The size the panel has, or is on its way to.
   const settled = useRef(sizes?.current);
   const wasLocked = useRef(locked);
+  const allHeights = sizes?.heights.join();
+  const measuredHeights = useRef(allHeights);
 
   // Stops the browser from scrolling while the panel follows the finger.
   // React adds touch listeners as passive, so they cannot do this. It must be
@@ -245,10 +249,22 @@ export function useSwipeToClose({
   useSafeLayoutEffect(() => {
     latestClose.current = onClose;
     latestParkedChange.current = onParkedChange;
-    const wasLockedBefore = wasLocked.current;
+    const mustSpringBack =
+      (locked && !wasLocked.current) || allHeights !== measuredHeights.current;
     wasLocked.current = locked;
+    measuredHeights.current = allHeights;
+
+    // It is not a panel with sizes any more, like a sheet that is now
+    // centered. The CSS decides the height, also when it opens again.
+    if (!sizes && resized.current) {
+      gesture.current = null;
+      stopRelease();
+      clearStyles();
+    }
+
     if (enabled === wasEnabled.current) {
-      if (enabled && locked && !wasLockedBefore) {
+      // A drag measured the heights from before, so it can not go on.
+      if (enabled && mustSpringBack) {
         springBack();
       }
       followSize();
@@ -508,7 +524,7 @@ export function useSwipeToClose({
       return;
     }
     gesture.current = null;
-    if (sizes && current.axis === 'y') {
+    if (sizes && current.heights.length > 0) {
       slideToSize(sizes, current.visible - current.offset, sizes.current, 0);
     } else if (current.offset !== 0) {
       release(current.axis, current.offset, 0, false);
@@ -524,6 +540,24 @@ export function useSwipeToClose({
       setHeight(panel, height);
       return panel.offsetHeight;
     });
+  };
+
+  // Above a keyboard the sizes can be equally tall. Then a drag up scrolls
+  // the content, as the panel has no more room.
+  const canGrow = ({ heights, current }: SwipeSizes) => {
+    const panel = panelRef.current;
+    const largest = heights.at(-1)!;
+    if (!panel || current === largest) {
+      return false;
+    }
+    // Measuring would stop the slide. The drag catches it instead.
+    if (releasing.current) {
+      return true;
+    }
+
+    const [tallest, height] = measureHeights(panel, [largest, current]);
+    clearStyles();
+    return height < tallest;
   };
 
   // Where the panel is now, while a release animation runs.
@@ -637,6 +671,7 @@ export function useSwipeToClose({
       samples: [{ time: now, offset: 0 }],
       visible: 0,
       heights: [],
+      canGrow: null,
     };
   };
 
@@ -662,11 +697,10 @@ export function useSwipeToClose({
       // scrolling. Until the move is long enough to be sure, the touch
       // listener above stops the browser only for moves the panel takes.
       // A panel that can grow does that before its content scrolls.
-      const grows =
-        axis === 'y' &&
-        dy < 0 &&
-        sizes != null &&
-        sizes.current !== sizes.heights.at(-1);
+      if (sizes && axis === 'y' && dy < 0) {
+        current.canGrow ??= canGrow(sizes);
+      }
+      const grows = axis === 'y' && dy < 0 && current.canGrow === true;
       const isSwipe =
         canSwipeAlong(axis) &&
         (grows || !canScroll(current, axis, axis === 'x' ? dx : dy));
@@ -757,8 +791,15 @@ export function useSwipeToClose({
         }
         onClose();
       } else {
-        const target = sizes.heights[Math.max(0, index)];
-        slideToSize(sizes, visible, target, velocity);
+        const target = Math.max(0, index);
+        const own = sizes.heights.indexOf(sizes.current);
+        slideToSize(
+          sizes,
+          visible,
+          // Equally tall for now, so the user did not pick another one.
+          sizes.heights[heights[target] === heights[own] ? own : target],
+          velocity,
+        );
       }
       return;
     }

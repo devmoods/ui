@@ -189,19 +189,30 @@ function ActionSheet({
     }
   }, [revision, preferredFocus]);
 
-  // On a phone the grouped look has Cancel, and the popover does not. A
-  // window that gets wider removes a focused Cancel, so focus goes where
-  // the popover would put it. Focus that is still in the sheet stays.
-  const focusedLook = useRef(isPopover);
+  // The popover has no Cancel, and the native look has a close button at the
+  // top instead. When the window changes size, the focused one of them can go
+  // away, so focus goes where that look would put it. Focus that is still in
+  // the sheet stays.
+  const hasCancel = !isPopover && (!isNative || cancelLabel != null);
+  const buttons = `${hasCancel} ${isNative}`;
+  const focusedButtons = useRef(buttons);
   useSafeLayoutEffect(() => {
-    const dialog = dialogRef.current;
-    if (isPopover !== focusedLook.current) {
-      focusedLook.current = isPopover;
-      if (isOpen && !dialog?.contains(document.activeElement)) {
-        (preferredFocus.current ?? dialog)?.focus();
-      }
+    if (buttons === focusedButtons.current) {
+      return;
     }
-  }, [isPopover, isOpen, preferredFocus]);
+    focusedButtons.current = buttons;
+
+    const dialog = dialogRef.current;
+    const active = document.activeElement;
+    // Modal hides its close button, and does not remove it.
+    const hasFocus =
+      active &&
+      dialog?.contains(active) &&
+      getComputedStyle(active).display !== 'none';
+    if (isOpen && !hasFocus) {
+      (preferredFocus.current ?? dialog)?.focus();
+    }
+  }, [buttons, isOpen, preferredFocus]);
 
   // A closed panel stays in the DOM, hidden. It has no leave animation,
   // so it stops following the button at once.
@@ -251,8 +262,7 @@ function ActionSheet({
         }
         grouped={grouped}
         // On an iPad, a tap outside closes the popover. Escape does too.
-        // The native look has a close button at the top instead.
-        hasCancel={!isPopover && (!isNative || cancelLabel != null)}
+        hasCancel={hasCancel}
         actions={actions}
         searchable={searchable}
         cancelLabel={cancelLabel}

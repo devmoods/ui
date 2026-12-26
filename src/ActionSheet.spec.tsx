@@ -1067,6 +1067,48 @@ test('focus stays in a grouped sheet when the window gets wider or narrower', as
   }
 });
 
+test('focus stays in a native sheet when the window gets wider or narrower', async () => {
+  const { resize, restore } = switchableBreakpoints();
+  try {
+    const user = userEvent.setup();
+    render(
+      <ThemeProvider
+        theme={createTheme({ sheet: { appearance: 'native' } })}
+        injectCssCustomProperties={false}
+      >
+        <ActionSheetProvider>
+          <More title="Project" actions={actions} searchable />
+        </ActionSheetProvider>
+      </ThemeProvider>,
+    );
+    await user.click(button('More'));
+    await screen.findByRole('dialog', { name: 'Project' });
+
+    // Only phones have the close button.
+    act(() => button('Close').focus());
+    resize(false);
+
+    expect(screen.getByRole('searchbox')).toHaveFocus();
+
+    // Search is in both looks, so it keeps focus.
+    resize(true);
+
+    expect(screen.getByRole('searchbox')).toHaveFocus();
+
+    // Only larger screens have Cancel.
+    resize(false);
+    act(() => button('Cancel').focus());
+    resize(true);
+
+    expect(button('Share')).toHaveFocus();
+
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(button('More')).toHaveFocus());
+  } finally {
+    restore();
+  }
+});
+
 test('the dialog takes focus when a wider window removes Cancel and no action is enabled', async () => {
   const { resize, restore } = switchableBreakpoints();
   try {

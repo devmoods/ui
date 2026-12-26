@@ -46,11 +46,11 @@ export type { SheetAppearance };
  */
 export type SheetSize = 'medium' | 'large';
 
-// Set in Modal.module.scss. The smallest first.
-const sheetHeights: [SheetSize, string][] = [
-  ['medium', 'var(--sheet-medium)'],
-  ['large', 'var(--sheet-large)'],
-];
+// The smallest first.
+const sheetSizes: SheetSize[] = ['medium', 'large'];
+
+// Set in Modal.module.scss.
+const heightOf = (size: SheetSize) => `var(--sheet-${size})`;
 
 // Other props, like `aria-label` for a modal without `title`, go to the
 // dialog element.
@@ -165,8 +165,8 @@ export function Modal({
         ? pickedSize
         : sizes[0]
       : undefined;
-  const heights = sheetHeights.filter(([name]) => sizes?.includes(name));
-  const canResize = size != null && heights.length > 1;
+  const ownSizes = sheetSizes.filter((name) => sizes?.includes(name));
+  const canResize = size != null && ownSizes.length > 1;
   const t = useText();
   // In a portal, the modal is not inside a ThemeScope in the DOM.
   const themeScope = use(ThemeScopeContext);
@@ -254,11 +254,11 @@ export function Modal({
     sizes:
       size != null
         ? {
-            heights: heights.map(([, height]) => height),
-            current: sheetHeights.find(([name]) => name === size)![1],
+            heights: ownSizes.map(heightOf),
+            current: heightOf(size),
             onChange: (height) =>
               setPickedSize(
-                sheetHeights.find(([, value]) => value === height)![0],
+                ownSizes.find((name) => heightOf(name) === height)!,
               ),
           }
         : undefined,
@@ -332,7 +332,7 @@ export function Modal({
             // useHotkeys waits while it is open.
             data-dmk-modal=""
             {...stack}
-            data-size={size}
+            data-dmk-sheet-size={size}
             hideOnInteractOutside={hideOnInteractOutside}
             hideOnEscape={canDismiss ? escape.hideOnEscape : false}
             className={cx(
@@ -393,6 +393,11 @@ export function Modal({
                   className={styles.handleButton}
                   aria-label={t('modal.fullHeight')}
                   aria-pressed={size === 'large'}
+                  // It is close to the edge, so a mouse that drags it up
+                  // leaves the header before the swipe has started.
+                  onPointerDown={(event) =>
+                    event.currentTarget.setPointerCapture?.(event.pointerId)
+                  }
                   onClick={() =>
                     setPickedSize(size === 'large' ? 'medium' : 'large')
                   }
