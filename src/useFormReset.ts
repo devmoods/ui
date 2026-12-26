@@ -1,5 +1,12 @@
-import { type RefObject, useState, useEffect, useEffectEvent } from 'react';
+import {
+  type RefObject,
+  useRef,
+  useState,
+  useEffect,
+  useEffectEvent,
+} from 'react';
 
+import { isDisabledField } from './useDisabledField';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 
 interface PendingReset {
@@ -95,16 +102,17 @@ export function useFormReset<T extends HTMLInputElement | HTMLTextAreaElement>(
   return resets;
 }
 
-// During dispatch, defer a blur or popup close until every listener has
-// had a chance to cancel. Keep one commit in case both happen. When
-// rendering, hide a draft only after the reset has actually succeeded.
+// Even after preventDefault, a reset handler can change the value before
+// React renders it. Defer a blur or popup close for the whole dispatch.
+// Keep one commit in case both happen. Hide a draft during render only
+// after the reset has succeeded.
 export function isResetting(
   resets: ReadonlySet<PendingReset>,
   onCancel?: () => void,
 ) {
   for (const pending of resets) {
     const { event } = pending;
-    if (onCancel && (!event.defaultPrevented || pending.onCancel)) {
+    if (onCancel && (event.eventPhase !== Event.NONE || pending.onCancel)) {
       pending.onCancel = onCancel;
       return true;
     }
@@ -113,6 +121,43 @@ export function isResetting(
     }
   }
   return false;
+}
+
+// After a canceled reset, finish only the same draft, with the latest
+// limits. A disabled fieldset can lock a field without changing its props.
+// Pickers then discard their text. Numeric fields keep it until unlocked.
+export function useDeferBlurOnReset(
+  resets: ReadonlySet<PendingReset>,
+  inputRef: RefObject<HTMLInputElement | null>,
+  text: string | null,
+  commit: (field: HTMLInputElement) => void,
+  discardOnLock?: () => void,
+) {
+  const latest = useRef({ text, commit, discardOnLock });
+  useSafeLayoutEffect(() => {
+    latest.current = { text, commit, discardOnLock };
+  });
+
+  return () => {
+    const field = inputRef.current;
+    return isResetting(resets, () => {
+      if (
+        !field ||
+        field !== inputRef.current ||
+        text === null ||
+        text !== latest.current.text ||
+        isResetting(resets)
+      ) {
+        return;
+      }
+
+      if (field.readOnly || isDisabledField(field)) {
+        latest.current.discardOnLock?.();
+      } else {
+        latest.current.commit(field);
+      }
+    });
+  };
 }
 
 /**

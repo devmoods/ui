@@ -14,7 +14,7 @@ import { FormValue } from './FormValue';
 import { useLocale } from './LocaleProvider';
 import { numberStyleFor, plainNumber, toFormNumber } from './numberStyle';
 import { isDisabledField } from './useDisabledField';
-import { useFormReset } from './useFormReset';
+import { useDeferBlurOnReset, useFormReset } from './useFormReset';
 import { useText } from './useText';
 import { useTextBeforeHydration } from './useTextBeforeHydration';
 import { cx, useForkedRef } from './utils';
@@ -138,7 +138,7 @@ export function Counter({
   // Without `value`, a form reset goes back to `defaultValue`. With `value`,
   // it drops unfinished text like `"-"` and shows the parent's value again.
   const resetValue = (isControlled ? value : defaultValue) ?? '';
-  useFormReset(
+  const resets = useFormReset(
     inputRef,
     () => {
       setEdit(null);
@@ -151,7 +151,11 @@ export function Counter({
   const max = Number(_max);
   const min = Number(_min);
   const step = Number(_step);
-  const integersOnly = Number.isInteger(step) && min >= 0;
+  const integersOnly =
+    Number.isInteger(step) &&
+    min >= 0 &&
+    Number.isInteger(min) &&
+    (max === Infinity || Number.isInteger(max));
 
   // Buttons and keys clamp at once. Typed text is clamped on blur and
   // Enter, so the user can type "25" when `min` is 18 without "2" turning
@@ -268,8 +272,12 @@ export function Counter({
     fixTyped,
   );
 
+  const deferBlur = useDeferBlurOnReset(resets, inputRef, shownText, fixTyped);
+
   const handleBlur = (e: React.FocusEvent<HTMLInputElement>) => {
-    fixTyped();
+    if (!deferBlur()) {
+      fixTyped();
+    }
     onBlur?.(e);
   };
 

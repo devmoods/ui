@@ -2,6 +2,7 @@ import styles from './Image.module.scss';
 
 import {
   useRef,
+  useState,
   type CSSProperties,
   type UIEventHandler,
   type DetailedHTMLProps,
@@ -61,49 +62,47 @@ export function Image({
   const ref = useRef<HTMLImageElement>(null);
   const forkedRef = useForkedRef(userRef, ref);
 
-  // Set while the fallback replaces the image from the props.
-  const isFallbackInUse = useRef(false);
+  // The failure belongs to the original source. A new fallback for the
+  // same source takes effect without another request for the broken image.
+  const { src, srcSet, sizes } = props;
+  const [failed, setFailed] = useState<Pick<
+    ImageProps,
+    'src' | 'srcSet' | 'sizes'
+  > | null>(null);
+  if (
+    failed &&
+    (failed.src !== src || failed.srcSet !== srcSet || failed.sizes !== sizes)
+  ) {
+    setFailed(null);
+  }
+  const replacement = failed && fallback ? fallback : undefined;
 
   const setLoaded = () => {
     ref.current?.setAttribute('data-state', 'loaded');
+    if (!replacement) {
+      setFailed(null);
+    }
   };
 
-  const setFailed = (image: HTMLImageElement) => {
-    if (!isFallbackInUse.current && !!fallback) {
-      // With srcset the browser ignores src and tries the failed candidate
-      // again, so remove srcset and sizes.
-      image.removeAttribute('srcset');
-      image.removeAttribute('sizes');
-      image.src = fallback;
-      isFallbackInUse.current = true;
+  const setError = (image: HTMLImageElement) => {
+    if (!failed) {
+      setFailed({ src, srcSet, sizes });
     }
-
     image.setAttribute('data-state', 'error');
   };
 
-  // React only writes the props that changed. For a new image, put back
-  // what the fallback removed, so it does not keep the fallback or load
-  // the wrong size. Then sync `data-state` for both mount (images that
-  // loaded or failed before hydration) and subsequent src/srcSet/sizes changes.
-  const { src, srcSet, sizes } = props;
+  // An image may have loaded or failed before hydration. A failed
+  // fallback stays in place, so a second error does not start a retry.
   useSafeLayoutEffect(() => {
     const image = ref.current!;
-    if (isFallbackInUse.current) {
-      isFallbackInUse.current = false;
-      setAttribute(image, 'srcset', srcSet);
-      setAttribute(image, 'sizes', sizes);
-      image.src = src;
-    }
     if (!image.complete) {
-      image.setAttribute('data-state', 'loading');
-      return;
-    }
-    if (image.naturalWidth > 0) {
+      image.setAttribute('data-state', replacement ? 'error' : 'loading');
+    } else if (image.naturalWidth > 0) {
       setLoaded();
     } else {
-      setFailed(image);
+      setError(image);
     }
-  }, [src, srcSet, sizes]);
+  }, [src, srcSet, sizes, replacement]);
 
   const handleOnLoad: UIEventHandler<HTMLImageElement> = (event) => {
     onLoad?.(event);
@@ -112,12 +111,16 @@ export function Image({
 
   const handleError: UIEventHandler<HTMLImageElement> = (event) => {
     onError?.(event);
-    setFailed(event.currentTarget);
+    setError(event.currentTarget);
   };
 
   return (
     <img
       {...props}
+      // A srcSet would take precedence over the fallback.
+      sizes={replacement ? undefined : sizes}
+      srcSet={replacement ? undefined : srcSet}
+      src={replacement ?? src}
       ref={forkedRef}
       alt={alt}
       className={cx(styles.image, className)}
@@ -126,14 +129,6 @@ export function Image({
       data-fit={fit}
     />
   );
-}
-
-function setAttribute(element: Element, name: string, value?: string) {
-  if (value === undefined) {
-    element.removeAttribute(name);
-  } else {
-    element.setAttribute(name, value);
-  }
 }
 
 export interface ImageContainerProps {}

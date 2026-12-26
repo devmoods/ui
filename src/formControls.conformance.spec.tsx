@@ -520,7 +520,7 @@ const controls: FormControl[] = [
     },
     notApplicable: {
       readOnly: 'HTML has no read-only radio. Use disabled.',
-      prevented: "The radios are the browser's, with no behavior of their own.",
+      prevented: 'Covered by the canceled radio activation test.',
       error: 'It has no error state.',
     },
   },
@@ -559,8 +559,7 @@ const controls: FormControl[] = [
     },
     notApplicable: {
       readOnly: 'HTML has no read-only radio. Use disabled.',
-      prevented:
-        "The keys and clicks are the browser's radio buttons, with no behavior of its own to prevent.",
+      prevented: 'Covered by the canceled radio activation test.',
       error: 'It has no error state.',
     },
   },
@@ -818,6 +817,140 @@ beforeAll(() => {
 
 const field = () => screen.getByTestId('field');
 
+test.each(['Rating', 'ThemePicker'])(
+  '%s ignores a canceled radio activation and accepts the next one',
+  async (name) => {
+    const user = userEvent.setup();
+    const control = controls.find((entry) => entry.name === name)!;
+    const onChange = vi.fn();
+    let cancel = true;
+    render(
+      control.render({
+        ...control.controlled,
+        onChange,
+        'data-testid': 'field',
+        onClickCapture: (event: React.MouseEvent) => {
+          if (cancel && (event.target as Element).tagName === 'INPUT') {
+            event.preventDefault();
+          }
+        },
+      }),
+    );
+    const label =
+      within(field()).getAllByRole<HTMLInputElement>('radio')[1].labels![0];
+    const before = control.shown(field());
+
+    await user.click(label);
+
+    expect(onChange).not.toHaveBeenCalled();
+    expect(control.shown(field())).toBe(before);
+
+    cancel = false;
+    await user.click(label);
+    expect(onChange).toHaveBeenCalledOnce();
+  },
+);
+
+describe.each([
+  { name: 'Counter', Field: Counter },
+  { name: 'NumberInput', Field: NumberInput },
+])('$name', ({ Field }) => {
+  test.each(
+    [
+      { action: 'reset', expected: '3' },
+      { action: 'cancel', expected: '5' },
+      { action: 'cancel then reset', expected: '3' },
+      { action: 'cancel then reset without changing the value', expected: '9' },
+      { action: 'replace', expected: '3' },
+      { action: 'replace', expected: '3', cancelFirst: true },
+      { action: 'replace outside the limits', expected: '8' },
+      { action: 'disable', expected: '9' },
+      { action: 'disable', expected: '9', cancelFirst: true },
+      { action: 'lock', expected: '9' },
+    ].map((entry) => ({ cancelFirst: false, ...entry })),
+  )(
+    'resolves a blur during a reset when handlers $action (cancel first: $cancelFirst)',
+    async ({ action, expected, cancelFirst }) => {
+      const user = userEvent.setup();
+      const change = vi.fn();
+      let resetCount = 0;
+
+      function Form() {
+        const [value, setValue] = useState<string | number>(3);
+        const [locked, setLocked] = useState(false);
+
+        return (
+          <form
+            data-testid="form"
+            onReset={(event) => {
+              resetCount++;
+              const next = screen.getByText('Next');
+              if (cancelFirst) {
+                event.preventDefault();
+              } else {
+                next.focus();
+              }
+
+              if (
+                action === 'reset' ||
+                action === 'replace' ||
+                (action === 'cancel then reset' && resetCount === 2)
+              ) {
+                setValue(3);
+              } else if (action === 'replace outside the limits') {
+                setValue(8);
+              } else if (action === 'disable' || action === 'lock') {
+                setLocked(true);
+              }
+
+              if (cancelFirst) {
+                next.focus();
+              } else if (action !== 'reset' && resetCount === 1) {
+                event.preventDefault();
+              }
+            }}
+          >
+            <Field
+              data-testid="field"
+              name="amount"
+              max={5}
+              disabled={locked && action === 'disable'}
+              readOnly={locked && action === 'lock'}
+              value={value}
+              onChange={(event: { target: { value: string | number } }) => {
+                setValue(event.target.value);
+                change(event.target.value);
+              }}
+            />
+            <button type="button">Next</button>
+          </form>
+        );
+      }
+
+      render(<Form />);
+      const form = screen.getByTestId<HTMLFormElement>('form');
+
+      await user.clear(field());
+      await user.keyboard('9');
+      change.mockClear();
+
+      act(() => {
+        form.reset();
+        if (action.startsWith('cancel then reset')) {
+          form.reset();
+        }
+      });
+      await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+
+      expect(change).toHaveBeenCalledTimes(action === 'cancel' ? 1 : 0);
+      expect(field()).toHaveValue(expected);
+      expect(new FormData(form).get('amount')).toBe(
+        action === 'disable' ? null : expected,
+      );
+    },
+  );
+});
+
 test('every form field is checked', () => {
   expect(controls.map((control) => control.name)).toEqual([
     'Input',
@@ -1011,6 +1144,137 @@ describe.each(controls)('$name', (control) => {
     if (
       ['DatePicker', 'DateRangePicker', 'TimePicker'].includes(control.name)
     ) {
+      const draft =
+        control.name === 'TimePicker'
+          ? '12:30'
+          : control.name === 'DatePicker'
+            ? '2026-01-01'
+            : '2026-01-01 - 2026-01-05';
+
+      test.each(['before', 'after'])(
+        'drops the draft when a reset disables the fieldset and is canceled %s blur',
+        async (order) => {
+          const user = userEvent.setup();
+          const change = vi.fn();
+
+          function Form() {
+            const [disabled, setDisabled] = useState(false);
+
+            return (
+              <form
+                data-testid="form"
+                onReset={(event) => {
+                  if (order === 'before') {
+                    event.preventDefault();
+                  }
+                  screen.getByText('Next').focus();
+                  setDisabled(true);
+                  if (order === 'after') {
+                    event.preventDefault();
+                  }
+                }}
+              >
+                <fieldset disabled={disabled}>
+                  {control.render({
+                    ...control.controlled,
+                    name: 'it',
+                    'data-testid': 'field',
+                    onChange: change,
+                  })}
+                </fieldset>
+                <button type="button" onClick={() => setDisabled(false)}>
+                  Next
+                </button>
+              </form>
+            );
+          }
+
+          render(<Form />);
+          const form = screen.getByTestId<HTMLFormElement>('form');
+          const sent = () => [...new FormData(form).entries()];
+          const saved = sent();
+          const shown = control.shown(field());
+
+          await user.clear(field());
+          await user.keyboard(draft);
+
+          expect(field()).toHaveValue(draft);
+
+          act(() => form.reset());
+          await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+
+          expect(field()).toBeDisabled();
+          expect(field()).toHaveValue(shown);
+          expect(sent()).toEqual([]);
+
+          await user.click(screen.getByText('Next'));
+
+          expect(field()).toBeEnabled();
+          expect(field()).toHaveValue(shown);
+          expect(sent()).toEqual(saved);
+          expect(change).not.toHaveBeenCalled();
+        },
+      );
+
+      test.each(['before', 'after'])(
+        'keeps a new value when the app cancels %s moving focus during reset',
+        async (order) => {
+          const user = userEvent.setup();
+          const change = vi.fn();
+
+          function Form() {
+            const [value, setValue] = useState<unknown>(null);
+
+            return (
+              <form
+                data-testid="form"
+                onReset={(event) => {
+                  const next = screen.getByText('Next');
+                  if (order === 'after') {
+                    next.focus();
+                  }
+                  event.preventDefault();
+                  setValue(control.controlled.value);
+                  if (order === 'before') {
+                    next.focus();
+                  }
+                }}
+              >
+                {control.render({
+                  value,
+                  name: 'it',
+                  'data-testid': 'field',
+                  onChange: (next: unknown) => {
+                    change(next);
+                    setValue(next);
+                  },
+                })}
+                <button type="button">Next</button>
+              </form>
+            );
+          }
+
+          render(<Form />);
+          const form = screen.getByTestId<HTMLFormElement>('form');
+          const expected =
+            control.name === 'TimePicker'
+              ? ['10:00']
+              : control.name === 'DatePicker'
+                ? ['2026-10-17']
+                : ['2026-10-17', '2026-10-20'];
+
+          await user.type(field(), draft);
+          expect(field()).toHaveValue(draft);
+
+          act(() => form.reset());
+          await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+
+          expect(change).not.toHaveBeenCalled();
+          expect(field()).toHaveValue(expected.join(' – '));
+          expect([...new FormData(form).values()]).toEqual(expected);
+        },
+      );
+
       test.each([
         { during: false, cancelled: false },
         { during: true, cancelled: false },
@@ -1021,14 +1285,10 @@ describe.each(controls)('$name', (control) => {
         async ({ during, cancelled }) => {
           const user = userEvent.setup();
           const change = vi.fn();
-          const draft =
-            control.name === 'TimePicker'
-              ? '12:30'
-              : control.name === 'DatePicker'
-                ? '2026-01-01'
-                : '2026-01-01 - 2026-01-05';
+
           function ControlledPicker() {
             const [value, setValue] = useState(control.controlled.value);
+
             return (
               <div
                 onReset={(event) => {
@@ -1060,6 +1320,7 @@ describe.each(controls)('$name', (control) => {
               </div>
             );
           }
+
           render(<ControlledPicker />);
           const form = screen.getByTestId<HTMLFormElement>('form');
           const sent = () => [...new FormData(form).values()].join(' ');
@@ -1067,6 +1328,7 @@ describe.each(controls)('$name', (control) => {
           const shown = () => control.shown(field());
           const before = sent();
           const shownBefore = shown();
+
           await user.clear(field());
           await user.keyboard(draft);
 

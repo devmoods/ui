@@ -139,8 +139,6 @@ export function Playground() {
           style={{ aspectRatio: FRAMES[frame] }}
         >
           <Image
-            // A new image for each case, so the fallback starts over.
-            key={`${broken}-${withFallback}`}
             src={broken ? BROKEN : photo(0)}
             fallback={withFallback ? NO_PHOTO : undefined}
             alt="A red cabin below the mountains"

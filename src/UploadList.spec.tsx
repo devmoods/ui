@@ -1,6 +1,12 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { createRef, StrictMode, useState } from 'react';
+import {
+  createRef,
+  StrictMode,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 
 import { LocaleProvider } from './LocaleProvider';
 import {
@@ -372,6 +378,101 @@ describe.each(['list', 'grid'] as const)('focus in a %s', (layout) => {
 });
 
 describe('focus', () => {
+  test('keeps focus on the file field chosen by the parent layout effect', async () => {
+    const user = userEvent.setup();
+
+    function Form() {
+      const [files, setFiles] = useState([items[0]]);
+      const input = useRef<HTMLInputElement>(null);
+
+      useLayoutEffect(() => {
+        if (!files.length) {
+          input.current?.focus();
+        }
+      }, [files]);
+
+      return (
+        <>
+          <input ref={input} aria-label="File" type="file" />
+          <UploadList items={files} onRemove={() => setFiles([])} />
+        </>
+      );
+    }
+
+    render(<Form />);
+    const group = screen.getByRole('group', { name: 'Files' });
+
+    await user.click(remove('a.pdf'));
+
+    expect(screen.getByLabelText('File')).toHaveFocus();
+    expect(group).not.toHaveAttribute('tabindex');
+  });
+
+  test('clears the temporary tab index if the group cannot take focus', async () => {
+    const user = userEvent.setup();
+    render(<Files initial={[items[0]]} />);
+    const group = screen.getByRole('group', { name: 'Files' });
+    vi.spyOn(group, 'focus').mockImplementation(() => {});
+
+    await user.click(remove('a.pdf'));
+
+    expect(group).not.toHaveAttribute('tabindex');
+  });
+
+  test('drops the temporary tab stop when the app redirects focus immediately', () => {
+    const list = (files: UploadItem[]) => (
+      <>
+        <input aria-label="File" type="file" />
+        <UploadList
+          items={files}
+          onRemove={vi.fn()}
+          onFocus={(event) => {
+            if (event.currentTarget === event.target) {
+              screen.getByLabelText('File').focus();
+            }
+          }}
+        />
+      </>
+    );
+    const { rerender } = render(list(items));
+
+    act(() => remove('a.pdf').focus());
+    rerender(list([]));
+
+    expect(screen.getByLabelText('File')).toHaveFocus();
+
+    rerender(list(items));
+
+    expect(screen.getByLabelText('File')).toHaveFocus();
+    expect(screen.getByRole('group', { name: 'Files' })).not.toHaveAttribute(
+      'tabindex',
+    );
+  });
+
+  test.each([0, -1])(
+    'keeps a tabIndex of %s added while the group has focus',
+    async (tabIndex) => {
+      const user = userEvent.setup();
+      const list = (files: UploadItem[], index?: number) => (
+        <UploadList items={files} onRemove={vi.fn()} tabIndex={index} />
+      );
+
+      const { rerender } = render(list(items));
+      const group = screen.getByRole('group', { name: 'Files' });
+
+      act(() => remove('a.pdf').focus());
+      rerender(list([]));
+
+      expect(group).toHaveFocus();
+
+      rerender(list(items, tabIndex));
+      await user.tab();
+
+      expect(group).not.toHaveFocus();
+      expect(group).toHaveAttribute('tabindex', String(tabIndex));
+    },
+  );
+
   test('goes to the list after "Try again" without remove buttons', async () => {
     const user = userEvent.setup();
     render(

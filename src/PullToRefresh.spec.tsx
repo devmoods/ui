@@ -481,6 +481,33 @@ test('a pull that refreshes does not follow the link', async () => {
   expect(onClick).not.toHaveBeenCalled();
 });
 
+test.each([true, false])(
+  'an external refresh disarms a completed pull, still refreshing at release: %s',
+  (stillRefreshing) => {
+    const onRefresh = vi.fn();
+    const { rerender } = render(<List onRefresh={onRefresh} />);
+    const item = screen.getByText('Item');
+    fireEvent.touchStart(item, touch(100, 100));
+    fireEvent.touchMove(item, touch(100, 200));
+
+    rerender(<List onRefresh={onRefresh} refreshing />);
+    if (!stillRefreshing) {
+      rerender(<List onRefresh={onRefresh} refreshing={false} />);
+      // The last small move of the same pull must not arm it again.
+      expect(fireEvent.touchMove(item, touch(100, 202))).toBe(false);
+    }
+    fireEvent.touchEnd(item, { touches: [] });
+
+    expect(onRefresh).not.toHaveBeenCalled();
+    expect(indicator()).not.toHaveAttribute('data-pulling');
+
+    rerender(<List onRefresh={onRefresh} refreshing={false} />);
+    pull(item, [100]);
+
+    expect(onRefresh).toHaveBeenCalledOnce();
+  },
+);
+
 test('a pull stops when a refresh starts from outside', () => {
   const onRefresh = vi.fn();
   const { rerender } = render(<List onRefresh={onRefresh} />);

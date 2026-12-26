@@ -290,7 +290,7 @@ export function Modal({
               {isSwipeable && isSheet && (
                 <div className={styles.handle} aria-hidden="true" />
               )}
-              {title && (
+              {!isEmptyNode(title) && (
                 <Ariakit.DialogHeading
                   ref={isDrawer && isOpen ? watchTitle : undefined}
                   className={styles.title}

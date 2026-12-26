@@ -84,7 +84,8 @@ export function Popover({
     : {};
   const triggerId = triggerProps.id || generatedId;
   // A name from aria-labelledby is not followed twice, so use its ids.
-  const labelledBy = title
+  const hasTitle = title != null && typeof title !== 'boolean' && title !== '';
+  const labelledBy = hasTitle
     ? undefined
     : triggerProps['aria-labelledby'] || triggerId;
 
@@ -130,7 +131,7 @@ export function Popover({
           style={themeScope?.style}
         >
           {arrow && <Ariakit.PopoverArrow className={styles.arrow} />}
-          {title && (
+          {hasTitle && (
             <Ariakit.PopoverHeading className={styles.title}>
               {title}
             </Ariakit.PopoverHeading>

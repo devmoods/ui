@@ -1787,6 +1787,52 @@ describe('<ImageLightbox zoom />', () => {
     expect(screen.getByRole('img').style.transform).toBe('');
   });
 
+  test('stops watching for zoom while closed and resumes on reopen', async () => {
+    const original = globalThis.ResizeObserver;
+    const observed = new Set<Element>();
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        targets = new Set<Element>();
+
+        observe(target: Element) {
+          observed.add(target);
+          this.targets.add(target);
+        }
+
+        disconnect() {
+          for (const target of this.targets) {
+            observed.delete(target);
+          }
+        }
+      },
+    );
+    try {
+      const { rerender, image, viewport } = await renderZoom();
+      const pinch = (target: HTMLElement) =>
+        fireEvent.wheel(target, { ctrlKey: true, deltaY: -50 });
+      expect(observed.has(image)).toBe(true);
+      expect(observed.has(viewport)).toBe(true);
+      expect(pinch(viewport)).toBe(false);
+
+      rerender({ open: false });
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+      expect(observed.has(image)).toBe(false);
+      expect(observed.has(viewport)).toBe(false);
+      expect(pinch(viewport)).toBe(true);
+
+      rerender({ open: true });
+      await screen.findByRole('dialog');
+      const reopened = mockLayout();
+      expect(observed.has(reopened.image)).toBe(true);
+      expect(observed.has(reopened.viewport)).toBe(true);
+      expect(pinch(reopened.viewport)).toBe(false);
+    } finally {
+      vi.stubGlobal('ResizeObserver', original);
+    }
+  });
+
   test('Ctrl with the wheel zooms at the pointer, and the wheel moves a zoomed image', async () => {
     const { image, viewport } = await renderZoom();
 

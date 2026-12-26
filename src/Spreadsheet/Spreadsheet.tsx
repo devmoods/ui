@@ -58,7 +58,7 @@ import { type NumberStyle, numberStyleFor } from '../numberStyle';
 import { useLocaleProp } from '../useLocaleProp';
 import { useSafeLayoutEffect } from '../useSafeLayoutEffect';
 import { useText } from '../useText';
-import { cx } from '../utils';
+import { cx, useForkedRef } from '../utils';
 import { VisuallyHidden } from '../VisuallyHidden';
 
 /** Settings for one column of a `Spreadsheet`. */
@@ -408,6 +408,8 @@ function SpreadsheetContent({
   const isLocked = (row: number, col: number) =>
     sheetReadOnly || (lockedCell?.(row, col) ?? false);
 
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const mergedRef = useForkedRef(ref, sheetRef);
   const gridRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<HTMLTextAreaElement>(null);
   const formulaInputRef = useRef<HTMLTextAreaElement>(null);
@@ -970,6 +972,9 @@ function SpreadsheetContent({
     ) {
       pageSelection.removeAllRanges();
     }
+    if (event.defaultPrevented) {
+      return;
+    }
     const source = copyRange();
     const cells = readRange(data, source);
     const texts = cells.map((rowCells, i) =>
@@ -1001,11 +1006,14 @@ function SpreadsheetContent({
   };
 
   const paste = (event: ClipboardEvent | globalThis.ClipboardEvent) => {
+    if (event.defaultPrevented || !event.clipboardData) {
+      return;
+    }
     event.preventDefault();
     if (sheetReadOnly) {
       return;
     }
-    const clipboardData = event.clipboardData!;
+    const clipboardData = event.clipboardData;
     const text = clipboardData.getData('text/plain');
     const clip = lastClip;
     // Our own copy keeps the formulas. Other apps, or only text, give the
@@ -1070,21 +1078,74 @@ function SpreadsheetContent({
     );
   };
 
-  // Firefox sends a paste to the body when no text on the page is selected,
-  // also when the grid has the focus.
-  const pasteRef = useRef(paste);
+  // Firefox can send a paste to the old selection or to the body, even
+  // with focus on the grid. Let the sheet's capture handlers run once.
+  const pasteHandlers = {
+    paste,
+    capture: props.onPasteCapture,
+    bubble: props.onPaste,
+  };
+  const pasteRef = useRef(pasteHandlers);
   useSafeLayoutEffect(() => {
-    pasteRef.current = paste;
+    pasteRef.current = pasteHandlers;
   });
+
   useSafeLayoutEffect(() => {
     const el = gridRef.current!;
+    const doc = el.ownerDocument;
+    const sheet = sheetRef.current!;
     const onDocumentPaste = (event: globalThis.ClipboardEvent) => {
-      if (document.activeElement === el && !el.contains(event.target as Node)) {
-        pasteRef.current(event);
+      if (
+        doc.activeElement !== el ||
+        el.contains(event.target as Node) ||
+        event.defaultPrevented ||
+        !event.clipboardData
+      ) {
+        return;
+      }
+
+      const { paste: applyPaste, capture, bubble } = pasteRef.current;
+      // A paste on the formula bar already went through the sheet.
+      if (sheet.contains(event.target as Node)) {
+        applyPaste(event);
+        return;
+      }
+
+      // Only the sheet missed the paste. Give its React handlers the grid
+      // as target, without dispatching a second event through the page.
+      let stopped = false;
+      const local: ClipboardEvent<HTMLDivElement> = {
+        nativeEvent: event,
+        clipboardData: event.clipboardData,
+        currentTarget: sheet,
+        target: el,
+        type: event.type,
+        timeStamp: event.timeStamp,
+        isTrusted: event.isTrusted,
+        bubbles: event.bubbles,
+        cancelable: event.cancelable,
+        eventPhase: Event.CAPTURING_PHASE,
+        get defaultPrevented() {
+          return event.defaultPrevented;
+        },
+        preventDefault: () => event.preventDefault(),
+        isDefaultPrevented: () => event.defaultPrevented,
+        stopPropagation: () => {
+          stopped = true;
+          event.stopPropagation();
+        },
+        isPropagationStopped: () => stopped,
+        persist() {},
+      };
+      capture?.(local);
+      if (!local.isPropagationStopped()) {
+        applyPaste(event);
+        local.eventPhase = Event.BUBBLING_PHASE;
+        bubble?.(local);
       }
     };
-    document.addEventListener('paste', onDocumentPaste);
-    return () => document.removeEventListener('paste', onDocumentPaste);
+    doc.addEventListener('paste', onDocumentPaste);
+    return () => doc.removeEventListener('paste', onDocumentPaste);
   }, []);
 
   // --- Keyboard --------------------------------------------------------------
@@ -1237,7 +1298,7 @@ function SpreadsheetContent({
 
   const onEditorKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     const current = editingRef.current;
-    if (!current || event.nativeEvent.isComposing) {
+    if (!current || event.defaultPrevented || event.nativeEvent.isComposing) {
       return;
     }
     const field = event.currentTarget;
@@ -1665,6 +1726,9 @@ function SpreadsheetContent({
   const activeText = cellText(data[active.row]?.[active.col], numberStyle);
 
   const onNameKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.defaultPrevented) {
+      return;
+    }
     if (event.key === 'Enter') {
       event.preventDefault();
       const [first, second] = event.currentTarget.value.split(':') as [
@@ -1861,7 +1925,7 @@ function SpreadsheetContent({
 
   return (
     <div
-      ref={ref}
+      ref={mergedRef}
       {...props}
       className={cx(styles.root, className)}
       style={{ ...cssVariables, ...props.style }}

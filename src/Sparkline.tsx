@@ -308,7 +308,12 @@ export function Sparkline({
             />
           </svg>
         ) : (
-          <div className={styles.bars} aria-hidden="true">
+          <div
+            className={styles.bars}
+            // Leave at least half of each pointer interval for the bar.
+            style={{ columnGap: `min(2px, ${50 / data.length}%)` }}
+            aria-hidden="true"
+          >
             {data.map((value, index) => (
               <div
                 // Values can repeat. A bar is its place in the data.

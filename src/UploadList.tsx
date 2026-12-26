@@ -16,6 +16,7 @@ import {
   IoIosDocument,
 } from 'react-icons/io';
 
+import { getActiveElement } from './activeElement';
 import { Button } from './Button';
 import { CircularProgress } from './CircularProgress';
 import { sizeText } from './fileSize';
@@ -268,6 +269,7 @@ export function UploadList<T extends UploadItem>({
   const rootRef = useRef<HTMLDivElement>(null);
   const forkedRef = useForkedRef(ref, rootRef);
   const listRef = useRef<HTMLUListElement>(null);
+  const [focusGroup, setFocusGroup] = useState(false);
   // The file that has focus, and its place.
   const focused = useRef<{ id: T['id']; index: number }>(null);
 
@@ -280,6 +282,9 @@ export function UploadList<T extends UploadItem>({
   };
 
   const handleBlur = (e: FocusEvent<HTMLDivElement>) => {
+    if (e.target === e.currentTarget) {
+      setFocusGroup(false);
+    }
     onBlur?.(e);
     // The button keeps focus in the page when the user goes to another window.
     if (e.target.ownerDocument.activeElement !== e.target) {
@@ -316,15 +321,26 @@ export function UploadList<T extends UploadItem>({
     } else {
       // Tab goes on from here. Only while it has focus, so a click on a text
       // in the list does not give it focus later.
-      if (!root.hasAttribute('tabindex')) {
-        root.tabIndex = -1;
-        root.addEventListener('blur', () => root.removeAttribute('tabindex'), {
-          once: true,
-        });
-      }
-      root.focus();
+      setFocusGroup(true);
     }
   });
+
+  // The app may have focused another field while React installed the
+  // temporary tabIndex. A failed focus also leaves no blur to clear it.
+  useSafeLayoutEffect(() => {
+    if (!focusGroup) {
+      return;
+    }
+
+    const root = rootRef.current!;
+    const active = getActiveElement(root);
+    if (!active || active === root.ownerDocument.body) {
+      root.focus();
+    }
+    if (getActiveElement(root) !== root) {
+      setFocusGroup(false);
+    }
+  }, [focusGroup]);
 
   const removeButton = (item: T) =>
     onRemove && (
@@ -425,6 +441,7 @@ export function UploadList<T extends UploadItem>({
         props['aria-labelledby'] ? undefined : text('uploadList.label')
       }
       {...props}
+      tabIndex={props.tabIndex ?? (focusGroup ? -1 : undefined)}
       ref={forkedRef}
       className={cx(styles.root, items.length === 0 && styles.empty, className)}
       onFocus={handleFocus}

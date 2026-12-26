@@ -1051,12 +1051,18 @@ export function PriceRange() {
   `pattern`, but not always: `1e999` matches it. Text with no digits,
   like "-", is cleared on blur and on Enter. Setting `value` to `''` does not remove such text when `value` is
   already `''`. To clear the field, for example after a submit, also give
-  it a new `key`. A form reset clears it too. Set `min={0}` when the number can not be negative, so
+  it a new `key`. A form reset clears it too. For both `NumberInput` and
+  `Counter`, moving focus during a reset discards the edit if the reset
+  succeeds. If it is canceled, the limits apply only while the same edit
+  is still shown and the field is editable. A new value or a successful
+  reset takes precedence, whether the handler cancels before or after
+  moving focus. Set `min={0}` when the number can not be negative, so
   phones show a number keypad. Without `min`, or with a `min` below 0, the
   field takes negative numbers, and phones show the full keyboard, as the
   number keypad on iPhones has no minus key. The same goes for `Counter`.
 - `Counter`: a number with − and + buttons. `min`, `max`, `step`. The
-  buttons and arrow keys stay inside `min` and `max`. A step like `1e-7`
+  buttons and arrow keys stay inside `min` and `max`. Fractional limits
+  or steps allow decimals in the form. A step like `1e-7`
   adds `0.0000001` and the field shows it in plain digits. A typed number is
   kept as it is while the user types, and moved inside the limits on blur
   and on Enter. Text without a number, like "-", is cleared then. If the
@@ -1092,6 +1098,8 @@ export function PriceRange() {
   `value` is a string or `null`, and `onChange(value)` gets the value, not
   an event. With `multiple` the value is a list of strings. The search
   field shows by itself with more than 10 options (`searchable` to choose).
+  With one choice and no search field, typing the first letters selects
+  a match. Space continues a word or opens the list after a pause.
   Search ignores case and accents: `cafe` finds `Café`, and `a` finds `å`.
   `ø` and `æ` are letters of their own. `clearable` adds a button that clears the value. With `name` the value is
   sent with a form like a native select, and `required` and form reset
@@ -1210,7 +1218,10 @@ export function PriceRange() {
   Tab skips the control and an enabled field still sends zero.
   `onChange` gives a whole number. Without `name`, `Rating` makes one up,
   so its value is also sent with a form under a generated key. Pass
-  `name` to choose the key.
+  `name` to choose the key. In `Rating` and `ThemePicker`, canceling a
+  radio click with `preventDefault()` skips `onChange`. If the app sets
+  a new controlled value while canceling the click, the form sends that
+  choice even if the handler also calls `stopPropagation()`.
 - `FileInput`: a drop area that also opens the file dialog. Always give it
   `children`, the text in the drop area, like "Add photos". It names the
   field, after `label` when there is one. `onChange` gets a `FileList` with
@@ -1289,7 +1300,9 @@ export function PhotoUpload() {
   files without a picture. Screen readers hear when an upload is done or fails,
   so do not add a toast for each file. Render the list with an empty `items`
   too, and not `items.length > 0 && <UploadList … />`: it takes no space then,
-  and focus has a place to go when the last file is removed. Give the list a
+  and focus has a place to go when the last file is removed. If your app
+  moves focus to the file field instead, it stays there. A `tabIndex` you
+  give the list stays in effect when focus leaves. Give the list a
   name with `aria-label` when there is more than one on the page.
 
 ```tsx
@@ -1370,7 +1383,10 @@ export function Attachments() {
   not submit the form either. Without typed text it submits as usual.
   A form reset discards unfinished typing and restores the controlled text,
   even if `onReset` moves focus. If a handler cancels the reset, leaving
-  the field saves a valid edit as usual.
+  the field saves a valid edit as usual unless the handler replaces it
+  or locks the field. If the handler disables the picker or its enclosing
+  `fieldset` during the blur, the picker drops the draft and shows the
+  saved value again. This also applies to `DateRangePicker`.
   `size` limits the width of the whole field, including for `DateRangePicker`.
   Give `DatePicker` a text label or `aria-label` to name its calendar dialog.
   `isDateDisabled` receives the local day at midnight. In short windows the
@@ -1380,7 +1396,8 @@ export function Attachments() {
   props on their outer element too. Call `preventDefault()` in `onClickCapture`
   or `onKeyDownCapture` to stop a click or key from changing the date or month.
   If the click already focused a day, Enter and the arrow keys still work
-  from that day.
+  from that day. When `minDate` is a later day than `maxDate`, both
+  calendars disable every day until the limits allow a choice.
   Both pickers take `value`, or `defaultValue` for a field that keeps its own
   value. A form reset then goes back to `defaultValue`. Leave `value` out
   then: `value={undefined}` without a `defaultValue` is an empty field that
@@ -1922,7 +1939,8 @@ export function TaskList() {
   is not dimmed, as a page can not read the color Safari shows there.
   Opened inside a native `<dialog>` or `[popover]`, it goes into it, so it
   stays on top, and Escape closes only the modal. The `title` is also its name
-  for screen readers. Without a `title`, give it `aria-label`. Other
+  for screen readers. Both `Modal` and `Popover` keep a numeric title of
+  zero. Without a `title`, give the modal an `aria-label`. Other
   props go to the dialog element. `description` is a short text under the
   title, like what a form is for. Screen readers read it with the title
   when the modal opens, which they do not do for text in the content. It
@@ -2071,7 +2089,8 @@ export function TaskList() {
   and there are zoom buttons at the top. Ctrl with the mouse wheel and the
   + - and 0 keys zoom too. While zoomed, a drag or the arrow keys move the
   image inside its edges, and only at fit size does a swipe change the
-  image or close it. Each new image starts at fit size. Without `zoom`, a
+  image or close it. Closing stops zoom gestures and reopening shows the
+  whole image again. Each new image starts at fit size. Without `zoom`, a
   pinch zooms the page, like in the rest of the app. `onClose` should set `open` to false
   at once; if the lightbox is still open half a second later, the image
   comes back. It is fine to mount it before the photos have loaded: with
@@ -2441,7 +2460,9 @@ export function Widget({ children }: { children: ReactNode }) {
 }
 ```
 
-- `Image` with `fallback`. Always give
+- `Image` shows `fallback` if the source fails. Changing the fallback
+  then shows the new one. Removing it restores `src`, `srcSet` and `sizes`.
+  Always give
   `Image` an `alt` that says what it shows, or `alt=""` when it is only
   decoration. Without `alt`, screen readers read the file name, and it
   warns in development. `Image` takes
@@ -2494,7 +2515,8 @@ export function Widget({ children }: { children: ReactNode }) {
   finite number, like `NaN` for a missing day, is left out of the chart and
   reads "No value". Escape hides the active value first, even when the
   pointer is over the chart and another control in the same dialog or
-  `Popover` has focus. The chart fills the width of its parent. Other props
+  `Popover` has focus. The chart fills the width of its parent. Bars and
+  the gaps between them shrink together to fit a narrow column. Other props
   (`className`, `style`, `ref`, `id`, `aria-*`, `data-*`) go on the chart.
   Pointer, keyboard and blur handlers stay attached when `data` is empty.
   For full charts with axes, use a chart library.
@@ -2945,7 +2967,8 @@ export function MessageList({ onSave }: { onSave: () => void }) {
   `Picker` sheet on a phone, a `<dialog>` opened with `showModal()`, or
   a shown element with `aria-modal="true"`), hooks for the whole page do
   not run. A hook with a `target` runs only when the target is inside
-  the open modal, also when focus is outside it, like on the field of a
+  the open modal, including content displayed through a slot. The page
+  shortcut also waits when focus is outside it, like on the field of a
   `Picker` sheet. For shortcuts inside a modal, give a `target` inside
   it.
 - In a view of a `MobileNavigationStack` that another view covers, it
@@ -3207,7 +3230,9 @@ export function Inbox() {
 
 - `onRefresh` runs when the user lets go after pulling far enough. If it
   returns a promise, the spinner shows until the promise is done.
-- `refreshing` shows the spinner while it is `true`. With `useQuery`, pass
+- `refreshing` shows the spinner while it is `true`. If a refresh starts
+  while the user is pulling, that pull cannot start a second refresh,
+  even if the first one finishes before the user lets go. With `useQuery`, pass
   `loading && data != null`, so the first load shows your `Loader` and not
   the spinner.
 - `disabled` turns pulling off. Leave it out to enable the gesture in
@@ -3329,7 +3354,9 @@ export function Invoices({ invoices }: { invoices: Invoice[] }) {
   comes after Z. Without one it sorts as English, so the server and the
   browser give the same order.
 - Sortable headers are buttons, so they work with the keyboard and screen
-  readers. Shift and click sorts by more columns. Keep the header text
+  readers. Shift and click sorts by more columns. In `SmartTable`, calling
+  `preventDefault()` in `onClickCapture` stops that click from sorting or
+  selecting rows. Keep the header text
   plain: no `Tooltip`, links or buttons inside it.
 
 ### Search in a table
@@ -3953,6 +3980,12 @@ table for Word, Google Docs or a mail. Both have the values, not the
 formulas. A paste of the last copy on the page, into the same or another
 sheet, keeps its formulas and moves their cell references. Any other paste
 is read like typed text, so `=1+2` from a text editor becomes a formula.
+To cancel a grid operation, call `preventDefault()` in `onCopyCapture`,
+`onCutCapture` or `onPasteCapture`. The grid leaves the clipboard and
+the selected cells unchanged. If Firefox sends a paste outside the focused
+sheet, the sheet still runs its handlers without sending another paste
+through the page. Cancel a key in `onKeyDownCapture` to
+keep it from changing the grid, cell editor, formula or address.
 
 ```tsx
 import { useMemo, useState } from 'react';
@@ -4311,7 +4344,9 @@ export const theme = createTheme({
   theme is dark, from its surface color.
 - `ThemePicker` lets the user pick one of your themes, with a small
   preview of each: `label`, `options` (`{ value, label, theme, darkTheme? }`),
-  `value`, `onChange(value)`. It works like radio buttons. Other props,
+  `value`, `onChange(value)`. It works like radio buttons. Set `name` to
+  send the selected value with a form. For a form elsewhere on the page,
+  give its id in `form`. Other props,
   like `className`, `style`, `ref` and `disabled`, go on its `<fieldset>`.
 
 ```tsx

@@ -990,7 +990,7 @@ for (const dir of ['ltr', 'rtl', 'CSS rtl']) {
       if (direction === 'CSS rtl') {
         el.style.direction = 'rtl';
       } else {
-        el.dir = direction;
+        el.setAttribute('dir', direction);
       }
     }, dir);
     await holdNavigationSlides(trips);

@@ -747,6 +747,37 @@ describe('Spreadsheet', () => {
   });
 
   describe('editing', () => {
+    it.each(['cell', 'formula', 'address'])(
+      'keeps editing the %s after a canceled Enter',
+      async (field) => {
+        const { user, onChange } = setup({
+          onKeyDownCapture: (event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault();
+            }
+          },
+        });
+        await user.click(cell(1, 0));
+        if (field === 'cell') {
+          await user.keyboard('B');
+        } else {
+          const input =
+            field === 'formula'
+              ? formulaBar()
+              : screen.getByRole('textbox', { name: 'Cell address' });
+          await user.clear(input);
+          await user.keyboard('B2');
+        }
+        const editor = document.activeElement;
+
+        await user.keyboard('{Enter}');
+
+        expect(onChange).not.toHaveBeenCalled();
+        expect(editor).toHaveFocus();
+        expect(text(1, 0)).toBe('Coffee');
+      },
+    );
+
     it('names the cell editor with the address of the cell', async () => {
       const { user } = setup();
       await user.click(cell(1, 1));
@@ -1444,6 +1475,145 @@ describe('Spreadsheet', () => {
   });
 
   describe('clipboard', () => {
+    it.each(['copy', 'cut', 'paste'] as const)(
+      'leaves the clipboard and cells alone after a cancelled %s',
+      async (type) => {
+        const cancel = (event: React.ClipboardEvent) => event.preventDefault();
+        const { user, onChange } = setup({
+          onCopyCapture: cancel,
+          onCutCapture: cancel,
+          onPasteCapture: cancel,
+        });
+        await user.click(cell(1, 0));
+
+        const contents = clipboard(type, 'Other text');
+
+        expect(text(1, 0)).toBe('Coffee');
+        expect(onChange).not.toHaveBeenCalled();
+        if (type !== 'paste') {
+          expect(contents).toBe('Other text');
+          expect(copiedData).toEqual({ 'text/plain': 'Other text' });
+        }
+      },
+    );
+
+    it.each(['body', 'formula bar'])(
+      'lets the grid cancel a paste to the %s and accepts the next one once',
+      async (where) => {
+        const capture = vi.fn((event: React.ClipboardEvent) => {
+          if (event.clipboardData.getData('text/plain') === 'Blocked') {
+            event.preventDefault();
+          }
+        });
+        const { user, onChange } = setup({ onPasteCapture: capture });
+        const target = where === 'body' ? document.body : formulaBar();
+
+        await user.click(cell(1, 0));
+
+        clipboard('paste', 'Blocked', target);
+
+        expect(capture).toHaveBeenCalledOnce();
+        expect(onChange).not.toHaveBeenCalled();
+        expect(text(1, 0)).toBe('Coffee');
+
+        clipboard('paste', 'Allowed', target);
+
+        expect(capture).toHaveBeenCalledTimes(2);
+        expect(onChange).toHaveBeenCalledOnce();
+        expect(text(1, 0)).toBe('Allowed');
+      },
+    );
+
+    it.each(['body', 'sibling'])(
+      'handles a paste to the %s without sending another paste to the page',
+      async (where) => {
+        const user = userEvent.setup();
+        const pageCapture = vi.fn();
+        const documentCapture = vi.fn();
+        const bubble = vi.fn();
+        const capture = vi.fn((event: React.ClipboardEvent) => {
+          event.persist();
+          if (event.clipboardData.getData('text/plain') === 'Blocked') {
+            event.preventDefault();
+          }
+        });
+        const onChange = vi.fn();
+        document.addEventListener('paste', documentCapture, true);
+        onTestFinished(() => {
+          document.removeEventListener('paste', documentCapture, true);
+        });
+
+        render(
+          <div onPasteCapture={pageCapture}>
+            <input aria-label="Other" />
+            <Spreadsheet
+              defaultValue={DATA}
+              onChange={onChange}
+              onPasteCapture={capture}
+              onPaste={bubble}
+            />
+          </div>,
+        );
+        const target =
+          where === 'body' ? document.body : screen.getByLabelText('Other');
+
+        await user.click(cell(1, 0));
+        clipboard('paste', 'Blocked', target);
+
+        expect(documentCapture).toHaveBeenCalledOnce();
+        expect(pageCapture).toHaveBeenCalledTimes(where === 'body' ? 0 : 1);
+        expect(capture).toHaveBeenCalledOnce();
+        const event = capture.mock.calls[0][0];
+        expect(event.nativeEvent).toBe(documentCapture.mock.calls[0][0]);
+        expect(event.clipboardData).toBe(event.nativeEvent.clipboardData);
+        expect(event.target).toBe(screen.getByRole('grid'));
+        expect(event.isDefaultPrevented()).toBe(true);
+        expect(bubble).toHaveBeenCalledOnce();
+        expect(onChange).not.toHaveBeenCalled();
+        expect(text(1, 0)).toBe('Coffee');
+
+        clipboard('paste', 'Allowed', target);
+
+        expect(documentCapture).toHaveBeenCalledTimes(2);
+        expect(pageCapture).toHaveBeenCalledTimes(where === 'body' ? 0 : 2);
+        expect(capture).toHaveBeenCalledTimes(2);
+        expect(bubble).toHaveBeenCalledTimes(2);
+        expect(onChange).toHaveBeenCalledOnce();
+        expect(text(1, 0)).toBe('Allowed');
+      },
+    );
+
+    it('stops a body paste at the sheet when capture stops propagation', async () => {
+      const bubble = vi.fn();
+      const { user, onChange } = setup({
+        onPasteCapture: (event) => event.stopPropagation(),
+        onPaste: bubble,
+      });
+
+      await user.click(cell(1, 0));
+      clipboard('paste', 'Blocked', document.body);
+
+      expect(onChange).not.toHaveBeenCalled();
+      expect(bubble).not.toHaveBeenCalled();
+    });
+
+    it('ignores a cancelled paste sent to the body', async () => {
+      const { user, onChange } = setup();
+      await user.click(cell(1, 0));
+      document.body.addEventListener(
+        'paste',
+        (event) => event.preventDefault(),
+        {
+          once: true,
+        },
+      );
+
+      clipboard('paste', 'Other text', document.body);
+
+      expect(text(1, 0)).toBe('Coffee');
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
     it('copies the values as tab separated text', async () => {
       const { user } = setup();
       await user.click(cell(2, 0));

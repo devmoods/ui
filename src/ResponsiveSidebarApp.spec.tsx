@@ -1877,6 +1877,7 @@ test('<ResponsiveSidebarAppSidebarSection /> opens and closes its content', asyn
 
   expect(button).toHaveAttribute('aria-expanded', 'false');
   expect(screen.queryByRole('region')).not.toBeInTheDocument();
+  expect(button).not.toHaveAttribute('aria-controls');
 });
 
 test('<ResponsiveSidebarAppSidebarSection defaultOpen={false} /> starts closed', async () => {
@@ -1888,6 +1889,9 @@ test('<ResponsiveSidebarAppSidebarSection defaultOpen={false} /> starts closed',
   );
 
   expect(screen.queryByText('Profile')).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Account' })).not.toHaveAttribute(
+    'aria-controls',
+  );
 
   await user.click(screen.getByRole('button', { name: 'Account' }));
 

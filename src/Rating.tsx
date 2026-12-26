@@ -10,6 +10,7 @@ import {
   useRef,
 } from 'react';
 
+import { watchRadioClick } from './checkedChange';
 import { useFormReset } from './useFormReset';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { useText } from './useText';
@@ -77,6 +78,9 @@ export function Rating({
   );
 
   const handleChange: ChangeEventHandler<HTMLInputElement> = (e) => {
+    if (e.nativeEvent.defaultPrevented) {
+      return;
+    }
     const newValue = parseInt(e.target.value, 10);
     setUncontrolledValue(newValue);
     onChange?.({
@@ -106,6 +110,12 @@ export function Rating({
       role="group"
       aria-disabled={disabled || undefined}
       {...props}
+      onClickCapture={(event) => {
+        if (valueProp !== undefined) {
+          watchRadioClick(event, ratingRef.current);
+        }
+        props.onClickCapture?.(event);
+      }}
       className={cx(styles.container, className)}
     >
       <div

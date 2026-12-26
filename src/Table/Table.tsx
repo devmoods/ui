@@ -770,6 +770,7 @@ export function SmartTable<T extends object>({
                 onClick={(e) => {
                   const target = e.target as Element;
                   if (
+                    !e.defaultPrevented &&
                     id != null &&
                     e.shiftKey &&
                     target.localName !== 'input' &&

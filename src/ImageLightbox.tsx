@@ -741,6 +741,7 @@ export function ImageLightbox({
       return;
     }
     clearTimeout(dismissTimeout.current);
+    clearTimeout(wheelTimeout.current);
     gesture.current = null;
     pointers.current.clear();
     pinched.current = false;
@@ -1077,7 +1078,10 @@ export function ImageLightbox({
             onPointerUp={onPointerUp}
             onPointerCancel={onPointerCancel}
           >
-            <div ref={observeViewport} className={styles.viewport}>
+            <div
+              ref={open ? observeViewport : undefined}
+              className={styles.viewport}
+            >
               <div ref={trackRef} className={styles.track}>
                 {hasMany && (
                   <Neighbor
@@ -1088,7 +1092,7 @@ export function ImageLightbox({
                 <div ref={stageRef} className={styles.stage}>
                   {image != null && (
                     <Image
-                      ref={observeImage}
+                      ref={open ? observeImage : undefined}
                       className={styles.image}
                       src={image.src}
                       alt={imageAlt(image, shownIndex)}
@@ -1132,7 +1136,7 @@ export function ImageLightbox({
 
             {showThumbnails && (
               <div
-                ref={observeStrip}
+                ref={open ? observeStrip : undefined}
                 className={styles.thumbnails}
                 role="toolbar"
                 aria-label={t('imageLightbox.thumbnails')}

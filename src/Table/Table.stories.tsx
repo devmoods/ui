@@ -245,6 +245,7 @@ export function ProductList() {
 /**
  * Pick rows with the checkboxes, then act on all of them at once. The
  * header checkbox picks every row, and is half checked when only some are.
+ * Cancel a click in `onClickCapture` to stop a range selection or sort.
  * Archived rows leave the list, and the selection drops them.
  */
 export function RowSelection() {
@@ -283,6 +284,7 @@ export function RowSelection() {
             <tr>
               <th style={{ width: 48 }}>
                 <Checkbox
+                  style={{ minWidth: 44 }}
                   aria-label="Select all products"
                   checked={selection.length > 0}
                   onChange={selection.toggleAll}
@@ -299,6 +301,7 @@ export function RowSelection() {
             <tr key={product.id}>
               <td>
                 <Checkbox
+                  style={{ minWidth: 44 }}
                   aria-label={`Select ${product.name}`}
                   value={product.id}
                   checked={selection.has(product.id)}

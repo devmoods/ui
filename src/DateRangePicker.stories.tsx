@@ -197,6 +197,9 @@ export function ReportPeriod() {
  * Without `value`, the field keeps its own range, starting at
  * `defaultValue`. A form reset goes back to it. With `startName` and
  * `endName`, the form gets the two dates in the same format in every locale.
+ * With `value`, a new range from the app replaces typed dates even when
+ * the app cancels a reset. If the handler moves focus and disables the
+ * surrounding fieldset, the field shows the saved range.
  */
 export function InAForm() {
   const [sent, setSent] = useState<string | null>(null);

@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 
 import { useHaptic } from './haptics';
 import { isPromiseLike } from './isPromiseLike';
+import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { cx, useForkedRef, withAs } from './utils';
 
 // How far the finger must move before we decide between pull and scroll.
@@ -33,7 +34,7 @@ interface Gesture {
   startX: number;
   startY: number;
   pulling: boolean;
-  armed: boolean;
+  state: 'tracking' | 'armed' | 'canceled';
 }
 
 /**
@@ -72,9 +73,13 @@ export const PullToRefresh = withAs<PullToRefreshProps, 'div'>(
     const haptic = useHaptic();
     const spinningRef = useRef(spinning);
     const hapticRef = useRef(haptic);
-    useEffect(() => {
+    const disarm = useRef<(() => void) | null>(null);
+    useSafeLayoutEffect(() => {
       spinningRef.current = spinning;
       hapticRef.current = haptic;
+      if (spinning) {
+        disarm.current?.();
+      }
     });
     // Set when a pull starts, so the click at the end of it can be stopped.
     const wasPulledRef = useRef(false);
@@ -109,6 +114,15 @@ export const PullToRefresh = withAs<PullToRefreshProps, 'div'>(
         }
       };
 
+      // A refresh can start after the last move. Keep blocking the
+      // browser's pull gesture, but don't refresh again on release.
+      disarm.current = () => {
+        if (gesture?.pulling) {
+          gesture.state = 'canceled';
+          setProgress(null);
+        }
+      };
+
       const onTouchStart = (e: TouchEvent) => {
         wasPulledRef.current = false;
         release.current = null;
@@ -119,7 +133,7 @@ export const PullToRefresh = withAs<PullToRefreshProps, 'div'>(
                 startX: e.touches[0].clientX,
                 startY: e.touches[0].clientY,
                 pulling: false,
-                armed: false,
+                state: 'tracking',
               }
             : null;
       };
@@ -162,17 +176,18 @@ export const PullToRefresh = withAs<PullToRefreshProps, 'div'>(
         // While refreshing, a new pull only stops the browser from taking
         // it, so it does not reload the page.
         if (spinningRef.current) {
-          gesture.armed = false;
-          setProgress(null);
+          disarm.current?.();
+        }
+        if (gesture.state === 'canceled') {
           return;
         }
         const progress = Math.min(1, Math.max(0, dy) / PULL_DISTANCE);
         setProgress(progress);
-        const wasArmed = gesture.armed;
-        gesture.armed = progress === 1;
+        const wasArmed = gesture.state === 'armed';
+        gesture.state = progress === 1 ? 'armed' : 'tracking';
         // A light tick when the pull is far enough. Armed first, so a
         // haptic handler that throws does not stop the refresh.
-        if (gesture.armed && !wasArmed) {
+        if (gesture.state === 'armed' && !wasArmed) {
           hapticRef.current('impact');
         }
       };
@@ -187,7 +202,7 @@ export const PullToRefresh = withAs<PullToRefreshProps, 'div'>(
       // Clear the indicator even if a child stops React propagation. Wait
       // for the child's bubbling onTouchEnd before starting the refresh.
       const onTouchEnd = (event: TouchEvent) => {
-        release.current = gesture?.armed ? event : null;
+        release.current = gesture?.state === 'armed' ? event : null;
         end();
       };
 
@@ -225,6 +240,7 @@ export const PullToRefresh = withAs<PullToRefreshProps, 'div'>(
       });
       update();
       return () => {
+        disarm.current = null;
         release.current = null;
         setProgress(null);
         cancelAnimationFrame(frame);
@@ -273,7 +289,11 @@ export const PullToRefresh = withAs<PullToRefreshProps, 'div'>(
           const pull = release.current;
           release.current = null;
           props.onTouchEnd?.(event);
-          if (pull === event.nativeEvent && !event.defaultPrevented) {
+          if (
+            pull === event.nativeEvent &&
+            !event.defaultPrevented &&
+            !spinningRef.current
+          ) {
             spinningRef.current = true;
             setMinSpin(true);
             const result = onRefresh();

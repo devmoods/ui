@@ -7,7 +7,13 @@ import { storybookTheme } from './helpers';
 // background of the nearest parent that has one, up to <html>). See-through colors are
 // painted over what is behind them.
 function seen(button: Locator) {
-  return button.evaluate((node) => {
+  return button.evaluate(async (node) => {
+    // Even with reduced motion the border can still be transitioning
+    // from transparent when the variant changes.
+    await Promise.allSettled(
+      node.getAnimations().map((animation) => animation.finished),
+    );
+
     const context = document.createElement('canvas').getContext('2d')!;
     const paint = (...layers: string[]) => {
       for (const layer of layers) {

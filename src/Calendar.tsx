@@ -168,6 +168,11 @@ function clampToBounds(date: Date, minDate?: Date, maxDate?: Date) {
   const min = minDate ? normalizeDay(minDate) : undefined;
   const max = maxDate ? normalizeDay(maxDate) : undefined;
 
+  // Keep the candidate in the month the user navigated to while no day
+  // is allowed. Either limit can be in a different month.
+  if (min && max && isAfter(min, max)) {
+    return next;
+  }
   if (min && isBefore(next, min)) {
     return min;
   }
@@ -336,6 +341,10 @@ function allowedFocusDay(
   const monthEnd = normalizeDay(endOfMonth(visibleMonth));
   const minDay = minDate && normalizeDay(minDate);
   const maxDay = maxDate && normalizeDay(maxDate);
+  // With no allowed day, skip the search until the limits allow a choice.
+  if (minDay && maxDay && isAfter(minDay, maxDay)) {
+    return focusedDate;
+  }
   const min = minDay && isAfter(minDay, monthStart) ? minDay : monthStart;
   const max = maxDay && isBefore(maxDay, monthEnd) ? maxDay : monthEnd;
   const inMonth = nearestAllowedDay(focusedDate, min, max, predicate);

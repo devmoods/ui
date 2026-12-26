@@ -11,6 +11,19 @@ import { watchDialogEscape } from './testDialogEscape';
 import { createTheme } from './theme';
 import { ThemeScope } from './ThemeScope';
 
+test('a zero title names the popover', async () => {
+  const user = userEvent.setup();
+  render(
+    <Popover title={0} content="Results">
+      Open
+    </Popover>,
+  );
+
+  await user.click(screen.getByText('Open'));
+
+  expect(await screen.findByRole('dialog')).toHaveAccessibleName('0');
+});
+
 test('<Popover /> opens and closes', async () => {
   render(
     <Popover title="Title" content="Popover content" arrow className="custom">

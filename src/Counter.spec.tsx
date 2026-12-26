@@ -19,6 +19,39 @@ function Controlled(props: Parameters<typeof Counter>[0]) {
 const input = () => screen.getByRole('spinbutton');
 
 test.each([
+  { min: 0.5, max: 3, initial: 0.5 },
+  { min: 0, max: 1.5, initial: 1 },
+])('submits a step with limits $min to $max', async ({ min, max, initial }) => {
+  const user = userEvent.setup();
+  const submit = vi.fn();
+  render(
+    <LocaleProvider locale="nb">
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          submit(new FormData(event.currentTarget).get('amount'));
+        }}
+      >
+        <Counter
+          name="amount"
+          label="Amount"
+          min={min}
+          max={max}
+          defaultValue={initial}
+        />
+        <button type="submit">Send</button>
+      </form>
+    </LocaleProvider>,
+  );
+
+  await user.click(screen.getByRole('button', { name: 'Øk' }));
+  await user.click(screen.getByText('Send'));
+
+  expect(input()).toHaveValue('1,5');
+  expect(submit).toHaveBeenCalledWith('1.5');
+});
+
+test.each([
   ['readOnly', '{Tab}'],
   ['disabled', '{Enter}'],
   ['fieldset', '{Tab}'],

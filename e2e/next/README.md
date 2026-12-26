@@ -93,6 +93,9 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   It also checks a canceled checkbox or switch click followed by a normal
   click or a synchronous form reset. If the app cancels the change and
   updates `checked`, the next click, accessible state and form follow it.
+  For `Rating` and `ThemePicker` it checks a canceled label click that
+  selects a third option, with and without stopping propagation, followed
+  by an accepted click on the same label.
 - `tests/field-layout.spec.ts` checks touch targets, slider feedback,
   multi-touch release, slow and fast pulls, native scroll handling, taps
   and fill drags in narrow spreadsheet columns, disabled checkmarks, RTL
@@ -102,7 +105,9 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   Chromium, Firefox and WebKit.
 - `tests/upload-list.spec.ts` checks the pictures in an `UploadList`, where
   focus goes when a file is removed or tried again, the tap area on a photo,
-  and that an empty list makes no gap. Runs in Chromium, Firefox and WebKit.
+  and that an empty list makes no gap. It also checks that focus stays
+  on the file field when the app moves it there after removing the last
+  file. Runs in Chromium, Firefox and WebKit.
 - `tests/content-layout.spec.ts` checks footer buttons, nested lists and
   tables, dense alerts, long hero text and bars in forced colors.
 - `tests/header-actions.spec.ts` keeps header actions on one row on a phone.
@@ -248,7 +253,10 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   does not swipe, and a double-tap goes back to fit size.
 - `tests/spreadsheet.spec.ts`: `Spreadsheet` with a mouse (editing,
   formulas, selecting by dragging, copy, cut and paste), a grid taller
-  than the window, and touch. Runs in Chromium, Firefox and WebKit.
+  than the window, and touch. It checks that `onPasteCapture` can cancel
+  a keyboard paste, including when Firefox sends it to the body, and
+  that the next paste applies once. The document sees each paste once.
+  Runs in Chromium, Firefox and WebKit.
 - `tests/toast.spec.ts`: a mouse press on a toast that is let go outside
   it. The toast still closes, and does not follow the mouse after (#202).
   Runs in Chromium, Firefox and WebKit, as pointer events differ.

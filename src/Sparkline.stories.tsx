@@ -145,6 +145,31 @@ export function InAList() {
   );
 }
 
+/** A month of daily orders in a narrow column. Drag across the bars to read each day. */
+export function DailyOrders() {
+  const orders = [
+    8, 14, 9, 13, 19, 4, 6, 10, 15, 11, 22, 17, 5, 3, 12, 13, 16, 9, 18, 8, 2,
+    15, 17, 21, 13, 24, 5, 4, 18, 22,
+  ];
+  return (
+    <Card title="June orders" style={{ maxWidth: 320 }}>
+      <Stack horizontal alignItems="center" justifyContent="space-between">
+        <span className="dmk-text-title2">
+          {orders.reduce((a, b) => a + b, 0)}
+        </span>
+        <Sparkline
+          variant="bar"
+          style={{ width: 90 }}
+          height={48}
+          data={orders}
+          labels={orders.map((_, index) => `June ${index + 1}`)}
+          aria-label="Orders per day in June"
+        />
+      </Stack>
+    </Card>
+  );
+}
+
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 // The watch was charging on Thursday, so that day has no value.
 const STEPS = [8240, 11030, 6410, NaN, 9870, 14520, 7300];

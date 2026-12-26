@@ -9,6 +9,7 @@ import {
 import { IoIosCheckmarkCircle } from 'react-icons/io';
 
 import { Button } from './Button';
+import { watchRadioClick } from './checkedChange';
 import { convertToDarkTheme, type Theme, useDarkMode } from './theme';
 import { ThemeScope } from './ThemeScope';
 import { useResetChecked } from './useFormReset';
@@ -66,11 +67,19 @@ export function ThemePicker({
   const t = useText();
   const [darkMode] = useDarkMode();
   const generatedName = useId();
+  const optionsRef = useRef<HTMLDivElement>(null);
 
   return (
-    <fieldset {...props} className={cx(styles.picker, className)}>
+    <fieldset
+      {...props}
+      onClickCapture={(event) => {
+        watchRadioClick(event, optionsRef.current);
+        props.onClickCapture?.(event);
+      }}
+      className={cx(styles.picker, className)}
+    >
       <legend className={styles.legend}>{label}</legend>
-      <div className={styles.options}>
+      <div className={styles.options} ref={optionsRef}>
         {options.map((option) => {
           const theme = darkMode
             ? (option.darkTheme ?? darkPreview(option.theme))
@@ -81,6 +90,7 @@ export function ThemePicker({
             // oxlint-disable-next-line jsx-a11y/label-has-associated-control
             <label key={option.value} className={styles.option}>
               <ThemeRadio
+                form={props.form}
                 name={name ?? generatedName}
                 value={option.value}
                 checked={checked}
@@ -133,6 +143,7 @@ function ThemeRadio({
   ...props
 }: {
   name: string;
+  form?: string;
   value: string;
   checked: boolean;
   onChange: () => void;
@@ -146,7 +157,11 @@ function ThemeRadio({
       type="radio"
       className={styles.input}
       checked={checked}
-      onChange={onChange}
+      onChange={(event) => {
+        if (!event.nativeEvent.defaultPrevented) {
+          onChange();
+        }
+      }}
     />
   );
 }

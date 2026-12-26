@@ -15,6 +15,25 @@ const options = [
   { value: 'blue', label: 'Blue', theme: blue, darkTheme: blueDark },
 ];
 
+test('submits the chosen theme with an external form', () => {
+  render(
+    <>
+      <form id="settings" aria-label="Settings" />
+      <ThemePicker
+        label="Theme"
+        name="theme"
+        form="settings"
+        options={options}
+        value="green"
+        onChange={vi.fn()}
+      />
+    </>,
+  );
+
+  const form = screen.getByRole<HTMLFormElement>('form');
+  expect(new FormData(form).get('theme')).toBe('green');
+});
+
 test('<ThemeScope /> sets the theme variables on its element', () => {
   render(
     <ThemeScope theme={green} className="custom" style={{ padding: 4 }}>

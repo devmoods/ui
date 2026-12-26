@@ -209,6 +209,47 @@ test.describe('with a mouse', () => {
     );
   });
 
+  test('the grid can cancel a keyboard paste and accept the next one once', async ({
+    page,
+  }) => {
+    await expectCleanHydration(page, '/spreadsheet');
+
+    await page.evaluate(() => {
+      document.addEventListener(
+        'paste',
+        () => {
+          const { dataset } = document.body;
+          dataset.captures = String(Number(dataset.captures ?? 0) + 1);
+        },
+        true,
+      );
+    });
+
+    const paste = async (text: string) => {
+      await address(page).fill(text);
+      await address(page).selectText();
+      await page.keyboard.press('ControlOrMeta+c');
+      await page.keyboard.press('Escape');
+      await cell(page, 1, 0).click();
+      await page.evaluate(() => window.getSelection()?.removeAllRanges());
+      await page.keyboard.press('ControlOrMeta+v');
+    };
+
+    await paste('Blocked');
+
+    await expect(page.locator('body')).toHaveAttribute('data-captures', '1');
+    await expect(page.getByLabel('Pastes')).toHaveText('1');
+    await expect(page.getByLabel('Changes')).toHaveText('0');
+    await expect(cell(page, 1, 0)).toHaveText('Coffee');
+
+    await paste('Allowed');
+
+    await expect(page.locator('body')).toHaveAttribute('data-captures', '2');
+    await expect(page.getByLabel('Pastes')).toHaveText('2');
+    await expect(page.getByLabel('Changes')).toHaveText('1');
+    await expect(cell(page, 1, 0)).toHaveText('Allowed');
+  });
+
   test('pastes text from outside the grid', async ({ page }) => {
     await expectCleanHydration(page, '/spreadsheet');
     // Text from a field on the page, as if from another app.
@@ -219,6 +260,9 @@ test.describe('with a mouse', () => {
     await cell(page, 4, 0).click();
     await page.keyboard.press('ControlOrMeta+v');
 
+    await expect(page.getByLabel('Pastes')).toHaveText('1');
+    await expect(page.getByLabel('Page captures')).toHaveText('1');
+    await expect(page.getByLabel('Changes')).toHaveText('1');
     await expect(cell(page, 4, 0)).toHaveText('Milk');
     await expect(cell(page, 4, 1)).toHaveText('Oat');
     await expect(page.getByRole('grid')).toBeFocused();

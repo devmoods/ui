@@ -1085,6 +1085,40 @@ describe('useHotkeys', () => {
       expect(callback).toHaveBeenCalledTimes(1);
     });
 
+    it('runs inside a modal that displays the target through a slot', async () => {
+      const user = userEvent.setup();
+      const scoped = vi.fn();
+      const page = vi.fn();
+
+      function Page() {
+        const ref = useRef<HTMLButtonElement>(null);
+        useHotkeys('n', scoped, { target: ref, preventDefault: false });
+        useHotkeys('n', page);
+
+        return (
+          <div data-testid="host">
+            <button type="button" ref={ref}>
+              Next
+            </button>
+          </div>
+        );
+      }
+
+      render(<Page />);
+      const root = screen.getByTestId('host').attachShadow({ mode: 'open' });
+      const dialog = document.createElement('div');
+      dialog.setAttribute('role', 'dialog');
+      dialog.setAttribute('aria-modal', 'true');
+      dialog.append(document.createElement('slot'));
+      root.append(dialog);
+
+      await user.click(screen.getByText('Next'));
+      await user.keyboard('n');
+
+      expect(scoped).toHaveBeenCalledOnce();
+      expect(page).not.toHaveBeenCalled();
+    });
+
     it('does not run for a key in a modal in a shadow root', () => {
       // ignoreInputs would skip a key in a shadow root anyway.
       const { callback } = setup(

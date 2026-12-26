@@ -1,7 +1,4 @@
 {
-  "phone tap-target Calendar": {
-    "tap-target": 84
-  },
   "phone tap-target LinkOverlay": {
     "tap-target": 1
   },
@@ -9,6 +6,6 @@
     "tap-target": 3
   },
   "phone tap-target Table": {
-    "tap-target": 16
+    "tap-target": 9
   }
 }

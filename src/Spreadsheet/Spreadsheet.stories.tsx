@@ -60,7 +60,11 @@ export function Playground() {
         = for a formula, like =SUM(B2:D2). Drag or hold Shift to select, and
         copy and paste to and from Excel or Google Sheets. Drag the small square
         in the corner of the selection to fill. Only the cells on screen are
-        rendered, so it stays fast with 100 000 rows.
+        rendered, so it stays fast with 100 000 rows. To stop a cut before it
+        clears cells, call <code>preventDefault()</code> in{' '}
+        <code>onCutCapture</code>. Use <code>onPasteCapture</code> to check a
+        paste before it changes the cells, and <code>onKeyDownCapture</code> to
+        cancel Enter while editing.
       </Intro>
       <PlaygroundLayout
         code={code}
