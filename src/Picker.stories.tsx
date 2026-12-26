@@ -61,9 +61,9 @@ export function Playground() {
         Picker lets the user choose from a list, like a native select, but with
         search, icons, descriptions, groups and more than one choice. It has the
         keys of a native select: arrows, Home, End and typing the first letters.
-        With a <code>name</code> it is sent with a form. On phones the options
-        open in a sheet from the bottom. Use <code>Select</code> for short and
-        plain lists.
+        Space opens the list after a pause in typing. With a <code>name</code>{' '}
+        it is sent with a form. On phones the options open in a sheet from the
+        bottom. Use <code>Select</code> for short and plain lists.
       </Intro>
       <PlaygroundLayout
         code={code}

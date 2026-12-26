@@ -332,6 +332,20 @@ test('a space is part of a word typed on a closed field', async () => {
   expect(screen.queryByRole('listbox')).toBeNull();
 });
 
+test('a space opens the list again after typeahead expires', async () => {
+  const { user, field } = renderPicker();
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(1000);
+  onTestFinished(() => clock.mockRestore());
+  act(() => field.focus());
+  await user.keyboard('b');
+  expect(field).toHaveTextContent('Banana');
+
+  clock.mockReturnValue(2000);
+  await user.keyboard(' ');
+
+  expect(await listbox()).toBeVisible();
+});
+
 test('a space on a closed field without a word opens the list', async () => {
   const { user, field } = renderPicker();
   act(() => field.focus());

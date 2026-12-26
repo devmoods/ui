@@ -1092,6 +1092,8 @@ export function PriceRange() {
   `value` is a string or `null`, and `onChange(value)` gets the value, not
   an event. With `multiple` the value is a list of strings. The search
   field shows by itself with more than 10 options (`searchable` to choose).
+  With one choice and no search field, typing the first letters selects
+  a match. Space continues a word or opens the list after a pause.
   Search ignores case and accents: `cafe` finds `Café`, and `a` finds `å`.
   `ø` and `æ` are letters of their own. `clearable` adds a button that clears the value. With `name` the value is
   sent with a form like a native select, and `required` and form reset

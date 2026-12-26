@@ -798,9 +798,17 @@ export function Picker(props: PickerProps) {
       e.key.length !== 1 ||
       e.altKey ||
       e.ctrlKey ||
-      e.metaKey ||
-      (e.key === ' ' && !typeahead.current.text)
+      e.metaKey
     ) {
+      return;
+    }
+    const now = Date.now();
+    const previous =
+      now - typeahead.current.time < TYPEAHEAD_TIMEOUT
+        ? typeahead.current.text
+        : '';
+    // Space opens the list unless it continues a word like "New York".
+    if (e.key === ' ' && !previous) {
       return;
     }
     if (searchable) {
@@ -815,11 +823,6 @@ export function Picker(props: PickerProps) {
       return;
     }
     e.preventDefault();
-    const now = Date.now();
-    const previous =
-      now - typeahead.current.time < TYPEAHEAD_TIMEOUT
-        ? typeahead.current.text
-        : '';
     const text = previous + searchText(e.key);
     typeahead.current = { text, time: now };
     // Pressing one letter again goes to the next option with it. More
