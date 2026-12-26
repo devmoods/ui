@@ -19,6 +19,18 @@
   }
 }
 
+// In a narrow card, use just enough of the side padding for seven
+// 44px days. On smaller screens the calendar still fits the card.
+@media (pointer: coarse) {
+  .dates {
+    margin-inline: clamp(
+      calc(-1 * var(--spacing-m)),
+      calc((100% - 7 * 44px) / 2),
+      0px
+    );
+  }
+}
+
 .heading {
   margin: 0;
   font-size: inherit;

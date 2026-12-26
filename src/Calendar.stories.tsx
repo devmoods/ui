@@ -59,17 +59,19 @@ export function Appointment() {
       description="Klipp & Krøll, Torggata 12. Women's cut, 45 minutes."
     >
       <div className={styles.columns}>
-        <Calendar
-          aria-label="Day"
-          value={date}
-          onChange={(day) => {
-            setDate(day);
-            setTime(null);
-          }}
-          minDate={first}
-          maxDate={addDays(first, 42)}
-          isDateDisabled={(day) => day.getDay() === 0}
-        />
+        <div className={styles.dates}>
+          <Calendar
+            aria-label="Day"
+            value={date}
+            onChange={(day) => {
+              setDate(day);
+              setTime(null);
+            }}
+            minDate={first}
+            maxDate={addDays(first, 42)}
+            isDateDisabled={(day) => day.getDay() === 0}
+          />
+        </div>
         <Stack spacing="m">
           {date ? (
             <>
@@ -148,17 +150,19 @@ export function CabinStay() {
       }
     >
       <Stack spacing="m" marginTop="m">
-        <DateRangeCalendar
-          aria-label="Arrival and departure"
-          value={range}
-          onChange={setRange}
-          minDate={today()}
-          caption={
-            range?.start && !range.end
-              ? 'Now pick the day you leave.'
-              : 'Check-in from 15:00, check-out by 12:00.'
-          }
-        />
+        <div className={styles.dates}>
+          <DateRangeCalendar
+            aria-label="Arrival and departure"
+            value={range}
+            onChange={setRange}
+            minDate={today()}
+            caption={
+              range?.start && !range.end
+                ? 'Now pick the day you leave.'
+                : 'Check-in from 15:00, check-out by 12:00.'
+            }
+          />
+        </div>
         <div className={styles.summary} aria-live="polite">
           {count > 0 ? (
             <>
