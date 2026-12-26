@@ -483,7 +483,7 @@ function TimePickerContent({
 
   const handleTyping = (text: string) => {
     // Text that is changed back is not typed text. Reading it would lose what
-    // it does not show, like the time of a date.
+    // it does not show, like the seconds.
     setHasUserInput(text !== formattedValue);
     setTextValue(text);
   };
