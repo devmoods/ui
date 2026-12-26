@@ -50,7 +50,7 @@ export interface MessageInputProps extends Omit<
   start?: ReactNode;
   /**
    * How tall the field grows before the text scrolls. Default: `140px`, or
-   * less on a low screen.
+   * less on a low screen. There is always room for one line.
    */
   maxHeight?: CSSProperties['maxHeight'];
   label?: ReactNode;
@@ -88,6 +88,7 @@ export function MessageInput({
   const reactId = useId();
   const inputId = id || reactId;
   const fieldRef = useRef<HTMLTextAreaElement>(null);
+  const boxRef = useRef<HTMLDivElement>(null);
   const forkedRef = useForkedRef(ref, fieldRef);
   const [isSending, setSending] = useState(false);
 
@@ -102,15 +103,20 @@ export function MessageInput({
   }, []);
   useFormReset(
     fieldRef,
-    (field) => setHasText(hasContent(field.value)),
+    (field) => {
+      // The browser skipped the value setter. Without this, React does not
+      // see a change back to the text from before the reset.
+      const text = field.value;
+      field.value = text;
+      setHasText(hasContent(text));
+    },
     !isControlled,
   );
 
   const pending = isPending || isSending;
+  const isLocked = pending || readOnly;
   const canSend =
-    (canSubmit ?? (isControlled ? hasContent(value) : hasText)) &&
-    !pending &&
-    !readOnly;
+    !isLocked && (canSubmit ?? (isControlled ? hasContent(value) : hasText));
 
   // Only the text that was sent. The user can have written more.
   const clear = (sent: string) => {
@@ -129,11 +135,16 @@ export function MessageInput({
 
   const submit = () => {
     const field = fieldRef.current;
-    if (!canSend || !field || isDisabledField(field)) {
+    if (!field || isLocked || isDisabledField(field)) {
       return;
     }
 
+    // Not `canSend`, as code can change the text without an event.
     const text = field.value;
+    if (!(canSubmit ?? hasContent(text))) {
+      return;
+    }
+
     const result = onSubmit(text);
     if (!isPromiseLike(result)) {
       clear(text);
@@ -172,18 +183,24 @@ export function MessageInput({
     }
   };
 
-  // A press on a button takes focus from the field, and that closes the
-  // keyboard on a phone. The click still comes.
-  const keepKeyboard = (event: MouseEvent<HTMLElement>) => {
+  const handleMouseDown = (event: MouseEvent<HTMLElement>) => {
     const target = event.target as Element;
     const field = fieldRef.current;
-    if (
-      field?.matches(':focus') &&
-      // Not in a menu, which React also sends here.
-      event.currentTarget.contains(target) &&
-      target.closest('button, label, [role="button"]')
-    ) {
+    // Not in a menu, which React also sends here.
+    if (!field || !event.currentTarget.contains(target)) {
+      return;
+    }
+
+    if (target.closest('button, label, [role="button"]')) {
+      // A press on a button takes focus from the field, and that closes the
+      // keyboard on a phone. The click still comes.
+      if (field.matches(':focus')) {
+        event.preventDefault();
+      }
+    } else if (target !== field && boxRef.current?.contains(target)) {
+      // The empty part of the box over the send button.
       event.preventDefault();
+      field.focus();
     }
   };
 
@@ -193,10 +210,10 @@ export function MessageInput({
       {hint && <HelperText id={`${inputId}_hint`}>{hint}</HelperText>}
 
       {/* oxlint-disable-next-line jsx_a11y/no-static-element-interactions */}
-      <div className={styles.row} onMouseDown={keepKeyboard}>
+      <div className={styles.row} onMouseDown={handleMouseDown}>
         {!isEmptyNode(start) && <div className={styles.start}>{start}</div>}
 
-        <div className={styles.box}>
+        <div ref={boxRef} className={styles.box}>
           <Input
             rows={1}
             enterKeyHint="send"
@@ -208,6 +225,8 @@ export function MessageInput({
             id={inputId}
             className={styles.field}
             inputClassName={styles.text}
+            // The send button lies over it.
+            endAdornment={<span className={styles.room} />}
             disabled={disabled}
             readOnly={readOnly}
             value={isControlled ? value : undefined}

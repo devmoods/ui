@@ -57,12 +57,14 @@
   }
 }
 
-// Also out of the tab order, when it has faded.
 .hidden {
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transition:
-    opacity 0.2s,
-    visibility 0s 0.2s;
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      opacity 0.2s,
+      visibility 0s 0.2s;
+  }
 }

@@ -94,7 +94,7 @@ export function Playground() {
  * done, and the text stays if it fails.
  */
 export function WithAPicture() {
-  const [picture, setPicture] = useState<string>();
+  const [picture, setPicture] = useState<{ name: string }>();
   const [sent, setSent] = useState<string[]>([]);
 
   return (
@@ -108,11 +108,11 @@ export function WithAPicture() {
       </ul>
       {picture && (
         <Stack horizontal spacing="s" alignItems="center">
-          <span>{picture}</span>
+          <span>{picture.name}</span>
           <Button
             variant="text"
             icon={<HiOutlineXMark />}
-            aria-label={`Remove ${picture}`}
+            aria-label={`Remove ${picture.name}`}
             onClick={() => setPicture(undefined)}
           />
         </Stack>
@@ -124,7 +124,7 @@ export function WithAPicture() {
             variant="text"
             icon={<HiOutlinePhoto />}
             aria-label="Add a picture"
-            onClick={() => setPicture('receipt.jpg')}
+            onClick={() => setPicture({ name: 'receipt.jpg' })}
           />
         }
         canSubmit={picture ? true : undefined}
@@ -132,9 +132,10 @@ export function WithAPicture() {
           await new Promise((resolve) => setTimeout(resolve, 1000));
           setSent((messages) => [
             ...messages,
-            [picture, text.trim()].filter(Boolean).join(': '),
+            [picture?.name, text.trim()].filter(Boolean).join(': '),
           ]);
-          setPicture(undefined);
+          // Not a picture that was added while this was sent.
+          setPicture((current) => (current === picture ? undefined : current));
         }}
       />
     </Stack>

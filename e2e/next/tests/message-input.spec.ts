@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 
-import { expectCleanHydration } from './helpers';
+import { expectCleanHydration, watchErrors } from './helpers';
 
 const field = (page: Page) => page.getByRole('textbox', { name: 'Message' });
 
@@ -48,22 +48,45 @@ test('the send button is at the end of the line, also from right to left', async
     const box = (await field(page).boundingBox())!;
     const button = (await send(page).boundingBox())!;
 
+    const outer = (await field(page).locator('..').boundingBox())!;
+
     return {
-      left: Math.round(button.x - box.x),
-      right: Math.round(box.x + box.width - button.x - button.width),
+      inBox: {
+        left: button.x - outer.x,
+        right: outer.x + outer.width - button.x - button.width,
+      },
+      // How far the field goes under the button.
+      overlap: Math.min(
+        box.x + box.width - button.x,
+        button.x + button.width - box.x,
+      ),
     };
   };
 
-  expect((await ends()).right).toBeLessThan(8);
-  await expect(field(page)).toHaveCSS('padding-right', '44px');
+  const long = 'A long text that must not go under the button '.repeat(2);
+  await field(page).fill(long);
 
-  await page.evaluate(() => {
-    document.documentElement.dir = 'rtl';
-  });
+  // In the last two, a part of the page goes the other way.
+  for (const [outer, inner, end] of [
+    ['ltr', 'ltr', 'right'],
+    ['rtl', 'rtl', 'left'],
+    ['rtl', 'ltr', 'right'],
+    ['ltr', 'rtl', 'left'],
+  ] as const) {
+    await page.evaluate(
+      ([root, part]) => {
+        document.documentElement.dir = root;
+        document.body.dir = part;
+      },
+      [outer, inner],
+    );
 
-  expect((await ends()).left).toBeLessThan(8);
-  await expect(field(page)).toHaveCSS('padding-left', '44px');
-  await expect(field(page)).toHaveCSS('padding-right', '14px');
+    const { inBox, overlap } = await ends();
+
+    expect(Math.round(inBox[end])).toBe(5);
+    // Only its padding, not its text.
+    expect(overlap).toBeLessThan(14);
+  }
 });
 
 test.describe('on a phone', () => {
@@ -92,7 +115,109 @@ test('ScrollToEndButton can only be reached while it shows', async ({
   await page.getByRole('button', { name: 'Toggle' }).click();
   await expect(page.getByRole('button', { name: 'Latest' })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Toggle' }).click();
+  // Not while it fades out either.
+  const toggle = page.getByRole('button', { name: 'Toggle' });
+  await page.addStyleTag({
+    content: '* { transition: visibility 60s 60s !important; }',
+  });
+  await toggle.click();
+  await expect(latest).toHaveCSS('visibility', 'visible');
+  const gotFocus = await latest.evaluate((element) => {
+    element.focus();
+    return document.activeElement === element;
+  });
+
+  expect(gotFocus).toBe(false);
+});
+
+test('a low limit has room for one line and the send button', async ({
+  page,
+}) => {
+  await expectCleanHydration(page, '/message-input/limits');
+  const low = page.getByRole('textbox', { name: 'Low' });
+  const boxOf = async () => (await low.locator('..').boundingBox())!;
+
+  expect((await boxOf()).height).toBeGreaterThanOrEqual(44);
+
+  // The hit area of the send button ends where the button over it starts.
+  const box = await boxOf();
+  await page.mouse.click(box.x + box.width - 22, box.y - 2);
+  await expect(page.getByRole('button', { name: 'Tapped 1' })).toBeVisible();
+  await expect(page.getByText('Sent: nothing')).toBeVisible();
+
+  await page.mouse.click(box.x + box.width - 22, box.y + 2);
+  await expect(page.getByText('Sent: Hi')).toBeVisible();
+
+  // The limit follows the height of the screen, and it can be very low.
+  await page.setViewportSize({ width: 390, height: 120 });
+  const other = page.getByRole('textbox', { name: 'Fails first' });
+  const height = (await other.locator('..').boundingBox())!.height;
+
+  expect(height).toBeGreaterThanOrEqual(44);
+});
+
+test('keeps the text when the promise fails, and the app sees the error', async ({
+  page,
+}) => {
+  await expectCleanHydration(page, '/message-input/limits');
+  const errors = watchErrors(page);
+  const message = page.getByRole('textbox', { name: 'Fails first' });
+
+  await message.fill('Hi there');
+  await message.press('Enter');
+
+  // Only this error, and only once.
+  await expect.poll(() => errors.length).toBe(1);
+  expect(errors[0]).toContain('No network');
+  await expect(message).toHaveValue('Hi there');
+
+  await message.press('Enter');
+
+  await expect(page.getByText('Sent: Hi there')).toBeVisible();
+  await expect(message).toHaveValue('');
+  expect(errors).toHaveLength(1);
+});
+
+test('the example in the guide follows new messages', async ({ page }) => {
+  await expectCleanHydration(page, '/message-input/thread');
+  const log = page.getByRole('log');
+  const latest = page.getByText('Latest');
+  const fromEnd = () =>
+    log.evaluate((element) =>
+      Math.round(
+        element.scrollHeight - element.scrollTop - element.clientHeight,
+      ),
+    );
+  const write = async (text: string) => {
+    await field(page).fill(text);
+    await field(page).press('Enter');
+    await expect(log.getByText(text, { exact: true })).toBeAttached();
+  };
+
+  for (let index = 1; index <= 30; index++) {
+    await write(`Message ${index}`);
+  }
+
+  expect(
+    await log.evaluate(
+      (element) => element.scrollHeight > element.clientHeight + 100,
+    ),
+  ).toBe(true);
+  await expect.poll(fromEnd).toBeLessThanOrEqual(1);
+  await expect(latest).toBeHidden();
+
+  // The user reads old messages.
+  await log.evaluate((element) => element.scrollTo(0, 0));
+  await expect(latest).toBeVisible();
+
+  await write('One more');
+
+  expect(await log.evaluate((element) => element.scrollTop)).toBe(0);
+  await expect(latest).toBeVisible();
+
+  await latest.click();
+
+  await expect.poll(fromEnd).toBeLessThanOrEqual(1);
   await expect(latest).toBeHidden();
 });
 

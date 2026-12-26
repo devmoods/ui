@@ -1,9 +1,11 @@
-// The rules of all form fields are in formControls.conformance.spec.tsx.
+// The rules of all form fields are in formControls.conformance.spec.tsx. Sizes,
+// and a promise that fails, are in e2e/next/tests/message-input.spec.ts.
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { type ComponentProps, useState } from 'react';
 
 import { MessageInput } from './MessageInput';
+import { WithAPicture } from './MessageInput.stories';
 
 const field = () => screen.getByRole<HTMLTextAreaElement>('textbox');
 
@@ -19,13 +21,11 @@ function setup(props: Partial<ComponentProps<typeof MessageInput>> = {}) {
 
 function deferred() {
   let resolve!: () => void;
-  let reject!: (reason: unknown) => void;
-  const promise = new Promise<void>((onResolve, onReject) => {
+  const promise = new Promise<void>((onResolve) => {
     resolve = onResolve;
-    reject = onReject;
   });
 
-  return { promise, resolve, reject };
+  return { promise, resolve };
 }
 
 test('Enter sends the text and empties the field, which keeps focus', async () => {
@@ -188,28 +188,6 @@ test('keeps what the user wrote while the message was sent', async () => {
   expect(field()).toHaveValue('Hi again');
 });
 
-test('keeps the text when the promise fails, and the app sees the error', async () => {
-  const request = deferred();
-  const { user } = setup({ onSubmit: () => request.promise });
-  const reported = new Promise((resolve) => {
-    // Vitest fails on errors that nobody handles, so take its place.
-    const others = process.listeners('unhandledRejection');
-    process.removeAllListeners('unhandledRejection');
-    process.once('unhandledRejection', (reason) => {
-      others.forEach((listener) => process.on('unhandledRejection', listener));
-      resolve(reason);
-    });
-  });
-  const error = new Error('No network');
-
-  await user.type(field(), 'Hi{Enter}');
-  await act(async () => request.reject(error));
-
-  await expect(reported).resolves.toBe(error);
-  expect(field()).toHaveValue('Hi');
-  expect(sendButton()).not.toHaveAttribute('aria-disabled');
-});
-
 test('the app empties a field it controls', async () => {
   const user = userEvent.setup();
   const onSubmit = vi.fn();
@@ -273,27 +251,116 @@ test('gives onPaste and other props to the field', async () => {
   expect(field()).toHaveAttribute('placeholder', 'Write');
 });
 
-test('the send button follows a form reset', async () => {
-  const user = userEvent.setup();
-  render(
-    <form data-testid="form">
-      <MessageInput
-        aria-label="Message"
-        defaultValue="Hi"
-        onSubmit={() => {}}
-      />
-    </form>,
-  );
+describe('after a form reset', () => {
+  function setupForm(defaultValue?: string) {
+    const user = userEvent.setup();
+    const onSubmit = vi.fn();
+    const onChange = vi.fn((event) => event.currentTarget.value);
+    render(
+      <form data-testid="form">
+        <MessageInput
+          aria-label="Message"
+          defaultValue={defaultValue}
+          onChange={onChange}
+          onSubmit={onSubmit}
+        />
+      </form>,
+    );
+    // The field knows after all reset handlers have run.
+    const reset = () =>
+      act(async () => {
+        screen.getByTestId<HTMLFormElement>('form').reset();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+      });
 
-  await user.clear(field());
+    return { user, onSubmit, onChange, reset };
+  }
 
-  expect(sendButton()).toHaveAttribute('aria-disabled', 'true');
+  test('the first text can be sent again, but only once', async () => {
+    const { user, onSubmit, onChange, reset } = setupForm('Hi');
 
-  // The field knows after all reset handlers have run.
-  await act(async () => {
-    screen.getByTestId<HTMLFormElement>('form').reset();
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await user.click(field());
+    await user.keyboard('{Enter}');
+
+    expect(sendButton()).toHaveAttribute('aria-disabled', 'true');
+
+    await reset();
+
+    expect(field()).toHaveValue('Hi');
+    expect(sendButton()).not.toHaveAttribute('aria-disabled');
+
+    onChange.mockClear();
+    await user.keyboard('{Enter}{Enter}');
+
+    expect(onSubmit.mock.calls).toEqual([['Hi'], ['Hi']]);
+    expect(onChange).toHaveBeenCalledOnce();
+    expect(onChange).toHaveLastReturnedWith('');
+    expect(sendButton()).toHaveAttribute('aria-disabled', 'true');
   });
 
-  expect(sendButton()).not.toHaveAttribute('aria-disabled');
+  test('the same text can be typed again', async () => {
+    const { user, onSubmit, reset } = setupForm();
+
+    await user.type(field(), 'x');
+    await reset();
+
+    expect(sendButton()).toHaveAttribute('aria-disabled', 'true');
+
+    await user.type(field(), 'x');
+
+    expect(sendButton()).not.toHaveAttribute('aria-disabled');
+
+    await user.click(sendButton());
+
+    expect(onSubmit).toHaveBeenCalledExactlyOnceWith('x');
+  });
+});
+
+test('a text that code has emptied is not sent', async () => {
+  const { user, onSubmit } = setup({ defaultValue: 'Hi' });
+
+  field().value = '';
+  await user.click(sendButton());
+
+  expect(onSubmit).not.toHaveBeenCalled();
+});
+
+test('a press on the empty part of the box goes to the field', async () => {
+  const { user } = setup({ start: <span>To Kari</span> });
+
+  await user.click(screen.getByText('To Kari'));
+
+  expect(field()).not.toHaveFocus();
+
+  await user.click(field().parentElement!);
+
+  expect(field()).toHaveFocus();
+});
+
+test('the story keeps a picture that is added while a text is sent', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+
+  try {
+    render(<WithAPicture />);
+
+    await user.type(field(), 'Hi{Enter}');
+    await user.click(screen.getByRole('button', { name: 'Add a picture' }));
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+
+    expect(screen.getByRole('listitem')).toHaveTextContent(/^Hi$/);
+    expect(screen.getByText('receipt.jpg')).toBeInTheDocument();
+
+    await user.click(sendButton());
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+
+    expect(screen.getAllByRole('listitem')[1]).toHaveTextContent(
+      /^receipt.jpg$/,
+    );
+    expect(
+      screen.queryByRole('button', { name: 'Remove receipt.jpg' }),
+    ).not.toBeInTheDocument();
+  } finally {
+    vi.useRealTimers();
+  }
 });

@@ -35,22 +35,31 @@
   );
   --colors-forms-border-radius: 22px;
 
-  // Stronger than the padding of a multiline Input on a touch screen. Under
-  // the send button there is no text.
+  // Stronger than the padding of a multiline Input on a touch screen.
   .text[rows] {
-    padding: var(--input-padding) 44px var(--input-padding) 14px;
-
-    // Not `padding-inline`, as the build makes left and right of it.
-    &:dir(rtl) {
-      padding-right: 14px;
-      padding-left: 44px;
-    }
+    padding: var(--input-padding) 14px;
+    // One line, also with a low `maxHeight`, or the send button would lie over
+    // what is above the box.
+    min-height: max(
+      22px * var(--typography-scale, 1) + 2 * var(--input-padding),
+      min(var(--Input-max-height), var(--Input-min-height))
+    );
   }
+}
+
+// Under the send button there is no text. An element and not padding, so it is
+// at the end of the line in both directions. Input gives it padding.
+.room {
+  display: block;
+  width: calc(30px - var(--input-padding));
 }
 
 .send {
   position: absolute;
-  right: 5px;
+  // 5px from the end of the line: from left to right the browser uses only
+  // `left`, and from right to left only `right`.
+  right: calc(100% - 39px);
+  left: calc(100% - 39px);
   bottom: 5px;
   display: grid;
   place-items: center;
@@ -71,11 +80,6 @@
     scale 0.2s cubic-bezier(0.32, 0.72, 0, 1);
   --CircularProgress-color: currentColor;
   --CircularProgress-trackColor: transparent;
-
-  &:dir(rtl) {
-    right: auto;
-    left: 5px;
-  }
 
   // Taps count in 44px.
   &::after {

@@ -29,6 +29,8 @@ export const ScrollToEndButton = withAs<ScrollToEndButtonProps, 'button'>(
       <Component
         type={Component === 'button' ? 'button' : undefined}
         {...props}
+        // At once, while CSS fades it out.
+        inert={!isVisible || props.inert}
         className={cx(styles.button, !isVisible && styles.hidden, className)}
       >
         <IoMdArrowDown aria-hidden />

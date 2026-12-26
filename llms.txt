@@ -1067,8 +1067,9 @@ are on one line.
   dot, like for a draft. Screen readers do not read the dot, so say it in
   `aria-label` too. `isPending` and `disabled` work like on `Button`, and
   `as` makes it a link.
-- The text in the bar is on one line. To cut a long one with "…", put it in
-  an element with `overflow: hidden` and `text-overflow: ellipsis`.
+- The text in the bar is on one line. Put it in a plain `<span>`: a long one
+  is then cut with "…". Text in another element, or with a class of its own,
+  needs `overflow: hidden` and `text-overflow: ellipsis`.
 
 ```tsx
 'use client';
@@ -1116,7 +1117,7 @@ export function NotesPage() {
 
 `MessageInput` is the field where the user writes a message, with a round
 send button in it. It grows with the text up to `maxHeight`, and then the
-text scrolls.
+text scrolls. It is never lower than one line.
 
 - `onSubmit(text)` gets the text as it was typed. Enter calls it, and
   Shift+Enter gives a new line. The keyboard of a phone stays open.
@@ -1143,12 +1144,23 @@ Your app knows where the user is, and scrolls. Children replace the text.
 'use client';
 
 import { MessageInput, ScrollToEndButton } from '@devmoods/ui';
-import { useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 
 export function MessageThread() {
   const listRef = useRef<HTMLDivElement>(null);
   const [atEnd, setAtEnd] = useState(true);
   const [messages, setMessages] = useState<{ id: number; text: string }[]>([]);
+
+  const scrollToEnd = () =>
+    listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
+
+  // Follow new messages, but not when the user has scrolled up to read.
+  const followMessages = useEffectEvent(() => {
+    if (atEnd) {
+      scrollToEnd();
+    }
+  });
+  useEffect(() => followMessages(), [messages]);
 
   return (
     <div>
@@ -1169,12 +1181,7 @@ export function MessageThread() {
             <p key={id}>{text}</p>
           ))}
         </div>
-        <ScrollToEndButton
-          isVisible={!atEnd}
-          onClick={() =>
-            listRef.current?.scrollTo({ top: listRef.current.scrollHeight })
-          }
-        />
+        <ScrollToEndButton isVisible={!atEnd} onClick={scrollToEnd} />
       </div>
       <MessageInput
         aria-label="Message"
