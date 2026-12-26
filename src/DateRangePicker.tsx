@@ -37,7 +37,7 @@ import { OverlayPortal } from './OverlayPortal';
 import { revealFocusInPopup } from './revealInPopup';
 import { ThemeScopeContext } from './themeScopeContext';
 import { isDisabledField, useOnDisabled } from './useDisabledField';
-import { isResetting, useFormReset } from './useFormReset';
+import { isResetting, useDeferBlurOnReset, useFormReset } from './useFormReset';
 import { useLocaleProp } from './useLocaleProp';
 import { usePopupEscape, usePortalRoot } from './usePortalRoot';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
@@ -338,8 +338,15 @@ function DateRangePickerContent({
       isDateDisabled?.(day)
     );
 
+  const deferBlur = useDeferBlurOnReset(
+    resets,
+    inputRef,
+    hasUserInput ? textValue : null,
+    () => finishTyping(),
+  );
+
   const commitFromText = () => {
-    if (isResetting(resets, finishTyping)) {
+    if (deferBlur()) {
       return true;
     }
     if (textValue.trim() === '') {

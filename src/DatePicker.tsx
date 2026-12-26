@@ -35,7 +35,7 @@ import { revealFocusInPopup } from './revealInPopup';
 import { ThemeScopeContext } from './themeScopeContext';
 import { useTypedText } from './typedTextContext';
 import { isDisabledField, useOnDisabled } from './useDisabledField';
-import { isResetting, useFormReset } from './useFormReset';
+import { isResetting, useDeferBlurOnReset, useFormReset } from './useFormReset';
 import { useLocaleProp } from './useLocaleProp';
 import { usePopupEscape, usePortalRoot } from './usePortalRoot';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
@@ -278,8 +278,15 @@ function DatePickerContent({
     return parser(textValue);
   };
 
+  const deferBlur = useDeferBlurOnReset(
+    resets,
+    inputRef,
+    hasUserInput ? textValue : null,
+    () => finishTyping(),
+  );
+
   const commitFromText = () => {
-    if (isResetting(resets, finishTyping)) {
+    if (deferBlur()) {
       return true;
     }
     // A custom parser like `(text) => new Date(text)` can give an Invalid Date.

@@ -1144,6 +1144,72 @@ describe.each(controls)('$name', (control) => {
     if (
       ['DatePicker', 'DateRangePicker', 'TimePicker'].includes(control.name)
     ) {
+      const draft =
+        control.name === 'TimePicker'
+          ? '12:30'
+          : control.name === 'DatePicker'
+            ? '2026-01-01'
+            : '2026-01-01 - 2026-01-05';
+
+      test.each(['before', 'after'])(
+        'keeps a new value when the app cancels %s moving focus during reset',
+        async (order) => {
+          const user = userEvent.setup();
+          const change = vi.fn();
+
+          function Form() {
+            const [value, setValue] = useState<unknown>(null);
+
+            return (
+              <form
+                data-testid="form"
+                onReset={(event) => {
+                  const next = screen.getByText('Next');
+                  if (order === 'after') {
+                    next.focus();
+                  }
+                  event.preventDefault();
+                  setValue(control.controlled.value);
+                  if (order === 'before') {
+                    next.focus();
+                  }
+                }}
+              >
+                {control.render({
+                  value,
+                  name: 'it',
+                  'data-testid': 'field',
+                  onChange: (next: unknown) => {
+                    change(next);
+                    setValue(next);
+                  },
+                })}
+                <button type="button">Next</button>
+              </form>
+            );
+          }
+
+          render(<Form />);
+          const form = screen.getByTestId<HTMLFormElement>('form');
+          const expected =
+            control.name === 'TimePicker'
+              ? ['10:00']
+              : control.name === 'DatePicker'
+                ? ['2026-10-17']
+                : ['2026-10-17', '2026-10-20'];
+
+          await user.type(field(), draft);
+          expect(field()).toHaveValue(draft);
+
+          act(() => form.reset());
+          await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+
+          expect(change).not.toHaveBeenCalled();
+          expect(field()).toHaveValue(expected.join(' – '));
+          expect([...new FormData(form).values()]).toEqual(expected);
+        },
+      );
+
       test.each([
         { during: false, cancelled: false },
         { during: true, cancelled: false },
@@ -1154,14 +1220,10 @@ describe.each(controls)('$name', (control) => {
         async ({ during, cancelled }) => {
           const user = userEvent.setup();
           const change = vi.fn();
-          const draft =
-            control.name === 'TimePicker'
-              ? '12:30'
-              : control.name === 'DatePicker'
-                ? '2026-01-01'
-                : '2026-01-01 - 2026-01-05';
+
           function ControlledPicker() {
             const [value, setValue] = useState(control.controlled.value);
+
             return (
               <div
                 onReset={(event) => {
@@ -1193,6 +1255,7 @@ describe.each(controls)('$name', (control) => {
               </div>
             );
           }
+
           render(<ControlledPicker />);
           const form = screen.getByTestId<HTMLFormElement>('form');
           const sent = () => [...new FormData(form).values()].join(' ');
@@ -1200,6 +1263,7 @@ describe.each(controls)('$name', (control) => {
           const shown = () => control.shown(field());
           const before = sent();
           const shownBefore = shown();
+
           await user.clear(field());
           await user.keyboard(draft);
 

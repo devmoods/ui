@@ -34,7 +34,7 @@ import { revealFocusInPopup } from './revealInPopup';
 import { ThemeScopeContext } from './themeScopeContext';
 import { useTypedText } from './typedTextContext';
 import { isDisabledField, useOnDisabled } from './useDisabledField';
-import { isResetting, useFormReset } from './useFormReset';
+import { isResetting, useDeferBlurOnReset, useFormReset } from './useFormReset';
 import { useLocaleProp } from './useLocaleProp';
 import { usePopupEscape, usePortalRoot } from './usePortalRoot';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
@@ -759,9 +759,16 @@ function TimePickerContent({
     finishChoice(null);
   }, [value, finishChoice, closeAndFocusInput]);
 
+  const deferBlur = useDeferBlurOnReset(
+    resets,
+    inputRef,
+    hasUserInput ? textValue : null,
+    () => commitFromText(),
+  );
+
   // Parse and commit from text input
-  const commitFromText = useCallback(() => {
-    if (isResetting(resets, commitFromText)) {
+  const commitFromText = () => {
+    if (deferBlur()) {
       return;
     }
     // An empty field clears the value. Text that is not a time is different:
@@ -809,19 +816,7 @@ function TimePickerContent({
     setSelectedPeriod(hours >= 12 ? 'PM' : 'AM');
     setSelectedMinute(minutes);
     setSelectedSecond(seconds);
-  }, [
-    resets,
-    textValue,
-    dayPeriods,
-    formattedValue,
-    minParsed,
-    maxParsed,
-    minuteOptions,
-    secondOptions,
-    showSeconds,
-    use12Hour,
-    change,
-  ]);
+  };
 
   const discardTyping = () => {
     setHasUserInput(false);

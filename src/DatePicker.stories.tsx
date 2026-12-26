@@ -285,6 +285,8 @@ const clinics = [
 /**
  * A plain form with no state for the fields. Without `value`, they keep
  * their own, starting at `defaultValue`, and a form reset goes back to it.
+ * With `value`, a new date from the app takes precedence over an unfinished
+ * edit even if the app cancels the reset.
  * With `name`, the form gets the same text in every locale, and not the text
  * the user sees.
  */
