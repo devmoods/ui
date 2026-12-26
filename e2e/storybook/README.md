@@ -37,6 +37,9 @@ runs the tests. Arguments go to `playwright test`, like
   load, so a chunk that comes after load is not searched.
 - `tests/sparkline.spec.ts` checks that a narrow Sparkline fits all its bars,
   and shows the day under the pointer or finger.
+- `tests/mobilePage.spec.ts` checks that the button in the navigation story
+  scrolls only that page, and that the subtitle in the see-through bar has
+  4.5:1 contrast over black and white content.
 - `tests/segmentedControl.spec.ts` checks the `segmentedControl` theme
   tokens in the browser: the look they set, and that a control without
   them keeps the default look. It checks 4.5:1 contrast for counts with an

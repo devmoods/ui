@@ -1,0 +1,365 @@
+@use 'press' as *;
+
+// For apps to set on the page: `0px` for content from edge to edge, and the
+// color of the page and its bars. A class in the app wins with `:where`.
+:where(.root) {
+  --MobilePage-gutter: var(--spacing-m);
+  --MobilePage-background: var(--colors-surface);
+}
+
+.root {
+  // The sides and the top have the same kind of variable as
+  // `--safe-area-bottom`, so a column that is not at that side of the screen
+  // can set it to 0px.
+  --MobilePage-safeTop: var(--safe-area-top, env(safe-area-inset-top, 0px));
+  --MobilePage-safeLeft: var(--safe-area-left, env(safe-area-inset-left, 0px));
+  --MobilePage-safeRight: var(
+    --safe-area-right,
+    env(safe-area-inset-right, 0px)
+  );
+  --MobilePage-safeBottom: var(
+    --safe-area-bottom,
+    env(safe-area-inset-bottom, 0px)
+  );
+
+  // Set in the component. Reset here, so a page in a page does not get them.
+  --MobilePage-keyboard: 0px;
+  --MobilePage-toolbar: 0px;
+
+  // The large title needs the height of the bar to know when it is under it.
+  --MobilePage-barSpace: 7px;
+  --MobilePage-bar: calc(
+    max(44px, 38px * var(--typography-scale, 1)) + 2 *
+      var(--MobilePage-barSpace) + var(--MobilePage-safeTop)
+  );
+
+  position: relative;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding-bottom: var(--MobilePage-keyboard);
+  background: var(--MobilePage-background);
+
+  // An app can keep a page and hide it.
+  &:where(:not([hidden])) {
+    display: flex;
+  }
+
+  @media (max-height: 480px) and (orientation: landscape) {
+    --MobilePage-barSpace: 2px;
+  }
+}
+
+// The home indicator is behind the keyboard.
+.root[data-keyboard] {
+  --safe-area-bottom: 0px;
+}
+
+// In a view of a navigation stack also before the component has measured,
+// so the server HTML is right.
+.inBox,
+:global([data-dmk-navigation-view]) > .root {
+  min-height: 100%;
+}
+
+.contentScrolls {
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+
+  &.inBox,
+  :global([data-dmk-navigation-view]) > & {
+    height: 100%;
+    min-height: 0;
+  }
+}
+
+.bar,
+.toolbar {
+  flex: none;
+  z-index: var(--z-index-6);
+  box-sizing: border-box;
+  padding-right: max(var(--spacing-m), var(--MobilePage-safeRight));
+  padding-left: max(var(--spacing-m), var(--MobilePage-safeLeft));
+  background: color-mix(in srgb, var(--MobilePage-background) 86%, transparent);
+  -webkit-backdrop-filter: blur(22px) saturate(155%);
+  backdrop-filter: blur(22px) saturate(155%);
+  border: 0 solid transparent;
+  transition: border-color 0.2s;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+
+  .solid > &,
+  .contentScrolls > & {
+    background: var(--MobilePage-background);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    background: var(--MobilePage-background);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: var(--MobilePage-bar);
+  padding-top: calc(var(--MobilePage-safeTop) + var(--MobilePage-barSpace));
+  padding-bottom: var(--MobilePage-barSpace);
+  border-bottom-width: 0.5px;
+}
+
+.toolbar {
+  padding-top: 8px;
+  padding-bottom: calc(8px + var(--MobilePage-safeBottom));
+  border-top-width: 0.5px;
+}
+
+.pageScrolls > .bar {
+  position: sticky;
+  top: 0;
+}
+
+.pageScrolls > .toolbar {
+  position: sticky;
+  bottom: var(--MobilePage-keyboard);
+}
+
+// Only when there is content under them. When the content scrolls itself it
+// is always cut at the bars.
+.root[data-scrolled] > .bar,
+.root[data-more] > .toolbar,
+.contentScrolls > .bar,
+.contentScrolls > .toolbar {
+  border-color: var(--colors-border);
+}
+
+// Safari can not type in a field that can not be selected.
+.bar,
+.toolbar {
+  :where(input, textarea, [contenteditable]) {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+}
+
+.side {
+  display: flex;
+  flex: none;
+  align-items: center;
+  max-width: 60%;
+}
+
+.back {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  // The arrow lines up with the content, and the button stays on the screen.
+  margin-inline-start: calc(-1 * min(12px, var(--spacing-m)));
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  appearance: none;
+  background: none;
+  color: inherit;
+  cursor: var(--cursor-pointer);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+
+  svg {
+    width: 27px;
+    height: 27px;
+  }
+
+  &:dir(rtl) svg {
+    transform: scaleX(-1);
+  }
+
+  &:focus-visible {
+    outline: solid var(--focus-ring-width) var(--focus-ring-color);
+    outline-offset: -2px;
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      background: color-mix(in srgb, currentColor 6%, transparent);
+    }
+  }
+
+  &:active:not(#{$dragged}) {
+    background: color-mix(in srgb, currentColor 12%, transparent);
+  }
+}
+
+.heading {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  align-self: stretch;
+  min-width: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.title {
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--fonts-heading, inherit);
+  font-size: calc(17px * var(--typography-scale, 1));
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.018em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.subtitle {
+  overflow: hidden;
+  color: var(--colors-gray-50);
+  font-size: calc(12px * var(--typography-scale, 1));
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// The bar is see-through. Muted text is hard to read there when something
+// dark is under a light bar, or the other way round.
+.bar .subtitle {
+  color: color-mix(
+    in srgb,
+    var(--colors-primary-text) 85%,
+    var(--colors-gray-50)
+  );
+}
+
+// Shows when the large title is under the bar.
+.barTitle {
+  opacity: 0;
+  transform: translateY(6px);
+  transition:
+    opacity 0.2s,
+    transform 0.2s;
+
+  .root[data-title-gone] > .bar & {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.content {
+  // Fills a short page, so a pull to refresh can start anywhere.
+  flex: 1 0 auto;
+  min-width: 0;
+
+  // Controls feel like in an app. The rest can be selected.
+  :where(button, [role='button']) {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+}
+
+.pageScrolls > .content {
+  box-sizing: border-box;
+  padding: var(--MobilePage-gutter)
+    max(var(--MobilePage-gutter), var(--MobilePage-safeRight))
+    calc(var(--MobilePage-gutter) + var(--MobilePage-safeBottom))
+    max(var(--MobilePage-gutter), var(--MobilePage-safeLeft));
+
+  // What gets focus from the keyboard must not end up behind the bars.
+  :focus-visible {
+    scroll-margin-top: calc(var(--MobilePage-bar) + 8px);
+    scroll-margin-bottom: calc(
+      var(--MobilePage-toolbar) + var(--MobilePage-keyboard) + 8px
+    );
+  }
+}
+
+.large > .content {
+  padding-top: 0;
+}
+
+.contentScrolls > .content {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-height: 0;
+  padding: 0 var(--MobilePage-safeRight) var(--MobilePage-safeBottom)
+    var(--MobilePage-safeLeft);
+  overflow: clip;
+
+  // The room is made, so what is in here must not make it again.
+  > * {
+    --safe-area-top: 0px;
+    --safe-area-right: 0px;
+    --safe-area-bottom: 0px;
+    --safe-area-left: 0px;
+  }
+}
+
+// The toolbar has the room for the home indicator.
+.withToolbar.pageScrolls > .content {
+  padding-bottom: var(--MobilePage-gutter);
+}
+
+.withToolbar.contentScrolls > .content {
+  padding-bottom: 0;
+}
+
+.largeTitle {
+  position: relative;
+  // Also when the content goes from edge to edge.
+  padding: 4px max(0px, var(--spacing-m) - var(--MobilePage-gutter)) 12px;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+
+  .title {
+    overflow: visible;
+    font-size: calc(32px * var(--typography-scale, 1));
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  .subtitle {
+    font-size: calc(14px * var(--typography-scale, 1));
+  }
+}
+
+// These leave the box when the page has scrolled, see `useScrollMarks`.
+.pageStart,
+.pageEnd,
+.titleEnd {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 1px;
+  pointer-events: none;
+}
+
+.pageStart {
+  top: 0;
+}
+
+.pageEnd {
+  bottom: 0;
+}
+
+// Leaves the top of the box when the title is all under the bar.
+.titleEnd {
+  bottom: calc(var(--MobilePage-bar) + 12px);
+}

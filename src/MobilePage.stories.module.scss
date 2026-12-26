@@ -1,0 +1,55 @@
+.phone {
+  max-width: 390px;
+  height: 560px;
+  overflow: auto;
+  border: 1px solid var(--colors-border);
+  border-radius: var(--border-radius-m);
+}
+
+.output {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 12px var(--spacing-m);
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--colors-console-background);
+  color: var(--colors-console-text);
+  font: 12px/1.5 var(--fonts-mono);
+  white-space: pre-wrap;
+}
+
+.outputPlace {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.latest {
+  position: absolute;
+  right: 0;
+  bottom: 12px;
+  left: 0;
+  width: fit-content;
+  margin: 0 auto;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  height: 480px;
+  overflow: hidden;
+  border: 1px solid var(--colors-border);
+  border-radius: var(--border-radius-m);
+
+  > * {
+    min-width: 0;
+    overflow: auto;
+  }
+
+  > * + * {
+    border-left: 1px solid var(--colors-border);
+  }
+}

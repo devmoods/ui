@@ -673,6 +673,7 @@ last in `views`. Pause its focus trap and page scroll lock too.
 The stack fills the screen (`100dvh`). Set its height with `style` or
 `className` to fit it under a header. Each view scrolls inside the stack,
 so a header that follows window scrolling won't collapse as you scroll it.
+Use `MobilePage` in each view for a bar that does.
 
 Adding one view slides it in from the trailing edge. Removing one view
 slides it out over its parent. You can tap exposed controls on the parent
@@ -749,6 +750,198 @@ export function ContactNotes() {
   }
   return (
     <MobileNavigationStack views={views} onBack={back} />
+  );
+}
+```
+
+### A page on a phone
+
+`MobilePage` is a page with a bar at the top, an optional large title and an
+optional toolbar at the bottom, like in a native app. Use it for each view
+in a `MobileNavigationStack`, for a whole page that scrolls with the window,
+or in a column beside another page.
+
+- `title` and `subtitle` are in the bar. A long title is cut with "…".
+  `largeTitle` shows them big first on the page. When they have scrolled
+  away they show in the bar. The title is always the only `h1`. The one in
+  the bar is only to look at, so put buttons in `start` or `end`, and not in
+  a large title.
+- `onBack` shows the Back button and is called when it is pressed.
+  `backIcon="close"` makes it a Close button, for a page beside another.
+- `start` and `end` put more in the bar, before the title and at the end.
+- `barAppearance="solid"` stops the content from shining through the bars,
+  for E Ink. It is always so for a user who asked for less transparency, in
+  browsers that tell. iOS can blur the status bar of an app on the home
+  screen itself. Leave out `apple-mobile-web-app-status-bar-style`, or use
+  `solid`, if the title looks blurred there.
+- `toolbar` stays at the bottom, over the keyboard and the home indicator.
+  The end of the content is never hidden behind it.
+- `onRefresh` lets the user pull the page down, also in the empty space under
+  a short page. It works like `PullToRefresh`. In a layout that reloads on a
+  pull, the page takes the pull, also without `onRefresh`.
+
+The page has the theme's medium spacing around the content. Set the CSS
+variable `--MobilePage-gutter` to `0px` on the page for content from edge to
+edge. `--MobilePage-background` sets the color of the page and its bars.
+Use another element with `as`, like `as="main"`.
+
+The page fills the window, or the box it is in: a view in the stack, or a
+column with its own height and `overflow: auto`. Put it right in the box, as
+an element between them has no height.
+
+The bars, the titles and the buttons can not be selected. The rest can.
+Fixed elements scroll away inside a view of the stack, so use `toolbar` or
+`position: sticky`.
+
+With the viewport meta tag `viewport-fit=cover`, the page keeps away from the
+notch and the sides of the screen. A column that is not at one of the sides
+can set `--safe-area-left`, `--safe-area-right`, `--safe-area-top` or
+`--safe-area-bottom` to `0px`. For your own element at the bottom, use
+`var(--safe-area-bottom, env(safe-area-inset-bottom, 0px))`. A page with a
+`toolbar` sets it to 0 while the keyboard covers the home indicator.
+
+```tsx
+'use client';
+
+import {
+  Button,
+  LinkOverlay,
+  ListGroup,
+  ListGroupItem,
+  MobileNavigationStack,
+  MobilePage,
+} from '@devmoods/ui';
+import { useState } from 'react';
+
+const recipes = [
+  { name: 'Fish soup', time: '40 minutes' },
+  { name: 'Waffles', time: '20 minutes' },
+];
+
+export function Recipes() {
+  const [name, setName] = useState<string>();
+  const recipe = recipes.find((item) => item.name === name);
+  const back = () => setName(undefined);
+
+  const views = [
+    {
+      key: 'recipes',
+      content: (
+        <MobilePage title="Recipes" largeTitle>
+          <ListGroup>
+            {recipes.map((item) => (
+              <ListGroupItem
+                key={item.name}
+                title={
+                  <LinkOverlay as="button" onClick={() => setName(item.name)}>
+                    {item.name}
+                  </LinkOverlay>
+                }
+              />
+            ))}
+          </ListGroup>
+        </MobilePage>
+      ),
+    },
+  ];
+  if (recipe) {
+    views.push({
+      key: recipe.name,
+      content: (
+        <MobilePage
+          title={recipe.name}
+          subtitle={recipe.time}
+          onBack={back}
+          toolbar={<Button>Start cooking</Button>}
+        >
+          <p>Find a big pot.</p>
+        </MobilePage>
+      ),
+    });
+  }
+
+  return <MobileNavigationStack views={views} onBack={back} />;
+}
+```
+
+A tap on the title scrolls the page to the top. `scrollPageToTop()` does the
+same from anywhere. Call it when the user taps the status bar, if your app
+runs in a native shell that tells. It never scrolls a page that another view,
+a `Modal` or a modal `<dialog>` covers. With pages side by side it takes the
+one with focus, or else the last one.
+
+### A chat, a log or a terminal
+
+With `scroll="content"` the page is as tall as its place, and the content
+scrolls between the bar and the toolbar. Give the part that scrolls
+`flex: 1`, `min-height: 0` and `overflow: auto`. The page has no spacing
+around it, but keeps the content away from the notch and the home indicator,
+so do not add `env(safe-area-inset-bottom)` or the like there.
+`largeTitle` does nothing. `scrollPageToTop()` scrolls the largest scroll
+area in the page.
+
+`useStickToEnd(ref)` keeps a scroll area at its end while content comes in,
+when a picture in it loads and when it changes size. When the user scrolls
+up it stays where they read. It follows again when they are back at the end.
+What they unfold in it (a `<details>` or a button with `aria-expanded`) stays
+in place too. Give your own button that opens a popup there `aria-haspopup`,
+like `DropdownMenu` does, so the hook does not wait for it. `ref` is the element that scrolls. It gives:
+
+- `atEnd`: `false` when the user has scrolled up. Show a button then.
+- `scrollToEnd()`: goes to the end and follows again. It scrolls smoothly, but
+  not with reduced motion. Use `useStickToEnd(ref, { behavior: 'instant' })`
+  to never scroll smoothly.
+
+```tsx
+'use client';
+
+import { Button, Input, MobilePage, Stack, useStickToEnd } from '@devmoods/ui';
+import { useRef, useState } from 'react';
+
+export function SupportChat() {
+  const [messages, setMessages] = useState(['Hi! How can we help?']);
+  const list = useRef<HTMLDivElement>(null);
+  const { atEnd, scrollToEnd } = useStickToEnd(list);
+
+  return (
+    <MobilePage
+      title="Support"
+      subtitle="Answers in a few minutes"
+      scroll="content"
+      toolbar={
+        <Stack
+          as="form"
+          spacing="s"
+          onSubmit={(event) => {
+            event.preventDefault();
+            const text = String(new FormData(event.currentTarget).get('text'));
+            setMessages((all) => [...all, text]);
+            event.currentTarget.reset();
+            scrollToEnd();
+          }}
+        >
+          {!atEnd && (
+            <Button type="button" variant="outlined" onClick={scrollToEnd}>
+              Latest
+            </Button>
+          )}
+          <Input name="text" aria-label="Message" required />
+          <Button type="submit">Send</Button>
+        </Stack>
+      }
+    >
+      <div
+        ref={list}
+        role="log"
+        aria-label="Messages"
+        tabIndex={0}
+        style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: 16 }}
+      >
+        {messages.map((message, index) => (
+          <p key={index}>{message}</p>
+        ))}
+      </div>
+    </MobilePage>
   );
 }
 ```

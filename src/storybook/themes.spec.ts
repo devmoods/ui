@@ -258,6 +258,57 @@ test('Avatar initials are readable in the canary themes, light and dark', () => 
   }
 });
 
+// The bar is see-through, so anything can be behind it. Black and white are
+// the worst. The colors come from the CSS, and the browser test in
+// e2e/storybook looks at the ones on the screen.
+test('the subtitle in the bar of a MobilePage is readable over any content in all themes', () => {
+  const { css } = compile(path.join(__dirname, '../MobilePage.module.scss'));
+  const bar = css.match(/--MobilePage-background\) (\d+)%, transparent/)?.[1];
+  const text = css.match(
+    /\.bar \.subtitle \{[^}]*--colors-primary-text\) (\d+)%/,
+  )?.[1];
+  const mix = (a: RGB, b: RGB, percent: string | undefined) =>
+    a.map(
+      (channel, i) =>
+        (channel * Number(percent) + b[i] * (100 - Number(percent))) / 100,
+    ) as unknown as RGB;
+  const failures: string[] = [];
+
+  for (const key of Object.keys(themes) as ThemeKey[]) {
+    const light: Theme = themes[key];
+
+    for (const { tokens } of [
+      light,
+      getDarkTheme(key) ?? light,
+      convertToDarkTheme(light),
+    ]) {
+      const { surface, primaryText, gray } = tokens.colors;
+      const color = mix(
+        compositeOver(RGBAToHex(primaryText), RGBAToHex(surface)),
+        compositeOver(RGBAToHex(gray[50]), RGBAToHex(surface)),
+        text,
+      );
+
+      for (const content of ['#000000', '#ffffff']) {
+        const behind = compositeOver(content, content);
+        const background = mix(
+          compositeOver(RGBAToHex(surface), content),
+          behind,
+          bar,
+        );
+        const ratio = rgbContrast(color, background);
+
+        // Also when a number is not found, as NaN is not bigger.
+        if (!(ratio >= 4.5)) {
+          failures.push(`${key} over ${content}: ${ratio.toFixed(2)}`);
+        }
+      }
+    }
+  }
+
+  expect(failures).toEqual([]);
+});
+
 // Fields hide their border on focus, so the ring is the only sign of focus
 test('the default focus ring has 3:1 contrast in light and dark', () => {
   const light: Theme = themes.default;
