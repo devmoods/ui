@@ -1,0 +1,45 @@
+.bar {
+  // Buttons and fields in the bar are as round as the bar.
+  --colors-forms-border-radius: 40px;
+
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  max-width: 100%;
+  height: 56px;
+  padding: 5px;
+  padding-inline-start: 18px;
+  border: 1px solid var(--colors-border);
+  border-radius: 40px;
+  background: color-mix(in srgb, var(--colors-surface) 82%, transparent);
+  -webkit-backdrop-filter: saturate(170%) blur(25px);
+  backdrop-filter: saturate(170%) blur(25px);
+  box-shadow: var(--shadows-elevation2);
+  color: var(--colors-primary-text);
+  font-size: calc(15px * var(--typography-scale, 1));
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  transition: opacity 0.18s;
+
+  // A long text can be cut with "…", and does not push the buttons out.
+  > * {
+    min-width: 0;
+  }
+
+  // Safari can not type in a field that can not be selected.
+  :where(input, textarea, [contenteditable]) {
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    background: var(--colors-surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}

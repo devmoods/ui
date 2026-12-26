@@ -1,0 +1,132 @@
+@media (prefers-reduced-motion: no-preference) {
+  .place {
+    --FloatingPlace-slide: 0.32s;
+    --FloatingPlace-away: translateY(20px);
+  }
+}
+
+// The room at the end of the page, so its last row can be scrolled clear of
+// the bar. Sticky, and not fixed, as a view of MobileNavigationStack scrolls
+// fixed elements away.
+//
+// `bottom` lifts it to the bottom of the screen on a long page, and `top`
+// pushes it down there on a short one.
+.place {
+  --FloatingPlace-gutter: 16px;
+  // Over the home indicator, which has a bit of air above it already.
+  --FloatingPlace-offset: max(
+    16px,
+    calc(var(--safe-area-bottom, env(safe-area-inset-bottom, 0px)) - 5px)
+  );
+  --FloatingPlace-height: calc(
+    var(--FloatingPlace-gutter) + 56px + var(--FloatingPlace-offset)
+  );
+  // The padding at the bottom of the page, set in the component. It is a
+  // part of the room, or the bar would be lifted by it at the end.
+  --FloatingPlace-padding: 0px;
+  --FloatingPlace-inside: min(
+    var(--FloatingPlace-padding),
+    var(--FloatingPlace-height)
+  );
+  // The toolbar of a MobilePage.
+  --FloatingPlace-below: calc(
+    var(--FloatingPlace-inside) + var(--MobilePage-toolbar, 0px)
+  );
+
+  --FloatingPlace-right: max(
+    var(--FloatingPlace-gutter),
+    var(--safe-area-right, env(safe-area-inset-right, 0px))
+  );
+  --FloatingPlace-left: max(
+    var(--FloatingPlace-gutter),
+    var(--safe-area-left, env(safe-area-inset-left, 0px))
+  );
+  --FloatingPlace-width: calc(
+    100% - var(--FloatingPlace-left) - var(--FloatingPlace-right)
+  );
+
+  position: sticky;
+  // Not `100%` alone: the browser bars on a phone come and go, and it could
+  // push the bar under them.
+  top: calc(
+    min(100%, 100svh) - var(--FloatingPlace-height) -
+      var(--MobilePage-toolbar, 0px)
+  );
+  bottom: var(--FloatingPlace-below);
+  // Keeps away from the sides of the screen, unless the page does already.
+  right: var(--FloatingPlace-right);
+  left: var(--FloatingPlace-left);
+  // Over the content, and under the bars of the page.
+  z-index: var(--z-index-5);
+  box-sizing: border-box;
+  flex-shrink: 0;
+  width: fit-content;
+  max-width: var(--FloatingPlace-width);
+  height: calc(var(--FloatingPlace-height) - var(--FloatingPlace-inside));
+  padding-top: var(--FloatingPlace-gutter);
+  // The content behind the empty part can be tapped.
+  pointer-events: none;
+  transition:
+    transform var(--FloatingPlace-slide, 0s) cubic-bezier(0.32, 0.72, 0, 1),
+    visibility 0s;
+
+  > * {
+    pointer-events: auto;
+  }
+}
+
+.end {
+  margin-inline-start: auto;
+}
+
+// The bar and the button are on one line.
+.place + .place {
+  margin-top: calc(var(--FloatingPlace-inside) - var(--FloatingPlace-height));
+}
+
+// Room for the button, and a gap before it.
+.place + .start {
+  max-width: calc(var(--FloatingPlace-width) - 68px);
+}
+
+.start:has(+ .place) {
+  max-width: calc(var(--FloatingPlace-width) - 68px);
+}
+
+// What gets focus from the keyboard must not end up behind the bar. Three
+// times, to be stronger than the same rule of MobilePage. Not for the bar
+// itself, as the page would scroll when a button in it gets focus.
+:has(> .place.place.place) :focus-visible:not(.place *) {
+  scroll-margin-bottom: 104px;
+}
+
+// Away while the user types, as the keyboard takes most of the screen.
+// `visibility` also takes it out of the tab order. `:read-write` is a field
+// for text, also `contenteditable`, but not a checkbox.
+//
+// Not for a field in the bar itself. A field in one view of a navigation
+// stack does not count for the bar in another.
+@mixin away {
+  transform: var(--FloatingPlace-away, none);
+  visibility: hidden;
+  transition:
+    transform var(--FloatingPlace-slide, 0s) cubic-bezier(0.32, 0.72, 0, 1),
+    visibility 0s 0.18s;
+
+  // Not on the place, as the blur of the bar does not work in an element
+  // that is see-through.
+  > * {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+:root:has(:read-write:focus)
+  .place:not(:focus-within, :global([data-dmk-navigation-view]) *) {
+  @include away;
+}
+
+:global([data-dmk-navigation-view]):has(:read-write:focus)
+  .place:not(:focus-within) {
+  @include away;
+}

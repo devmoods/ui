@@ -51,6 +51,8 @@ export default defineConfig({
     // with focus is removed, so the UploadList test runs in all three.
     // Focus on a button and `inert` differ between browsers, so the modal
     // stack tests run in all three.
+    // Sticky elements and focus after a tap differ between browsers, so the
+    // floating bar and the message field run in all three.
     // The useQuery tests use each engine's native ImageBitmap and AudioBuffer.
     // The remaining tests run in Chromium only.
     {
@@ -72,6 +74,7 @@ export default defineConfig({
         'file-input.spec.ts',
         'upload-list.spec.ts',
         'form-values.spec.ts',
+        'floating.spec.ts',
       ],
       use: { ...devices['Desktop Firefox'] },
     },
@@ -100,6 +103,7 @@ export default defineConfig({
         'file-input.spec.ts',
         'upload-list.spec.ts',
         'form-values.spec.ts',
+        'floating.spec.ts',
         'navigation-stack-focus.spec.ts',
         'date-time.spec.ts',
       ],

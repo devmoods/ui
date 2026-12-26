@@ -286,6 +286,13 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   what is typed, and focus never goes to a part that is swiped away. When the
   menu can not load, the buttons of a swipe are all there. Touch and keys, in
   Chromium.
+- `tests/floating.spec.ts`: `FloatingBar` and `FloatingButton` stay on one
+  line at the bottom, when the window or a view of `MobileNavigationStack`
+  scrolls, on a page with padding, at its end and on a short page. They keep
+  over a 34px home indicator and do not cover the last row or a link with
+  focus. They are away while a text field in the same view has focus, but not
+  for a checkbox or a field in the bar. The bar is solid for a user who asked
+  for less transparency (Chromium).
 - `tests/slider.spec.ts`: the colored track of a `Slider` without a `value`
   follows the value when new limits or a new step move it.
 - `tests/modal-stack.spec.ts`: a `Dialog` or `CommandPalette` beside an

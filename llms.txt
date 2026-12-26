@@ -892,6 +892,72 @@ export function ContactNotes() {
 }
 ```
 
+### Bars and buttons over a page on a phone
+
+`FloatingBar` is a round bar at the bottom of a page, over the content. It
+holds text and buttons. `FloatingButton` is the round button for the main
+action of the page, at the bottom end. Use one of them, or both: then they
+are on one line.
+
+- Put them last on the page, right in the element that scrolls, or in an
+  element that is at least as tall as it (`minHeight: '100dvh'` when the
+  window scrolls). An `overflow` of `hidden` or `auto` on an element between
+  them and what scrolls stops them from staying in place.
+- They stay while the page scrolls, in a view of `MobileNavigationStack` and
+  when the window scrolls, and keep over the home indicator. They make room
+  for themselves at the end of the page, so give the page no extra padding
+  for them.
+- They slide away while a text field on the page has focus, and can not get
+  focus then. A field in the `FloatingBar` does not hide the bar.
+- `FloatingButton` needs `icon` and `aria-label`. `indicator` shows a small
+  dot, like for a draft. Screen readers do not read the dot, so say it in
+  `aria-label` too. `isPending` and `disabled` work like on `Button`, and
+  `as` makes it a link.
+- The text in the bar is on one line. To cut a long one with "…", put it in
+  an element with `overflow: hidden` and `text-overflow: ellipsis`.
+
+```tsx
+'use client';
+
+import {
+  Button,
+  FloatingBar,
+  FloatingButton,
+  ListGroup,
+  ListGroupItem,
+} from '@devmoods/ui';
+import { useState } from 'react';
+import { HiOutlineArrowPath, HiOutlinePencil } from 'react-icons/hi2';
+
+export function NotesPage() {
+  const [notes, setNotes] = useState(['Packing list', 'Waffle recipe']);
+
+  return (
+    <main style={{ minHeight: '100dvh' }}>
+      <ListGroup flush aria-label="Notes">
+        {notes.map((note) => (
+          <ListGroupItem key={note} title={note} />
+        ))}
+      </ListGroup>
+      <FloatingBar>
+        <span>{notes.length} notes</span>
+        <Button
+          intent="neutral"
+          icon={<HiOutlineArrowPath />}
+          aria-label="Start again"
+          onClick={() => setNotes([])}
+        />
+      </FloatingBar>
+      <FloatingButton
+        icon={<HiOutlinePencil />}
+        aria-label="New note"
+        onClick={() => setNotes([...notes, `Note ${notes.length + 1}`])}
+      />
+    </main>
+  );
+}
+```
+
 ### Front pages
 
 - `Hero`: the top of a front page. `title` (an `h1`),

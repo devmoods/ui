@@ -1,0 +1,25 @@
+// Twice, to be stronger than the rules of Button.
+.button.button {
+  --Button-height: 56px;
+
+  border-radius: 50%;
+  // Button makes the icon 1.35 times as big, so 23px.
+  font-size: 17px;
+  box-shadow: var(--shadows-elevation2);
+  // Not cut while pending, or a part of the dot is gone.
+  overflow: visible;
+}
+
+.indicator::before {
+  content: '';
+  position: absolute;
+  top: 1px;
+  inset-inline-end: 1px;
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  // The edge makes the dot visible also when the button has its color.
+  border: 2px solid var(--colors-surface);
+  border-radius: 50%;
+  background: var(--colors-danger);
+}

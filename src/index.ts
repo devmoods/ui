@@ -23,6 +23,8 @@ export * from './DropdownMenu';
 export * from './EmptyState';
 export * from './ErrorBoundary';
 export * from './FileInput';
+export * from './FloatingBar';
+export * from './FloatingButton';
 export * from './Footer';
 export * from './Grid';
 export * from './Form';

@@ -26,6 +26,8 @@ const pages = [
   '/header-scroll/wrapped',
   '/list-actions',
   '/list-actions/layouts',
+  '/floating',
+  '/floating/stack',
   '/lightbox',
   '/lightbox-delete',
   '/lightbox-zoom',
