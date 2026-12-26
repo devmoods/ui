@@ -1032,3 +1032,110 @@ test('a nested view focused again after a tap has no ring until a key', async ()
 
   expect(itemView).not.toHaveAttribute('data-pointer-focus');
 });
+
+const rows = {
+  key: 'rows',
+  content: (
+    <>
+      <p>Text</p>
+      <ul>
+        <li data-swipe-row="" style={{ touchAction: 'pan-y' }}>
+          Closed
+        </li>
+        <li data-swipe-row="open" style={{ touchAction: 'pan-y' }}>
+          Opened
+        </li>
+      </ul>
+      <div style={{ touchAction: 'pan-y' }}>Chart</div>
+      {/* oxlint-disable-next-line jsx_a11y/media-has-caption */}
+      <audio controls data-testid="audio" />
+      <textarea aria-label="Note" />
+    </>
+  ),
+};
+
+test.each([
+  ['edge', 5, ['Text', 'Closed', 'audio']],
+  ['edge', 100, []],
+  ['screen', 5, ['Text', 'Closed', 'audio']],
+  ['screen', 100, ['Text', 'Closed']],
+] as const)(
+  'with the area %s, a swipe from %ipx goes back on %j',
+  (swipeArea, start, expected) => {
+    const targets = {
+      Text: () => screen.getByText('Text'),
+      Closed: () => screen.getByText('Closed'),
+      Opened: () => screen.getByText('Opened'),
+      Chart: () => screen.getByText('Chart'),
+      audio: () => screen.getByTestId('audio'),
+      Note: () => screen.getByRole('textbox'),
+    };
+    const went = Object.entries(targets).filter(([, getTarget]) => {
+      const onBack = vi.fn();
+      const { unmount } = render(
+        <MobileNavigationStack
+          views={[list, rows]}
+          onBack={onBack}
+          swipeBack
+          swipeArea={swipeArea}
+        />,
+      );
+      drag(getTarget(), start, start + 200);
+      unmount();
+      return onBack.mock.calls.length > 0;
+    });
+
+    expect(went.map(([name]) => name)).toEqual(expected);
+  },
+);
+
+test('the page under a swipe moves in from the side and gets lighter', () => {
+  const { rerender } = render(
+    <MobileNavigationStack
+      swipeBack
+      views={[list, preview]}
+      onBack={vi.fn()}
+    />,
+  );
+  const panel = movingPanel(screen.getByText('Back'));
+  const under = panel.previousElementSibling as HTMLElement;
+  const dim = under.lastElementChild as HTMLElement;
+  Object.defineProperty(panel, 'offsetWidth', { value: 400 });
+
+  expect(under).toHaveAttribute('data-covered', 'left');
+
+  fireEvent.pointerDown(panel, { ...pointer, clientX: 0 });
+  fireEvent.pointerMove(panel, { ...pointer, clientX: 100 });
+
+  expect(under.style.transform).toBe('translateX(-22.5%)');
+  expect(dim.style.opacity).toBe('0.75');
+
+  rerender(<MobileNavigationStack views={[list]} onBack={vi.fn()} />);
+
+  expect(under).not.toHaveAttribute('data-covered');
+  expect(under.style.transform).toBe('');
+  expect(dim.style.opacity).toBe('');
+});
+
+test('with reduced motion the page under a swipe only gets lighter', () => {
+  vi.spyOn(window, 'matchMedia').mockImplementation(
+    (query) => ({ matches: query.includes('reduce') }) as MediaQueryList,
+  );
+  render(
+    <MobileNavigationStack
+      swipeBack
+      views={[list, preview]}
+      onBack={vi.fn()}
+    />,
+  );
+  const panel = movingPanel(screen.getByText('Back'));
+  const under = panel.previousElementSibling as HTMLElement;
+  Object.defineProperty(panel, 'offsetWidth', { value: 400 });
+  fireEvent.pointerDown(panel, { ...pointer, clientX: 0 });
+  fireEvent.pointerMove(panel, { ...pointer, clientX: 200 });
+
+  expect(under.style.transform).toBe('');
+  expect((under.lastElementChild as HTMLElement).style.opacity).toBe('0.5');
+
+  vi.restoreAllMocks();
+});

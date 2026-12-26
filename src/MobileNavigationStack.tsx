@@ -13,6 +13,7 @@ import {
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import {
   type SwipeDirection,
+  type SwipeFollower,
   transformTransition,
   useSwipeToClose,
 } from './useSwipeToClose';
@@ -32,7 +33,19 @@ export interface MobileNavigationStackProps {
   animate?: boolean;
   /** Only enable in hosts without a native back gesture. */
   swipeBack?: boolean;
+  /**
+   * Where a swipe back can start: at the `edge` of the screen, or anywhere on
+   * the `screen`, like in iOS 26. Text fields, sliders and what scrolls
+   * sideways keep their own drags. Defaults to `edge`.
+   */
+  swipeArea?: 'edge' | 'screen';
 }
+
+// How far from the edge a swipe back can start, in px.
+const EDGE_WIDTH = 28;
+// How far a covered page rests to the side, in percent of its width. The same
+// as in the CSS.
+const UNDER_SHIFT = 30;
 
 type Views = MobileNavigationStackProps['views'];
 type Slide = { direction: 'push' } | { direction: 'pop'; view: Views[number] };
@@ -69,6 +82,7 @@ export const MobileNavigationStack = withAs<MobileNavigationStackProps, 'div'>(
     onBack,
     animate = true,
     swipeBack = false,
+    swipeArea = 'edge',
     className,
     ref,
     ...props
@@ -122,10 +136,12 @@ export const MobileNavigationStack = withAs<MobileNavigationStackProps, 'div'>(
             mounted={mounted}
             lastInput={lastInput}
             active={index === views.length - 1}
+            covered={index < views.length - 1}
             last={index === panels.length - 1}
             stackSlide={slide?.direction}
             onSlideEnd={finishSlide}
             swipeBack={swipeBack && index > 0}
+            swipeArea={swipeArea}
             onBack={onBack}
           >
             {content}
@@ -150,22 +166,26 @@ function hideViewFocusRing(content: HTMLElement) {
 
 function View({
   active,
+  covered,
   last,
   stackSlide,
   onSlideEnd,
   mounted,
   lastInput,
   swipeBack,
+  swipeArea,
   onBack,
   children,
 }: {
   active: boolean;
+  covered: boolean;
   last: boolean;
   stackSlide?: Slide['direction'];
   onSlideEnd: () => void;
   mounted: RefObject<boolean>;
   lastInput: RefObject<'pointer' | 'keyboard' | null>;
   swipeBack: boolean;
+  swipeArea: 'edge' | 'screen';
   onBack: MobileNavigationStackProps['onBack'];
   children: ReactNode;
 }) {
@@ -176,6 +196,22 @@ function View({
   const inert = !active || parked;
   const slide = last ? stackSlide : undefined;
   const { portals, registerPortal } = useViewPortals();
+
+  // A covered view rests a bit to the side, and moves in place when the page
+  // over it goes away. The first effect here, so the attribute is set before
+  // moving focus applies the styles and starts the slide. CSS cannot see a
+  // `direction` that is set with CSS.
+  useSafeLayoutEffect(() => {
+    if (!covered) {
+      return;
+    }
+    const panel = panelRef.current!;
+    panel.dataset.covered =
+      getComputedStyle(panel).direction === 'rtl' ? 'right' : 'left';
+    return () => {
+      delete panel.dataset.covered;
+    };
+  }, [covered]);
 
   // A touch can end over a different panel as it slides. Cancel it at
   // the start so the browser cannot click a newly exposed control.
@@ -226,7 +262,11 @@ function View({
     enabled,
     panelRef,
     // Wait for a stationary edge and a visible parent to peek at.
-    directions: (event) => (stackSlide ? [] : fromEdge(event, portals)),
+    directions: (event) =>
+      stackSlide ? [] : backDirection(event, portals, swipeArea),
+    closeFraction: 0.5,
+    shared: swipeArea === 'screen',
+    follow: (progress) => moveUnder(panelRef.current, progress),
     onParkedChange: setParked,
     onClose: onBack,
   });
@@ -283,6 +323,7 @@ function View({
       ref={panelRef}
       className={styles.view}
       data-slide={slide}
+      data-along={(stackSlide && !last) || undefined}
       data-swipe-back={enabled || undefined}
       // Leave focus on the control we just returned to.
       onMouseDown={
@@ -330,6 +371,7 @@ function View({
           </ViewPortalContext>
         </ViewActiveContext>
       </div>
+      <div className={styles.dim} />
     </div>
   );
 }
@@ -337,9 +379,31 @@ function View({
 const openDialog =
   'dialog[open], [role="dialog"]:not([hidden]), [role="alertdialog"]:not([hidden])';
 
-function fromEdge(
+// The page under follows the finger from its place in the CSS.
+function moveUnder(
+  panel: HTMLElement | null,
+  progress: number,
+): SwipeFollower[] {
+  const under = panel?.previousElementSibling;
+  if (!(under instanceof HTMLElement)) {
+    return [];
+  }
+  const followers: SwipeFollower[] = [
+    [under.lastElementChild as HTMLElement, { opacity: `${1 - progress}` }],
+  ];
+  // With reduced motion only the page under the finger moves.
+  if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+    const side = under.dataset.covered === 'right' ? 1 : -1;
+    const x = side * UNDER_SHIFT * (1 - progress);
+    followers.push([under, { transform: `translateX(${x}%)` }]);
+  }
+  return followers;
+}
+
+function backDirection(
   event: PointerEvent<HTMLElement>,
   portals: Set<HTMLElement>,
+  area: 'edge' | 'screen',
 ): SwipeDirection[] {
   const { currentTarget: panel, clientX, pointerType } = event;
   const target = event.target as Element;
@@ -352,7 +416,13 @@ function fromEdge(
   }
   const rtl = getComputedStyle(panel).direction === 'rtl';
   const { left, right } = panel.getBoundingClientRect();
-  if ((rtl ? right - clientX : clientX - left) > 28) {
+  const atEdge = (rtl ? right - clientX : clientX - left) <= EDGE_WIDTH;
+  // The timeline in the browser's own media controls is a slider we can not
+  // see.
+  if (
+    !atEdge &&
+    (area === 'edge' || target.closest('video[controls], audio[controls]'))
+  ) {
     return [];
   }
   if (panel.querySelector(openDialog)) {
@@ -368,10 +438,14 @@ function fromEdge(
   // panning on the panel too. The hook blocks only moves it takes.
   for (let node: Element | null = target; node; node = node.parentElement) {
     const style = getComputedStyle(node);
+    // A row with actions reserves sideways drags too, but only the one that
+    // opens it. When it is open, a swipe back closes the row.
+    const row = node.getAttribute('data-swipe-row');
     if (
-      /^(none|pan-y\b)/.test(style.touchAction) ||
-      (node.scrollWidth > node.clientWidth &&
-        /auto|scroll/.test(style.overflowX))
+      row === 'open' ||
+      (row == null && /^(none|pan-y\b)/.test(style.touchAction)) ||
+      (/auto|scroll/.test(style.overflowX) &&
+        node.scrollWidth > node.clientWidth)
     ) {
       return [];
     }
