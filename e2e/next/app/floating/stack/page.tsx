@@ -22,6 +22,7 @@ export default function FloatingStackPage() {
         {Array.from({ length: 40 }, (_, index) => (
           <p key={index}>Note {index + 1}</p>
         ))}
+        <Input label="Comment" name="comment" />
       </Stack>
       <FloatingBar as="nav" aria-label="Notes">
         <Input aria-label="Filter" name="filter" size={120} />
@@ -45,6 +46,7 @@ export default function FloatingStackPage() {
         ...(isOpen ? [{ key: 'note', content: note }] : []),
       ]}
       onBack={() => setOpen(false)}
+      avoidKeyboard
     />
   );
 }

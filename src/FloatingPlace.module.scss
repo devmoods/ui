@@ -75,8 +75,14 @@
   }
 }
 
+// Not `margin-inline-start`, as the build makes `margin-left` of it.
 .end {
-  margin-inline-start: auto;
+  margin-left: auto;
+}
+
+.end:dir(rtl) {
+  margin-right: auto;
+  margin-left: 0;
 }
 
 // The bar and the button are on one line.

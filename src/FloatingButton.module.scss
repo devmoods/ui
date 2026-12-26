@@ -14,7 +14,7 @@
   content: '';
   position: absolute;
   top: 1px;
-  inset-inline-end: 1px;
+  right: 1px;
   box-sizing: border-box;
   width: 14px;
   height: 14px;
@@ -22,4 +22,9 @@
   border: 2px solid var(--colors-surface);
   border-radius: 50%;
   background: var(--colors-danger);
+}
+
+.indicator:dir(rtl)::before {
+  right: auto;
+  left: 1px;
 }

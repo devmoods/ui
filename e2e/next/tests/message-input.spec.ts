@@ -41,6 +41,31 @@ test('the buttons keep focus in the field', async ({ page }) => {
   await expect(field(page)).toHaveValue('');
 });
 
+test('the send button is at the end of the line, also from right to left', async ({
+  page,
+}) => {
+  const ends = async () => {
+    const box = (await field(page).boundingBox())!;
+    const button = (await send(page).boundingBox())!;
+
+    return {
+      left: Math.round(button.x - box.x),
+      right: Math.round(box.x + box.width - button.x - button.width),
+    };
+  };
+
+  expect((await ends()).right).toBeLessThan(8);
+  await expect(field(page)).toHaveCSS('padding-right', '44px');
+
+  await page.evaluate(() => {
+    document.documentElement.dir = 'rtl';
+  });
+
+  expect((await ends()).left).toBeLessThan(8);
+  await expect(field(page)).toHaveCSS('padding-left', '44px');
+  await expect(field(page)).toHaveCSS('padding-right', '14px');
+});
+
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 800 }, hasTouch: true });
 

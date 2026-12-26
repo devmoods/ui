@@ -38,14 +38,19 @@
   // Stronger than the padding of a multiline Input on a touch screen. Under
   // the send button there is no text.
   .text[rows] {
-    padding: var(--input-padding);
-    padding-inline: 14px 44px;
+    padding: var(--input-padding) 44px var(--input-padding) 14px;
+
+    // Not `padding-inline`, as the build makes left and right of it.
+    &:dir(rtl) {
+      padding-right: 14px;
+      padding-left: 44px;
+    }
   }
 }
 
 .send {
   position: absolute;
-  inset-inline-end: 5px;
+  right: 5px;
   bottom: 5px;
   display: grid;
   place-items: center;
@@ -66,6 +71,11 @@
     scale 0.2s cubic-bezier(0.32, 0.72, 0, 1);
   --CircularProgress-color: currentColor;
   --CircularProgress-trackColor: transparent;
+
+  &:dir(rtl) {
+    right: auto;
+    left: 5px;
+  }
 
   // Taps count in 44px.
   &::after {

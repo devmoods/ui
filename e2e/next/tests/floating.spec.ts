@@ -65,6 +65,22 @@ test.describe('when the window scrolls', () => {
     expect(await bottoms(page)).toEqual([16, 16]);
   });
 
+  test('they change sides when the page is read from the right', async ({
+    page,
+  }) => {
+    await page.evaluate(() => {
+      document.documentElement.dir = 'rtl';
+    });
+    const barBox = (await bar(page).boundingBox())!;
+    const buttonBox = (await button(page).boundingBox())!;
+
+    // The page has 24px at its sides.
+    expect(Math.round(barBox.x + barBox.width)).toBe(390 - 24);
+    expect(buttonBox.x).toBe(24);
+    await expect(bar(page)).toHaveCSS('padding-right', '18px');
+    expect(await bottoms(page)).toEqual([16, 16]);
+  });
+
   test('they are away while a text field has focus', async ({ page }) => {
     const search = page.getByRole('textbox', { name: 'Search' });
 
@@ -129,6 +145,39 @@ test.describe('in a navigation stack', () => {
     expect(barBox.x).toBe(16);
     expect(barBox.x + barBox.width).toBeLessThanOrEqual(buttonBox.x - 8);
     expect(buttonBox.x + buttonBox.width).toBe(374);
+  });
+
+  test('the last field is over the keyboard, and they come back after', async ({
+    page,
+  }) => {
+    // Playwright has no keyboard on the screen, so set what the browser says.
+    const setVisibleHeight = (height: number) =>
+      page.evaluate((value) => {
+        const viewport = window.visualViewport!;
+        Object.defineProperty(viewport, 'height', {
+          configurable: true,
+          value,
+        });
+        viewport.dispatchEvent(new Event('resize'));
+      }, height);
+    const comment = page.getByRole('textbox', { name: 'Comment' });
+
+    await comment.focus();
+    await setVisibleHeight(400);
+
+    const box = (await comment.boundingBox())!;
+
+    expect(box.y).toBeGreaterThan(0);
+    expect(box.y + box.height).toBeLessThanOrEqual(400);
+    await expect(bar(page)).toBeHidden();
+    await expect(button(page)).toBeHidden();
+
+    await comment.blur();
+    await setVisibleHeight(700);
+
+    await expect(bar(page)).toBeVisible();
+    // They slide back in place.
+    await expect.poll(() => bottoms(page)).toEqual([29, 29]);
   });
 
   test('a field in the bar does not hide the bar', async ({ page }) => {
