@@ -2809,3 +2809,14 @@ test('<TimePicker /> does not open when the user comes back to the tab', async (
 
   expect(input).toHaveAttribute('aria-expanded', 'true');
 });
+
+test('<TimePicker /> keeps the seconds when typed text is changed back', async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  render(<TimePicker label="Time" value="09:30:15" onChange={onChange} />);
+
+  await user.type(screen.getByLabelText('Time'), 'x{Backspace}');
+  await user.tab();
+
+  expect(onChange).not.toHaveBeenCalled();
+});

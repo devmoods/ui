@@ -1845,3 +1845,20 @@ describe('<DatePicker /> Tab in the calendar', () => {
     expect(document.activeElement).toHaveAttribute('role', 'gridcell');
   });
 });
+
+test('<DatePicker /> keeps the value when typed text is changed back', async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  render(
+    <DatePicker
+      label="Date"
+      value={new Date(2026, 9, 17, 14, 30)}
+      onChange={onChange}
+    />,
+  );
+
+  await user.type(screen.getByLabelText('Date'), 'x{Backspace}');
+  await user.tab();
+
+  expect(onChange).not.toHaveBeenCalled();
+});

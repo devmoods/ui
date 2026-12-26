@@ -1563,3 +1563,20 @@ describe('<DateRangePicker /> Tab in the calendar', () => {
     expect(document.activeElement).toHaveAttribute('role', 'gridcell');
   });
 });
+
+test('<DateRangePicker /> keeps the range when typed text is changed back', async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  // Without an end, the same text would be read as a range of one day.
+  render(
+    <Controlled
+      initial={{ start: october.start, end: null }}
+      onChange={onChange}
+    />,
+  );
+
+  await user.type(screen.getByLabelText('Dates'), 'x{Backspace}');
+  await user.tab();
+
+  expect(onChange).not.toHaveBeenCalled();
+});

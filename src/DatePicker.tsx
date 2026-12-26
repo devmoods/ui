@@ -251,7 +251,9 @@ function DatePickerContent({
   const portalRoot = usePortalRoot(popover);
 
   const handleTyping = (text: string) => {
-    setHasUserInput(true);
+    // Text that is changed back is not typed text. Reading it would lose what
+    // it does not show, like the time of a date.
+    setHasUserInput(text !== formattedValue);
     setTextValue(text);
   };
   useTextBeforeHydration(inputRef, formattedValue, handleTyping, () =>
