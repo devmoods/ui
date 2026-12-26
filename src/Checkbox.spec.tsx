@@ -166,3 +166,33 @@ test('<Checkbox /> keeps its own aria-invalid, and error wins over it', () => {
   expect(invalid('In a group, aria-invalid')).toBe('true');
   expect(invalid('In a group')).toBe('false');
 });
+
+test('a canceled uncontrolled click keeps a previous edit and the next change works', async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+  let cancel = false;
+  render(
+    <Checkbox
+      onChange={onChange}
+      onClick={(e) => {
+        if (cancel) e.preventDefault();
+      }}
+    >
+      Daily
+    </Checkbox>,
+  );
+  const label = screen.getByText('Daily');
+
+  await user.click(label);
+  cancel = true;
+  await user.click(label);
+
+  expect(onChange).toHaveBeenCalledOnce();
+  expect(screen.getByLabelText('Daily')).toBeChecked();
+
+  cancel = false;
+  await user.click(label);
+
+  expect(onChange).toHaveBeenCalledTimes(2);
+  expect(screen.getByLabelText('Daily')).not.toBeChecked();
+});

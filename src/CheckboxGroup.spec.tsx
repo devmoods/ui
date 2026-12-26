@@ -11,6 +11,7 @@ import {
   StandardCheckboxGroupLayout,
   useCheckboxGroupState,
 } from './CheckboxGroup';
+import { HapticsProvider } from './haptics';
 import { Switch } from './Switch';
 
 test('a disabled option stays disabled inside an enabled group', () => {
@@ -219,6 +220,64 @@ test("an option's own onChange runs, and the group still updates", async () => {
   expect(onExtra).toHaveBeenCalledTimes(1);
   expect(onGroupChange).toHaveBeenLastCalledWith(['extra']);
 });
+
+test.each([
+  ['checkbox', 'onClick'],
+  ['checkbox', 'onChange'],
+  ['switch', 'onClick'],
+  ['switch', 'onChange'],
+])(
+  'a canceled %s %s leaves the form and next click in sync',
+  async (role, handler) => {
+    const Option = role === 'switch' ? Switch : Checkbox;
+    const user = userEvent.setup();
+    const haptic = vi.fn();
+    let cancel = true;
+    const stop = (event: { preventDefault: () => void }) => {
+      if (cancel) {
+        event.preventDefault();
+      }
+    };
+    function Options() {
+      const group = useCheckboxGroupState();
+      return (
+        <form>
+          <HapticsProvider haptic={haptic}>
+            <CheckboxGroup name="extras" {...group}>
+              <Option value="wifi" {...{ [handler]: stop }}>
+                Wi-Fi
+              </Option>
+            </CheckboxGroup>
+          </HapticsProvider>
+        </form>
+      );
+    }
+    render(<Options />);
+    const input = screen.getByLabelText<HTMLInputElement>('Wi-Fi');
+    const label = screen.getByText('Wi-Fi');
+
+    await user.click(label);
+
+    expect(input).toHaveAttribute('aria-checked', 'false');
+    expect(input).not.toBeChecked();
+    expect(new FormData(input.form!).has('extras')).toBe(false);
+    expect(haptic).not.toHaveBeenCalled();
+
+    cancel = false;
+    await user.click(label);
+
+    expect(input).toBeChecked();
+    expect(input).toHaveAttribute('aria-checked', 'true');
+    expect(new FormData(input.form!).get('extras')).toBe('wifi');
+
+    cancel = true;
+    await user.click(label);
+
+    expect(input).toBeChecked();
+    expect(input).toHaveAttribute('aria-checked', 'true');
+    expect(haptic).toHaveBeenCalledTimes(role === 'switch' ? 1 : 0);
+  },
+);
 
 test('an option can stop the group change with preventDefault', async () => {
   const user = userEvent.setup();

@@ -11,6 +11,7 @@ import {
 
 import { useCheckboxGroupContext, useCheckboxState } from './Checkbox';
 import { CheckboxGroupContext } from './CheckboxGroup';
+import { checkedChange } from './checkedChange';
 import { useHapticsProvider } from './haptics';
 import { useResetChecked } from './useFormReset';
 import { cx, useForkedRef } from './utils';
@@ -83,9 +84,8 @@ export function Switch({
         // or else from iOS, which ticks for a native switch.
         {...(haptic == null && { switch: '' })}
         onChange={(e: ChangeEvent<HTMLInputElement>) => {
-          inputProps.onChange?.(e);
-          if (haptic != null && !e.defaultPrevented) {
-            haptic('selection');
+          if (checkedChange(e, inputProps.checked, inputProps.onChange)) {
+            haptic?.('selection');
           }
         }}
         {...describedProps}
