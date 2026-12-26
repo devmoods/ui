@@ -43,6 +43,7 @@ export function Playground() {
         link in a message or an app. Where the browser has no share sheet, it
         opens a dialog with the link and a copy button. Give it the title and
         the full URL of the page. Changing the URL clears the copy confirmation.
+        Copying another link stops a pending retry of the first one.
       </Intro>
       <PlaygroundLayout
         code={code}

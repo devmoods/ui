@@ -3,6 +3,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 
 const COPIED_DURATION = 1000;
+// Copy buttons in the same document share a clipboard. Only the latest
+// write may retry with execCommand if the browser rejects it later.
+const latestWrite = new WeakMap<Document, symbol>();
 
 function findModalDialog(): Element | null {
   try {
@@ -65,7 +68,7 @@ async function copyText(
  * the text was copied, and stays false when copying failed.
  */
 export function useCopyableText(value: string) {
-  const latest = useRef(0);
+  const latest = useRef<symbol | null>(null);
   // A new success restarts the timer even for the same text.
   const [success, setSuccess] = useState<{ value: string } | null>(null);
   if (success && success.value !== value) {
@@ -74,7 +77,7 @@ export function useCopyableText(value: string) {
 
   useSafeLayoutEffect(
     () => () => {
-      latest.current++;
+      latest.current = null;
     },
     [value],
   );
@@ -88,8 +91,11 @@ export function useCopyableText(value: string) {
   }, [success]);
 
   const onCopy = useCallback(async () => {
-    const attempt = ++latest.current;
-    const current = () => attempt === latest.current;
+    const attempt = Symbol();
+    latest.current = attempt;
+    latestWrite.set(document, attempt);
+    const current = () =>
+      attempt === latest.current && latestWrite.get(document) === attempt;
     const copied = await copyText(value, current);
     if (current()) {
       setSuccess(copied ? { value } : null);

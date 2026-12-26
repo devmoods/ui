@@ -2712,7 +2712,8 @@ export function InviteFooter() {
   The server and the first render during hydration use `false`.
 - `useCopyableText(text)` gives `onCopy`, which copies the text, and
   `isCopied`, which is `true` for a second after a successful copy. Changing
-  the text clears it. Only the latest attempt updates it. `onCopy` returns
+  the text clears it. Across copy buttons in a document, only the latest
+  attempt can retry or show a new confirmation. `onCopy` returns
   a promise of `false` when copying failed, for example when the browser
   blocks it.
 

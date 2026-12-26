@@ -106,6 +106,30 @@ test('a new value does not claim it was copied', async () => {
   expect(result.current.isCopied).toBe(false);
 });
 
+test('a late clipboard failure cannot overwrite a copy from another button', async () => {
+  let reject!: (error: Error) => void;
+  const pending = new Promise<void>((_, fail) => {
+    reject = fail;
+  });
+  setClipboard({
+    writeText: vi.fn(async () => {}).mockReturnValueOnce(pending),
+  });
+  const first = renderHook(() => useCopyableText('first')).result;
+  const second = renderHook(() => useCopyableText('second')).result;
+
+  const copy = first.current.onCopy();
+  await act(() => second.current.onCopy());
+  await act(async () => {
+    reject(new Error('Blocked'));
+    await copy;
+  });
+
+  expect(document.execCommand).not.toHaveBeenCalled();
+  expect(await copy).toBe(false);
+  expect(first.current.isCopied).toBe(false);
+  expect(second.current.isCopied).toBe(true);
+});
+
 test('a late failure cannot copy old text over a newer copy', async () => {
   let reject!: (error: Error) => void;
   const old = new Promise<void>((_, fail) => {
