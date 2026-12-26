@@ -1,4 +1,4 @@
-import { type RefObject, use, useEffect, useEffectEvent } from 'react';
+import { type RefObject, use, useEffect, useEffectEvent, useRef } from 'react';
 
 import { ViewActiveContext } from './viewActiveContext';
 
@@ -8,7 +8,7 @@ export interface UseHotkeysOptions {
   /**
    * Stop what the browser does with the key, like the save dialog for
    * `mod+s`, or a `/` typed into the search field the shortcut focuses.
-   * Default: `true`.
+   * Also for as long as the key is held. Default: `true`.
    */
   preventDefault?: boolean;
   /**
@@ -310,18 +310,31 @@ export function useHotkeys(
   const listening = enabled && viewActive !== false && keysKey != null;
   const scoped = target != null;
 
+  // The key of the last press this hook handled.
+  const handledKey = useRef<string | null>(null);
+
   const getTarget = useEffectEvent(() => target?.current ?? undefined);
   const onKeyDown = useEffectEvent(
     (event: KeyboardEvent, path: EventTarget[]) => {
+      if (!event.repeat) {
+        handledKey.current = null;
+      }
       if (
         event.defaultPrevented ||
         event.isComposing ||
         // Safari ends a composition with a keydown that only has keyCode
         // 229.
         // oxlint-disable-next-line typescript/no-deprecated
-        event.keyCode === 229 ||
-        (event.repeat && !repeat)
+        event.keyCode === 229
       ) {
+        return;
+      }
+      if (event.repeat && !repeat) {
+        // Still the press this hook handled, also when it opened a modal or
+        // moved focus to a field. Else a held Space scrolls the page.
+        if (preventDefault && handledKey.current === event.code) {
+          event.preventDefault();
+        }
         return;
       }
       // Match first, so typing does not query the page at each key.
@@ -354,6 +367,7 @@ export function useHotkeys(
       if (preventDefault) {
         event.preventDefault();
       }
+      handledKey.current = event.code;
       callback(event, text);
     },
   );

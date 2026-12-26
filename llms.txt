@@ -2954,7 +2954,8 @@ export function MessageList({ onSave }: { onSave: () => void }) {
   pressed in any `<input>`, `<textarea>`, `<select>`, editable content
   and inside a shadow root, so typing, Space on a checkbox, arrows in a
   radio group and web components keep working), `repeat` (default
-  `false`: a held key runs once) and `target`.
+  `false`: a held key runs once, and the browser does not act on it
+  either) and `target`.
 - Without `target` it listens on the whole page. With `target`, a ref,
   only keys pressed while focus is inside that element count. The ref
   is read at each key, so the element can come later or change.

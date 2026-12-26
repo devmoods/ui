@@ -461,6 +461,78 @@ describe('useHotkeys', () => {
     expect(callback).toHaveBeenCalledTimes(2);
   });
 
+  it('keeps the browser from acting on a key that is held', () => {
+    const { callback, rerender } = setup('space');
+    press({ key: ' ', code: 'Space' });
+
+    expect(
+      press({ key: ' ', code: 'Space', repeat: true }).defaultPrevented,
+    ).toBe(true);
+    expect(callback).toHaveBeenCalledTimes(1);
+
+    // Another key, held from before.
+    expect(
+      press({ key: 'x', code: 'KeyX', repeat: true }).defaultPrevented,
+    ).toBe(false);
+
+    rerender(
+      <Shortcut
+        keys="space"
+        callback={callback}
+        options={{ preventDefault: false }}
+      />,
+    );
+    press({ key: ' ', code: 'Space' });
+
+    expect(
+      press({ key: ' ', code: 'Space', repeat: true }).defaultPrevented,
+    ).toBe(false);
+  });
+
+  it('does not type a held key in the field the shortcut focuses', () => {
+    setup(
+      '/',
+      undefined,
+      <input aria-label="Search" onChange={() => undefined} />,
+    );
+    const field = screen.getByRole('textbox');
+    press({ key: '/', code: 'Slash' });
+
+    expect(
+      press({ key: '/', code: 'Slash', repeat: true }, field).defaultPrevented,
+    ).toBe(true);
+
+    // A new press in the field is typing, also when it is held.
+    expect(press({ key: '/', code: 'Slash' }, field).defaultPrevented).toBe(
+      false,
+    );
+    expect(
+      press({ key: '/', code: 'Slash', repeat: true }, field).defaultPrevented,
+    ).toBe(false);
+  });
+
+  it('keeps the browser from acting on a held key that opened a modal', () => {
+    function Page() {
+      const [open, setOpen] = useState(false);
+      useHotkeys('mod+k', () => setOpen(true), { ignoreInputs: false });
+      return (
+        <Modal isOpen={open} onDismiss={() => setOpen(false)}>
+          Commands
+        </Modal>
+      );
+    }
+    render(<Page />);
+    act(() => {
+      press({ key: 'k', code: 'KeyK', ctrlKey: true });
+    });
+
+    expect(screen.getByText('Commands')).toBeVisible();
+    expect(
+      press({ key: 'k', code: 'KeyK', ctrlKey: true, repeat: true })
+        .defaultPrevented,
+    ).toBe(true);
+  });
+
   it('skips keys typed in fields, unless ignoreInputs is false', async () => {
     const user = userEvent.setup();
     const fields = (
