@@ -916,7 +916,7 @@ export function ResponsiveSidebarAppSidebarSection({
           className={styles.sidebarSectionHeader}
           onClick={isOpen.toggle}
           aria-expanded={isOpen.value}
-          aria-controls={contentId}
+          aria-controls={isOpen.value ? contentId : undefined}
         >
           {title}
           <IoIosArrowDown
