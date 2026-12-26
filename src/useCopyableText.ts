@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 
 const COPIED_DURATION = 1000;
 
@@ -12,14 +14,20 @@ function findModalDialog(): Element | null {
 
 // The clipboard API is missing on plain http and in some browsers, and can
 // be blocked. Fall back to the older copy command.
-async function copyText(value: string): Promise<boolean> {
+async function copyText(
+  value: string,
+  current: () => boolean,
+): Promise<boolean> {
   try {
     if (navigator.clipboard?.writeText) {
       await navigator.clipboard.writeText(value);
       return true;
     }
   } catch {
-    // Try the fallback below.
+    // A late rejection must not overwrite a newer copy with the old text.
+    if (!current()) {
+      return false;
+    }
   }
 
   const activeElement = document.activeElement as
@@ -57,27 +65,37 @@ async function copyText(value: string): Promise<boolean> {
  * the text was copied, and stays false when copying failed.
  */
 export function useCopyableText(value: string) {
-  const [isCopied, setIsCopied] = useState(false);
-  // Counts successful copies, so a new copy restarts the timeout even when
-  // `isCopied` is already true.
-  const [copyCount, setCopyCount] = useState(0);
+  const latest = useRef(0);
+  // A new success restarts the timer even for the same text.
+  const [success, setSuccess] = useState<{ value: string } | null>(null);
+  if (success && success.value !== value) {
+    setSuccess(null);
+  }
+
+  useSafeLayoutEffect(
+    () => () => {
+      latest.current++;
+    },
+    [value],
+  );
 
   useEffect(() => {
-    if (!isCopied) {
+    if (!success) {
       return;
     }
-    const timeout = setTimeout(() => setIsCopied(false), COPIED_DURATION);
+    const timeout = setTimeout(() => setSuccess(null), COPIED_DURATION);
     return () => clearTimeout(timeout);
-  }, [isCopied, copyCount]);
+  }, [success]);
 
   const onCopy = useCallback(async () => {
-    const copied = await copyText(value);
-    setIsCopied(copied);
-    if (copied) {
-      setCopyCount((count) => count + 1);
+    const attempt = ++latest.current;
+    const current = () => attempt === latest.current;
+    const copied = await copyText(value, current);
+    if (current()) {
+      setSuccess(copied ? { value } : null);
     }
     return copied;
   }, [value]);
 
-  return { isCopied, onCopy };
+  return { isCopied: success != null, onCopy };
 }
