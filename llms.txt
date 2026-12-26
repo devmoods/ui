@@ -574,6 +574,10 @@ an `intent` and `disabled`. `intent` is `neutral` (gray, the default), `none`
 the list, so put the one with `fullSwipe` last, at the edge. The library
 never asks "are you sure?". Ask in `onSelect`, with `useConfirm`.
 
+The menu is in a file of its own, as it is large. The app loads it when a
+list with `actions` is on the page, and not for other lists. If your app
+works offline, let the service worker keep all the files of the build.
+
 Give every row the same shape: pass `actions={[]}` to a row that has none
 right now, so what the user typed in it is kept when it gets some. In a
 `ListGroup as="div"`, a row that is a link itself (`as="a"` or the link of

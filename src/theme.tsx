@@ -13,6 +13,7 @@ import {
 
 import { useClientOnly } from './ClientOnly';
 import { adjustColor, parseHexColor } from './color';
+import { ListGroupAppearanceContext } from './listGroupAppearance';
 import { breakpointsCss } from './responsiveCss';
 import { getThemeVariables } from './themeVariables';
 import { watchTouchDrags } from './touchDrag';
@@ -1617,7 +1618,13 @@ export function ThemeProvider({
           breakpoints={currentTheme.breakpoints}
           nonce={nonce}
         >
-          {children}
+          <ListGroupAppearanceContext
+            value={
+              (currentTheme.tokens as ThemeDefinition).listGroup?.appearance
+            }
+          >
+            {children}
+          </ListGroupAppearanceContext>
         </BreakpointsProvider>
       </ThemeContext>
     </ThemeDepthContext>

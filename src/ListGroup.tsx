@@ -14,9 +14,8 @@ import { IoIosArrowForward } from 'react-icons/io';
 import { isEmptyNode } from './isEmptyNode';
 import { type ResponsiveSpacingValue } from './Layout';
 import { type ListGroupItemAction, useRowActions } from './ListGroupActions';
+import { ListGroupAppearanceContext } from './listGroupAppearance';
 import { responsiveCss } from './responsiveCss';
-import { useTheme } from './theme';
-import { ThemeScopeContext } from './themeScopeContext';
 import { useLitRow } from './useLitRow';
 import { withAs, cx, useForkedRef } from './utils';
 
@@ -56,18 +55,6 @@ export interface ListGroupProps {
 // Whether the rows must be `li`, for a row with `as` set to a component.
 const IsListContext = createContext(true);
 
-// The page theme, or the one of a ThemeScope around the list. Older themes,
-// and themes made without it, have no `listGroup`.
-function useThemeAppearance() {
-  const scope = use(ThemeScopeContext);
-  const { listGroup } = useTheme().theme.tokens as {
-    listGroup?: { appearance?: ListGroupAppearance };
-  };
-  return scope
-    ? (scope.style as Record<string, unknown>)['--list-group-appearance']
-    : listGroup?.appearance;
-}
-
 export const ListGroup = withAs<ListGroupProps, 'ul'>(function ListGroup({
   as: Component = 'ul',
   className,
@@ -82,7 +69,7 @@ export const ListGroup = withAs<ListGroupProps, 'ul'>(function ListGroup({
   ref,
   ...props
 }) {
-  const themeAppearance = useThemeAppearance();
+  const themeAppearance = use(ListGroupAppearanceContext);
   const isGrouped = (appearance ?? themeAppearance) === 'grouped';
   // In a Card or Panel, that is the card.
   const isCard = isGrouped && !flush;

@@ -26,6 +26,13 @@ const { matchMedia } = window;
 
 let now = 0;
 
+// The menu is loaded when a list shows. With its file here already, the tests
+// do not wait for Ariakit on a slow machine. ListGroupActionsLoad.spec.tsx
+// tests the wait.
+beforeAll(async () => {
+  await import('./ListGroupMenu');
+});
+
 beforeEach(() => {
   now = 0;
   Element.prototype.scrollIntoView = vi.fn();
@@ -1016,7 +1023,7 @@ describe('an action that asks with useConfirm', () => {
     );
   });
 
-  test('gives focus back to the link after a right click', async () => {
+  test('gives focus back to the menu button after a right click', async () => {
     const user = userEvent.setup();
     renderRow();
     await user.tab();
@@ -1026,7 +1033,9 @@ describe('an action that asks with useConfirm', () => {
     await cancel(user);
 
     await waitFor(() =>
-      expect(screen.getByRole('link', { name: 'Kari' })).toHaveFocus(),
+      expect(
+        screen.getByRole('button', { name: 'Actions Kari' }),
+      ).toHaveFocus(),
     );
   });
 });

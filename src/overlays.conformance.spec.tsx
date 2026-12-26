@@ -490,7 +490,9 @@ const overlays: Overlay[] = [
 
 // jsdom has no layout. Ariakit only moves focus to elements that take up
 // room on the screen.
-beforeAll(() => {
+beforeAll(async () => {
+  // A list with actions loads its menu when it shows.
+  await import('./ListGroupMenu');
   Element.prototype.scrollIntoView = vi.fn();
   vi.spyOn(HTMLElement.prototype, 'getClientRects').mockImplementation(
     () => [new DOMRect(0, 0, 100, 20)] as unknown as DOMRectList,

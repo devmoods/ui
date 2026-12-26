@@ -1,14 +1,12 @@
-import menuStyles from './DropdownMenu.module.scss';
 import styles from './ListGroup.module.scss';
 
-// eslint-disable-next-line no-restricted-imports
-import * as Ariakit from '@ariakit/react';
 import {
+  type ComponentType,
   type MouseEvent,
   type PointerEvent,
   type ReactNode,
   type RefObject,
-  use,
+  useEffect,
   useId,
   useRef,
   useState,
@@ -20,13 +18,9 @@ import { focusedElement } from './activeElement';
 import { type ButtonIntent } from './Button';
 import { useHaptic } from './haptics';
 import { isEmptyNode } from './isEmptyNode';
-import { OverlayPortal } from './OverlayPortal';
 import { createRowSwipe, ownControl, type RowSwipe } from './rowSwipe';
-import { ThemeScopeContext } from './themeScopeContext';
-import { usePopupEscape, usePortalRoot } from './usePortalRoot';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { useText } from './useText';
-import { cx } from './utils';
 
 export interface ListGroupItemAction {
   /** Unique within the row. */
@@ -59,6 +53,32 @@ interface MenuRequest {
   returnFocus: HTMLElement | null;
 }
 
+export interface RowMenuProps extends MenuRequest {
+  id: string;
+  actions: readonly ListGroupItemAction[];
+  labelledBy: string;
+  isOpen: boolean;
+  onOpenChange: (open: boolean) => void;
+}
+
+// Not the type of `RowMenu`: an import of its type can load the file.
+type Menu = ComponentType<RowMenuProps>;
+
+let loadedMenu: Menu | null = null;
+let loading: Promise<Menu> | null = null;
+
+// One time for all rows. A load that failed is tried again the next time.
+function loadMenu() {
+  loading ??= import('./ListGroupMenu').then(
+    (module) => (loadedMenu = module.RowMenu),
+    (error: unknown) => {
+      loading = null;
+      throw error;
+    },
+  );
+  return loading;
+}
+
 /**
  * The actions of a `ListGroupItem`: buttons that a swipe shows, and a menu
  * for a long press, a right click, the keyboard and screen readers.
@@ -73,10 +93,11 @@ export function useRowActions(
   const haptic = useHaptic();
   const moreId = useId();
   const labelId = `${moreId}-label`;
+  const menuId = `${moreId}-menu`;
   const [isShown, setIsShown] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [isFull, setIsFull] = useState(false);
-  const [menu, setMenu] = useState<MenuRequest | null>(null);
+  const [menu, setMenu] = useState<(MenuRequest & { Menu: Menu }) | null>(null);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const swipe = useRef<RowSwipe | null>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -105,20 +126,55 @@ export function useRowActions(
     [],
   );
 
+  // Ready before the first long press, in most cases.
+  useEffect(() => {
+    if (hasActions) {
+      loadMenu().catch(() => {});
+    }
+  }, [hasActions]);
+
   const openMenu = (
     row: HTMLElement,
     point: { x: number; y: number } | null,
     returnFocus: HTMLElement | null,
   ) => {
     const { left, top } = row.getBoundingClientRect();
+    const show = (Menu: Menu) => {
+      setMenu({
+        Menu,
+        row,
+        point: point && { x: point.x - left, y: point.y - top },
+        returnFocus,
+      });
+      setIsMenuOpen(true);
+    };
 
     swipe.current?.close();
-    setMenu({
-      row,
-      point: point && { x: point.x - left, y: point.y - top },
-      returnFocus,
-    });
-    setIsMenuOpen(true);
+    if (loadedMenu) {
+      show(loadedMenu);
+      return;
+    }
+
+    // On a slow network the user can be busy with something else when it is
+    // here. A failed load is not caught, so the app sees it like its own.
+    const doc = row.ownerDocument;
+    const waiting = new AbortController();
+    const stop = () => waiting.abort();
+    const options = { capture: true, signal: waiting.signal };
+    doc.addEventListener('pointerdown', stop, options);
+    doc.addEventListener('keydown', stop, options);
+
+    void loadMenu()
+      .then((Menu) => {
+        if (
+          !waiting.signal.aborted &&
+          row.isConnected &&
+          latest.current.actions.length > 0
+        ) {
+          show(Menu);
+        }
+      })
+      .finally(stop);
   };
 
   const getSwipe = (row: HTMLElement) => {
@@ -202,6 +258,7 @@ export function useRowActions(
       <MoreButton
         id={moreId}
         labelId={labelId}
+        menuId={menuId}
         buttonRef={more}
         isOpen={isMenuOpen}
         // While its menu is open. Not for a long press on the row.
@@ -246,8 +303,11 @@ export function useRowActions(
         </div>
       )}
       {menu && (
-        <RowMenu
-          {...menu}
+        <menu.Menu
+          id={menuId}
+          row={menu.row}
+          point={menu.point}
+          returnFocus={menu.returnFocus}
           actions={actions}
           labelledBy={`${moreId} ${labelId}`}
           isOpen={isMenuOpen}
@@ -265,6 +325,7 @@ export function useRowActions(
 function MoreButton({
   id,
   labelId,
+  menuId,
   buttonRef,
   isOpen,
   isShown,
@@ -272,6 +333,7 @@ function MoreButton({
 }: {
   id: string;
   labelId: string;
+  menuId: string;
   buttonRef: RefObject<HTMLButtonElement | null>;
   isOpen: boolean;
   isShown: boolean;
@@ -292,6 +354,8 @@ function MoreButton({
         aria-labelledby={`${id} ${labelId}`}
         aria-haspopup="menu"
         aria-expanded={isOpen}
+        // useConfirm also finds this button by it, to give focus back.
+        aria-controls={isOpen ? menuId : undefined}
         onClick={(event) =>
           onOpen(event.currentTarget.closest<HTMLElement>('[data-swipe-row]')!)
         }
@@ -299,111 +363,5 @@ function MoreButton({
         <IoIosMore aria-hidden />
       </button>
     </span>
-  );
-}
-
-// The look of DropdownMenu, without its button. It is modal, as on a phone
-// a tap outside must only close it, and not open the row under the finger.
-function RowMenu({
-  row,
-  point,
-  returnFocus,
-  actions,
-  labelledBy,
-  isOpen,
-  onOpenChange,
-}: MenuRequest & {
-  actions: readonly ListGroupItemAction[];
-  labelledBy: string;
-  isOpen: boolean;
-  onOpenChange: (open: boolean) => void;
-}) {
-  const themeScope = use(ThemeScopeContext);
-  const escape = usePopupEscape();
-  const store = Ariakit.useMenuStore({
-    open: isOpen,
-    setOpen: (open) => {
-      escape.onOpenChange(open);
-      onOpenChange(open);
-    },
-    placement: 'bottom-start',
-  });
-  const portalRoot = usePortalRoot(store);
-
-  // The row, so the menu follows it in a list that scrolls.
-  useSafeLayoutEffect(() => {
-    store.setAnchorElement(row);
-    store.setDisclosureElement(returnFocus);
-    if (isOpen) {
-      // Like a DropdownMenu: from the keyboard the first action has focus.
-      store.setInitialFocus(point ? 'container' : 'first');
-      store.setAutoFocusOnShow(true);
-    }
-  }, [store, row, returnFocus, point, isOpen]);
-
-  return (
-    <OverlayPortal value={portalRoot.root}>
-      <Ariakit.Menu
-        store={store}
-        modal
-        preventBodyScroll={false}
-        backdrop={
-          // Takes the tap outside, so the menu does not count on a click from
-          // the page, which is inert. Escape closes it for the keyboard.
-          // oxlint-disable-next-line jsx_a11y/click-events-have-key-events, jsx_a11y/no-static-element-interactions
-          <div
-            className={styles.menuBackdrop}
-            onClick={() => onOpenChange(false)}
-          />
-        }
-        className={cx(menuStyles.list, themeScope?.className)}
-        style={themeScope?.style}
-        portal={portalRoot.portal}
-        fixed={portalRoot.fixed}
-        lang={portalRoot.lang}
-        hideOnEscape={escape.hideOnEscape}
-        unmountOnHide
-        gutter={point ? 4 : 8}
-        // useHotkeys waits while it is open.
-        data-dmk-modal=""
-        aria-labelledby={labelledBy}
-        getAnchorRect={() => {
-          const { left, top, right, height } = row.getBoundingClientRect();
-          if (point) {
-            return {
-              x: left + point.x,
-              y: top + point.y,
-              width: 0,
-              height: 0,
-            };
-          }
-          // The place of the button, 8px from the end of the row.
-          const isRtl = getComputedStyle(row).direction === 'rtl';
-          return {
-            x: isRtl ? left + 8 : right - 52,
-            y: top,
-            width: 44,
-            height,
-          };
-        }}
-      >
-        {actions.map(({ id, label, icon, intent, disabled, onSelect }) => (
-          <Ariakit.MenuItem
-            key={id}
-            className={menuStyles.listItem}
-            data-intent={intent === 'danger' ? 'danger' : 'none'}
-            disabled={disabled}
-            onClick={() => onSelect()}
-          >
-            {!isEmptyNode(icon) && (
-              <span className={menuStyles.icon} aria-hidden>
-                {icon}
-              </span>
-            )}
-            {label}
-          </Ariakit.MenuItem>
-        ))}
-      </Ariakit.Menu>
-    </OverlayPortal>
   );
 }

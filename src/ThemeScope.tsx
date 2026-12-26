@@ -2,7 +2,8 @@ import styles from './ThemeScope.module.scss';
 
 import { useMemo, type CSSProperties } from 'react';
 
-import { isDarkTheme, type Theme } from './theme';
+import { ListGroupAppearanceContext } from './listGroupAppearance';
+import { isDarkTheme, type Theme, type ThemeDefinition } from './theme';
 import { ThemeScopeContext } from './themeScopeContext';
 import { getThemeVariables } from './themeVariables';
 import { cx, withAs } from './utils';
@@ -95,12 +96,16 @@ export const ThemeScope = withAs<ThemeScopeProps, 'div'>(function ThemeScope({
   );
   return (
     <ThemeScopeContext value={scope}>
-      <Component
-        {...props}
-        data-mode={mode}
-        className={cx(scope.className, className)}
-        style={{ ...themeStyle, ...ownStyle }}
-      />
+      <ListGroupAppearanceContext
+        value={(theme.tokens as ThemeDefinition).listGroup?.appearance}
+      >
+        <Component
+          {...props}
+          data-mode={mode}
+          className={cx(scope.className, className)}
+          style={{ ...themeStyle, ...ownStyle }}
+        />
+      </ListGroupAppearanceContext>
     </ThemeScopeContext>
   );
 });
