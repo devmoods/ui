@@ -1378,7 +1378,9 @@ export function Attachments() {
   it away, and a time saved from the columns replaces it. After OK,
   Now, Clear, Enter or Escape, focus goes back to the field (not after a
   tap or a pen, so no on-screen keyboard opens). `DatePicker` does the
-  same when a day is picked. Enter in the field does
+  same when a day is picked. In `DatePicker` and `DateRangePicker`, Tab from
+  the days closes the calendar and goes back to the field, and Shift+Tab from
+  its first button goes to the field too. Enter in the field does
   not submit the form. In `DatePicker`, Enter saves a typed date and does
   not submit the form either. Without typed text it submits as usual.
   A form reset discards unfinished typing and restores the controlled text,

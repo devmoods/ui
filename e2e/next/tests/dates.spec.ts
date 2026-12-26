@@ -434,6 +434,42 @@ test.describe('layout', () => {
     ).toBe(false);
   });
 
+  test('Tab and Shift+Tab out of the calendar go to the field', async ({
+    page,
+  }) => {
+    await page.goto('/dates');
+    await page.waitForFunction(
+      () => document.documentElement.dataset.hydrated === 'true',
+    );
+
+    for (const name of ['Date', 'Period']) {
+      const input = page.getByRole('combobox', { name, exact: true });
+      await input.click();
+      const popup = page.locator(
+        `[id="${await input.getAttribute('aria-controls')}"]`,
+      );
+      await input.press('ArrowDown');
+
+      await expect(popup.locator('[role="gridcell"]:focus')).toHaveCount(1);
+
+      await page.keyboard.press('Tab');
+
+      await expect(popup).toBeHidden();
+      await expect(input).toBeFocused();
+
+      await input.press('ArrowDown');
+
+      await expect(popup.locator('[role="gridcell"]:focus')).toHaveCount(1);
+
+      await popup.getByRole('button', { name: 'Previous month' }).focus();
+      await page.keyboard.press('Shift+Tab');
+
+      await expect(input).toBeFocused();
+
+      await input.press('Escape');
+    }
+  });
+
   test('Tab after typing in the date field goes on, also after the calendar was used', async ({
     page,
   }) => {

@@ -30,6 +30,7 @@ import { FormValue } from './FormValue';
 import { Input } from './Input';
 import { isComposingKey } from './isComposingKey';
 import { isControlled } from './isControlled';
+import { isPopupEdge } from './isPopupEdge';
 import { LocaleTexts } from './LocaleTexts';
 import { OverlayPortal } from './OverlayPortal';
 import { revealFocusInPopup } from './revealInPopup';
@@ -600,6 +601,26 @@ function DatePickerContent({
             // Only a press while the field has focus is followed by its blur.
             pressInCalendarRef.current =
               getActiveElement(inputRef.current) === inputRef.current;
+          }}
+          onKeyDown={(event) => {
+            if (
+              event.key !== 'Tab' ||
+              event.defaultPrevented ||
+              !isPopupEdge(event.currentTarget, event.target, event.shiftKey)
+            ) {
+              return;
+            }
+            event.preventDefault();
+            if (event.shiftKey) {
+              inputRef.current?.focus();
+              return;
+            }
+            // Back to the field, so the next Tab goes to the next one.
+            try {
+              closeCalendar(true);
+            } finally {
+              focusInput();
+            }
           }}
           // The browser took the finger to scroll or swipe, so no blur comes.
           onPointerCancel={() => {

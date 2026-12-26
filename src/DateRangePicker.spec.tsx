@@ -1482,3 +1482,84 @@ test('<DateRangePicker /> does not open when the user comes back to the tab', as
 
   expect(input).toHaveAttribute('aria-expanded', 'true');
 });
+
+describe('<DateRangePicker /> Tab in the calendar', () => {
+  const renderOpen = async (props = {}) => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <>
+        <input aria-label="Before" />
+        <DateRangePicker
+          label="Date"
+          defaultValue={october}
+          onChange={onChange}
+          {...props}
+        />
+        <input aria-label="Note" />
+      </>,
+    );
+    const input = screen.getByLabelText('Date');
+    await user.click(input);
+    return { user, onChange, input };
+  };
+
+  test('from a day closes it and saves typed text, and the next Tab goes on', async () => {
+    const { user, onChange, input } = await renderOpen();
+    await user.clear(input);
+    await user.keyboard('2026-11-05 – 2026-11-07{ArrowDown}');
+    await waitFor(() =>
+      expect(document.activeElement).toHaveAttribute('role', 'gridcell'),
+    );
+
+    await user.tab();
+
+    expect(input).toHaveFocus();
+    expect(input).toHaveAttribute('aria-expanded', 'false');
+    expect(onChange).toHaveBeenLastCalledWith({
+      start: new Date(2026, 10, 5),
+      end: new Date(2026, 10, 7),
+    });
+
+    await user.tab();
+
+    expect(screen.getByLabelText('Note')).toHaveFocus();
+  });
+
+  test('with Shift from the first button goes to the field', async () => {
+    const { user, input } = await renderOpen();
+    act(() => screen.getByRole('button', { name: 'Previous month' }).focus());
+
+    await user.tab({ shift: true });
+
+    expect(input).toHaveFocus();
+    expect(input).toHaveAttribute('aria-expanded', 'true');
+
+    await user.tab({ shift: true });
+
+    expect(screen.getByLabelText('Before')).toHaveFocus();
+  });
+
+  test('from the last button closes it when no day can be picked', async () => {
+    const { user, input } = await renderOpen({ isDateDisabled: () => true });
+    act(() => screen.getByRole('button', { name: 'Next month' }).focus());
+
+    await user.tab();
+
+    expect(input).toHaveFocus();
+    expect(input).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  test('moves between the buttons and the days as before', async () => {
+    const { user } = await renderOpen();
+    act(() => screen.getByRole('button', { name: 'Previous month' }).focus());
+
+    await user.tab();
+
+    expect(screen.getByRole('button', { name: 'Next month' })).toHaveFocus();
+
+    await user.tab();
+
+    expect(document.activeElement).toHaveAttribute('role', 'gridcell');
+  });
+});
