@@ -258,14 +258,14 @@ function nearestAllowedDay(
   return start;
 }
 
-// The day `days` after `date`. Samoa had no 30 December 2011, and the browser
-// gives the 31st for it. That is right for a move to later days, and a move
-// to earlier days takes the 29th.
-function moveDays(date: Date, days: number, direction: number) {
+// The day `days` after `date`, or the one before it when that day is missing.
+// Samoa had no 30 December 2011, and `addDays` gives the 31st for it. That is
+// right only for a move to later days.
+function addDaysOrBefore(date: Date, days: number) {
   const next = addDays(date, days);
-  return direction < 0 && differenceInCalendarDays(next, date) !== days
-    ? addDays(date, days - 1)
-    : next;
+  return differenceInCalendarDays(next, date) === days
+    ? next
+    : addDays(date, days - 1);
 }
 
 // The day a navigation key moves keyboard focus to, or `null` for other
@@ -285,19 +285,19 @@ function dayForKey(
   let direction: 1 | -1 | undefined;
   switch (event.key) {
     case 'ArrowLeft':
-      nextDate = moveDays(focusedDate, -1, -1);
+      nextDate = addDaysOrBefore(focusedDate, -1);
       direction = -1;
       break;
     case 'ArrowRight':
-      nextDate = moveDays(focusedDate, 1, 1);
+      nextDate = addDays(focusedDate, 1);
       direction = 1;
       break;
     case 'ArrowUp':
-      nextDate = moveDays(focusedDate, -7, -1);
+      nextDate = addDaysOrBefore(focusedDate, -7);
       direction = -1;
       break;
     case 'ArrowDown':
-      nextDate = moveDays(focusedDate, 7, 1);
+      nextDate = addDays(focusedDate, 7);
       direction = 1;
       break;
     case 'PageUp':
@@ -311,10 +311,9 @@ function dayForKey(
       direction = 1;
       break;
     case 'End':
-      nextDate = moveDays(
+      nextDate = addDaysOrBefore(
         focusedDate,
         (weekStartsOn + 6 - focusedDate.getDay()) % 7,
-        -1,
       );
       direction = -1;
       break;
