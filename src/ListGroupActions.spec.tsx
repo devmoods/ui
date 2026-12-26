@@ -903,6 +903,64 @@ test('another key than Escape leaves the row open', () => {
   expect(isOpen('Kari')).toBe(true);
 });
 
+describe('the finger that opened the menu', () => {
+  test.each([
+    ['a hold', () => {}],
+    [
+      'the long press of the browser',
+      () => fireEvent.contextMenu(screen.getByText('Kari')),
+    ],
+  ])(
+    'does not move a sheet around the list, after %s',
+    async (_, longPress) => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      const onMove = vi.fn();
+      render(
+        <div onPointerMove={onMove}>
+          <Messages onSelect={() => {}} />
+        </div>,
+      );
+      const title = screen.getByText('Kari');
+      const move = (extra?: object) =>
+        fireEvent.pointerMove(title, pointer({ clientY: 200, ...extra }));
+
+      fireEvent.pointerDown(title, pointer());
+      longPress();
+      await act(() => vi.advanceTimersByTimeAsync(500));
+      move();
+
+      expect(onMove).not.toHaveBeenCalled();
+
+      // Another finger is not stopped, and nor is this one when it is back.
+      move({ pointerId: 2, isPrimary: false });
+
+      expect(onMove).toHaveBeenCalledTimes(1);
+
+      fireEvent.pointerUp(title, pointer());
+      move();
+
+      expect(onMove).toHaveBeenCalledTimes(2);
+    },
+  );
+
+  test('moves it again when the end of the touch never came', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const onMove = vi.fn();
+    render(
+      <div onPointerMove={onMove}>
+        <Messages onSelect={() => {}} />
+      </div>,
+    );
+    fireEvent.pointerDown(screen.getByText('Kari'), pointer());
+    await act(() => vi.advanceTimersByTimeAsync(500));
+
+    fireEvent.pointerDown(document.body, pointer());
+    fireEvent.pointerMove(screen.getByText('Ola'), pointer());
+
+    expect(onMove).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('the long press of the browser', () => {
   test('opens the menu once when it comes first', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
