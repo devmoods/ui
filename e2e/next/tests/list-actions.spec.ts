@@ -372,9 +372,12 @@ test.describe('when the menu can not load', () => {
       'Delete',
     ]);
 
-    // Those that do not fit are scrolled to, and the row stays open.
+    // A finger scrolls to those that do not fit, and the row stays open.
     const archive = row.getByRole('button', { name: 'Archive', exact: true });
-    await archive.scrollIntoViewIfNeeded();
+    await expect(row).not.toHaveAttribute('data-row-slide');
+    await expect(archive).not.toBeInViewport({ ratio: 0.5 });
+    const list = page.getByRole('list', { name: 'Narrow ltr' });
+    await (await finger(page, list, 20)).drag(-150);
     await expect(archive).toBeInViewport({ ratio: 0.9 });
     await expect(row).toHaveAttribute('data-swipe-row', 'open');
     await archive.tap();
