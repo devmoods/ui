@@ -1121,7 +1121,7 @@ const MAX_ROW = 2 ** 37;
 const MAX_CHANGED_CELLS = 50_000;
 const MAX_INVALIDATION_WORK = 5_000_000;
 // An update that finds more cells than this out of date makes an index of
-// the areas. For fewer, looking at all areas for each cell is faster.
+// the areas, when MAX_INVALIDATION_WORK has room for it. For fewer, looking at all areas for each cell is faster.
 const CELLS_BEFORE_INDEX = 16;
 // Adding an area to the index, or finding the areas of a cell in it, takes
 // about as long as looking at this many areas.
@@ -1293,17 +1293,16 @@ class Engine implements SpreadsheetEngine {
       }
     };
 
+    const { areaCount } = readers;
+    const indexWork = areaCount * INDEX_WORK;
     let areaIndex: AreaIndex | null = null;
 
     for (let seen = 0; work.length > 0; seen++) {
-      const useIndex = seen >= CELLS_BEFORE_INDEX;
-      if (seen === CELLS_BEFORE_INDEX) {
-        budget -= readers.areaCount * INDEX_WORK;
-      }
-      budget -=
-        1 + Math.min(readers.areaCount, useIndex ? INDEX_WORK : Infinity);
-      if (budget < 0) {
-        return;
+      // With too many areas to pay for an index, it goes on without one. A
+      // small change can still be done before the budget is used.
+      if (seen === CELLS_BEFORE_INDEX && budget > indexWork) {
+        budget -= indexWork;
+        areaIndex = readers.indexAreas();
       }
 
       const cellKey = work.pop()!;
@@ -1311,21 +1310,29 @@ class Engine implements SpreadsheetEngine {
       const col = cellKey % COLUMNS_PER_KEY;
       readers.cells.get(cellKey)?.forEach(mark);
 
-      if (useIndex) {
-        areaIndex ??= readers.indexAreas();
-        budget -= areaIndex.take(row, col, mark);
-        continue;
+      let cellWork = areaCount;
+      if (areaIndex) {
+        // Never more than for looking at all areas, so the index does not
+        // use up the budget faster.
+        const found = areaIndex.take(row, col, mark);
+        cellWork = Math.min(areaCount, INDEX_WORK + found);
+      } else {
+        readers.forEachArea((area, reader) => {
+          if (
+            row >= area.r1 &&
+            row <= area.r2 &&
+            col >= area.c1 &&
+            col <= area.c2
+          ) {
+            mark(reader);
+          }
+        });
       }
-      readers.forEachArea((area, reader) => {
-        if (
-          row >= area.r1 &&
-          row <= area.r2 &&
-          col >= area.c1 &&
-          col <= area.c2
-        ) {
-          mark(reader);
-        }
-      });
+
+      budget -= cellWork + 1;
+      if (budget < 0) {
+        return;
+      }
     }
     this.readers = readers;
     this.newLinks = new Map();

@@ -924,8 +924,10 @@ describe('updateSpreadsheetEngine', () => {
     // again would write more than one per row.
     const writes = vi.spyOn(Map.prototype, 'set');
     onTestFinished(() => writes.mockRestore());
+
     const untouched = next.getValue(rows - 1, 5);
     const written = writes.mock.calls.length;
+    writes.mockRestore();
 
     expect(untouched).toBe(rows);
     expect(written).toBe(0);
@@ -976,7 +978,10 @@ describe('updateSpreadsheetEngine', () => {
           cells!.map((_, col) => String(from.getValue(row, col))),
         );
 
+      // An engine only knows what a formula reads once it is computed, so
+      // compute all of them before the first edit.
       values(engine);
+
       for (let edit = 0; edit < 20; edit++) {
         const row = random(rows);
         const col = random(cols);
@@ -986,6 +991,63 @@ describe('updateSpreadsheetEngine', () => {
         expect(values(engine)).toEqual(values(createSpreadsheetEngine(data)));
       }
     }
+  });
+
+  it('keeps the rest after a small paste in a sheet with very many ranges', () => {
+    // Too many ranges to make an index of them.
+    const rows = 80_000;
+    const data: SpreadsheetData = Array.from({ length: rows }, (_, i) => [
+      1,
+      2,
+      `=SUM(A${i + 1}:B${i + 1})`,
+      'note',
+      i === 0 ? `=SUM(C1:C${rows})` : null,
+    ]);
+    const engine = createSpreadsheetEngine(data);
+
+    expect(engine.getValue(0, 4)).toBe(3 * rows);
+    expect(dependencyCount(engine)).toBe(rows + 1);
+
+    // One more than the cells it looks at before it wants an index.
+    const pasted = data.map((cells, row) =>
+      row < 17 ? [...cells!.slice(0, 3), `other ${row}`, cells![4]] : cells,
+    );
+    const next = updateSpreadsheetEngine(engine, pasted);
+
+    expect(dependencyCount(next)).toBe(rows + 1);
+    expect(next.getValue(0, 4)).toBe(3 * rows);
+    expect(next.getValue(16, 3)).toBe('other 16');
+  });
+
+  it('keeps the rest when a long chain runs past some ranges', () => {
+    // Two chains, from the last row up to the first, and sums of 42 other
+    // columns over the same rows.
+    const rows = 65_000;
+    const sums = Array.from({ length: 42 }, (_, i) => {
+      const name = columnName(i + 2);
+      return `=SUM(${name}2:${name}${rows})`;
+    });
+    const data: SpreadsheetData = Array.from({ length: rows }, (_, i) => {
+      if (i === rows - 1) {
+        return [1, 1];
+      }
+      const chains = [`=A${i + 2}+1`, `=B${i + 2}+1`];
+      return i === 0 ? [...chains, ...sums] : chains;
+    });
+    const engine = createSpreadsheetEngine(data);
+
+    for (let col = 0; col < 44; col++) {
+      engine.getValue(0, col);
+    }
+    const links = 2 * (rows - 1) + 42;
+
+    expect(dependencyCount(engine)).toBe(links);
+
+    const next = updateSpreadsheetEngine(engine, set(data, rows - 1, 0, '5'));
+
+    expect(dependencyCount(next)).toBe(links);
+    expect(next.getValue(0, 0)).toBe(rows + 4);
+    expect(next.getValue(0, 1)).toBe(rows);
   });
 
   it('starts over when finding what to keep is too much work', () => {
