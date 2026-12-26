@@ -8,6 +8,19 @@ $slide: 320ms cubic-bezier(0.32, 0.72, 0, 1);
   background: var(--colors-surface);
 }
 
+// With `avoidKeyboard`, while the keyboard is open. useAvoidKeyboard.ts
+// measures it. Wins over the height and place the app gives the stack, and
+// `translate` works with every `position`.
+.root[data-over-keyboard] {
+  --safe-area-bottom: 0px !important;
+
+  box-sizing: border-box !important;
+  height: var(--stack-height) !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  translate: 0 var(--stack-shift);
+}
+
 .view {
   position: absolute;
   inset: 0;

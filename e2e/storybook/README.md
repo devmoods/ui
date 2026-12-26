@@ -98,8 +98,8 @@ runs the tests. Arguments go to `playwright test`, like
   labels of a small or hidden checkbox, radio or file input. It leaves out
   what can not be tapped: visually hidden elements, like a skip link, and elements off the page.
   A test page with a 32px button checks the check itself.
-  MobileNavigationStack slides over a stationary list in both directions,
-  handles interrupted slides, and restores focus, drafts and list scrolling.
+  MobileNavigationStack moves the list along under the page in both
+  directions, handles interrupted slides, and restores focus, drafts and list scrolling.
   Only exposed rows accept taps during a pop. Reopening the same view
   mid-slide keeps the draft, and reopening after it finishes starts fresh.
   A tap on an inactive view cannot click a control that slides under

@@ -10,6 +10,7 @@ import {
   useState,
 } from 'react';
 
+import { useAvoidKeyboard } from './useAvoidKeyboard';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import {
   type SwipeDirection,
@@ -39,6 +40,12 @@ export interface MobileNavigationStackProps {
    * sideways keep their own drags. Defaults to `edge`.
    */
   swipeArea?: 'edge' | 'screen';
+  /**
+   * Fit the stack in the part of the screen over the on-screen keyboard. For
+   * a stack that fills the screen. Sets `--safe-area-bottom: 0px` on it while
+   * the keyboard is open.
+   */
+  avoidKeyboard?: boolean;
 }
 
 // How far from the edge a swipe back can start, in px.
@@ -83,6 +90,7 @@ export const MobileNavigationStack = withAs<MobileNavigationStackProps, 'div'>(
     animate = true,
     swipeBack = false,
     swipeArea = 'edge',
+    avoidKeyboard = false,
     className,
     ref,
     ...props
@@ -103,6 +111,7 @@ export const MobileNavigationStack = withAs<MobileNavigationStackProps, 'div'>(
     const rootRef = useRef<HTMLElement>(null);
     const forkedRef = useForkedRef(ref, rootRef);
     const lastInput = useRef<'pointer' | 'keyboard' | null>(null);
+    useAvoidKeyboard(rootRef, avoidKeyboard);
     useSafeLayoutEffect(() => {
       mounted.current = true;
       // A tap does not focus a button in Safari on iOS, so a view focused

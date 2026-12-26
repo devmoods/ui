@@ -10,8 +10,10 @@ import { Stack } from './Layout';
 import { LinkOverlay } from './LinkOverlay';
 import { ListGroup, ListGroupItem } from './ListGroup';
 import { MobileNavigationStack } from './MobileNavigationStack';
+import { createStackHistory, useStackHistory } from './stackHistory';
 import { Intro } from './storybook/Playground';
 import { Switch } from './Switch';
+import { useKeyboard } from './useKeyboard';
 
 export const category = 'layout';
 
@@ -20,6 +22,7 @@ export function TripNotes() {
   const [preview, setPreview] = useState<string>();
   const [animate, setAnimate] = useState(true);
   const [swipeBack, setSwipeBack] = useState(false);
+  const [anywhere, setAnywhere] = useState(false);
 
   function back() {
     if (preview !== undefined) {
@@ -120,9 +123,10 @@ export function TripNotes() {
         Back from the preview keeps your draft. While you type, Escape leaves
         the editor open. Turn off animations to try instant navigation. In a
         host without a native back gesture, enable swipe-back and drag from the
-        leading edge. Drag back to cancel. Finish the swipe to call{' '}
-        <code>onBack</code>. If your app needs to wait for a decision, return a
-        promise from it.
+        leading edge, or from anywhere on the page. Let go past half the width,
+        or flick, to call <code>onBack</code>. Let go before that to stay. If
+        your app needs to wait for a decision, return a promise from{' '}
+        <code>onBack</code>.
       </Intro>
       <Stack spacing="m">
         <Switch
@@ -137,6 +141,13 @@ export function TripNotes() {
         >
           Enable swipe-back
         </Switch>
+        <Switch
+          checked={anywhere}
+          disabled={!swipeBack}
+          onChange={(event) => setAnywhere(event.currentTarget.checked)}
+        >
+          Swipe from anywhere
+        </Switch>
         <MobileNavigationStack
           as="section"
           aria-label="Trip notes"
@@ -145,6 +156,7 @@ export function TripNotes() {
           animate={animate}
           onBack={back}
           swipeBack={swipeBack}
+          swipeArea={anywhere ? 'screen' : 'edge'}
           onKeyDown={(event) => {
             if (
               event.key === 'Escape' &&
@@ -240,6 +252,153 @@ export function WithReactRouter() {
         swipeBack={swipeBack}
         onBack={swipeToSettings}
       />
+    </>
+  );
+}
+
+const parks: Record<string, string[]> = {
+  Rondane: ['Rondvassbu', 'Bjørnhollia', 'Dørålseter'],
+  Jotunheimen: ['Gjendebu', 'Fannaråkhytta', 'Olavsbu'],
+  Hardangervidda: ['Sandhaug', 'Litlos', 'Hadlaskard'],
+};
+
+const hikes = createStackHistory({
+  // #cabin/Rondane/Olavsbu is over #park/Rondane.
+  parent: (path) =>
+    path.startsWith('#cabin/') ? `#park/${path.split('/')[1]}` : undefined,
+});
+
+function BackButton({ children }: { children: string }) {
+  return (
+    <div>
+      <Button
+        variant="text"
+        startIcon={<HiChevronLeft />}
+        onClick={() => void hikes.back()}
+      >
+        {children}
+      </Button>
+    </div>
+  );
+}
+
+function CabinPage({ name }: { name: string }) {
+  const { open } = useKeyboard();
+
+  return (
+    <Stack className={styles.page} padding="m" spacing="m">
+      <BackButton>Back</BackButton>
+      <h3 className="dmk-text-headline">{name}</h3>
+      {!open && (
+        <p>
+          Bring a sleeping bag liner. The cabin has gas, firewood and dry food.
+        </p>
+      )}
+      <div className={styles.bottom}>
+        <Input label={`Message to ${name}`} />
+      </div>
+    </Stack>
+  );
+}
+
+function HikePage({ path }: { path: string }) {
+  const [type, park, cabin] = decodeURIComponent(path).split('/');
+  if (type === '#cabin') {
+    return <CabinPage name={cabin} />;
+  }
+  return (
+    <Stack padding="m" spacing="m">
+      <BackButton>All parks</BackButton>
+      <h3 className="dmk-text-headline">{park}</h3>
+      <ListGroup flush padding="m">
+        {parks[park]?.map((name) => (
+          <ListGroupItem
+            key={name}
+            title={
+              <LinkOverlay
+                as="button"
+                onClick={() => hikes.open(`#cabin/${park}/${name}`)}
+              >
+                {name}
+              </LinkOverlay>
+            }
+            end={<HiChevronRight aria-hidden />}
+          />
+        ))}
+      </ListGroup>
+    </Stack>
+  );
+}
+
+export function PagesInTheUrl() {
+  const { path, entries, animate } = useStackHistory(hikes);
+  const views = [
+    {
+      key: 'parks',
+      content: (
+        <Stack padding="m" spacing="m">
+          <h3 className="dmk-text-headline">Parks</h3>
+          <ListGroup flush padding="m">
+            {Object.keys(parks).map((name) => (
+              <ListGroupItem
+                key={name}
+                title={
+                  <LinkOverlay
+                    as="button"
+                    onClick={() => hikes.open(`#park/${name}`)}
+                  >
+                    {name}
+                  </LinkOverlay>
+                }
+                end={<HiChevronRight aria-hidden />}
+              />
+            ))}
+          </ListGroup>
+        </Stack>
+      ),
+    },
+    // Another part of the page can have a hash of its own.
+    ...entries
+      .filter((entry) => /^#(park|cabin)\//.test(entry.path))
+      .map((entry) => ({
+        key: entry.key,
+        content: <HikePage path={entry.path} />,
+      })),
+  ];
+
+  return (
+    <>
+      <Intro>
+        <code>createStackHistory</code> keeps the open pages in the URL. Open a
+        cabin, then try Back, Forward and reload. A link straight to a cabin has
+        its park under it. On a phone, tap the message field: with{' '}
+        <code>avoidKeyboard</code> the page stays over the keyboard, and{' '}
+        <code>useKeyboard</code> hides the text while you type.
+      </Intro>
+      <Stack spacing="m">
+        <div>
+          <Button
+            variant="outlined"
+            onClick={() =>
+              hikes.open('#cabin/Rondane/Bjørnhollia', { reset: true })
+            }
+          >
+            Go straight to a cabin
+          </Button>
+        </div>
+        <MobileNavigationStack
+          as="section"
+          aria-label="Hikes"
+          className={styles.phone}
+          views={views}
+          animate={animate}
+          onBack={hikes.back}
+          swipeBack
+          swipeArea="screen"
+          avoidKeyboard
+        />
+        <output>URL: {path || 'the root, with no hash'}</output>
+      </Stack>
     </>
   );
 }

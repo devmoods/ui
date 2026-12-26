@@ -1,0 +1,288 @@
+import { type Locator, type Page, expect, test } from '@playwright/test';
+
+import { expectCleanHydration } from './helpers';
+
+const width = 390;
+
+test.use({
+  viewport: { width, height: 844 },
+  isMobile: true,
+  hasTouch: true,
+});
+
+const stack = (page: Page) => page.getByTestId('stack');
+const top = (page: Page) => stack(page).locator(':scope > :last-child');
+const under = (page: Page) =>
+  stack(page).locator(':scope > :nth-last-child(2)');
+
+const left = (element: Locator) =>
+  element.evaluate((el) => el.getBoundingClientRect().left);
+
+/** How dark the page under is, from 0 to 1. */
+const dim = (page: Page) =>
+  under(page).evaluate((el) =>
+    Number(getComputedStyle(el.lastElementChild!).opacity),
+  );
+
+async function openPage(page: Page, dir = 'ltr') {
+  await expectCleanHydration(page, '/stack-history');
+  await page.evaluate((value) => (document.documentElement.dir = value), dir);
+  await page.evaluate(() => window.stackHistory!.open('#item/a'));
+
+  await expect(page.getByTestId('page #item/a')).toBeInViewport();
+  await expect(top(page)).not.toHaveAttribute('data-slide');
+}
+
+async function finger(page: Page) {
+  const cdp = await page.context().newCDPSession(page);
+  let last = { x: 0, y: 0 };
+  const send = (type: 'touchStart' | 'touchMove' | 'touchEnd') =>
+    cdp.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: type === 'touchEnd' ? [] : [last],
+    });
+
+  return {
+    down: async (x: number, y: number) => {
+      last = { x, y };
+      await send('touchStart');
+    },
+    move: async (dx: number, dy = 0, steps = 8) => {
+      const from = last;
+      for (let i = 1; i <= steps; i++) {
+        last = { x: from.x + (dx * i) / steps, y: from.y + (dy * i) / steps };
+        await send('touchMove');
+      }
+    },
+    up: async () => {
+      // Held still, so it is not a flick.
+      await page.waitForTimeout(150);
+      await send('touchEnd');
+    },
+  };
+}
+
+async function middleOf(element: Locator) {
+  const box = (await element.boundingBox())!;
+  return [box.x + box.width / 4, box.y + box.height / 2] as const;
+}
+
+for (const dir of ['ltr', 'rtl']) {
+  const side = dir === 'ltr' ? 1 : -1;
+
+  test(`the page under follows the finger, and half the width decides (${dir})`, async ({
+    page,
+  }) => {
+    await openPage(page, dir);
+    const touch = await finger(page);
+    expect(await left(under(page))).toBeCloseTo(-0.3 * width * side, 0);
+    expect(await dim(page)).toBe(1);
+
+    await touch.down(width / 2, 700);
+    await touch.move(130 * side);
+    const progress = 130 / width;
+    expect(await left(top(page))).toBeCloseTo(130 * side, 0);
+    expect(await left(under(page))).toBeCloseTo(
+      -0.3 * width * side * (1 - progress),
+      0,
+    );
+    expect(await dim(page)).toBeCloseTo(1 - progress, 1);
+
+    // A third of the width, and more than the 80px of a sheet.
+    await touch.up();
+    await expect.poll(() => left(top(page))).toBe(0);
+    await expect
+      .poll(() => left(under(page)))
+      .toBeCloseTo(-0.3 * width * side, 0);
+    await expect(page).toHaveURL(/#item\/a$/);
+
+    await touch.down(width / 2 - 110 * side, 700);
+    await touch.move(220 * side);
+    await touch.up();
+    await expect(page).toHaveURL(/\/stack-history$/);
+    await expect(stack(page)).toHaveText('Home');
+    expect(await left(top(page))).toBe(0);
+    expect(
+      await top(page).evaluate((el) => el.getAttribute('style') ?? ''),
+    ).toBe('');
+  });
+}
+
+test('both pages use the same curve when the page is let go', async ({
+  page,
+}) => {
+  await openPage(page);
+  const touch = await finger(page);
+  await touch.down(100, 700);
+  await touch.move(120);
+  // Stop both half way in the animation back.
+  await stack(page).evaluate((el) => {
+    window.addEventListener(
+      'pointerup',
+      () => {
+        for (const slide of el.getAnimations({ subtree: true })) {
+          slide.pause();
+          slide.currentTime = Number(slide.effect!.getTiming().duration) / 4;
+        }
+      },
+      { once: true },
+    );
+  });
+  await touch.up();
+
+  const x = await left(top(page));
+  expect(x).toBeGreaterThan(0);
+  expect(x).toBeLessThan(120);
+  expect(await left(under(page))).toBeCloseTo(-0.3 * (width - x), 0);
+  expect(await dim(page)).toBeCloseTo(1 - x / width, 1);
+});
+
+test('with reduced motion only the page under the finger moves', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openPage(page);
+  const touch = await finger(page);
+  await touch.down(100, 700);
+  await touch.move(120);
+
+  expect(await left(top(page))).toBeCloseTo(120, 0);
+  expect(await left(under(page))).toBe(0);
+});
+
+for (const [name, goesBack] of [
+  ['Closed row', true],
+  ['Scrolls up and down', true],
+  ['Long text', true],
+  ['Open row', false],
+  ['Chart', false],
+  ['Carousel', false],
+] as const) {
+  test(`a swipe on "${name}" ${goesBack ? 'goes back' : 'is left alone'}`, async ({
+    page,
+  }) => {
+    await openPage(page);
+    const [x, y] = await middleOf(page.getByText(name).first());
+    const touch = await finger(page);
+    await touch.down(Math.min(x, 100), Math.min(y, 700));
+    await touch.move(230);
+
+    expect(await left(top(page))).toBeCloseTo(goesBack ? 230 : 0, 0);
+
+    await touch.up();
+    await expect(page).toHaveURL(goesBack ? /\/stack-history$/ : /#item\/a$/);
+  });
+}
+
+test('a swipe in a text field is left alone', async ({ page }) => {
+  await openPage(page);
+  const field = page.getByRole('textbox', { name: 'Message' });
+  await field.scrollIntoViewIfNeeded();
+  const [x, y] = await middleOf(field);
+  const touch = await finger(page);
+  await touch.down(x, y);
+  await touch.move(200);
+
+  expect(await left(top(page))).toBe(0);
+
+  await touch.up();
+  await expect(page).toHaveURL(/#item\/a$/);
+});
+
+test('a row keeps its own swipe to the left', async ({ page }) => {
+  await openPage(page);
+  const row = page.getByTestId('row');
+  const moves = await row.evaluateHandle((el) => {
+    const seen = { last: 0, lost: false };
+    el.addEventListener('pointermove', (event) => {
+      seen.last = (event as PointerEvent).clientX;
+    });
+    // The stack would capture the finger, or the browser would take it.
+    for (const type of ['pointerleave', 'pointercancel']) {
+      el.addEventListener(type, () => (seen.lost = true));
+    }
+    return seen;
+  });
+  const [, y] = await middleOf(row);
+  const touch = await finger(page);
+  await touch.down(300, y);
+  await touch.move(-200);
+
+  // Chrome sends the last move with the next frame.
+  await expect
+    .poll(() => moves.jsonValue())
+    .toEqual({ last: 100, lost: false });
+  expect(await left(top(page))).toBe(0);
+});
+
+test('a finger that shakes sideways first still scrolls', async ({ page }) => {
+  await openPage(page);
+  const view = top(page).locator(':scope > [tabindex]');
+  const touch = await finger(page);
+  await touch.down(200, 700);
+  await touch.move(6, 1, 3);
+  await touch.move(0, -300, 12);
+  await touch.up();
+
+  await expect
+    .poll(() => view.evaluate((el) => el.scrollTop))
+    .toBeGreaterThan(150);
+  expect(await left(top(page))).toBe(0);
+  await expect(page).toHaveURL(/#item\/a$/);
+});
+
+// Playwright has no keyboard on the screen, so set what the browser says.
+async function setVisualViewport(
+  page: Page,
+  height: number,
+  offsetTop = 0,
+  scale = 1,
+) {
+  await page.evaluate(
+    (values) => {
+      const viewport = window.visualViewport!;
+      for (const [key, value] of Object.entries(values)) {
+        Object.defineProperty(viewport, key, { configurable: true, value });
+      }
+      viewport.dispatchEvent(new Event('resize'));
+    },
+    { height, offsetTop, scale },
+  );
+}
+
+test('the stack stays over the keyboard, and follows when the page is moved', async ({
+  page,
+}) => {
+  await openPage(page);
+  const field = page.getByRole('textbox', { name: 'Message' });
+  const footer = page.getByText('Footer', { exact: true });
+  const edges = () =>
+    stack(page).evaluate((el) => {
+      const { top: y, bottom } = el.getBoundingClientRect();
+      return [Math.round(y), Math.round(bottom)];
+    });
+  await field.focus();
+  await expect(footer).toHaveCSS('padding-bottom', '34px');
+
+  await setVisualViewport(page, 500);
+  await expect(page.getByText('Keyboard open 344')).toBeAttached();
+  expect(await edges()).toEqual([0, 500]);
+  await expect(footer).toHaveCSS('padding-bottom', '0px');
+  const box = (await field.boundingBox())!;
+  expect(box.y).toBeGreaterThan(0);
+  expect(box.y + box.height).toBeLessThanOrEqual(500);
+
+  await setVisualViewport(page, 500, 120);
+  expect(await edges()).toEqual([120, 620]);
+
+  // Pinch zoom, and a web view that is being shown.
+  await setVisualViewport(page, 250, 200, 2);
+  expect(await edges()).toEqual([120, 620]);
+  await setVisualViewport(page, 0);
+  expect(await edges()).toEqual([120, 620]);
+
+  await setVisualViewport(page, 844);
+  await expect(page.getByText('Keyboard closed 0')).toBeAttached();
+  expect(await edges()).toEqual([0, 844]);
+  await expect(footer).toHaveCSS('padding-bottom', '34px');
+});

@@ -675,7 +675,8 @@ The stack fills the screen (`100dvh`). Set its height with `style` or
 so a header that follows window scrolling won't collapse as you scroll it.
 
 Adding one view slides it in from the trailing edge. Removing one view
-slides it out over its parent. You can tap exposed controls on the parent
+slides it out over its parent. The parent moves along under it and gets
+lighter, like in iOS. You can tap exposed controls on the parent
 as it returns. A tap that starts on an inactive view cannot activate a
 control that slides under your finger. If you enable swipe-back, it
 waits for the push or pop to finish.
@@ -697,9 +698,16 @@ button or Escape handler can pop a view by updating `views`. Changing
 `views` never calls `onBack`.
 
 Only turn on `swipeBack` in a host where you know there is no native back
-gesture. Dragging from the leading edge reveals the previous view. Charts,
-horizontal scrollers and nested swipe-enabled stacks keep their own drags.
-Set `touch-action: pan-y` on a custom control that handles sideways drags.
+gesture, like an app on the home screen (`useIsStandalone`). Dragging from
+the leading edge reveals the previous view. Let go past half the width, or
+flick, to go back. With `swipeArea="screen"` the drag can start anywhere on
+the page, like in iOS 26. The default is `"edge"`. Text fields, sliders,
+charts, horizontal scrollers and nested swipe-enabled stacks keep their own
+drags. Set `touch-action: pan-y` on a custom control that handles sideways
+drags. A row that you swipe to the left for its actions has `data-swipe-row`
+on the element with `touch-action`, and `data-swipe-row="open"` while the
+actions show. A swipe back works on a closed row, and an open row keeps the
+drag, so it can close.
 Dismiss open dialogs and popovers before swiping back.
 
 A completed swipe calls `onBack` once. Remove the view to go back or keep
@@ -713,7 +721,8 @@ With a router, derive `views` from the current location. A call such as
 view off screen by returning a promise that resolves when the router
 renders the next location. If navigation is blocked, settle it then too.
 The pop then skips the slide the swipe already played. See the React
-Router story for an example.
+Router story for an example. In an app without a router, use
+`createStackHistory` (see "Pages of a phone app in the URL").
 
 ```tsx
 'use client';
@@ -749,6 +758,138 @@ export function ContactNotes() {
   }
   return (
     <MobileNavigationStack views={views} onBack={back} />
+  );
+}
+```
+
+### Pages of a phone app in the URL
+
+`createStackHistory` keeps the open pages in the URL hash, so Back, Forward,
+reload and links work. Make one for the app, outside the components.
+
+- A path is the hash with `#`, like `#note/12`. `''` is the root, the page
+  under all the others.
+- `history.open(path)` opens a page over the one that shows. Call it from
+  any function. `{ replace: true }` puts the page in place of the top one.
+  `{ reset: true }` starts a new trail, for a pick in a list that stays
+  beside the pages on a tablet. The browser's Back still goes to the pages
+  before it. Opening the path that shows does nothing.
+- `history.back()` goes back one page. Give it to `onBack`: its promise is
+  done when the URL has changed, or after 1.5 seconds if the browser never
+  does it. Two fast calls go back once.
+- `useStackHistory(history)` gives `{ path, entries, animate }`. `entries`
+  has a `{ key, path }` for each page, from the first one over the root to
+  the one that shows. Make a view of each, and put the root first yourself.
+  It has all paths in the URL, so leave out the ones you do not know. Use
+  `key` as the key of the view. It is new for each visit, and the same after
+  a reload.
+- `animate` is false when the browser has already moved the page, like with
+  a swipe in Safari. Pass it on.
+- `parent(path)` says which page is under one that a link opened. That page
+  is in `entries` too, so it shows during a swipe. Without a parent, Back
+  goes to the root.
+
+Outside React, `history.getState()` gives the same as the hook, and
+`history.subscribe(fn)` calls a function on each change. On the server, and
+until the page is hydrated, only the root is open. Use one history on a
+page. Open pages with `open`, also from links: a plain `<a href="#…">`
+starts a new trail. The hash belongs to the pages, so do not use it for
+other things. With a router, use the router's own location.
+
+### Room for the on-screen keyboard
+
+In iOS the on-screen keyboard covers the bottom of the page, and Safari can
+move the page up. With `avoidKeyboard` the stack stays in the part of the
+screen over the keyboard, and scrolls the focused field into view. Use it on
+a stack that fills the screen. While the keyboard is open the stack sets
+`--safe-area-bottom: 0px`, as there is no home indicator over a keyboard. So
+end a bar at the bottom of a view with
+`padding-bottom: var(--safe-area-bottom, env(safe-area-inset-bottom, 0px))`.
+Use `position: sticky` for the bar. A view scrolls by itself, so
+`position: fixed` in it scrolls away with the content.
+
+`useKeyboard()` gives `{ open, height }`, to hide something while the user
+types. `height` is in pixels, and 0 when the keyboard is closed. It is
+closed on the server, and in browsers that make the whole page lower for the
+keyboard, as nothing is covered there.
+
+```tsx
+'use client';
+
+import {
+  Button,
+  createStackHistory,
+  Input,
+  MobileNavigationStack,
+  Stack,
+  useIsStandalone,
+  useKeyboard,
+  useStackHistory,
+} from '@devmoods/ui';
+
+// '#note/12/comments' is over '#note/12'.
+const pages = createStackHistory({
+  parent: (path) => path.match(/^(#note\/\d+)\/comments$/)?.[1],
+});
+
+function NotePage({ id }: { id: string }) {
+  return (
+    <Stack padding="m" spacing="m">
+      <Button onClick={() => pages.back()}>Back</Button>
+      <h2>Note {id}</h2>
+      <Button onClick={() => pages.open(`#note/${id}/comments`)}>
+        Comments
+      </Button>
+    </Stack>
+  );
+}
+
+function CommentsPage({ id }: { id: string }) {
+  const keyboard = useKeyboard();
+  return (
+    <Stack padding="m" spacing="m">
+      <Button onClick={() => pages.back()}>Back</Button>
+      {!keyboard.open && <h2>Comments on note {id}</h2>}
+      <Input label="New comment" />
+    </Stack>
+  );
+}
+
+export function NotesApp() {
+  const { entries, animate } = useStackHistory(pages);
+  // A browser tab has its own swipe back.
+  const isStandalone = useIsStandalone();
+
+  const views = [
+    {
+      key: 'home',
+      content: (
+        <Stack padding="m" spacing="m">
+          <h1>Notes</h1>
+          <Button onClick={() => pages.open('#note/12')}>Shopping list</Button>
+        </Stack>
+      ),
+    },
+  ];
+  for (const { key, path } of entries) {
+    const [, id, comments] = path.match(/^#note\/(\d+)(\/comments)?$/) ?? [];
+    if (id) {
+      views.push({
+        key,
+        content: comments ? <CommentsPage id={id} /> : <NotePage id={id} />,
+      });
+    }
+  }
+
+  return (
+    <MobileNavigationStack
+      views={views}
+      onBack={pages.back}
+      animate={animate}
+      swipeBack={isStandalone}
+      swipeArea="screen"
+      avoidKeyboard
+    />
   );
 }
 ```
