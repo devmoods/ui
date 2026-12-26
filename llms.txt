@@ -1364,7 +1364,8 @@ export function Attachments() {
   time picker scrolls so you can still reach its buttons.
   `className` and `style` go on the outer element of both pickers. `Calendar`
   and `DateRangeCalendar` put `className`, `style`, `ref` and other HTML
-  props on their outer element too.
+  props on their outer element too. Call `preventDefault()` in `onClickCapture`
+  or `onKeyDownCapture` to stop a click or key from changing the date or month.
   Both pickers take `value`, or `defaultValue` for a field that keeps its own
   value. A form reset then goes back to `defaultValue`. Leave `value` out
   then: `value={undefined}` without a `defaultValue` is an empty field that

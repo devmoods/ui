@@ -23,6 +23,38 @@ vi.mock('date-fns', async (importOriginal) => {
 
 const value = new Date(2026, 9, 17);
 
+test.each(['day', 'range'])(
+  'a %s calendar respects canceled clicks and keys',
+  async (kind) => {
+    const user = userEvent.setup();
+    const props = {
+      onChange: vi.fn(),
+      onKeyDownCapture: (e: React.KeyboardEvent) => e.preventDefault(),
+      onClickCapture: (e: React.MouseEvent) => e.preventDefault(),
+    };
+    render(
+      kind === 'day' ? (
+        <Calendar value={value} {...props} />
+      ) : (
+        <DateRangeCalendar value={{ start: value, end: null }} {...props} />
+      ),
+    );
+    const day = screen.getByText('17');
+
+    await user.click(day);
+    await user.keyboard('{ArrowRight}{Enter}');
+
+    expect(day).toHaveFocus();
+    expect(props.onChange).not.toHaveBeenCalled();
+
+    for (const name of ['Next month', 'Previous month']) {
+      await user.click(screen.getByRole('button', { name }));
+
+      expect(screen.getByRole('grid')).toHaveAccessibleName('October 2026');
+    }
+  },
+);
+
 // Voice control users say "click 17", so the name of a day must have the
 // number on the button as a word of its own, not "17th".
 test.each([
