@@ -4,6 +4,7 @@ import { getVisibleArea, watchVisibleArea } from './keyboard';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 
 const FITTED = 'data-over-keyboard';
+const FIELD = ':is(input, textarea, select, [contenteditable])';
 // Room for the focus ring under a field, in px.
 const FOCUS_RING = 4;
 
@@ -51,7 +52,8 @@ function fitOverKeyboard(element: HTMLElement) {
   // The part of that we did. A stack that is held at the bottom also moves
   // down when it gets lower.
   let shift = 0;
-  let visibleHeight = Infinity;
+  // What the user saw the last time.
+  let seen = { height: Infinity, covered: 0 };
 
   const clear = () => {
     element.removeAttribute(FITTED);
@@ -60,7 +62,7 @@ function fitOverKeyboard(element: HTMLElement) {
     own = null;
     moved = 0;
     shift = 0;
-    visibleHeight = Infinity;
+    seen = { height: Infinity, covered: 0 };
   };
 
   const fit = () => {
@@ -79,9 +81,9 @@ function fitOverKeyboard(element: HTMLElement) {
     if (own?.winWidth !== winWidth || own.winHeight !== winHeight) {
       // A turned phone lays out the page again, so show the field again. The
       // bars of the browser only change the height.
-      const lastVisible = own?.winWidth === winWidth ? visibleHeight : Infinity;
+      const last = own?.winWidth === winWidth ? seen : null;
       clear();
-      visibleHeight = lastVisible;
+      seen = last ?? seen;
       own = {
         height: element.getBoundingClientRect().height,
         winWidth,
@@ -107,23 +109,33 @@ function fitOverKeyboard(element: HTMLElement) {
     moved = top - ownTop;
 
     // The browser scrolled to the field before the stack got lower. Not when
-    // the page is only moved, as the user can have scrolled away from it.
-    const keyboardGrows = area.height < visibleHeight;
-    visibleHeight = area.height;
+    // the page is only moved, or the bars of the browser take some of the
+    // height, as the user can have scrolled away from it.
+    const keyboardGrows =
+      area.height < seen.height && area.covered > seen.covered;
+    seen = area;
     if (keyboardGrows) {
-      const field = element.querySelector<HTMLElement>(
-        ':is(input, textarea, select, [contenteditable]):focus',
-      );
+      const field = element.querySelector<HTMLElement>(`${FIELD}:focus`);
       if (field) {
         revealField(field, bottom);
       }
     }
   };
 
+  // Like the arrows over the keyboard, that go to the next field.
+  const onFocusIn = ({ target }: FocusEvent) => {
+    if (own && (target as HTMLElement).matches(FIELD)) {
+      const end = element.getBoundingClientRect().bottom;
+      revealField(target as HTMLElement, end);
+    }
+  };
+
   fit();
   const stop = watchVisibleArea(win, fit);
+  element.addEventListener('focusin', onFocusIn);
   return () => {
     stop();
+    element.removeEventListener('focusin', onFocusIn);
     clear();
   };
 }

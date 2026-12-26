@@ -196,6 +196,44 @@ test('a stack under a header only loses what the keyboard covers', () => {
   expect(scrollIntoView).toHaveBeenCalledOnce();
 });
 
+test('scrolls to the next field while the keyboard is open', () => {
+  render(
+    <MobileNavigationStack
+      data-testid="stack"
+      avoidKeyboard
+      views={[
+        {
+          key: 'form',
+          content: (
+            <>
+              <input aria-label="Name" />
+              <input aria-label="Reply" />
+              <button type="button">Send</button>
+            </>
+          ),
+        },
+      ]}
+      onBack={vi.fn()}
+    />,
+  );
+  placeStack(screen.getByTestId('stack'), { top: 0, height: 768 });
+  const [name, reply] = screen.getAllByRole('textbox');
+  act(() => name.focus());
+
+  expect(scrollIntoView).not.toHaveBeenCalled();
+
+  setViewport({ height: 468 });
+  act(() => reply.focus());
+
+  expect(scrollIntoView.mock.contexts).toEqual([name, reply]);
+
+  act(() => screen.getByRole('button').focus());
+  setViewport({ height: 768 });
+  act(() => name.focus());
+
+  expect(scrollIntoView).toHaveBeenCalledTimes(2);
+});
+
 test('a stack held at the bottom stays over the keyboard', () => {
   render(renderStack());
   const stack = screen.getByTestId('stack');
@@ -292,6 +330,12 @@ test('scrolls to the field again when the phone is turned, not for the bars of t
 
   vi.stubGlobal('innerHeight', window.innerHeight + 50);
   setViewport({ height: 468 });
+
+  expect(scrollIntoView).toHaveBeenCalledOnce();
+
+  // The bars come back, and take some of what the user sees.
+  vi.stubGlobal('innerHeight', window.innerHeight - 40);
+  setViewport({ height: 428 });
 
   expect(scrollIntoView).toHaveBeenCalledOnce();
 

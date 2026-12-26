@@ -896,6 +896,7 @@ export function NotesApp() {
       views={views}
       onBack={pages.back}
       animate={animate}
+      // Try this on a real iPhone. iOS can have its own swipe back here too.
       swipeBack={isStandalone}
       swipeArea="screen"
       avoidKeyboard

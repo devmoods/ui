@@ -485,6 +485,17 @@ test('a field that is partly behind a sticky bar is scrolled over it', async ({
   );
   await page.touchscreen.tap(...(await middleOf(field)));
   await expect(field).toBeFocused();
+
+  // The same when the user goes to the field with the keyboard open.
+  await field.blur();
+  await top(page)
+    .locator(':scope > [tabindex]')
+    .evaluate((el, y) => el.scrollBy(0, y), -overlap);
+  await field.evaluate((el) => el.focus({ preventScroll: true }));
+
+  expect(end(await field.boundingBox())).toBeLessThanOrEqual(
+    (await footer.boundingBox())!.y,
+  );
 });
 
 test('a stack that is held at the bottom stays over the keyboard', async ({
