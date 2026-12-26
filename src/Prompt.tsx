@@ -3,11 +3,9 @@ import {
   type KeyboardEvent,
   type ReactNode,
   type RefObject,
-  useCallback,
   useId,
   useRef,
 } from 'react';
-import { flushSync } from 'react-dom';
 
 import { Dialog, type DialogProps } from './Dialog';
 import {
@@ -57,15 +55,10 @@ export interface PromptOptions extends Pick<
 
 type Prompt = (options: PromptOptions) => Promise<string | null>;
 
-interface Request extends PromptOptions {
-  /** Where the field is when it shows, so the caller can focus it at once. */
-  fieldRef: RefObject<HTMLInputElement | null>;
-}
-
-const PromptContext = createNamedContext<Ask<Request, string | null> | null>(
-  'PromptContext',
-  null,
-);
+const PromptContext = createNamedContext<Ask<
+  PromptOptions,
+  string | null
+> | null>('PromptContext', null);
 
 /** Put it at the root of the app, so `usePrompt` works everywhere. */
 export function PromptProvider({ children }: { children: ReactNode }) {
@@ -87,7 +80,7 @@ export function PromptProvider({ children }: { children: ReactNode }) {
   );
 }
 
-interface PromptDialogProps extends Request {
+interface PromptDialogProps extends PromptOptions {
   isOpen: boolean;
   answer: (text: string | null) => void;
   revision: number;
@@ -102,10 +95,10 @@ function PromptDialog({
   isOpen,
   answer,
   revision,
-  fieldRef,
   ...field
 }: PromptDialogProps) {
   const titleId = useId();
+  const fieldRef = useRef<HTMLInputElement>(null);
   const confirm = () => {
     const input = fieldRef.current!;
     // Shows what is wrong in the browser's own bubble, like a form does.
@@ -141,9 +134,10 @@ function PromptDialog({
 }
 
 interface PromptFieldProps extends Pick<
-  Request,
-  'label' | 'defaultValue' | 'placeholder' | 'inputProps' | 'fieldRef'
+  PromptOptions,
+  'label' | 'defaultValue' | 'placeholder' | 'inputProps'
 > {
+  fieldRef: RefObject<HTMLInputElement | null>;
   titleId: string;
   isReplacement: boolean;
   confirm: () => void;
@@ -219,33 +213,5 @@ function PromptField({
  * the keyboard when the field gets focus in the same tap.
  */
 export function usePrompt(): Prompt {
-  const request = useDialogRequest(PromptContext, 'Prompt');
-
-  return useCallback(
-    (options) => {
-      const fieldRef: Request['fieldRef'] = { current: null };
-      if (!isInTap()) {
-        // The dialog moves focus to the field when it has opened.
-        return request({ ...options, fieldRef });
-      }
-
-      let answer!: Promise<string | null>;
-      flushSync(() => {
-        answer = request({ ...options, fieldRef });
-      });
-      // The sheet is still below the screen. It must not scroll the page.
-      fieldRef.current?.focus({ preventScroll: true });
-      return answer;
-    },
-    [request],
-  );
+  return useDialogRequest(PromptContext, 'Prompt');
 }
-
-// Only a tap opens the keyboard on the screen. Not `navigator.userActivation`:
-// it also counts for some seconds after a tap, so it is on in an effect too,
-// where React can not render at once.
-const isInTap = () =>
-  ['click', 'pointerup', 'mouseup', 'touchend'].includes(
-    // oxlint-disable-next-line typescript/no-deprecated
-    window.event?.type ?? '',
-  );

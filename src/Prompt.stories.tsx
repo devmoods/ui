@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import { Alert } from './Alert';
 import { Button } from './Button';
+import { DropdownMenu } from './DropdownMenu';
 import { Stack } from './Layout';
 import { ListGroup, ListGroupItem } from './ListGroup';
 import { PromptProvider, usePrompt } from './Prompt';
@@ -51,6 +52,49 @@ export function Default() {
         <RenameButton />
       </PromptProvider>
     </>
+  );
+}
+
+function BoardMenu() {
+  const prompt = usePrompt();
+  const [name, setName] = useState('Kitchen');
+
+  async function rename() {
+    const answer = await prompt({
+      title: 'Rename the board',
+      label: 'Board name',
+      defaultValue: name,
+      confirmLabel: 'Rename',
+      inputProps: { required: true },
+    });
+    if (answer != null) {
+      setName(answer);
+    }
+  }
+
+  return (
+    <Stack spacing="m" alignItems="flex-start">
+      <DropdownMenu
+        label="Board"
+        items={[
+          { label: 'Rename', action: rename },
+          { label: 'Clear', action: () => setName('Untitled') },
+        ]}
+      />
+      <Alert intent="info">The board is called “{name}”.</Alert>
+    </Stack>
+  );
+}
+
+/**
+ * Ask from an item in a menu. The menu closes, and when the question is
+ * answered, focus goes back to the button of the menu.
+ */
+export function FromMenu() {
+  return (
+    <PromptProvider>
+      <BoardMenu />
+    </PromptProvider>
   );
 }
 

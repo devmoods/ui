@@ -1938,6 +1938,10 @@ export function TaskList() {
   of visible height it uses compact spacing. A short window still leaves
   room for the home indicator. The sheet drops that padding only when the
   keyboard shrinks the visual viewport relative to the layout viewport.
+  That room is `env(safe-area-inset-bottom)`. When something in your app
+  already makes room there, like the toolbar of a native shell, set the CSS
+  variable `--safe-area-bottom` on `:root`, for example to `0px`. Every
+  sheet and drawer, and the sheet of a `Picker`, uses it instead.
   Pinch zoom leaves the sheet in place. When dismissed, it keeps its height
   and slides off screen even if the keyboard closes at the same time. The
   modal is in a portal and keeps the colors of a `ThemeScope` and the
@@ -1991,7 +1995,7 @@ export function TaskList() {
   the confirm button shows as pending until it settles; close the dialog
   and handle errors inside `onConfirm`. Escape and a click outside call
   `onCancel`, but not while the promise runs: then Cancel does nothing (it
-  keeps focus), and the dialog can not be closed. It has no close button in the corner.
+  keeps focus), a sheet springs back when it is swiped, and the dialog can not be closed. It has no close button in the corner.
   `sheet` works as on `Modal`, and like `Modal` it keeps the colors of a `ThemeScope`.
   The `title` is its name for screen readers. Without a `title`, give it
   `aria-label`, or `aria-labelledby` with the id of a heading in it.

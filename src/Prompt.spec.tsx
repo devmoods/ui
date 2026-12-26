@@ -8,7 +8,6 @@ import {
 } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { type SyntheticEvent, useEffect, useRef } from 'react';
-import { onTestFinished } from 'vitest';
 
 import { type PromptOptions, PromptProvider, usePrompt } from './Prompt';
 
@@ -74,25 +73,6 @@ test('gives the text, and focus goes to the field and back', async () => {
   await waitFor(() => expect(answers).toEqual(['Winter']));
   await waitFor(() => expect(dialog).not.toBeVisible());
   await waitFor(() => expect(askButton()).toHaveFocus());
-});
-
-test('the field has focus before the tap is over, so iOS opens the keyboard', () => {
-  render(
-    <PromptProvider>
-      <Ask title="Branch" defaultValue="main" />
-    </PromptProvider>,
-  );
-  let focused: Element | null = null;
-  const listener = () => {
-    focused = document.activeElement;
-  };
-  window.addEventListener('click', listener);
-  onTestFinished(() => window.removeEventListener('click', listener));
-
-  fireEvent.click(askButton());
-
-  expect(focused).toBe(screen.getByRole('textbox', { name: 'Branch' }));
-  expect((focused as unknown as HTMLInputElement).selectionEnd).toBe(4);
 });
 
 test('Enter confirms, also an empty text, but not while an input method composes or the key is held', async () => {

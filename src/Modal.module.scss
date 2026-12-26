@@ -518,7 +518,7 @@
   --sheet-height: 100dvh;
   --sheet-top: 0px;
   --sheet-inset: 0px;
-  --sheet-safe-area: env(safe-area-inset-bottom, 0px);
+  --sheet-safe-area: var(--safe-area-bottom, env(safe-area-inset-bottom, 0px));
   // Above the keyboard on a phone, like the sheet. useKeyboardInset sets
   // these while it is open.
   top: var(--sheet-top);

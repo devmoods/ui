@@ -624,40 +624,82 @@ test('a mouse drags the handle of a sheet up and down, and a click works too', a
   await expect(handle).toHaveAttribute('aria-pressed', 'false');
 });
 
-test('a prompt focuses its field in the same tap, with the text selected', async ({
+for (const [from, title, label, text] of [
+  ['a button', 'Rename the album', 'Name', 'Summer trip'],
+  ['a menu', 'Rename the board', 'Board name', 'Kitchen'],
+] as const) {
+  test(`a prompt from ${from} focuses its field in the same tap, with the text selected`, async ({
+    page,
+  }) => {
+    // The page moves while the stories and the fonts load, and a tap would
+    // hit something else.
+    await page.goto('/components/Prompt', { waitUntil: 'networkidle' });
+    await page.evaluate(() => document.fonts.ready);
+    const menu = page.getByRole('button', { name: 'Board', exact: true });
+    if (from === 'a menu') {
+      // With room for the open menu. A page that scrolls to an item moves the
+      // menu, and the tap hits what is under it.
+      await menu.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+      await menu.tap();
+    }
+    const trigger =
+      from === 'a menu'
+        ? page.getByRole('menuitem', { name: 'Rename' })
+        : page.getByRole('button', { name: 'Rename album' });
+    await expect(trigger).toBeVisible();
+
+    // The last listener for the tap. iOS opens the keyboard only for a field
+    // that has focus by then.
+    await page.evaluate(() => {
+      window.addEventListener('click', () => {
+        const field = document.activeElement as HTMLInputElement;
+        document.body.dataset.selected = field.value?.slice(
+          field.selectionStart!,
+          field.selectionEnd!,
+        );
+      });
+    });
+    await trigger.tap();
+
+    await expect(page.locator('body')).toHaveAttribute('data-selected', text);
+
+    const dialog = page.getByRole('dialog', { name: title });
+
+    await expect(dialog.getByRole('textbox', { name: label })).toBeFocused();
+
+    await page.keyboard.type('Fjelltur');
+    await page.keyboard.press('Enter');
+
+    await expect(dialog).toBeHidden();
+    await expect(page.getByText('is called “Fjelltur”.')).toBeVisible();
+    if (from === 'a menu') {
+      await expect(menu).toBeFocused();
+    }
+  });
+}
+
+test('the app can set the room for the home indicator in every sheet', async ({
   page,
 }) => {
-  const finger = await fingers(page);
-  await page.goto('/components/Prompt');
-  // The last listener for the tap. iOS opens the keyboard only for a field
-  // that has focus by then.
-  await page.evaluate(() => {
-    window.addEventListener('click', () => {
-      const field = document.activeElement as HTMLInputElement;
-      document.body.dataset.selected = field.value.slice(
-        field.selectionStart!,
-        field.selectionEnd!,
-      );
-    });
-  });
-  await finger.tap(
-    await centerOf(page.getByRole('button', { name: 'Rename album' })),
-  );
+  const finger = await fingers(page, 34);
+  for (const [path, role, name] of [
+    ['Modal', 'button', 'Show stops'],
+    ['Picker', 'combobox', 'Fruit'],
+  ] as const) {
+    await page.goto(`/components/${path}`);
+    const trigger = page.getByRole(role, { name, exact: true });
+    await trigger.scrollIntoViewIfNeeded();
+    await finger.tap(await centerOf(trigger));
+    const sheet = page.locator('[data-dmk-modal][data-open]');
 
-  await expect(page.locator('body')).toHaveAttribute(
-    'data-selected',
-    'Summer trip',
-  );
+    await expect(sheet).toHaveCSS('padding-bottom', '34px');
 
-  const dialog = page.getByRole('dialog', { name: 'Rename the album' });
+    await page.evaluate(() =>
+      document.documentElement.style.setProperty('--safe-area-bottom', '0px'),
+    );
 
-  await expect(dialog.getByRole('textbox', { name: 'Name' })).toBeFocused();
-
-  await page.keyboard.type('Fjelltur');
-  await page.keyboard.press('Enter');
-
-  await expect(dialog).toBeHidden();
-  await expect(page.getByText('The album is called “Fjelltur”.')).toBeVisible();
+    await expect(sheet).toHaveCSS('padding-bottom', '0px');
+  }
 });
 
 test('the native look of an action sheet has a close button with a big tap area', async ({

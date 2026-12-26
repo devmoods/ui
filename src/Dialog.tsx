@@ -109,9 +109,10 @@ export function Dialog({
       sheet={sheet}
       appearance={appearance}
       isOpen={isOpen}
+      onDismiss={onCancel}
       // While onConfirm runs, the dialog can not be cancelled: Escape, a
-      // click outside, a swipe and Cancel do nothing.
-      onDismiss={isPending ? undefined : onCancel}
+      // click outside and Cancel do nothing, and a swipe springs back.
+      dismissDisabled={isPending}
       hideCloseButton
     >
       {children}
