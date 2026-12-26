@@ -134,6 +134,34 @@ const cases = [
     // can give a little more.
     maxGzip: 9.7,
   },
+  // The parts at the bottom of a phone page. The limits are 0.2 to 0.3 KB over
+  // the size on Node 26, as Node 24 in CI can give a little more.
+  {
+    code: "export { FloatingBar } from '@devmoods/ui';",
+    uses: 'dist/FloatingBar.js',
+    without: ['dist/theme.js', 'dist/Button.js', '@ariakit'],
+    maxGzip: 1.4,
+  },
+  {
+    code: "export { FloatingButton } from '@devmoods/ui';",
+    uses: 'dist/FloatingButton.js',
+    without: ['dist/theme.js', '@ariakit'],
+    maxGzip: 5.8,
+  },
+  // The field, its spinner and the English texts of all components.
+  {
+    code: "export { MessageInput } from '@devmoods/ui';",
+    uses: 'dist/MessageInput.js',
+    without: ['dist/theme.js', 'dist/Button.js', '@ariakit'],
+    maxGzip: 6.8,
+  },
+  // Most of it is the English texts of all components.
+  {
+    code: "export { ScrollToEndButton } from '@devmoods/ui';",
+    uses: 'dist/ScrollToEndButton.js',
+    without: ['dist/theme.js', 'dist/Button.js', '@ariakit'],
+    maxGzip: 3.4,
+  },
   // With DateTimePicker, UploadList, the limits and messages of FileInput,
   // the options Picker loads from a server, the row actions of ListGroup,
   // createStackHistory, and FloatingBar, MessageInput and ScrollToEndButton,
