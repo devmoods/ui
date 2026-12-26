@@ -68,7 +68,8 @@ export function Content() {
           </li>
           <li>
             It keeps the last data while new data loads, so the page does not
-            jump.
+            jump. A new download replaces the old one even when both files have
+            the same size.
           </li>
           <li>
             Pass <code>signal</code> to <code>fetch</code>, and old requests are

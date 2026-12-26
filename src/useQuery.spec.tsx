@@ -1,3 +1,4 @@
+import { File as Download } from 'node:buffer';
 import { runInNewContext } from 'node:vm';
 
 import { act, render, renderHook, waitFor } from '@testing-library/react';
@@ -244,6 +245,49 @@ test('useQuery keeps the last data while a new request loads', async () => {
   expect(result.current.data).toEqual({ id: 1 });
 
   await waitFor(() => expect(result.current.data).toEqual({ id: 2 }));
+});
+
+test('useQuery replaces a download even when the file metadata is unchanged', async () => {
+  const file = (text: string) =>
+    new Download([text], 'report.csv', { lastModified: 0 });
+  let report = file('one');
+  const { result } = renderHook(() =>
+    useQuery(async () => ({ files: [report] }), []),
+  );
+  await waitFor(() => expect(result.current.data?.files[0]).toBe(report));
+
+  report = file('two');
+  act(() => result.current.refetch());
+  await waitFor(() => expect(result.current.resolvedCount).toBe(2));
+
+  expect(await result.current.data?.files[0].text()).toBe('two');
+});
+
+test('useQuery returns the new bytes after switching records', async () => {
+  const { result, rerender } = renderHook(
+    (id) => useQuery(async () => new Uint8Array([id]).buffer, [id]),
+    { initialProps: 1 },
+  );
+  await waitFor(() => expect(result.current.resolvedCount).toBe(1));
+
+  rerender(2);
+  await waitFor(() => expect(result.current.resolvedCount).toBe(2));
+
+  expect(new Uint8Array(result.current.data!)[0]).toBe(2);
+});
+
+test('useQuery checks downloads inside maps and arrays', async () => {
+  let bytes = new Uint8Array([1]).buffer;
+  const { result } = renderHook(() =>
+    useQuery(async () => new Map([['files', [{ bytes }]]]), []),
+  );
+  await waitFor(() => expect(result.current.resolvedCount).toBe(1));
+
+  bytes = new Uint8Array([2]).buffer;
+  act(() => result.current.refetch());
+  await waitFor(() => expect(result.current.resolvedCount).toBe(2));
+
+  expect(result.current.data?.get('files')?.[0].bytes).toBe(bytes);
 });
 
 test('useQuery keeps the same object when the data is equal', async () => {

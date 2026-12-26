@@ -11,6 +11,42 @@ import { useAbortablePromise } from 'use-abortable-promise';
 
 import { isDeepEqual } from './utils';
 
+// These results keep their contents outside enumerable properties. Even
+// files of the same size and type can hold different downloads. Check
+// inside response objects too, but only when a comparison would reuse one.
+function hasOpaqueData(value: unknown, seen = new WeakSet<object>()): boolean {
+  if (!value || typeof value !== 'object' || seen.has(value)) {
+    return false;
+  }
+  seen.add(value);
+  const tag = Object.prototype.toString.call(value);
+  if (
+    /^\[object (ArrayBuffer|SharedArrayBuffer|Blob|File|FormData|Headers|Request|Response|ReadableStream)\]$/.test(
+      tag,
+    )
+  ) {
+    return true;
+  }
+  if (
+    tag === '[object Map]' &&
+    typeof (value as Map<unknown, unknown>).values === 'function'
+  ) {
+    for (const item of (value as Map<unknown, unknown>).values()) {
+      if (hasOpaqueData(item, seen)) {
+        return true;
+      }
+    }
+    return false;
+  }
+  if (Array.isArray(value)) {
+    return value.some((item) => hasOpaqueData(item, seen));
+  }
+  return (
+    tag === '[object Object]' &&
+    Object.values(value).some((item) => hasOpaqueData(item, seen))
+  );
+}
+
 export function useQuery<T>(
   get: (signal: AbortSignal | undefined) => Promise<T>,
   inputs: DependencyList,
@@ -40,7 +76,10 @@ export function useQuery<T>(
   if (result.resolvedCount !== last.resolvedCount) {
     setLast({
       resolvedCount: result.resolvedCount,
-      data: isDeepEqual(result.data, last.data) ? last.data : result.data,
+      data:
+        isDeepEqual(result.data, last.data) && !hasOpaqueData(result.data)
+          ? last.data
+          : result.data,
     });
   }
 
