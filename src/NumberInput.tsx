@@ -102,7 +102,7 @@ const readWithoutLocale = (text: string) => {
     return '';
   }
   const numberValue = parseFloat(digits.replace(',', '.'));
-  if (isNaN(numberValue)) {
+  if (!Number.isFinite(numberValue)) {
     return '';
   }
   return negative ? -numberValue : numberValue;
@@ -139,7 +139,11 @@ const readValue = (value: unknown, style: NumberStyle | undefined) => {
     return Number.isFinite(value) ? value : '';
   }
   const text = `${value ?? ''}`.trim();
-  return NUMERIC.test(text) ? Number(text) : readNumber(text, style);
+  if (NUMERIC.test(text)) {
+    const number = Number(text);
+    return Number.isFinite(number) ? number : '';
+  }
+  return readNumber(text, style);
 };
 
 /** Writes a number with the locale's decimal mark, without groups. */

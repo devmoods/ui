@@ -1041,7 +1041,8 @@ export function PriceRange() {
   and `onFocus`, and in an `onChange` on the form itself. In the `onChange` of
   the field it is the `name` prop.
   Text that is not a number in the locale, like `1,2,3`, or `1,234.5` and
-  `12:30` without a locale, gives `''`, never another number. The text stays
+  `12:30` without a locale, gives `''`, never another number. A number too
+  large to be finite in JavaScript also gives `''`. The text stays
   after blur so the user can fix it. When the user leaves the field or
   presses Enter with such text, the field is marked invalid until the text
   is a number again: `aria-invalid="true"` and the error style, also in a

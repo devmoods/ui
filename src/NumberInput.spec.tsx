@@ -825,6 +825,30 @@ describe('NumberInput with a locale', () => {
     },
   );
 
+  test.each(['', '-'])(
+    'keeps overflow text starting with "%s" for correction without a locale',
+    async (sign) => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      render(
+        <form>
+          <NumberInput name="amount" onChange={onChange} />
+        </form>,
+      );
+      const field = screen.getByRole<HTMLInputElement>('textbox');
+      const text = sign + '9'.repeat(309);
+
+      await user.click(field);
+      await user.paste(text);
+      await user.tab();
+
+      expect(lastValue(onChange)).toBe('');
+      expect(new FormData(field.form!).get('amount')).toBe('');
+      expect(field).toHaveValue(text);
+      expect(field).toHaveAttribute('aria-invalid', 'true');
+    },
+  );
+
   test('keeps text in another style on blur and marks it invalid', async () => {
     const onChange = vi.fn();
     render(<NumberInput locale="en-US" onChange={onChange} />);
