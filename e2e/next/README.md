@@ -281,7 +281,10 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
 - `tests/list-actions.spec.ts`: a swipe on a `ListGroup` row shows its
   actions and a scroll closes it, a long swipe runs its action, and a long
   press opens the menu and not the link. After `useConfirm` from the menu,
-  focus goes back to its button. Touch and keys, in Chromium.
+  focus goes back to its button. A narrow row has a More button for what it
+  has no room for, link rows in a card line up, a footer that shows keeps
+  what is typed, and focus never goes to a part that is swiped away. Touch
+  and keys, in Chromium.
 - `tests/slider.spec.ts`: the colored track of a `Slider` without a `value`
   follows the value when new limits or a new step move it.
 - `tests/modal-stack.spec.ts`: a `Dialog` or `CommandPalette` beside an

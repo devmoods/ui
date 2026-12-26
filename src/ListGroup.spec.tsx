@@ -255,12 +255,46 @@ describe('header and footer', () => {
   });
 
   test('no element around the list without them', () => {
-    const { container } = render(
-      <ListGroup header={false} headerCount={3} footer="" />,
-    );
+    const { container } = render(<ListGroup headerCount={3} />);
 
     expect(container.firstElementChild).toBe(screen.getByRole('list'));
     expect(screen.queryByText('3')).toBeNull();
+  });
+
+  test('an empty header has no heading, and the count needs a header', () => {
+    render(<ListGroup header={false} headerCount={3} footer="" />);
+
+    expect(screen.queryByRole('heading')).toBeNull();
+    expect(screen.queryByText('3')).toBeNull();
+    expect(screen.getByRole('list')).not.toHaveAttribute('aria-labelledby');
+  });
+
+  test('what is typed in a row stays when they come and go', async () => {
+    const user = userEvent.setup();
+    const list = (header?: string, footer?: string) => (
+      <ListGroup aria-label="Order" header={header} footer={footer}>
+        <ListGroupItem>
+          <input aria-label="Note" />
+        </ListGroupItem>
+      </ListGroup>
+    );
+    const { rerender } = render(list());
+    const note = screen.getByLabelText('Note');
+    await user.type(note, 'Hi');
+
+    for (const slots of [
+      [undefined, 'Too short'],
+      ['Order', 'Too short'],
+      ['Order', undefined],
+      [undefined, undefined],
+    ]) {
+      rerender(list(...slots));
+
+      expect(screen.getByLabelText('Note')).toBe(note);
+    }
+
+    expect(note).toHaveValue('Hi');
+    expect(note).toHaveFocus();
   });
 });
 
@@ -283,7 +317,13 @@ test('chevron and marker are not read, and the chevron is after the end', () => 
 });
 
 describe('in a MobileNavigationStack', () => {
-  function Trips({ appearance }: { appearance?: 'grouped' }) {
+  function Trips({
+    appearance,
+    slots,
+  }: {
+    appearance?: 'grouped';
+    slots?: { footer: string };
+  }) {
     const [page, setPage] = useState<string>();
     const views = [
       {
@@ -291,7 +331,7 @@ describe('in a MobileNavigationStack', () => {
         content: (
           <>
             <button onClick={() => setPage('Settings')}>Settings</button>
-            <ListGroup appearance={appearance}>
+            <ListGroup appearance={appearance} {...slots}>
               {['Bergen', 'Kyoto'].map((name) => (
                 <ListGroupItem
                   key={name}
@@ -374,6 +414,19 @@ describe('in a MobileNavigationStack', () => {
 
     expect(row()).toBeNull();
     delete (Element.prototype as Partial<Element>).getAnimations;
+  });
+
+  test('also when the list got a footer, and is another element', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Trips appearance="grouped" />);
+    const before = screen.getByRole('list');
+    rerender(<Trips appearance="grouped" slots={{ footer: 'Two trips' }} />);
+
+    expect(screen.getByRole('list')).not.toBe(before);
+
+    await user.click(screen.getByRole('button', { name: 'Kyoto' }));
+
+    expect(lit()).toEqual(['Kyoto']);
   });
 
   test('not from another button in the row, or in the default look', async () => {

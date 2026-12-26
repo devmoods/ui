@@ -191,11 +191,11 @@ test.each(Object.keys(themes) as ThemeKey[])(
   },
 );
 
-// A pressed or lit row of a grouped ListGroup: 7% of the text color on the
-// surface. The muted text on it is gray-50 with some of the text color. A
-// theme with a gray-50 that is hard to read on the surface too is left out.
-// Also the gray button of a swipe. The others have the colors of a Button.
-test('a pressed grouped row and the gray button of a swipe are readable, light and dark', () => {
+// The muted text of a grouped ListGroup, and of its header and footer, is
+// gray-60 with some of the text color. It is on the surface, or on a pressed
+// or lit row: 7% of the text color on the surface. Also the chevron, and the
+// gray button of a swipe. The other buttons have the colors of a Button.
+test('a grouped list, a pressed row and the gray button of a swipe are readable, light and dark', () => {
   const failures: string[] = [];
 
   for (const key of Object.keys(themes) as ThemeKey[]) {
@@ -213,20 +213,21 @@ test('a pressed grouped row and the gray button of a swipe are readable, light a
       const mix = (a: RGB, b: RGB, part: number) =>
         a.map((x, i) => x * part + b[i] * (1 - part)) as unknown as RGB;
       const text = on(colors.primaryText);
-      const muted = on(colors.gray[50]);
+      const muted = mix(on(colors.gray[60]), text, 0.8);
+      const chevron = mix(on(colors.gray[50]), text, 0.75);
       const pressed = mix(text, surface, 0.07);
-      const isMutedReadable = rgbContrast(muted, surface) >= 4.5;
 
-      const pairs: Record<string, [RGB, RGB]> = {
-        ...(isMutedReadable && {
-          description: [mix(muted, text, 0.75), pressed],
-        }),
-        neutral: [text, mix(text, surface, 0.14)],
+      const pairs: Record<string, [RGB, RGB, number]> = {
+        muted: [muted, surface, 4.5],
+        'muted pressed': [muted, pressed, 4.5],
+        chevron: [chevron, surface, 3],
+        'chevron pressed': [chevron, pressed, 3],
+        neutral: [text, mix(text, surface, 0.14), 4.5],
       };
 
-      for (const [name, [a, b]] of Object.entries(pairs)) {
+      for (const [name, [a, b, wanted]] of Object.entries(pairs)) {
         const ratio = rgbContrast(a, b);
-        if (ratio < 4.5) {
+        if (ratio < wanted) {
           failures.push(`${key} ${mode} ${name}: ${ratio.toFixed(2)}`);
         }
       }

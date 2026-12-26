@@ -18,7 +18,12 @@ import { focusedElement } from './activeElement';
 import { type ButtonIntent } from './Button';
 import { useHaptic } from './haptics';
 import { isEmptyNode } from './isEmptyNode';
-import { createRowSwipe, ownControl, type RowSwipe } from './rowSwipe';
+import {
+  closeOpenRow,
+  createRowSwipe,
+  ownControl,
+  type RowSwipe,
+} from './rowSwipe';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { useText } from './useText';
 
@@ -43,13 +48,24 @@ export interface ListGroupItemAction {
 
 const noActions: readonly ListGroupItemAction[] = [];
 
-const findFull = (actions: readonly ListGroupItemAction[]) =>
-  actions.find(({ fullSwipe, disabled }) => fullSwipe && !disabled);
+const leftOf = (element: Element | null) =>
+  element?.getBoundingClientRect().left ?? 0;
+
+const findFull = (actions: readonly ListGroupItemAction[], wanted?: string) =>
+  actions.find(
+    ({ id, fullSwipe, disabled }) =>
+      fullSwipe && !disabled && (wanted === undefined || id === wanted),
+  );
 
 interface MenuRequest {
   /** Where it was opened, from the corner of the row, so it scrolls along. */
   point: { x: number; y: number } | null;
   row: HTMLElement;
+  /**
+   * The left side of the row, from the left side of its list. The row itself
+   * can still be on its way back from a swipe, and the menu must not follow.
+   */
+  rowLeft: number;
   returnFocus: HTMLElement | null;
 }
 
@@ -96,7 +112,7 @@ export function useRowActions(
   const menuId = `${moreId}-menu`;
   const [isShown, setIsShown] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
-  const [isFull, setIsFull] = useState(false);
+  const [fullId, setFullId] = useState<string | null>(null);
   const [menu, setMenu] = useState<(MenuRequest & { Menu: Menu }) | null>(null);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const swipe = useRef<RowSwipe | null>(null);
@@ -139,16 +155,20 @@ export function useRowActions(
     returnFocus: HTMLElement | null,
   ) => {
     const { left, top } = row.getBoundingClientRect();
+    const restLeft = left - (swipe.current?.shift() ?? 0);
     const show = (Menu: Menu) => {
       setMenu({
         Menu,
         row,
-        point: point && { x: point.x - left, y: point.y - top },
+        rowLeft: restLeft - leftOf(row.parentElement),
+        point: point && { x: point.x - restLeft, y: point.y - top },
         returnFocus,
       });
       setIsMenuOpen(true);
     };
 
+    // Also another one, or it would take the Escape of the menu.
+    closeOpenRow();
     swipe.current?.close();
     if (loadedMenu) {
       show(loadedMenu);
@@ -188,7 +208,7 @@ export function useRowActions(
     flushSync(() => getSwipe(row).open());
     if (byKeyboard) {
       panel.current
-        ?.querySelector<HTMLElement>('button:not(:disabled)')
+        ?.querySelector<HTMLElement>('button:not(:disabled, [hidden])')
         ?.focus({ preventScroll: true });
     }
   };
@@ -212,14 +232,15 @@ export function useRowActions(
         }
         setIsOpen(open);
       },
-      canFullSwipe: () => findFull(latest.current.actions) != null,
-      onFullChange: (full) => {
-        setIsFull(full);
-        if (full) {
+      fullSwipeId: () => findFull(latest.current.actions)?.id ?? null,
+      isFullSwipe: (id) => findFull(latest.current.actions, id) != null,
+      onFullChange: (id) => {
+        setFullId(id);
+        if (id !== null) {
           latest.current.haptic('impact');
         }
       },
-      onFullSwipe: () => findFull(latest.current.actions)?.onSelect(),
+      onFullSwipe: (id) => findFull(latest.current.actions, id)?.onSelect(),
       onMenu: (point, byTouch) => {
         if (byTouch) {
           latest.current.haptic('impact');
@@ -285,10 +306,13 @@ export function useRowActions(
         <div
           ref={panel}
           className={styles.actions}
-          data-full={isFull || undefined}
+          data-full={fullId !== null || undefined}
           // On the way out they can not be pressed.
           inert={!isOpen}
         >
+          <OverflowButton
+            onOpen={(row, point) => openMenu(row, point, more.current)}
+          />
           {actions.map(
             ({ id, label, icon, intent = 'neutral', disabled, onSelect }) => (
               <button
@@ -297,7 +321,8 @@ export function useRowActions(
                 className={styles.action}
                 data-row-actions=""
                 data-intent={intent}
-                data-expanded={(isFull && full?.id === id) || undefined}
+                data-expanded={fullId === id || undefined}
+                data-full-swipe={full?.id === id || undefined}
                 disabled={disabled}
                 onClick={() => {
                   try {
@@ -322,6 +347,7 @@ export function useRowActions(
         <menu.Menu
           id={menuId}
           row={menu.row}
+          rowLeft={menu.rowLeft}
           point={menu.point}
           returnFocus={menu.returnFocus}
           actions={actions}
@@ -334,6 +360,37 @@ export function useRowActions(
   );
 
   return { rowProps, parts, labelId };
+}
+
+// The first button of a swipe, when the row has no room for all of them.
+// rowSwipe.ts shows and hides it.
+function OverflowButton({
+  onOpen,
+}: {
+  onOpen: (row: HTMLElement, point: { x: number; y: number } | null) => void;
+}) {
+  const t = useText();
+  return (
+    <button
+      type="button"
+      className={styles.action}
+      data-row-actions=""
+      data-intent="neutral"
+      aria-haspopup="menu"
+      onClick={({ currentTarget, detail, clientX, clientY }) =>
+        onOpen(
+          currentTarget.closest<HTMLElement>('[data-swipe-row]')!,
+          // No detail is a click from the keyboard or a screen reader.
+          detail > 0 ? { x: clientX, y: clientY } : null,
+        )
+      }
+    >
+      <span className={styles.actionIcon} aria-hidden>
+        <IoIosMore />
+      </span>
+      <span className={styles.actionLabel}>{t('listGroup.more')}</span>
+    </button>
+  );
 }
 
 // Only shown while it has focus from the keyboard. Screen readers find it

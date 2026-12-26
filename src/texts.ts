@@ -116,6 +116,11 @@ export interface ComponentTexts {
    * title of the row is read after it.
    */
   'listGroup.actions'?: string;
+  /**
+   * The button of a swipe that opens the menu, when a row has no room for all
+   * of its `actions`.
+   */
+  'listGroup.more'?: string;
 
   'pagination.page': string;
   /** The rows that are shown. Takes `{from}`, `{to}` and `{total}`. */
@@ -340,6 +345,7 @@ export const enTexts: Required<ComponentTexts> = {
   'imageLightbox.resetZoom': 'Reset zoom ({zoom})',
 
   'listGroup.actions': 'Actions',
+  'listGroup.more': 'More',
 
   'pagination.page': 'Page',
   'pagination.range': '{from} to {to} of {total}',
@@ -494,6 +500,7 @@ export const nbTexts: Required<ComponentTexts> = {
   'imageLightbox.resetZoom': 'Tilbakestill zoom ({zoom})',
 
   'listGroup.actions': 'Handlinger',
+  'listGroup.more': 'Mer',
 
   'pagination.page': 'Side',
   'pagination.range': '{from} til {to} av {total}',
@@ -648,6 +655,7 @@ export const nnTexts: Required<ComponentTexts> = {
   'imageLightbox.resetZoom': 'Tilbakestill zoom ({zoom})',
 
   'listGroup.actions': 'Handlingar',
+  'listGroup.more': 'Meir',
 
   'pagination.page': 'Side',
   'pagination.range': '{from} til {to} av {total}',

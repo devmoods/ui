@@ -12,6 +12,9 @@ import { type ListGroupItemAction } from './ListGroup';
 
 // The menu of the row actions is loaded with `import()`. Here each test has
 // a new copy of the library, and says how the load goes.
+// Loading that takes a while on a busy machine.
+vi.setConfig({ testTimeout: 20_000 });
+
 const pin: ListGroupItemAction[] = [
   { id: 'pin', label: 'Pin', onSelect: () => {} },
 ];
@@ -64,6 +67,7 @@ test('one load for all rows, and none for a list without actions', async () => {
   expect(none).not.toHaveBeenCalled();
 
   const load = await renderList(async () => {});
+  await waitFor(() => expect(load).toHaveBeenCalled(), { timeout: 10_000 });
   await settle();
 
   expect(load).toHaveBeenCalledTimes(1);

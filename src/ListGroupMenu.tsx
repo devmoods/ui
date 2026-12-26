@@ -23,6 +23,7 @@ import { cx } from './utils';
 export function RowMenu({
   id,
   row,
+  rowLeft,
   point,
   returnFocus,
   actions,
@@ -81,7 +82,9 @@ export function RowMenu({
         data-dmk-modal=""
         aria-labelledby={labelledBy}
         getAnchorRect={() => {
-          const { left, top, right, height } = row.getBoundingClientRect();
+          const { top, width, height } = row.getBoundingClientRect();
+          const list = row.parentElement?.getBoundingClientRect();
+          const left = (list?.left ?? 0) + rowLeft;
           if (point) {
             return {
               x: left + point.x,
@@ -93,7 +96,7 @@ export function RowMenu({
           // The place of the button, 8px from the end of the row.
           const isRtl = getComputedStyle(row).direction === 'rtl';
           return {
-            x: isRtl ? left + 8 : right - 52,
+            x: isRtl ? left + 8 : left + width - 52,
             y: top,
             width: 44,
             height,
@@ -106,7 +109,15 @@ export function RowMenu({
             className={menuStyles.listItem}
             data-intent={intent === 'danger' ? 'danger' : 'none'}
             disabled={disabled}
-            onClick={() => onSelect()}
+            onClick={() => {
+              try {
+                onSelect();
+              } catch (error) {
+                // Ariakit only hides the menu after a click that worked.
+                store.hide();
+                throw error;
+              }
+            }}
           >
             {!isEmptyNode(icon) && (
               <span className={menuStyles.icon} aria-hidden>

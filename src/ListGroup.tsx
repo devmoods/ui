@@ -42,7 +42,11 @@ export interface ListGroupProps {
    * the theme. Defaults to that, or `default`.
    */
   appearance?: ListGroupAppearance;
-  /** A small heading over the list, which also names it. */
+  /**
+   * A small heading over the list, which also names it. When it comes and
+   * goes, pass it each time, also when it is empty, so the rows keep their
+   * state. The same goes for `footer`.
+   */
   header?: ReactNode;
   /** A number after the heading, like how many rows there are. */
   headerCount?: ReactNode;
@@ -55,84 +59,90 @@ export interface ListGroupProps {
 // Whether the rows must be `li`, for a row with `as` set to a component.
 const IsListContext = createContext(true);
 
-export const ListGroup = withAs<ListGroupProps, 'ul'>(function ListGroup({
-  as: Component = 'ul',
-  className,
-  flush,
-  style,
-  appearance,
-  padding,
-  header,
-  headerCount,
-  headerAs: Header = 'h2',
-  footer,
-  ref,
-  ...props
-}) {
-  const themeAppearance = use(ListGroupAppearanceContext);
-  const isGrouped = (appearance ?? themeAppearance) === 'grouped';
-  // In a Card or Panel, that is the card.
-  const isCard = isGrouped && !flush;
-  const rowPadding = padding ?? (isCard ? undefined : 's');
-  const headerId = useId();
-  const hasHeader = !isEmptyNode(header);
-  const hasFooter = !isEmptyNode(footer);
-  const isList = ['ul', 'ol', 'menu'].includes(Component);
-  const litRowRef = useLitRow(isGrouped);
-  const listRef = useForkedRef(ref, litRowRef);
+export const ListGroup = withAs<ListGroupProps, 'ul'>(
+  function ListGroup(allProps) {
+    const {
+      as: Component = 'ul',
+      className,
+      flush,
+      style,
+      appearance,
+      padding,
+      header,
+      headerCount,
+      headerAs: Header = 'h2',
+      footer,
+      ref,
+      ...props
+    } = allProps;
+    const themeAppearance = use(ListGroupAppearanceContext);
+    const isGrouped = (appearance ?? themeAppearance) === 'grouped';
+    // In a Card or Panel, that is the card.
+    const isCard = isGrouped && !flush;
+    const rowPadding = padding ?? (isCard ? undefined : 's');
+    const headerId = useId();
+    const hasHeader = !isEmptyNode(header);
+    const hasFooter = !isEmptyNode(footer);
+    // Also when they are empty right now: an element around the list that comes
+    // and goes would make the rows again, and lose what is typed in them.
+    const hasSlots = 'header' in allProps || 'footer' in allProps;
+    const isList = ['ul', 'ol', 'menu'].includes(Component);
+    const litRowRef = useLitRow(isGrouped);
+    const listRef = useForkedRef(ref, litRowRef);
 
-  const list = (
-    <Component
-      // A `div` needs a role to have a name.
-      role={hasHeader && !isList ? 'group' : undefined}
-      aria-labelledby={
-        hasHeader && props['aria-label'] == null ? headerId : undefined
-      }
-      {...props}
-      ref={listRef}
-      className={cx(
-        styles.listGroup,
-        isGrouped && styles.grouped,
-        isCard && styles.card,
-        className,
-      )}
-      style={{
-        ...(rowPadding != null && {
-          ['--list-group-padding' as string]: responsiveCss(
-            rowPadding,
-            (x) => `var(--spacing-${x})`,
-          ),
-        }),
-        ...style,
-      }}
-      data-flush={flush}
-      data-list-group=""
-    />
-  );
+    const list = (
+      <Component
+        // A `div` needs a role to have a name.
+        role={hasHeader && !isList ? 'group' : undefined}
+        aria-labelledby={
+          hasHeader && props['aria-label'] == null ? headerId : undefined
+        }
+        {...props}
+        ref={listRef}
+        className={cx(
+          styles.listGroup,
+          isGrouped && styles.grouped,
+          isCard && styles.card,
+          className,
+        )}
+        style={{
+          ...(rowPadding != null && {
+            ['--list-group-padding' as string]: responsiveCss(
+              rowPadding,
+              (x) => `var(--spacing-${x})`,
+            ),
+          }),
+          ...style,
+        }}
+        data-flush={flush}
+        data-list-group=""
+      />
+    );
 
-  return (
-    <IsListContext value={isList}>
-      {hasHeader || hasFooter ? (
-        <div className={styles.group}>
-          {hasHeader && (
-            <div className={styles.header}>
-              <Header id={headerId} className={styles.heading}>
-                {header}
-              </Header>
-              {!isEmptyNode(headerCount) && (
-                <span className={styles.count}>{headerCount}</span>
-              )}
-            </div>
-          )}
-          {list}
-          {hasFooter && <div className={styles.footer}>{footer}</div>}
-        </div>
-      ) : (
-        list
-      )}
-    </IsListContext>
-  );
-});
+    return (
+      <IsListContext value={isList}>
+        {hasSlots ? (
+          <div className={styles.group}>
+            {hasHeader && (
+              <div className={styles.header}>
+                <Header id={headerId} className={styles.heading}>
+                  {header}
+                </Header>
+                {!isEmptyNode(headerCount) && (
+                  <span className={styles.count}>{headerCount}</span>
+                )}
+              </div>
+            )}
+            {list}
+            {hasFooter && <div className={styles.footer}>{footer}</div>}
+          </div>
+        ) : (
+          list
+        )}
+      </IsListContext>
+    );
+  },
+);
 
 export type ListGroupItemMarker = 'danger' | 'warning' | 'success' | 'info';
 

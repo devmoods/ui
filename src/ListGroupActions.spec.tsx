@@ -1039,3 +1039,270 @@ describe('an action that asks with useConfirm', () => {
     );
   });
 });
+
+describe('when the actions change under the finger', () => {
+  function List({ actions }: { actions: ListGroupItemAction[] }) {
+    return (
+      <ListGroup>
+        <ListGroupItem title="Kari" actions={actions} />
+      </ListGroup>
+    );
+  }
+
+  const action = (
+    id: string,
+    onSelect: () => void,
+    extra?: Partial<ListGroupItemAction>,
+  ): ListGroupItemAction => ({
+    id,
+    label: id,
+    fullSwipe: true,
+    onSelect,
+    ...extra,
+  });
+
+  test.each([
+    ['is replaced', (remove: () => void) => [action('delete', remove)]],
+    [
+      'is disabled',
+      (remove: () => void, archive: () => void) => [
+        action('archive', archive, { disabled: true }),
+        action('delete', remove),
+      ],
+    ],
+    [
+      'can no longer be swiped to',
+      (remove: () => void, archive: () => void) => [
+        action('archive', archive, { fullSwipe: false }),
+        action('delete', remove),
+      ],
+    ],
+  ])('a long swipe runs nothing when its action %s', (_, next) => {
+    const archive = vi.fn();
+    const remove = vi.fn();
+    const haptic = vi.fn();
+    const list = (actions: ListGroupItemAction[]) => (
+      <HapticsProvider haptic={haptic}>
+        <List actions={actions} />
+      </HapticsProvider>
+    );
+    const { rerender } = render(
+      list([action('archive', archive), action('delete', remove)]),
+    );
+    const title = screen.getByText('Kari');
+    drag(title, FULL, { release: false });
+    rerender(list(next(remove, archive)));
+
+    // A small move further out does not choose the new one either.
+    now += 200;
+    fireEvent.pointerMove(title, pointer({ clientX: -70 }));
+    now += 200;
+    fireEvent.pointerUp(title, pointer({ clientX: -70 }));
+
+    expect(archive).not.toHaveBeenCalled();
+    expect(remove).not.toHaveBeenCalled();
+    expect(haptic).toHaveBeenCalledTimes(1);
+    expect(isOpen('Kari')).toBe(true);
+  });
+
+  test('back and out again chooses the new one, with a tick', () => {
+    const remove = vi.fn();
+    const haptic = vi.fn();
+    const list = (actions: ListGroupItemAction[]) => (
+      <HapticsProvider haptic={haptic}>
+        <List actions={actions} />
+      </HapticsProvider>
+    );
+    const { rerender } = render(list([action('archive', () => {})]));
+    const title = screen.getByText('Kari');
+    drag(title, FULL, { release: false });
+    rerender(list([action('delete', remove)]));
+
+    fireEvent.pointerMove(title, pointer({ clientX: 100 }));
+    fireEvent.pointerMove(title, pointer({ clientX: -60 }));
+
+    expect(haptic).toHaveBeenCalledTimes(2);
+
+    fireEvent.pointerUp(title, pointer({ clientX: -60 }));
+
+    expect(remove).toHaveBeenCalledTimes(1);
+  });
+
+  test('the same action runs its newest onSelect, also with another before it', () => {
+    const old = vi.fn();
+    const newest = vi.fn();
+    const other = vi.fn();
+    const { rerender } = render(<List actions={[action('archive', old)]} />);
+    drag(screen.getByText('Kari'), FULL, { release: false });
+
+    rerender(
+      <List actions={[action('other', other), action('archive', newest)]} />,
+    );
+    fireEvent.pointerUp(screen.getByText('Kari'), pointer());
+
+    expect(old).not.toHaveBeenCalled();
+    expect(other).not.toHaveBeenCalled();
+    expect(newest).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('an open row and the keyboard', () => {
+  test('focus on the content of a row closes it, and on a button not', () => {
+    render(<Messages onSelect={() => {}} />);
+
+    for (const name of ['Kari', 'Ola']) {
+      drag(screen.getByText('Kari'), OPEN);
+      act(() => screen.getByRole('button', { name: 'Delete' }).focus());
+
+      expect(isOpen('Kari')).toBe(true);
+
+      act(() => screen.getByRole('link', { name }).focus());
+
+      expect(isOpen('Kari')).toBe(false);
+      expect(screen.getByRole('link', { name })).toHaveFocus();
+    }
+  });
+
+  test('one Escape closes the menu of another row', async () => {
+    const user = userEvent.setup();
+    render(<Messages onSelect={() => {}} />);
+    drag(screen.getByText('Kari'), OPEN);
+
+    // A screen reader can press the button without focus on it.
+    fireEvent.click(screen.getByRole('button', { name: 'Actions Ola' }));
+
+    expect(await screen.findByRole('menu')).toBeVisible();
+    expect(isOpen('Kari')).toBe(false);
+
+    await user.keyboard('{Escape}');
+
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+  });
+});
+
+test('the menu closes when its action throws, and the app gets the error', async () => {
+  const onError = vi.fn((event: ErrorEvent) => event.preventDefault());
+  const user = userEvent.setup();
+  render(
+    <Messages
+      onSelect={() => {
+        throw new Error('Offline');
+      }}
+    />,
+  );
+  const button = screen.getByRole('button', { name: 'Actions Kari' });
+  act(() => button.focus());
+  await user.keyboard('{Enter}');
+  await screen.findByRole('menu');
+
+  window.addEventListener('error', onError);
+  await user.keyboard('{Enter}');
+  window.removeEventListener('error', onError);
+
+  await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+  expect(onError).toHaveBeenCalledTimes(1);
+  expect(button).toHaveAttribute('aria-expanded', 'false');
+  expect(document.querySelector('[data-backdrop]')).toBeNull();
+});
+
+describe('the style of the app on a row', () => {
+  const row = (style: React.CSSProperties, actions = true) => (
+    <ListGroup>
+      <ListGroupItem
+        title="Kari"
+        style={style}
+        actions={
+          actions ? [{ id: 'pin', label: 'Pin', onSelect: () => {} }] : []
+        }
+      />
+    </ListGroup>
+  );
+  const own = { transition: 'opacity 1s', translate: '10px 5px' };
+  const styleOf = (name: string) => {
+    const { transition, translate } = screen
+      .getByText(name)
+      .closest('li')!.style;
+    return { transition, translate };
+  };
+
+  test('is back after a swipe, a touch that is taken, and without actions', () => {
+    const { rerender } = render(row(own));
+    const title = screen.getByText('Kari');
+    drag(title, OPEN);
+
+    // The row moves from where the app has it.
+    expect(styleOf('Kari')).toEqual({ ...own, translate: '-150px 5px' });
+
+    fireEvent.keyDown(title, { key: 'Escape' });
+
+    expect(styleOf('Kari')).toEqual(own);
+
+    drag(title, OPEN, { release: false });
+    fireEvent.pointerCancel(title, pointer());
+
+    expect(styleOf('Kari')).toEqual(own);
+
+    drag(title, OPEN);
+    rerender(row(own, false));
+
+    expect(styleOf('Kari')).toEqual(own);
+  });
+
+  test('that is new while the row is open stays', () => {
+    const { rerender } = render(row(own));
+    drag(screen.getByText('Kari'), OPEN);
+
+    const next = { transition: 'color 2s', translate: '20px' };
+    rerender(row(next));
+    fireEvent.scroll(document);
+
+    expect(styleOf('Kari')).toEqual(next);
+  });
+});
+
+test('a row with no room for its buttons shows the one of a long swipe and More', async () => {
+  const user = userEvent.setup();
+  const onSelect = vi.fn();
+  const names = ['Pin', 'Read', 'Archive', 'Move', 'Delete'];
+  // 50px each, in a row of 200px, so 160px for the buttons.
+  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(
+    function offsetWidth(this: HTMLElement) {
+      if (this.hasAttribute('data-swipe-row')) {
+        return 200;
+      }
+      return this.matches('button')
+        ? 50
+        : this.querySelectorAll('button:not([hidden])').length * 50;
+    },
+  );
+  render(
+    <ListGroup>
+      <ListGroupItem
+        title="Kari"
+        actions={names.map((label) => ({
+          id: label,
+          label,
+          fullSwipe: label === 'Archive',
+          onSelect: () => onSelect(label),
+        }))}
+      />
+    </ListGroup>,
+  );
+
+  drag(screen.getByText('Kari'), -130);
+
+  const buttons = Array.from(
+    document.querySelectorAll('[data-row-actions]:not([hidden], [id])'),
+    (button) => button.textContent,
+  );
+  expect(buttons).toEqual(['More', 'Archive', 'Delete']);
+
+  await user.click(screen.getByRole('button', { name: 'More' }));
+
+  expect(isOpen('Kari')).toBe(false);
+  expect(await screen.findAllByRole('menuitem')).toHaveLength(5);
+
+  await user.click(screen.getByRole('menuitem', { name: 'Pin' }));
+
+  expect(onSelect.mock.calls).toEqual([['Pin']]);
+});

@@ -1,4 +1,4 @@
-import { use, useRef } from 'react';
+import { use, useCallback, useRef } from 'react';
 
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { ViewActiveContext } from './viewActiveContext';
@@ -14,39 +14,41 @@ const LIT = 'data-lit';
 export function useLitRow(enabled: boolean) {
   const active = use(ViewActiveContext);
   const isInView = active !== null;
-  const list = useRef<HTMLElement>(null);
   const pressed = useRef<Element | null>(null);
   const lit = useRef<Element | null>(null);
 
-  useSafeLayoutEffect(() => {
-    const element = list.current;
-    if (!enabled || !isInView || !element) {
-      return;
-    }
-    const doc = element.ownerDocument;
-    const listeners = new AbortController();
-    const options = { capture: true, signal: listeners.signal };
-    // What the user does after the click can open a page too, from another
-    // place. A page that loads first can come a while after the click.
-    const forget = () => {
-      pressed.current = null;
-    };
+  // Bound to the list itself, which can be another element after a render.
+  const attach = useCallback(
+    (element: HTMLElement | null) => {
+      if (!enabled || !isInView || !element) {
+        return;
+      }
+      const doc = element.ownerDocument;
+      const listeners = new AbortController();
+      const options = { capture: true, signal: listeners.signal };
+      // What the user does after the click can open a page too, from another
+      // place. A page that loads first can come a while after the click.
+      const forget = () => {
+        pressed.current = null;
+      };
 
-    element.addEventListener(
-      'click',
-      (event) => {
-        pressed.current = pressedRow(event.target as Element, element);
-      },
-      { signal: listeners.signal },
-    );
-    doc.addEventListener('pointerdown', forget, options);
-    doc.addEventListener('keydown', forget, options);
+      element.addEventListener(
+        'click',
+        (event) => {
+          pressed.current = pressedRow(event.target as Element, element);
+        },
+        { signal: listeners.signal },
+      );
+      doc.addEventListener('pointerdown', forget, options);
+      doc.addEventListener('keydown', forget, options);
 
-    return () => {
-      listeners.abort();
-      pressed.current = null;
-    };
-  }, [enabled, isInView]);
+      return () => {
+        listeners.abort();
+        pressed.current = null;
+      };
+    },
+    [enabled, isInView],
+  );
 
   // Turned off, for example by a new theme, or gone.
   useSafeLayoutEffect(
@@ -96,7 +98,7 @@ export function useLitRow(enabled: boolean) {
     }
   }, [active, enabled]);
 
-  return list;
+  return attach;
 }
 
 // The row whose own link or button was clicked, not another button in it.

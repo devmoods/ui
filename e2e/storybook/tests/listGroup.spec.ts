@@ -99,7 +99,7 @@ test.describe('with a finger', () => {
 
     // The labels are not cut, and the last button ends where the list does.
     const labels = await row
-      .locator('button[data-intent] > span:last-child')
+      .locator('button[data-intent]:not([hidden]) > span:last-child')
       .evaluateAll((spans) =>
         spans.map((span) => span.scrollWidth <= span.clientWidth),
       );
@@ -300,6 +300,7 @@ test.describe('with a mouse and a keyboard', () => {
     const list = await openStory(page);
     const row = rowOf(list, 'Kari');
     const button = row.getByRole('button', { name: 'Actions Kari Nordmann' });
+    const menu = page.getByRole('menu', { name: 'Actions Kari Nordmann' });
     await row.getByRole('link').focus();
 
     expect((await button.boundingBox())!.width).toBeLessThan(2);
@@ -310,17 +311,21 @@ test.describe('with a mouse and a keyboard', () => {
     expect((await button.boundingBox())!.width).toBe(44);
 
     await page.keyboard.press('Enter');
-    const menu = page.getByRole('menu', { name: 'Actions Kari Nordmann' });
     await expect(menu).toBeVisible();
     await page.keyboard.press('Escape');
 
     await expect(menu).toBeHidden();
     await expect(button).toBeFocused();
+  });
 
-    // Ariakit still gives focus back for a moment after it closed.
-    await page.waitForTimeout(100);
+  test('arrow keys and Enter choose in the menu', async ({ page }) => {
+    const list = await openStory(page);
+    const row = rowOf(list, 'Kari');
+    const menu = page.getByRole('menu', { name: 'Actions Kari Nordmann' });
+    await row.getByRole('button', { name: 'Actions Kari Nordmann' }).focus();
     await page.keyboard.press('Enter');
     await expect(menu.getByText('Read')).toBeFocused();
+
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('ArrowDown');
     await expect(menu.getByText('Archive')).toBeFocused();

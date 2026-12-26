@@ -129,7 +129,9 @@ const cases = [
     without: ['dist/theme.js', '@ariakit'],
     // The menu of the row actions, with Ariakit. About 50 KB.
     later: 'dist/ListGroupMenu.js',
-    maxGzip: 9,
+    // About 7 KB is the swipe, the long press and the buttons, which must be
+    // there for the first touch. It is ~9.1 KB on Node 26.
+    maxGzip: 9.5,
   },
   // With DateTimePicker, UploadList, the limits and messages of FileInput,
   // the options Picker loads from a server and the row actions of ListGroup,
