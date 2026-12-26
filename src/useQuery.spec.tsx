@@ -8,7 +8,13 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react';
-import { Activity, StrictMode, useEffect, useLayoutEffect } from 'react';
+import {
+  Activity,
+  StrictMode,
+  useEffect,
+  useLayoutEffect,
+  useState,
+} from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 
@@ -251,6 +257,134 @@ test('useQuery keeps the last data while a new request loads', async () => {
   expect(result.current.data).toEqual({ id: 1 });
 
   await waitFor(() => expect(result.current.data).toEqual({ id: 2 }));
+});
+
+test('useQuery with keepData false has no data from other inputs', async () => {
+  const requests: Record<string, ReturnType<typeof deferred<string>>> = {
+    kari: deferred(),
+    ola: deferred(),
+  };
+  const seen: [string, string | null, boolean][] = [];
+  const { result, rerender } = renderHook(
+    ({ id }) => {
+      const query = useQuery(() => requests[id].promise, [id], {
+        keepData: false,
+      });
+      seen.push([id, query.data, query.loading]);
+      return query;
+    },
+    { initialProps: { id: 'kari' } },
+  );
+  await act(async () => requests.kari.resolve('Kari'));
+
+  expect(result.current.data).toBe('Kari');
+
+  // The old data is gone in the very render that has the new inputs.
+  seen.length = 0;
+  rerender({ id: 'ola' });
+
+  expect(seen[0]).toEqual(['ola', null, true]);
+  expect(seen).not.toContainEqual(['ola', 'Kari', expect.anything()]);
+
+  await act(async () => requests.ola.resolve('Ola'));
+
+  expect(result.current.data).toBe('Ola');
+  expect(result.current.loading).toBe(false);
+});
+
+test('useQuery with keepData false has no old data next to an error', async () => {
+  const { result, rerender } = renderHook(
+    ({ id }) =>
+      useQuery(
+        async () => {
+          if (id === 2) {
+            throw new Error('Down');
+          }
+          return { id };
+        },
+        [id],
+        { keepData: false },
+      ),
+    { initialProps: { id: 1 } },
+  );
+  await waitFor(() => expect(result.current.data).toEqual({ id: 1 }));
+
+  rerender({ id: 2 });
+  await waitFor(() => expect(result.current.error?.message).toBe('Down'));
+
+  expect(result.current.data).toBeNull();
+
+  // Back on the inputs the data came from, it is right again.
+  rerender({ id: 1 });
+
+  expect(result.current.data).toEqual({ id: 1 });
+  expect(result.current.loading).toBe(true);
+
+  await waitFor(() => expect(result.current.loading).toBe(false));
+});
+
+test('useQuery with keepData false keeps the data on refetch and equal inputs', async () => {
+  const requests: ReturnType<typeof deferred<string>>[] = [];
+  const get = () => {
+    const request = deferred<string>();
+    requests.push(request);
+    return request.promise;
+  };
+  const { result, rerender } = renderHook(() =>
+    // A new object on each render, with the same value.
+    useQuery(get, [{ id: 1 }], { keepData: false }),
+  );
+  await act(async () => requests[0].resolve('first'));
+
+  rerender();
+
+  expect(requests).toHaveLength(1);
+  expect(result.current.data).toBe('first');
+
+  act(() => result.current.refetch());
+
+  expect(result.current.loading).toBe(true);
+  expect(result.current.data).toBe('first');
+
+  await act(async () => requests[1].reject(new Error('Down')));
+
+  expect(result.current.error?.message).toBe('Down');
+  expect(result.current.data).toBe('first');
+});
+
+test('useQuery with keepData false hides an answer that comes as the inputs change', async () => {
+  const requests: Record<string, ReturnType<typeof deferred<string>>> = {
+    kari: deferred(),
+    ola: deferred(),
+  };
+  const seen: [string, string | null][] = [];
+  let open!: (id: string) => void;
+
+  function Customer() {
+    const [id, setId] = useState('kari');
+    const { data } = useQuery(() => requests[id].promise, [id], {
+      keepData: false,
+    });
+    open = setId;
+    seen.push([id, data]);
+    return <p>{data ?? 'Nothing'}</p>;
+  }
+
+  render(<Customer />);
+
+  // Both land in one render: the answer for Kari, and the change to Ola.
+  await act(async () => {
+    requests.kari.resolve('Kari');
+    await new Promise((resolve) => setTimeout(resolve));
+    open('ola');
+  });
+
+  expect(screen.getByText('Nothing')).toBeVisible();
+  expect(seen).not.toContainEqual(['ola', 'Kari']);
+
+  await act(async () => requests.ola.resolve('Ola'));
+
+  expect(screen.getByText('Ola')).toBeVisible();
 });
 
 test('useQuery replaces a download even when the file metadata is unchanged', async () => {

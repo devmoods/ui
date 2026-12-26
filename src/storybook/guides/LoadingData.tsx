@@ -72,6 +72,12 @@ export function Content() {
             the same size.
           </li>
           <li>
+            Pass <code>{'{ keepData: false }'}</code> as the last argument when
+            the value picks another record, like a customer. Then the old
+            customer never shows under the new name. <code>data</code> is{' '}
+            <code>null</code> until the new data is here.
+          </li>
+          <li>
             Pass <code>signal</code> to <code>fetch</code>, and old requests are
             stopped.
           </li>
