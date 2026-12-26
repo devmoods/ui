@@ -1297,12 +1297,11 @@ class Engine implements SpreadsheetEngine {
 
     for (let seen = 0; work.length > 0; seen++) {
       const useIndex = seen >= CELLS_BEFORE_INDEX;
-      budget -= useIndex
-        ? Math.min(readers.areaCount, INDEX_WORK) + 1
-        : readers.areaCount + 1;
-      if (useIndex && !areaIndex) {
+      if (seen === CELLS_BEFORE_INDEX) {
         budget -= readers.areaCount * INDEX_WORK;
       }
+      budget -=
+        1 + Math.min(readers.areaCount, useIndex ? INDEX_WORK : Infinity);
       if (budget < 0) {
         return;
       }
