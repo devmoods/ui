@@ -39,7 +39,8 @@ function freeTimes(date: Date) {
  * turns them off, and `minDate` and `maxDate` allow today and the next six
  * weeks. Change month with the arrow buttons, Page Up and Page Down, or on a
  * touch screen by swiping the days left or right. Arrow keys move between
- * days.
+ * days. A canceled click leaves the selection alone. Enter and the arrow
+ * keys work from the day with focus.
  */
 export function Appointment() {
   const timesId = useId();

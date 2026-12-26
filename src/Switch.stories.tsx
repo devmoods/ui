@@ -43,7 +43,8 @@ export function Playground() {
         For a choice that is saved with a form, use a Checkbox. The text is the
         label, so tapping it also flips the switch. <code>description</code>{' '}
         adds a second line, and <code>labelPosition="start"</code> moves the
-        toggle to the end of the row.
+        toggle to the end of the row. When you control the switch, the form
+        follows <code>checked</code> even if you cancel the click.
       </Intro>
       <PlaygroundLayout
         code={code}

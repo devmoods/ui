@@ -29,6 +29,10 @@ import { VisuallyHidden } from './VisuallyHidden';
 
 export type UploadStatus = 'uploading' | 'done' | 'failed';
 
+// React converts keys to strings. Keep 1 and '1' distinct, as in the
+// status map and when restoring focus after a removal.
+const itemKey = (id: UploadItem['id']) => `${typeof id}:${id}`;
+
 export interface UploadItem {
   /** Your own id. The same file can be chosen twice, so do not use the name. */
   id: string | number;
@@ -375,7 +379,7 @@ export function UploadList<T extends UploadItem>({
     <ListGroup ref={listRef}>
       {items.map((item) => (
         <ListGroupItem
-          key={item.id}
+          key={itemKey(item.id)}
           start={
             <div className={styles.thumbnail}>
               <Picture item={item} />
@@ -395,7 +399,7 @@ export function UploadList<T extends UploadItem>({
   const grid = (
     <ul ref={listRef} className={styles.grid}>
       {items.map((item) => (
-        <li key={item.id} className={styles.gridItem}>
+        <li key={itemKey(item.id)} className={styles.gridItem}>
           <div className={styles.tile}>
             <Picture item={item} named />
             <StatusBadge item={item} />

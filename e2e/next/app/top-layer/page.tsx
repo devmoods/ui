@@ -1,6 +1,13 @@
 'use client';
 
-import { Button, Modal, Stack, useActionSheet } from '@devmoods/ui';
+import {
+  Button,
+  Modal,
+  Popover,
+  Sparkline,
+  Stack,
+  useActionSheet,
+} from '@devmoods/ui';
 import { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -55,6 +62,38 @@ function FixedModal() {
             </dialog>
           </Modal>
         )}
+      </dialog>
+    </>
+  );
+}
+
+function ChartDialogs() {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [shadow, setShadow] = useState<ShadowRoot>();
+  const content = (
+    <div style={{ width: 160 }}>
+      <button type="button">Details</button>
+      <Sparkline aria-label="Price" data={[10, 20]} />
+    </div>
+  );
+
+  return (
+    <>
+      <Popover content={content} title="Price history">
+        <Button>Open chart popover</Button>
+      </Popover>
+      <Button onClick={() => dialog.current?.showModal()}>
+        Open shadow chart
+      </Button>
+      <dialog ref={dialog} aria-label="Price history">
+        <div
+          ref={(host) => {
+            if (host && !host.shadowRoot) {
+              setShadow(host.attachShadow({ mode: 'open' }));
+            }
+          }}
+        />
+        {shadow && createPortal(content, shadow)}
       </dialog>
     </>
   );
@@ -152,6 +191,7 @@ export default function TopLayerPage() {
       <div id="native-popover" popover="auto" aria-label="Native popover">
         <Inner name="popover" />
       </div>
+      <ChartDialogs />
     </Stack>
   );
 }

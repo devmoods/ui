@@ -19,6 +19,7 @@
 .brand {
   display: inline-flex;
   align-items: center;
+  min-height: 44px;
   gap: var(--spacing-xs);
   font-weight: 600;
   color: var(--colors-primary-text);

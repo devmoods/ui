@@ -806,19 +806,48 @@ describe('NumberInput with a locale', () => {
     expect(lastValue(onChange)).toBe(expected);
   });
 
-  test('reads a long paste that is not a number at once', () => {
-    const onChange = vi.fn();
-    render(<NumberInput onChange={onChange} />);
-    const typed = `${'1'.repeat(100_000)}x`;
+  test.each([undefined, 'nb', 'de'])(
+    'reads a long invalid paste at once with locale %s',
+    async (locale) => {
+      const onChange = vi.fn();
+      const user = userEvent.setup();
+      render(<NumberInput locale={locale} onChange={onChange} />);
+      const typed = `${'1'.repeat(locale ? 32_000 : 100_000)}x`;
+      const field = screen.getByRole('textbox');
+      await user.click(field);
 
-    const start = performance.now();
-    fireEvent.change(screen.getByRole('textbox'), {
-      target: { value: typed },
-    });
+      const start = performance.now();
+      await user.paste(typed);
 
-    expect(lastValue(onChange)).toBe('');
-    expect(performance.now() - start).toBeLessThan(1000);
-  });
+      expect(lastValue(onChange)).toBe('');
+      expect(field).toBeInvalid();
+      expect(performance.now() - start).toBeLessThan(1000);
+    },
+  );
+
+  test.each(['', '-'])(
+    'keeps overflow text starting with "%s" for correction without a locale',
+    async (sign) => {
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      render(
+        <form>
+          <NumberInput name="amount" onChange={onChange} />
+        </form>,
+      );
+      const field = screen.getByRole<HTMLInputElement>('textbox');
+      const text = sign + '9'.repeat(309);
+
+      await user.click(field);
+      await user.paste(text);
+      await user.tab();
+
+      expect(lastValue(onChange)).toBe('');
+      expect(new FormData(field.form!).get('amount')).toBe('');
+      expect(field).toHaveValue(text);
+      expect(field).toHaveAttribute('aria-invalid', 'true');
+    },
+  );
 
   test('keeps text in another style on blur and marks it invalid', async () => {
     const onChange = vi.fn();

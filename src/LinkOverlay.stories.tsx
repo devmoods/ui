@@ -204,6 +204,11 @@ export function ClickableCards() {
                     className="dmk-margin-left-auto"
                     aria-label={`Save ${event.name}`}
                     aria-pressed={isSaved}
+                    icon={
+                      <HiOutlineBookmark
+                        style={{ fill: isSaved ? 'currentColor' : 'none' }}
+                      />
+                    }
                     onClick={() =>
                       setSaved((ids) =>
                         isSaved
@@ -211,12 +216,7 @@ export function ClickableCards() {
                           : [...ids, event.id],
                       )
                     }
-                  >
-                    <HiOutlineBookmark
-                      aria-hidden
-                      style={{ fill: isSaved ? 'currentColor' : 'none' }}
-                    />
-                  </Button>
+                  />
                 </>
               }
             />

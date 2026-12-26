@@ -270,7 +270,7 @@ const SHORTCUTS: SpreadsheetData = [
   ['Escape', 'Cancel the edit'],
   ['Delete, Backspace', 'Clear the selected cells'],
   ['Ctrl + C, X, V', 'Copy, cut and paste, also with Excel'],
-  ['Ctrl + Z, Ctrl + Y', 'Undo and redo'],
+  ['Ctrl + Z, Ctrl + Y', 'Undo and redo when every changed cell is editable'],
   ['Ctrl + D', 'Fill down'],
   ['Ctrl + A', 'Select all'],
   ['Alt + Shift + Left, Right', 'Make the column narrower or wider'],

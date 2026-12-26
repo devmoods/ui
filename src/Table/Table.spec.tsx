@@ -137,6 +137,19 @@ test('<Table /> renders the header and a row per item', () => {
   expect(screen.getByRole('cell', { name: 'Banana' })).toBeInTheDocument();
 });
 
+test('a zero caption names the table', () => {
+  render(
+    <Table
+      caption={0}
+      items={fruits}
+      renderHeaderRow={header}
+      renderRow={row}
+    />,
+  );
+
+  expect(screen.getByRole('table')).toHaveAccessibleName('0');
+});
+
 test('<Table /> shows the empty state with the number of columns', () => {
   const renderEmpty = vi.fn(({ numColumns }: { numColumns: number }) => (
     <tr>

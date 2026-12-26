@@ -238,6 +238,47 @@ test('<Radio onChange /> runs, and the group still updates', async () => {
   expect(onGroupChange).toHaveBeenCalledTimes(1);
 });
 
+test('a canceled radio click keeps the old selection until the next click', async () => {
+  const user = userEvent.setup();
+  let cancel = true;
+
+  function Options() {
+    const group = useRadioGroupState('tea');
+
+    return (
+      <form>
+        <RadioGroup name="drink" {...group}>
+          <Radio value="tea">Tea</Radio>
+          <Radio
+            value="coffee"
+            onClick={(e) => {
+              if (cancel) {
+                e.preventDefault();
+              }
+            }}
+          >
+            Coffee
+          </Radio>
+        </RadioGroup>
+      </form>
+    );
+  }
+
+  render(<Options />);
+  const input = screen.getByLabelText<HTMLInputElement>('Coffee');
+
+  await user.click(screen.getByText('Coffee'));
+
+  expect(input).toHaveAttribute('aria-checked', 'false');
+  expect(new FormData(input.form!).get('drink')).toBe('tea');
+
+  cancel = false;
+  await user.click(screen.getByText('Coffee'));
+
+  expect(input).toHaveAttribute('aria-checked', 'true');
+  expect(new FormData(input.form!).get('drink')).toBe('coffee');
+});
+
 test('<Radio onChange /> can stop the group change with preventDefault', async () => {
   const user = userEvent.setup();
   const onGroupChange = vi.fn();

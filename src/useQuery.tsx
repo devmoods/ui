@@ -11,6 +11,81 @@ import { useAbortablePromise } from 'use-abortable-promise';
 
 import { isDeepEqual } from './utils';
 
+// These results keep their contents outside enumerable properties. Even
+// files of the same size and type can hold different downloads. Check
+// inside response objects too, but only when a comparison would reuse one.
+function hasNewDownload(
+  value: unknown,
+  previous: unknown,
+  seen = new WeakMap<object, object>(),
+): boolean {
+  // Skip shared branches before reading their keys or any lazy getters.
+  if (
+    value === previous ||
+    !value ||
+    typeof value !== 'object' ||
+    !previous ||
+    typeof previous !== 'object' ||
+    seen.get(value) === previous
+  ) {
+    return false;
+  }
+  seen.set(value, previous);
+  if (ArrayBuffer.isView(value)) {
+    // The equality check already compared the bytes.
+    return false;
+  }
+  if (Symbol.toStringTag in value) {
+    // Native downloads have a data property on their prototype. Calling
+    // Object.prototype.toString would also run an app's lazy tag getter.
+    let owner = value;
+    while (owner && !Object.hasOwn(owner, Symbol.toStringTag)) {
+      owner = Object.getPrototypeOf(owner);
+    }
+    const tag =
+      owner &&
+      Object.getOwnPropertyDescriptor(owner, Symbol.toStringTag)?.value;
+    if (
+      typeof tag !== 'string' ||
+      /^(ArrayBuffer|SharedArrayBuffer|AudioBuffer|Blob|File|FormData|Headers|ImageBitmap|Request|Response|ReadableStream)$/.test(
+        tag,
+      )
+    ) {
+      return true;
+    }
+    if (tag === 'Map') {
+      // Use the native methods so this pass does not read custom accessors.
+      try {
+        for (const [key, item] of Map.prototype.entries.call(value)) {
+          if (
+            hasNewDownload(item, Map.prototype.get.call(previous, key), seen)
+          ) {
+            return true;
+          }
+        }
+        return false;
+      } catch {
+        // A custom tag can claim to be a Map.
+        return true;
+      }
+    }
+  }
+
+  // The equality check can use toString or valueOf without reading fields.
+  // Use the fresh result for accessors it skipped.
+  return Object.keys(value).some((key) => {
+    const next = Object.getOwnPropertyDescriptor(value, key);
+    const old = Object.getOwnPropertyDescriptor(previous, key);
+    return (
+      !next ||
+      !old ||
+      !('value' in next) ||
+      !('value' in old) ||
+      hasNewDownload(next.value, old.value, seen)
+    );
+  });
+}
+
 export function useQuery<T>(
   get: (signal: AbortSignal | undefined) => Promise<T>,
   inputs: DependencyList,
@@ -31,8 +106,8 @@ export function useQuery<T>(
 
   // Keep the last data while a new request loads. It is taken from `result`,
   // which only holds data from the latest request, so a slow old request
-  // can never overwrite newer data. The old object is kept when the new
-  // data is equal, so it is safe to use in dependency arrays.
+  // can never overwrite newer data. Keep equal JSON results stable for
+  // dependency arrays. A cache hit needs no further inspection.
   const [last, setLast] = useState<{ data: T | null; resolvedCount: number }>({
     data: null,
     resolvedCount: 0,
@@ -40,7 +115,12 @@ export function useQuery<T>(
   if (result.resolvedCount !== last.resolvedCount) {
     setLast({
       resolvedCount: result.resolvedCount,
-      data: isDeepEqual(result.data, last.data) ? last.data : result.data,
+      data:
+        result.data === last.data ||
+        (isDeepEqual(result.data, last.data) &&
+          !hasNewDownload(result.data, last.data))
+          ? last.data
+          : result.data,
     });
   }
 

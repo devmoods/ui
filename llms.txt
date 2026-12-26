@@ -1041,7 +1041,8 @@ export function PriceRange() {
   and `onFocus`, and in an `onChange` on the form itself. In the `onChange` of
   the field it is the `name` prop.
   Text that is not a number in the locale, like `1,2,3`, or `1,234.5` and
-  `12:30` without a locale, gives `''`, never another number. The text stays
+  `12:30` without a locale, gives `''`, never another number. A number too
+  large to be finite in JavaScript also gives `''`. The text stays
   after blur so the user can fix it. When the user leaves the field or
   presses Enter with such text, the field is marked invalid until the text
   is a number again: `aria-invalid="true"` and the error style, also in a
@@ -1055,10 +1056,19 @@ export function PriceRange() {
   field takes negative numbers, and phones show the full keyboard, as the
   number keypad on iPhones has no minus key. The same goes for `Counter`.
 - `Counter`: a number with − and + buttons. `min`, `max`, `step`. The
-  buttons and arrow keys stay inside `min` and `max`. A typed number is
+  buttons and arrow keys stay inside `min` and `max`. A step like `1e-7`
+  adds `0.0000001` and the field shows it in plain digits. A typed number is
   kept as it is while the user types, and moved inside the limits on blur
-  and on Enter, before a form is sent. Text without a number, like "-",
-  is cleared then.
+  and on Enter. Text without a number, like "-", is cleared then. If the
+  field becomes read-only or disabled while the user types, leaving it
+  keeps the text as it is. Once it is editable again, the next blur or
+  Enter applies the limits.
+  In a controlled field, update `value` right away in `onChange` so the
+  next keystroke starts from the new value and Enter submits any correction.
+  If several updates arrive late, each can match a number the field is
+  still waiting for. Blur or Enter applies the limits to the number shown
+  then. A later value that matches no pending change, such as a number
+  rounded after a delay, replaces the edit. A form reset clears it too.
   It is as tall as the other fields, so it lines up with them in a form.
   `compact` makes it 32px tall in a list or a toolbar and 44px on touch
   screens. `label` names the input for screen readers. An explicit
@@ -1121,6 +1131,8 @@ export function PriceRange() {
   read-only or disabled field does not open the list.
 - `Checkbox`, `Switch`: the label is the children. For "Select all" when
   only some are selected, set `checked` and `indeterminate` on `Checkbox`.
+  When you control the field, the submitted value follows `checked` even
+  if you change it in a handler that calls `e.preventDefault()`.
 - `Switch` in a settings list: `labelPosition="start"` puts the toggle at
   the end of the row, and `description` adds a second line of muted text.
   Screen readers read the description after the label. A `Switch` has
@@ -1140,7 +1152,8 @@ export function PriceRange() {
   `value`, `onChange`. `RadioGroup variant="toggleGroup"` shows the options
   as joined buttons. `error` on the group marks all its options as invalid,
   and an option's own `error` wins. An option's own `onChange` runs before
-  the group's. Call `e.preventDefault()` in it to keep the group as it is.
+  the group's. Call `e.preventDefault()` in the option's `onClick` or
+  `onChange` to keep the group and the submitted value as they are.
   Without `name`, `RadioGroup` makes one up, so its value is also sent with
   a form under a generated key. Pass `name` to choose the key. Values are
   compared as text: an option with `value={1}` is checked when the group's
@@ -1192,7 +1205,9 @@ export function PriceRange() {
   `FieldSet` with a `Legend`, name the stars with `aria-label`).
   `Rating` shows whole stars: a `value` like 3.5 shows 4 stars, a value
   over `max` shows `max` stars, and a value below 0 or `NaN` shows none.
-  `max` counts whole stars: 3.5 gives 3.
+  `max` counts whole stars. A maximum of 3.5 gives 3. With a maximum
+  below 1, `NaN` or an infinite value, there are no stars to choose from.
+  Tab skips the control and an enabled field still sends zero.
   `onChange` gives a whole number. Without `name`, `Rating` makes one up,
   so its value is also sent with a form under a generated key. Pass
   `name` to choose the key.
@@ -1260,6 +1275,8 @@ export function PhotoUpload() {
   icon, the name, the size and how the upload goes. It only shows files. Your
   app keeps the list and sends the files. Each item has an `id` that you make
   (the same file can be chosen twice), a `name`, and `file` for a chosen file.
+  Use a unique string or number for each `id`. The number `1` and the string
+  `'1'` identify different files.
   A file that is already on the server has no `file`: give `src` for its
   picture, and `size` in bytes when you know it. Both kinds can be in the same
   list, like in an edit form. `status` is `'uploading'`, `'done'` or
@@ -1360,7 +1377,10 @@ export function Attachments() {
   time picker scrolls so you can still reach its buttons.
   `className` and `style` go on the outer element of both pickers. `Calendar`
   and `DateRangeCalendar` put `className`, `style`, `ref` and other HTML
-  props on their outer element too.
+  props on their outer element too. Call `preventDefault()` in `onClickCapture`
+  or `onKeyDownCapture` to stop a click or key from changing the date or month.
+  If the click already focused a day, Enter and the arrow keys still work
+  from that day.
   Both pickers take `value`, or `defaultValue` for a field that keeps its own
   value. A form reset then goes back to `defaultValue`. Leave `value` out
   then: `value={undefined}` without a `defaultValue` is an empty field that
@@ -2017,7 +2037,8 @@ export function TaskList() {
   without padding of your own.
 - `Tooltip`: `title`; the child is the element it describes. With an
   empty `title` (`''`, `null` or `undefined`) nothing shows, so you can
-  pass one only sometimes without changing the markup. On touch
+  pass one only sometimes without changing the markup. Clearing the title
+  before a long press shows the tooltip lets the click through. On touch
   screens it shows on a long press for buttons and links, and on a tap for
   other content. When the child wraps a button or field, a tap on that
   control uses it, and a long press shows the tooltip. On a `disabled`
@@ -2471,8 +2492,11 @@ export function Widget({ children }: { children: ReactNode }) {
   drawn at the edge, and the text keeps the true value). Bars grow from
   zero: up for a positive value, down for a negative one. A value that is not a
   finite number, like `NaN` for a missing day, is left out of the chart and
-  reads "No value". It fills the width of its parent. Other props
+  reads "No value". Escape hides the active value first, even when the
+  pointer is over the chart and another control in the same dialog or
+  `Popover` has focus. The chart fills the width of its parent. Other props
   (`className`, `style`, `ref`, `id`, `aria-*`, `data-*`) go on the chart.
+  Pointer, keyboard and blur handlers stay attached when `data` is empty.
   For full charts with axes, use a chart library.
 - `Stat`: one key number. `label`, `value` (format it first, for example
   with `Money`), `change` (with its sign, like `+2.4%`), `trend` (`up`,
@@ -2700,7 +2724,9 @@ export function InviteFooter() {
   An installed app can still return `false`, for example in a browser tab.
   The server and the first render during hydration use `false`.
 - `useCopyableText(text)` gives `onCopy`, which copies the text, and
-  `isCopied`, which is `true` for a second after a copy. `onCopy` returns
+  `isCopied`, which is `true` for a second after a successful copy. Changing
+  the text clears it. Across copy buttons in a document, only the latest
+  attempt can retry or show a new confirmation. `onCopy` returns
   a promise of `false` when copying failed, for example when the browser
   blocks it.
 
@@ -3045,9 +3071,14 @@ export function Todos({ userId }: { userId: number }) {
   state, like a class with only `#private` fields, are compared only by
   their class: put the values they hold in `deps` instead. Pass `signal`
   to `fetch`, so old requests are stopped. `data` keeps the last
-  result while a new request loads. It also gives `loading`, `error` and
-  `refetch`. `loading` is true from the first render until the request
-  is done, also in the server HTML, so show the loading state on it.
+  result while a new request loads. Equal JSON results keep the same
+  reference. Reusing the same cached file inside an otherwise equal result
+  keeps that reference too. A fresh `Blob`, `ArrayBuffer`, `AudioBuffer` or
+  `ImageBitmap` replaces the old one even if the sizes match. The download
+  check uses the new record if comparing a field would require calling a getter.
+  `useQuery` also gives `loading`, `error` and `refetch`. `loading` is true
+  from the first render until the request is done, also in the server HTML,
+  so show the loading state on it.
 - `useMutation(fn)` gives `mutate`, `isPending`, `error` and `reset`.
   `mutate` and `reset` keep the same identity across renders, so they are
   safe in dependency arrays. `mutate` always calls the latest `fn`.
@@ -3278,7 +3309,7 @@ export function Invoices({ invoices }: { invoices: Invoice[] }) {
   `hideable` and `label` are for `TableColumnMenu` (see "Show and hide
   columns").
 - `SmartTable` takes the `Table` props too: `caption` (read by screen
-  readers), `isPending` (shows a spinner), `renderEmpty`, `renderFooter`,
+  readers, including a numeric `0`), `isPending` (shows a spinner), `renderEmpty`, `renderFooter`,
   `className` and `style`. `items={null}` means not loaded yet, so the
   empty state does not show.
 - Each row is keyed by its `id` field. Rows without one, or with a `null`
@@ -3976,7 +4007,8 @@ export function Budget() {
   `'+4790000000'` and `'25%'` stay strings.
 - `value` and `onChange` hold the data yourself. `defaultValue` lets the
   sheet hold it. `onChange` gets new data after each change. Rows that
-  did not change are the same arrays, so saving is cheap.
+  did not change are the same arrays, so saving is cheap. Editing a cell
+  leaves the other values in its row intact, including `null`.
 - `createSpreadsheetEngine(data).getValue('B3')` (or `getValue(row, col)`,
   from 0) gives a computed value: a number, string, boolean, `null` for
   empty, or a `FormulaError` with a `code` like `#DIV/0!`. `getText` gives
@@ -4019,7 +4051,11 @@ export function Budget() {
   hear "B2 is read only" when the user tries to type in one. `formulaBar` and
   `statusBar` (sum, average and count of the selection) are on by
   default. `label` names the grid for screen readers.
-- Undo keeps the last 100 changes. Pass back the array `onChange` gave
+- Undo keeps the last 100 changes. If undo or redo would change a locked
+  cell, the whole step waits until you unlock it and try again. The grid
+  announces which cell prevented the change. Moving the selection or
+  unlocking the cell clears that message.
+  Pass back the array `onChange` gave
   you. A new array counts as another file: the undo history is cleared, a
   fill that is going on stops, and an edit closes if its cell changed. So
   do not copy or rebuild `value` on each render.

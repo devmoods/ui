@@ -94,6 +94,108 @@ test.each([
   expect(result.current.isCopied).toBe(false);
 });
 
+test('a new value does not claim it was copied', async () => {
+  setClipboard({ writeText: vi.fn(async () => {}) });
+  const { result, rerender } = renderHook((text) => useCopyableText(text), {
+    initialProps: 'first',
+  });
+  await act(() => result.current.onCopy());
+
+  rerender('second');
+
+  expect(result.current.isCopied).toBe(false);
+});
+
+test('a late clipboard failure cannot overwrite a copy from another button', async () => {
+  let reject!: (error: Error) => void;
+  const pending = new Promise<void>((_, fail) => {
+    reject = fail;
+  });
+  setClipboard({
+    writeText: vi.fn(async () => {}).mockReturnValueOnce(pending),
+  });
+  const first = renderHook(() => useCopyableText('first')).result;
+  const second = renderHook(() => useCopyableText('second')).result;
+
+  const copy = first.current.onCopy();
+  await act(() => second.current.onCopy());
+  await act(async () => {
+    reject(new Error('Blocked'));
+    await copy;
+  });
+
+  expect(document.execCommand).not.toHaveBeenCalled();
+  expect(await copy).toBe(false);
+  expect(first.current.isCopied).toBe(false);
+  expect(second.current.isCopied).toBe(true);
+});
+
+test('a late failure cannot copy old text over a newer copy', async () => {
+  let reject!: (error: Error) => void;
+  const old = new Promise<void>((_, fail) => {
+    reject = fail;
+  });
+  setClipboard({ writeText: vi.fn(async () => {}).mockReturnValueOnce(old) });
+  const { result, rerender } = renderHook((text) => useCopyableText(text), {
+    initialProps: 'first',
+  });
+
+  const first = result.current.onCopy();
+
+  rerender('second');
+  await act(() => result.current.onCopy());
+  await act(async () => {
+    reject(new Error('Denied'));
+    await first;
+  });
+
+  expect(document.execCommand).not.toHaveBeenCalled();
+  expect(await first).toBe(false);
+  expect(result.current.isCopied).toBe(true);
+});
+
+test('a copy that fails after unmount does not focus a fallback field', async () => {
+  let reject!: (error: Error) => void;
+  const pending = new Promise<void>((_, fail) => {
+    reject = fail;
+  });
+  setClipboard({ writeText: () => pending });
+  const { result, unmount } = renderHook(() => useCopyableText('link'));
+
+  const copy = result.current.onCopy();
+
+  unmount();
+  reject(new Error('Denied'));
+
+  expect(await copy).toBe(false);
+  expect(document.execCommand).not.toHaveBeenCalled();
+});
+
+test('a late success does not hide a newer failure', async () => {
+  let resolve!: () => void;
+  const old = new Promise<void>((done) => {
+    resolve = done;
+  });
+  const writeText = vi
+    .fn()
+    .mockReturnValueOnce(old)
+    .mockRejectedValue(new Error('Denied'));
+  setClipboard({ writeText });
+  document.execCommand = vi.fn(() => false);
+  const { result } = renderHook(() => useCopyableText('test'));
+
+  const first = result.current.onCopy();
+
+  await act(() => result.current.onCopy());
+  await act(async () => {
+    resolve();
+    await first;
+  });
+
+  expect(await first).toBe(true);
+  expect(result.current.isCopied).toBe(false);
+});
+
 test('shows copied for the full time again after a second copy', async () => {
   setClipboard({ writeText: vi.fn(async () => {}) });
   const { result } = renderHook(() => useCopyableText('test'));

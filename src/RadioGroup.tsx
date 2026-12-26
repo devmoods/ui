@@ -14,6 +14,7 @@ import {
   useRef,
 } from 'react';
 
+import { checkedChange } from './checkedChange';
 import { Stack } from './Layout';
 import { useResetChecked } from './useFormReset';
 import { createNamedContext, cx, useForkedRef, withAs } from './utils';
@@ -168,6 +169,9 @@ export function Radio({
         aria-invalid={isInvalid ? 'true' : (props['aria-invalid'] ?? 'false')}
         type="radio"
         {...inputProps}
+        onChange={(e) => {
+          checkedChange(e, inputProps.checked, inputProps.onChange);
+        }}
         ref={ref}
       />
       {!isChip && <span className={styles.radio} aria-hidden="true" />}

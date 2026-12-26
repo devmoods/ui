@@ -59,6 +59,31 @@ afterEach(() => {
 });
 
 describe('what a file shows', () => {
+  test.each(['list', 'grid'] as const)(
+    'distinguishes numeric and text ids in a %s',
+    (layout) => {
+      const files = [
+        { id: 1, name: 'local.jpg' },
+        { id: '1', name: 'remote.jpg' },
+        { id: 2, name: 'keep.jpg' },
+      ];
+      const { rerender } = render(
+        <UploadList items={files} layout={layout} onRemove={vi.fn()} />,
+      );
+
+      rerender(
+        <UploadList
+          items={files.slice(2)}
+          layout={layout}
+          onRemove={vi.fn()}
+        />,
+      );
+
+      expect(screen.getAllByRole('listitem')).toHaveLength(1);
+      expect(remove('keep.jpg')).toBeInTheDocument();
+    },
+  );
+
   test('name and size, from the file or from the app', () => {
     render(
       <UploadList

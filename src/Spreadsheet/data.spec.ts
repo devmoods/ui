@@ -3,6 +3,15 @@ import { type SpreadsheetData } from './formula';
 
 const at = (row: number, col: number) => ({ row, col });
 
+test('writing a cell fills gaps but keeps explicit empty values in its row', () => {
+  const data: SpreadsheetData = [[null, undefined, 2]];
+
+  const next = writeCells(data, [{ row: 0, col: 4, value: 3 }]);
+
+  expect(next).toStrictEqual([[null, undefined, 2, '', 3]]);
+  expect(data).toStrictEqual([[null, undefined, 2]]);
+});
+
 describe('tileCells', () => {
   // One 200 field row, then 199 rows with one field.
   const ragged = [

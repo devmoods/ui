@@ -18,6 +18,72 @@ const values = (page: Page) =>
 const expectSent = (page: Page, sent: Record<string, string>) =>
   expect(page.getByLabel('Sent')).toHaveText(JSON.stringify(sent));
 
+for (const label of ['Email', 'Sync']) {
+  test(`controlled ${label} keeps the app value after a canceled click`, async ({
+    page,
+  }) => {
+    await expectCleanHydration(page, '/form-values');
+    const form = page.getByRole('form', { name: `Controlled ${label}` });
+    const option = form.getByText(label, { exact: true });
+    const input = form.getByLabel(label);
+    const changes = form.getByLabel('Changes');
+    const submitted = () =>
+      form.evaluate((node: HTMLFormElement) =>
+        new FormData(node).get('enabled'),
+      );
+
+    await option.click();
+
+    await expect(changes).toHaveText('1');
+    await expect(input).toHaveAttribute('aria-checked', 'true');
+    await expect.poll(submitted).toBe('yes');
+    await expect(input).toBeChecked();
+
+    await option.click();
+
+    await expect(changes).toHaveText('2');
+    await expect(input).toHaveAttribute('aria-checked', 'false');
+    await expect.poll(submitted).toBeNull();
+    await expect(input).not.toBeChecked();
+  });
+
+  test(`${label} keeps the next click and a reset after cancellation`, async ({
+    page,
+  }) => {
+    await expectCleanHydration(page, '/form-values');
+    const form = page.getByRole('form', { name: 'Options' });
+    const option = form.getByText(label, { exact: true });
+    const input = form.getByLabel(label);
+    const changes = form.getByLabel('Changes', { exact: true });
+    const cancel = form.getByRole('button', { name: 'Cancel changes' });
+    const allow = form.getByRole('button', { name: 'Allow changes' });
+
+    await cancel.click();
+    await option.click();
+    await expect(input).not.toBeChecked();
+    await expect(changes).toHaveText('0');
+
+    await allow.click();
+    await option.click();
+    await expect(input).toBeChecked();
+    await expect(changes).toHaveText('1');
+
+    // Do both before the browser runs any queued microtasks.
+    await cancel.click();
+    await input.evaluate((control: HTMLInputElement) => {
+      control.labels![0].click();
+      control.form!.reset();
+    });
+    await expect(input).not.toBeChecked();
+    await expect(changes).toHaveText('1');
+
+    await allow.click();
+    await option.click();
+    await expect(input).toBeChecked();
+    await expect(changes).toHaveText('2');
+  });
+}
+
 test.describe('before JavaScript has loaded', () => {
   test.use({ javaScriptEnabled: false });
 

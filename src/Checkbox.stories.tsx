@@ -46,7 +46,8 @@ export function Playground() {
         A Checkbox is a yes or no choice that is saved with a form, like
         accepting terms. For a setting that takes effect at once, use a Switch.
         The children are the label, so tapping the text also checks the box. A
-        long label wraps under itself, not under the box.
+        long label wraps under itself. When you control the box, the form
+        follows <code>checked</code> even if you cancel the click.
       </Intro>
       <PlaygroundLayout
         code={code}

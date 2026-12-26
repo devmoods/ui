@@ -1,3 +1,4 @@
+import { File as Download } from 'node:buffer';
 import { runInNewContext } from 'node:vm';
 
 import { act, render, renderHook, waitFor } from '@testing-library/react';
@@ -244,6 +245,153 @@ test('useQuery keeps the last data while a new request loads', async () => {
   expect(result.current.data).toEqual({ id: 1 });
 
   await waitFor(() => expect(result.current.data).toEqual({ id: 2 }));
+});
+
+test('useQuery replaces a download even when the file metadata is unchanged', async () => {
+  const file = (text: string) =>
+    new Download([text], 'report.csv', { lastModified: 0 });
+  let report = file('one');
+  const { result } = renderHook(() =>
+    useQuery(async () => ({ files: [report] }), []),
+  );
+  await waitFor(() => expect(result.current.data?.files[0]).toBe(report));
+
+  report = file('two');
+  act(() => result.current.refetch());
+  await waitFor(() => expect(result.current.resolvedCount).toBe(2));
+
+  expect(await result.current.data?.files[0].text()).toBe('two');
+});
+
+test('useQuery returns the new bytes after switching records', async () => {
+  const { result, rerender } = renderHook(
+    (id) => useQuery(async () => new Uint8Array([id]).buffer, [id]),
+    { initialProps: 1 },
+  );
+  await waitFor(() => expect(result.current.resolvedCount).toBe(1));
+
+  rerender(2);
+  await waitFor(() => expect(result.current.resolvedCount).toBe(2));
+
+  expect(new Uint8Array(result.current.data!)[0]).toBe(2);
+});
+
+test('useQuery checks downloads inside maps and arrays', async () => {
+  let bytes = new Uint8Array([1]).buffer;
+  const { result } = renderHook(() =>
+    useQuery(async () => new Map([['files', [{ bytes }]]]), []),
+  );
+  await waitFor(() => expect(result.current.resolvedCount).toBe(1));
+
+  bytes = new Uint8Array([2]).buffer;
+  act(() => result.current.refetch());
+  await waitFor(() => expect(result.current.resolvedCount).toBe(2));
+
+  expect(result.current.data?.get('files')?.[0].bytes).toBe(bytes);
+});
+
+test('useQuery does not walk the result again when a cache returns the same object', async () => {
+  const read = vi.fn(() => 'Ola');
+  const cached = {
+    get name() {
+      return read();
+    },
+  };
+  const { result } = renderHook(() => useQuery(async () => cached, []));
+  await waitFor(() => expect(result.current.resolvedCount).toBe(1));
+
+  act(() => result.current.refetch());
+  await waitFor(() => expect(result.current.resolvedCount).toBe(2));
+
+  expect(read).not.toHaveBeenCalled();
+  expect(result.current.data).toBe(cached);
+});
+
+test('useQuery skips identical branches inside new results', async () => {
+  const read = vi.fn(() => 'Ola');
+  const cached = {
+    get name() {
+      return read();
+    },
+  };
+  let file = new Blob(['one']);
+  const { result } = renderHook(() =>
+    useQuery(async () => ({ user: cached, files: new Map([[1, [file]]]) }), []),
+  );
+  await waitFor(() => expect(result.current.resolvedCount).toBe(1));
+  const first = result.current.data;
+
+  act(() => result.current.refetch());
+  await waitFor(() => expect(result.current.resolvedCount).toBe(2));
+
+  expect(read).not.toHaveBeenCalled();
+  expect(result.current.data).toBe(first);
+
+  file = new Blob(['two']);
+  act(() => result.current.refetch());
+  await waitFor(() => expect(result.current.resolvedCount).toBe(3));
+
+  expect(result.current.data?.files.get(1)?.[0]).toBe(file);
+  expect(read).not.toHaveBeenCalled();
+});
+
+test.each(['toString', 'valueOf'])(
+  'useQuery does not read lazy fields after comparison by %s',
+  async (method) => {
+    const read = vi.fn(() => {
+      throw new Error('photo not loaded');
+    });
+
+    const record = () => ({
+      id: 3,
+      [method]() {
+        return 'User 3';
+      },
+      get photo() {
+        return read();
+      },
+    });
+
+    let user = record();
+    const { result } = renderHook(() => useQuery(async () => user, []));
+    await waitFor(() => expect(result.current.resolvedCount).toBe(1));
+
+    user = record();
+    act(() => result.current.refetch());
+    await waitFor(() => expect(result.current.resolvedCount).toBe(2));
+
+    expect(read).not.toHaveBeenCalled();
+    expect(result.current.data).toBe(user);
+  },
+);
+
+test('useQuery does not call a lazy type tag to check for downloads', async () => {
+  const read = vi.fn(() => {
+    throw new Error('type not loaded');
+  });
+
+  class RecordWithTag {
+    get [Symbol.toStringTag]() {
+      return read();
+    }
+
+    toString() {
+      return 'User 3';
+    }
+  }
+
+  const { result } = renderHook(() =>
+    useQuery(async () => new RecordWithTag(), []),
+  );
+  await waitFor(() => expect(result.current.resolvedCount).toBe(1));
+  const first = result.current.data;
+
+  act(() => result.current.refetch());
+  await waitFor(() => expect(result.current.resolvedCount).toBe(2));
+
+  // Passing the record to the matcher would read the tag in the test.
+  expect(Object.is(result.current.data, first)).toBe(false);
+  expect(read).not.toHaveBeenCalled();
 });
 
 test('useQuery keeps the same object when the data is equal', async () => {

@@ -44,7 +44,8 @@ export function Playground() {
         A Tooltip shows a short label when the user hovers or focuses an
         element. Use it to name icon buttons and explain short words. On touch
         screens, a long press on a button or link shows it, and a tap on text.
-        Never put something the user must read only in a tooltip.
+        Clearing the title while the user waits cancels the tooltip. Never put
+        something the user must read only in a tooltip.
       </Intro>
       <PlaygroundLayout
         code={jsx('Tooltip', [`title="${title}"`], children)}

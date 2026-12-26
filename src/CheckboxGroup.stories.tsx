@@ -59,7 +59,9 @@ export function Playground() {
         <code>disabled</code> wins: Sunday stays off. Name the group with a{' '}
         <code>Legend</code>. By default the options are stacked. With{' '}
         <code>as={'{Stack}'}</code> and <code>horizontal wrap</code> they sit on
-        one line, and wrap on a phone.
+        one line, and wrap on a phone. Call <code>preventDefault()</code> in an
+        option's <code>onClick</code> or <code>onChange</code> to keep the
+        current selection.
       </Intro>
       <PlaygroundLayout
         code={code}

@@ -59,6 +59,10 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   in another time zone, and a prerendered page opened on a later day (#20).
   The popups of `DatePicker` and `DateRangePicker` fit a 320px phone.
 - `tests/images.spec.ts`: `Image` with a broken `src` (#31).
+- `tests/bitmap.spec.ts` switches records in a query that returns an
+  `ImageBitmap` and refetches a cached bitmap in all three browsers.
+- `tests/audio-buffer.spec.ts` checks that a query returns the new
+  `AudioBuffer` after switching records in all three browsers.
 - `tests/input.spec.ts` checks that a growing reply keeps the caret visible
   and the page or panel in place in all three browsers. It also checks that
   an unlimited field starts at the requested number of rows, and that a
@@ -86,6 +90,9 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   state, in all three browsers. The form sends dates, times and numbers in a
   fixed format, also before JavaScript has loaded, right after a reset, and
   with typed text that is not saved yet, or was typed while the page loaded.
+  It also checks a canceled checkbox or switch click followed by a normal
+  click or a synchronous form reset. If the app cancels the change and
+  updates `checked`, the next click, accessible state and form follow it.
 - `tests/field-layout.spec.ts` checks touch targets, slider feedback,
   multi-touch release, slow and fast pulls, native scroll handling, taps
   and fill drags in narrow spreadsheet columns, disabled checkmarks, RTL
@@ -249,7 +256,8 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   or `[popover]` is on top and can be clicked, and Escape closes only the
   `Modal`. A fixed modal protects its native parent even when the parent
   opens later or the focused button disappears. Escape still closes a
-  second native dialog on top.
+  second native dialog on top. Escape dismisses a hovered Sparkline value
+  first in a Popover and in a shadow root inside a native modal dialog.
   An action sheet opens in the caller's native dialog, even
   when a new dialog replaces the first one. Dismissal returns focus to
   the trigger, including a button inside a shadow root. Search keeps

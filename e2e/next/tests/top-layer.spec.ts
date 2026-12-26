@@ -9,6 +9,32 @@ test.beforeEach(async ({ page }) => {
   await expectCleanHydration(page, '/top-layer');
 });
 
+for (const name of ['chart popover', 'shadow chart']) {
+  test(`Escape dismisses a hovered value before closing the ${name}`, async ({
+    page,
+  }) => {
+    await page.getByRole('button', { name: `Open ${name}` }).click();
+    const dialog = page.getByRole('dialog', { name: 'Price history' });
+    const details = dialog.getByRole('button', { name: 'Details' });
+    const chart = dialog.getByRole('img', { name: 'Price' });
+
+    await details.focus();
+    await chart.hover({ position: { x: 10, y: 10 } });
+    await expect(chart).toHaveAccessibleDescription('10');
+    await expect(details).toBeFocused();
+
+    await page.keyboard.press('Escape');
+
+    await expect(chart).toHaveAccessibleDescription('20');
+    await expect(details).toBeFocused();
+    await expect(dialog).toBeVisible();
+
+    await page.keyboard.press('Escape');
+
+    await expect(dialog).toBeHidden();
+  });
+}
+
 for (const name of ['dialog', 'popover']) {
   test(`a Modal in a native ${name} can be used, and Escape closes only it`, async ({
     page,

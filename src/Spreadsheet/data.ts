@@ -13,6 +13,33 @@ export interface CellUpdate {
 
 const isEmpty = (cell: SpreadsheetCell) => cell == null || cell === '';
 
+/** The first cell an undo or redo would change despite its current lock. */
+export function lockedChange(
+  data: SpreadsheetData,
+  next: SpreadsheetData,
+  locked: (row: number, col: number) => boolean,
+): CellPosition | undefined {
+  for (let row = 0; row < Math.max(data.length, next.length); row++) {
+    const before = data[row];
+    const after = next[row];
+    // Snapshots share unchanged rows. Only look inside the edited ones.
+    if (before === after) {
+      continue;
+    }
+    const width = Math.max(before?.length ?? 0, after?.length ?? 0);
+    for (let col = 0; col < width; col++) {
+      // Writing past a locked cell can add empty padding in its place.
+      if (
+        !Object.is(before?.[col] ?? '', after?.[col] ?? '') &&
+        locked(row, col)
+      ) {
+        return { row, col };
+      }
+    }
+  }
+  return undefined;
+}
+
 /**
  * Writes cells and returns new data. Only the rows that change are copied,
  * so a write to a sheet with 100 000 rows stays cheap. Returns the same data
@@ -47,7 +74,9 @@ export function writeCells(
     const cells = (rows[row] ??= []) as SpreadsheetCell[];
     if (copied.has(row)) {
       for (let col = 0; col < cells.length; col++) {
-        cells[col] ??= '';
+        if (!Object.hasOwn(cells, col)) {
+          cells[col] = '';
+        }
       }
     }
   }

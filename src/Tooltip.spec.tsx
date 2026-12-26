@@ -223,6 +223,28 @@ describe('on touch screens', () => {
     expect(isShown()).toBe(false);
   });
 
+  test('removing the title cancels a pending long press without eating the click', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const onClick = vi.fn();
+    const view = (title: string) => (
+      <Tooltip title={title}>
+        <button type="button" onClick={onClick}>
+          Reset
+        </button>
+      </Tooltip>
+    );
+    const { rerender } = render(view('Reset state'));
+    const button = screen.getByRole('button');
+
+    await user.pointer({ keys: '[TouchA>]', target: button });
+    rerender(view(''));
+    await act(() => vi.advanceTimersByTimeAsync(600));
+    await user.pointer({ keys: '[/TouchA]', target: button });
+
+    expect(isShown()).toBe(false);
+    expect(onClick).toHaveBeenCalledOnce();
+  });
+
   test('a long press on a button shows the tooltip without pressing it', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const onClick = vi.fn();

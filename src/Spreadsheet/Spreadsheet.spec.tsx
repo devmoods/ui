@@ -1102,9 +1102,13 @@ describe('Spreadsheet', () => {
       // A new selection ends the note.
       await user.click(cell(1, 1));
 
-      expect(announcement()).toHaveTextContent('');
+      expect(announcement()).toBeEmptyDOMElement();
       expect(formulaBar()).not.toHaveAttribute('readonly');
 
+      await user.keyboard('{ArrowLeft}');
+      expect(announcement()).toBeEmptyDOMElement();
+
+      await user.keyboard('{ArrowRight}');
       await user.keyboard('5{Enter}');
 
       expect(text(3, 1)).toBe('35');
@@ -1156,6 +1160,62 @@ describe('Spreadsheet', () => {
       fireEvent.pointerUp(document.body);
 
       expect(text(4, 0)).toBe('');
+    });
+
+    it('keeps an undo or redo pending while any changed cell is locked', async () => {
+      const { user, rerender, onChange } = setup();
+
+      const lock = (column: number) =>
+        rerender(
+          <Spreadsheet
+            defaultValue={DATA}
+            onChange={onChange}
+            readOnly={(_, col) => col === column}
+          />,
+        );
+
+      await user.click(cell(1, 1));
+      clipboard('paste', '4\t5');
+
+      lock(2);
+      await user.keyboard('{Control>}z{/Control}');
+
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(text(1, 1)).toBe('4');
+      expect(text(1, 2)).toBe('5');
+      expect(announcement()).toHaveTextContent('C2 is read only');
+
+      lock(0);
+      expect(announcement()).toHaveTextContent('B2:C2 selected');
+
+      await user.keyboard('{Control>}zy{/Control}');
+
+      expect(announcement()).toHaveTextContent('B2:C2 selected');
+
+      await user.keyboard('{Control>}z{/Control}');
+
+      expect(lastData(onChange)).toBe(DATA);
+
+      lock(1);
+      await user.keyboard('{Control>}y{/Control}');
+
+      expect(onChange).toHaveBeenCalledTimes(4);
+      expect(text(1, 1)).toBe('49');
+      expect(announcement()).toHaveTextContent('B2 is read only');
+
+      lock(0);
+      await user.keyboard('{Control>}{Shift>}z{/Shift}{/Control}');
+
+      expect(lastData(onChange)[1]).toEqual(['Coffee', 4, 5]);
+      expect(announcement()).toHaveTextContent('B2:C2 selected');
+    });
+
+    it('ignores empty padding when undoing an edit past a locked column', async () => {
+      const { user, onChange } = setup({ readOnly: locked });
+      await user.click(cell(5, 1));
+      await user.keyboard('4{Enter}{Control>}z{/Control}');
+
+      expect(lastData(onChange)).toBe(DATA);
     });
 
     it('ends an edit when its cell gets locked', async () => {

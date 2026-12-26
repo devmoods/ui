@@ -144,7 +144,7 @@ export function HiddenHeading() {
             <Button
               key={filter}
               variant={isActive ? 'contained' : 'outlined'}
-              size="s"
+              size={['m', 's', 's']}
               aria-pressed={isActive}
               onClick={() =>
                 setActive((filters) =>

@@ -12,7 +12,8 @@ import { IoIosAdd, IoIosRemove } from 'react-icons/io';
 
 import { FormValue } from './FormValue';
 import { useLocale } from './LocaleProvider';
-import { numberStyleFor, toFormNumber } from './numberStyle';
+import { numberStyleFor, plainNumber, toFormNumber } from './numberStyle';
+import { isDisabledField } from './useDisabledField';
 import { useFormReset } from './useFormReset';
 import { useText } from './useText';
 import { useTextBeforeHydration } from './useTextBeforeHydration';
@@ -36,6 +37,11 @@ export interface CounterProps extends Omit<
 }
 
 type CounterValue = string | number;
+
+interface CounterEdit {
+  valueBeforeTyping?: number;
+  pending: number[];
+}
 
 type CounterChangeEventTarget = Omit<
   React.ChangeEvent<HTMLInputElement>['target'],
@@ -89,12 +95,12 @@ export function Counter({
     ['.', ','].filter((mark) => mark === decimal || !groups.includes(mark)),
   );
   const toText = (number: CounterValue | readonly string[]) =>
-    typeof number === 'number' ? String(number).replace('.', decimal) : number;
+    typeof number === 'number'
+      ? plainNumber(number).replace('.', decimal)
+      : number;
   const isControlled = value !== undefined;
   const inputRef = useRef<HTMLInputElement>(null);
-  // Whether the user typed since the field got focus. Only typed text is
-  // clamped on blur and Enter.
-  const typed = useRef(false);
+  const [edit, setEdit] = useState<CounterEdit | null>(null);
   const forkedRef = useForkedRef(inputRef, ref);
   const setFormValueRef = useRef<(value: string) => void>(null);
 
@@ -104,7 +110,28 @@ export function Counter({
     (isControlled ? value : defaultValue) ?? '',
   );
 
-  if (isControlled && !Object.is(toNumber(value), toNumber(inputValue))) {
+  const appNumber = toNumber(value);
+  const inputNumber = toNumber(inputValue);
+  const sync = isControlled && !Object.is(appNumber, inputNumber);
+
+  // An immediate update, including a conversion in onChange, belongs to
+  // this edit. Only remember numbers that the parent has yet to return.
+  if (edit?.valueBeforeTyping !== undefined) {
+    const waiting = sync && Object.is(appNumber, edit.valueBeforeTyping);
+    setEdit({
+      pending: waiting ? [...edit.pending, inputNumber] : edit.pending,
+    });
+  } else if (sync && edit) {
+    // Several keystrokes can be waiting at once. Match each reply once,
+    // in any order. A value the app supplies on its own replaces the edit.
+    const match = edit.pending.findIndex((n) => Object.is(n, appNumber));
+    setEdit(
+      match < 0
+        ? null
+        : { pending: edit.pending.filter((_, i) => i !== match) },
+    );
+  }
+  if (sync) {
     setInputValue(value);
   }
 
@@ -114,7 +141,7 @@ export function Counter({
   useFormReset(
     inputRef,
     () => {
-      typed.current = false;
+      setEdit(null);
       setInputValue(resetValue);
     },
     true,
@@ -133,6 +160,14 @@ export function Counter({
     const nextValue = clamp
       ? clampValue(newValue, min, max)
       : toNumberOrText(newValue);
+    setEdit(
+      clamp
+        ? null
+        : {
+            valueBeforeTyping: isControlled ? appNumber : undefined,
+            pending: edit?.pending ?? [],
+          },
+    );
 
     // Keep the text while the user is typing, like "1." or "0,5".
     const isTypedText =
@@ -144,7 +179,7 @@ export function Counter({
     if (
       clamp &&
       typeof nextValue === 'number' &&
-      Object.is(nextValue, toNumber(inputValue))
+      Object.is(nextValue, inputNumber)
     ) {
       return;
     }
@@ -162,7 +197,7 @@ export function Counter({
     onChange?.(event as unknown as CounterChangeEvent);
   };
 
-  const currentNumber = () => toNumber(inputValue) || 0;
+  const currentNumber = inputNumber || 0;
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     onKeyDown?.(e);
@@ -177,13 +212,13 @@ export function Counter({
       updateValue(max);
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      updateValue(addStep(currentNumber(), step));
+      updateValue(addStep(currentNumber, step));
     } else if (e.key === 'ArrowDown') {
       e.preventDefault();
-      updateValue(addStep(currentNumber(), -step));
+      updateValue(addStep(currentNumber, -step));
     } else if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
-      // Enter can send the form, so the number is fixed first, like on
-      // blur. At once, so the form gets the fixed number.
+      // Apply limits before Enter submits. A controlled form still sends
+      // the value the parent has accepted by then.
       flushSync(fixTyped);
     }
   };
@@ -196,26 +231,28 @@ export function Counter({
   // mark of the locale.
   const typeText = (text: string) => {
     if (typedNumber.test(text)) {
-      typed.current = true;
       updateValue(text, false);
     }
   };
 
-  // Fixes what the user typed: a number is moved inside the limits, and
-  // text without a number, like "-", is cleared. A `value` from the app is
-  // left alone.
+  // Apply limits or clear unfinished text on the next editable blur or
+  // Enter. A locked blur leaves the edit pending.
   const fixTyped = () => {
-    if (!typed.current) {
+    if (
+      !edit ||
+      props.readOnly ||
+      disabled ||
+      isDisabledField(inputRef.current)
+    ) {
       return;
     }
-    typed.current = false;
-    const number = toNumber(inputValue);
-    if (isNaN(number)) {
+    setEdit(null);
+    if (isNaN(inputNumber)) {
       if (`${inputValue}` !== '') {
         updateValue('');
       }
-    } else if (number < min || number > max) {
-      updateValue(number);
+    } else if (inputNumber < min || inputNumber > max) {
+      updateValue(inputNumber);
     }
   };
 
@@ -237,7 +274,7 @@ export function Counter({
   };
 
   const handleButtonClick = (offset: number) => () => {
-    updateValue(addStep(currentNumber(), offset));
+    updateValue(addStep(currentNumber, offset));
 
     if (!isTouchDevice()) {
       inputRef.current?.focus();
@@ -262,7 +299,7 @@ export function Counter({
         type="button"
         onClick={handleButtonClick(-step)}
         className={cx(styles.button)}
-        disabled={disabled || props.readOnly || currentNumber() <= min}
+        disabled={disabled || props.readOnly || currentNumber <= min}
         aria-label={t('counter.decrease')}
         tabIndex={-1}
       >
@@ -275,9 +312,7 @@ export function Counter({
         id={id}
         role="spinbutton"
         // Screen readers read the number and the limits from these.
-        aria-valuenow={
-          isNaN(toNumber(inputValue)) ? undefined : toNumber(inputValue)
-        }
+        aria-valuenow={isNaN(inputNumber) ? undefined : inputNumber}
         aria-valuemin={min === -Infinity ? undefined : min}
         aria-valuemax={max === Infinity ? undefined : max}
         aria-invalid={error || props['aria-invalid']}
@@ -308,7 +343,7 @@ export function Counter({
           name={name}
           form={props.form}
           disabled={disabled}
-          value={toFormNumber(toNumber(inputValue))}
+          value={toFormNumber(inputNumber)}
           resetValue={toFormNumber(
             toNumber(isControlled ? value : (defaultValue ?? '')),
           )}
@@ -318,7 +353,7 @@ export function Counter({
         type="button"
         onClick={handleButtonClick(step)}
         className={styles.button}
-        disabled={disabled || props.readOnly || currentNumber() >= max}
+        disabled={disabled || props.readOnly || currentNumber >= max}
         aria-label={t('counter.increase')}
         tabIndex={-1}
       >
@@ -370,13 +405,15 @@ function toNumber(value: string | number | readonly string[] | undefined) {
 }
 
 function decimals(value: number) {
-  return (String(value).split('.')[1] ?? '').length;
+  return (plainNumber(value).split('.')[1] ?? '').length;
 }
 
 // Adds without float errors, so 0.1 + 0.2 gives 0.3.
 function addStep(value: number, step: number) {
   const precision = Math.max(decimals(value), decimals(step));
-  return Number((value + step).toFixed(precision));
+  // toFixed accepts at most 100 decimal places.
+  const sum = value + step;
+  return precision > 100 ? sum : Number(sum.toFixed(precision));
 }
 
 // The number, or the start of one, like "-" or ".", while the user types.

@@ -23,6 +23,72 @@ vi.mock('date-fns', async (importOriginal) => {
 
 const value = new Date(2026, 9, 17);
 
+test.each(['day', 'range'])(
+  'a canceled %s click leaves keyboard navigation on the focused day',
+  async (kind) => {
+    const user = userEvent.setup();
+    const props = {
+      onChange: vi.fn(),
+      onClickCapture: (e: React.MouseEvent) => e.preventDefault(),
+    };
+    render(
+      kind === 'day' ? (
+        <Calendar value={value} {...props} />
+      ) : (
+        <DateRangeCalendar value={{ start: value, end: null }} {...props} />
+      ),
+    );
+    const otherDay = screen.getByText('23');
+
+    await user.click(otherDay);
+
+    expect(otherDay).toHaveFocus();
+    expect(props.onChange).not.toHaveBeenCalled();
+
+    await user.keyboard('{Enter}');
+
+    const picked = new Date(2026, 9, 23);
+    expect(props.onChange).toHaveBeenCalledWith(
+      kind === 'day' ? picked : { start: value, end: picked },
+    );
+
+    await user.keyboard('{ArrowRight}');
+    expect(screen.getByText('24')).toHaveFocus();
+  },
+);
+
+test.each(['day', 'range'])(
+  'a %s calendar respects canceled clicks and keys',
+  async (kind) => {
+    const user = userEvent.setup();
+    const props = {
+      onChange: vi.fn(),
+      onKeyDownCapture: (e: React.KeyboardEvent) => e.preventDefault(),
+      onClickCapture: (e: React.MouseEvent) => e.preventDefault(),
+    };
+    render(
+      kind === 'day' ? (
+        <Calendar value={value} {...props} />
+      ) : (
+        <DateRangeCalendar value={{ start: value, end: null }} {...props} />
+      ),
+    );
+    const selectedDay = screen.getByText('17');
+
+    await user.click(selectedDay);
+    await user.keyboard('{ArrowRight}{Enter}');
+
+    expect(selectedDay).toHaveFocus();
+    expect(props.onChange).not.toHaveBeenCalled();
+
+    for (const name of ['Next month', 'Previous month']) {
+      await user.click(screen.getByRole('button', { name }));
+
+      expect(screen.getByRole('grid')).toHaveAccessibleName('October 2026');
+    }
+  },
+);
+
 // Voice control users say "click 17", so the name of a day must have the
 // number on the button as a word of its own, not "17th".
 test.each([

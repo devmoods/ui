@@ -726,6 +726,9 @@ function SingleCalendar({
   useAutoFocusDay(autoFocus, gridRef, focusedDate);
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.defaultPrevented) {
+      return;
+    }
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
       const committed = normalizeDay(focusedDate);
@@ -843,9 +846,17 @@ function SingleCalendar({
                 role="gridcell"
                 className={styles.dayCellButton}
                 data-date={current ? key : undefined}
-                onClick={() => {
-                  onChange?.(date);
-                  setFocusedDate(date);
+                // The browser can focus a day before a click is canceled.
+                onFocus={() => {
+                  if (current && !isFocused) {
+                    setFocusedDate(date);
+                  }
+                }}
+                onClick={(event) => {
+                  if (!event.defaultPrevented) {
+                    onChange?.(date);
+                    setFocusedDate(date);
+                  }
                 }}
                 disabled={disabled}
                 aria-selected={selected || undefined}
@@ -902,6 +913,9 @@ function SingleCalendar({
             // nothing there.
             aria-disabled={!canGo(-1) || undefined}
             onClick={(event) => {
+              if (event.defaultPrevented) {
+                return;
+              }
               if (isKeyboardClick(event)) {
                 hasInteractedRef.current = false;
               }
@@ -916,6 +930,9 @@ function SingleCalendar({
             aria-label={t('calendar.nextMonth')}
             aria-disabled={!canGo(1) || undefined}
             onClick={(event) => {
+              if (event.defaultPrevented) {
+                return;
+              }
               if (isKeyboardClick(event)) {
                 hasInteractedRef.current = false;
               }
@@ -1226,6 +1243,9 @@ function RangeCalendar({
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.defaultPrevented) {
+      return;
+    }
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
       commitRangeChange(focusedDate);
@@ -1369,7 +1389,16 @@ function RangeCalendar({
                 role="gridcell"
                 className={styles.dayCellButton}
                 data-date={current ? key : undefined}
-                onClick={() => commitRangeChange(date)}
+                onFocus={() => {
+                  if (current && !isFocused) {
+                    setFocusedDateState({ date, ownerKey: currentRangeKey });
+                  }
+                }}
+                onClick={(event) => {
+                  if (!event.defaultPrevented) {
+                    commitRangeChange(date);
+                  }
+                }}
                 disabled={disabled}
                 aria-selected={inRange || isStart || isEnd || undefined}
                 // An aria-label hides the text inside, so it says it all.
@@ -1429,6 +1458,9 @@ function RangeCalendar({
             // nothing there.
             aria-disabled={!canGo(-1) || undefined}
             onClick={(event) => {
+              if (event.defaultPrevented) {
+                return;
+              }
               if (isKeyboardClick(event)) {
                 hasInteractedRef.current = false;
               }
@@ -1443,6 +1475,9 @@ function RangeCalendar({
             aria-label={t('calendar.nextMonth')}
             aria-disabled={!canGo(1) || undefined}
             onClick={(event) => {
+              if (event.defaultPrevented) {
+                return;
+              }
               if (isKeyboardClick(event)) {
                 hasInteractedRef.current = false;
               }

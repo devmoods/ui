@@ -102,7 +102,7 @@ const readWithoutLocale = (text: string) => {
     return '';
   }
   const numberValue = parseFloat(digits.replace(',', '.'));
-  if (isNaN(numberValue)) {
+  if (!Number.isFinite(numberValue)) {
     return '';
   }
   return negative ? -numberValue : numberValue;
@@ -139,7 +139,11 @@ const readValue = (value: unknown, style: NumberStyle | undefined) => {
     return Number.isFinite(value) ? value : '';
   }
   const text = `${value ?? ''}`.trim();
-  return NUMERIC.test(text) ? Number(text) : readNumber(text, style);
+  if (NUMERIC.test(text)) {
+    const number = Number(text);
+    return Number.isFinite(number) ? number : '';
+  }
+  return readNumber(text, style);
 };
 
 /** Writes a number with the locale's decimal mark, without groups. */
@@ -178,7 +182,7 @@ const patternFor = (style: NumberStyle | undefined) => {
     return '[\\-\\u2212]?[0-9\\s]*([.,][0-9]*)?';
   }
   const marks = `[${style.dotToo ? `${style.decimal}.` : style.decimal}]`;
-  const plain = `([0-9]+${marks}?[0-9]*|${marks}[0-9]+)([eE][+\\-]?[0-9]+)?`;
+  const plain = `([0-9]+(${marks}[0-9]*)?|${marks}[0-9]+)([eE][+\\-]?[0-9]+)?`;
   const grouped = `[0-9]{1,3}([${style.groups}][0-9]{3})+([${style.decimal}][0-9]*)?`;
   const number = style.groups ? `(${plain}|${grouped})` : plain;
   return `\\s*[+\\-\\u2212]?${number}\\s*`;

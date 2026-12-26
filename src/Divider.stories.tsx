@@ -52,7 +52,7 @@ export function Toolbar() {
         horizontal
         wrap
         alignItems="center"
-        spacing="s"
+        spacing={['xs', 's', 's']}
         role="group"
         aria-label="Text formatting"
       >
@@ -60,7 +60,7 @@ export function Toolbar() {
           <Button
             key={mark}
             variant={marks.includes(mark) ? 'contained' : 'text'}
-            size="s"
+            size={['m', 's', 's']}
             icon={icon}
             aria-label={label}
             aria-pressed={marks.includes(mark)}
@@ -70,20 +70,20 @@ export function Toolbar() {
         <Divider />
         <Button
           variant="text"
-          size="s"
+          size={['m', 's', 's']}
           icon={<HiOutlineListBullet />}
           aria-label="Bulleted list"
         />
         <Button
           variant="text"
-          size="s"
+          size={['m', 's', 's']}
           icon={<HiOutlineNumberedList />}
           aria-label="Numbered list"
         />
         <Divider />
         <Button
           variant="text"
-          size="s"
+          size={['m', 's', 's']}
           icon={<HiOutlineLink />}
           aria-label="Insert link"
         />

@@ -13,6 +13,7 @@ import {
 } from 'react';
 
 import { CheckboxGroupContext } from './CheckboxGroup';
+import { checkedChange } from './checkedChange';
 import { useResetChecked } from './useFormReset';
 import { cx, useForkedRef } from './utils';
 
@@ -63,7 +64,7 @@ export function Checkbox({
   });
 
   const handleChange: ChangeEventHandler<HTMLInputElement> = (e) => {
-    inputProps.onChange?.(e);
+    checkedChange(e, inputProps.checked, inputProps.onChange);
     // The click may not lead to a new render.
     if (indeterminate) {
       e.currentTarget.indeterminate = true;

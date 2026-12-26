@@ -18,6 +18,34 @@ function Controlled({ name, testId }: { name?: string; testId: string }) {
 const stars = (testId: string) =>
   screen.getByTestId(testId).querySelectorAll('label');
 
+test.each([0, NaN, Infinity])(
+  'a max of %s sends zero without an invisible tab stop',
+  async (max) => {
+    const user = userEvent.setup();
+    const form = (limit: number) => (
+      <form>
+        <button type="button">Before</button>
+        <Rating name="stars" max={limit} />
+        <button type="button">After</button>
+      </form>
+    );
+    const { rerender } = render(form(max));
+    const before = screen.getByText<HTMLButtonElement>('Before');
+
+    await user.tab();
+    expect(before).toHaveFocus();
+    await user.tab();
+
+    expect(screen.getByText('After')).toHaveFocus();
+    expect(new FormData(before.form!).get('stars')).toBe('0');
+
+    rerender(form(3));
+    await user.tab({ shift: true });
+
+    expect(screen.getByRole('radio', { name: 'No rating' })).toHaveFocus();
+  },
+);
+
 test.each([
   ['without a name', undefined],
   ['with the same name', 'rating'],
@@ -91,6 +119,7 @@ test.each([
 test.each([
   [3.5, 4, '3 stars', 3],
   [NaN, 2, 'No rating', 0],
+  [Infinity, 2, 'No rating', 0],
   [-1, 2, 'No rating', 0],
 ])(
   '<Rating max={%s} value={%s} /> checks %s and sends it',

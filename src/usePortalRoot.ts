@@ -198,7 +198,7 @@ export function* composedAncestors(element: Element) {
   }
 }
 
-function closestComposed<T extends Element = Element>(
+export function closestComposed<T extends Element = Element>(
   element: Element | null | undefined,
   selector: string,
 ) {

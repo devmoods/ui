@@ -1,6 +1,6 @@
 import { Stack } from '@devmoods/ui';
 
-import { FormValues } from '../../components/FormValues';
+import { FormValues, OptionForm } from '../../components/FormValues';
 
 export default async function Page({
   searchParams,
@@ -11,6 +11,7 @@ export default async function Page({
     <Stack padding="m" spacing="m">
       <FormValues />
       <output aria-label="Sent">{JSON.stringify(await searchParams)}</output>
+      <OptionForm />
     </Stack>
   );
 }

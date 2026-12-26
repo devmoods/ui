@@ -48,11 +48,14 @@ export default defineConfig({
     // they empty the files of an input, so the FileInput test runs in all
     // three. So does the form with values, as it needs the browser to reset,
     // check and send it. Browsers differ in what they do when the element
-    // with focus is removed, so the UploadList test runs in all three. The
-    // other tests run in Chromium only.
+    // with focus is removed, so the UploadList test runs in all three.
+    // The useQuery tests use each engine's native ImageBitmap and AudioBuffer.
+    // The remaining tests run in Chromium only.
     {
       name: 'firefox',
       testMatch: [
+        'audio-buffer.spec.ts',
+        'bitmap.spec.ts',
         'hotkeys.spec.ts',
         'input.spec.ts',
         'spreadsheet.spec.ts',
@@ -72,6 +75,8 @@ export default defineConfig({
     {
       name: 'webkit',
       testMatch: [
+        'audio-buffer.spec.ts',
+        'bitmap.spec.ts',
         'hotkeys.spec.ts',
         'input.spec.ts',
         'spreadsheet.spec.ts',

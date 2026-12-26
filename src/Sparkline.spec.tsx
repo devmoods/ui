@@ -3,7 +3,10 @@ import userEvent from '@testing-library/user-event';
 import { createRef, type KeyboardEvent } from 'react';
 
 import { LocaleProvider } from './LocaleProvider';
+import { Modal } from './Modal';
+import { Popover } from './Popover';
 import { Sparkline } from './Sparkline';
+import { watchDialogEscape } from './testDialogEscape';
 import { createTheme } from './theme';
 import { ThemeScope } from './ThemeScope';
 
@@ -31,6 +34,136 @@ test('<Sparkline /> is an image with a label, and tells the last value', () => {
     'points',
     '0,100 50,0 100,50',
   );
+});
+
+test('Escape dismisses the active point before a native dialog', async () => {
+  const user = userEvent.setup();
+  render(
+    <dialog open>
+      <Sparkline data={[10, 20]} aria-label="Chart" />
+    </dialog>,
+  );
+  const { closed } = watchDialogEscape(screen.getByRole('dialog'));
+
+  await user.tab();
+  await user.keyboard('{ArrowLeft}{Escape}{Escape}');
+
+  expect(closed).toEqual([false, true]);
+});
+
+test('Escape dismisses the active point before the Modal', async () => {
+  const user = userEvent.setup();
+  const onDismiss = vi.fn();
+  render(
+    <Modal title="Summary" onDismiss={onDismiss}>
+      <Sparkline data={[10, 20]} aria-label="Chart" />
+    </Modal>,
+  );
+  const chart = await screen.findByRole('img', { name: 'Chart' });
+  await user.click(chart);
+  await user.keyboard('{ArrowLeft}');
+
+  expect(chart).toHaveAccessibleDescription('10');
+
+  await user.keyboard('{Escape}');
+
+  expect(chart).toHaveAccessibleDescription('20');
+  expect(onDismiss).not.toHaveBeenCalled();
+
+  await user.keyboard('{Escape}');
+
+  expect(onDismiss).toHaveBeenCalledOnce();
+});
+
+test.each(['dialog', 'Modal', 'Popover'])(
+  'Escape dismisses a hovered point before its %s with focus on a sibling',
+  async (kind) => {
+    const user = userEvent.setup();
+    const onDismiss = vi.fn();
+    const content = (
+      <>
+        <button type="button">Details</button>
+        <Sparkline data={[10, 20]} aria-label="Chart" />
+      </>
+    );
+
+    if (kind === 'Popover') {
+      render(
+        <Popover
+          content={content}
+          onOpenChange={(open) => !open && onDismiss()}
+        >
+          <button type="button">Summary</button>
+        </Popover>,
+      );
+      await user.click(screen.getByRole('button', { name: 'Summary' }));
+    } else if (kind === 'Modal') {
+      render(
+        <Modal title="Summary" onDismiss={onDismiss}>
+          {content}
+        </Modal>,
+      );
+    } else {
+      render(<dialog open>{content}</dialog>);
+    }
+
+    const dialog = await screen.findByRole('dialog');
+    const native = kind === 'dialog' ? watchDialogEscape(dialog) : null;
+    const sibling = screen.getByText('Details');
+    const chart = screen.getByRole('img');
+    stubWidth(chart);
+
+    await user.click(sibling);
+    await user.hover(chart);
+    expect(chart).toHaveAccessibleDescription('10');
+    expect(sibling).toHaveFocus();
+
+    await user.keyboard('{Escape}');
+
+    expect(chart).toHaveAccessibleDescription('20');
+    expect(sibling).toHaveFocus();
+    expect(onDismiss).not.toHaveBeenCalled();
+
+    await user.keyboard('{Escape}');
+
+    if (native) {
+      expect(native.closed).toEqual([false, true]);
+    } else {
+      expect(onDismiss).toHaveBeenCalledOnce();
+    }
+  },
+);
+
+test('a hovered point leaves a handled Escape and a nested dialog alone', async () => {
+  const user = userEvent.setup();
+  const { unmount } = render(
+    <dialog open>
+      <button type="button" onKeyDown={(event) => event.preventDefault()}>
+        Cancel
+      </button>
+      <Sparkline data={[10, 20]} aria-label="Chart" />
+      <dialog open>
+        <button type="button">Inside</button>
+      </dialog>
+    </dialog>,
+  );
+  const chart = screen.getByRole('img');
+  stubWidth(chart);
+  const { closed } = watchDialogEscape(screen.getAllByRole('dialog')[1]);
+
+  await user.click(screen.getByText('Cancel'));
+  await user.hover(chart);
+  await user.keyboard('{Escape}');
+  expect(chart).toHaveAccessibleDescription('10');
+
+  await user.click(screen.getByText('Inside'));
+  await user.hover(chart);
+  await user.keyboard('{Escape}');
+  expect(chart).toHaveAccessibleDescription('10');
+
+  unmount();
+  await user.keyboard('{Escape}');
+  expect(closed).toEqual([false, true, true]);
 });
 
 test('<Sparkline /> moves between values with the arrow keys', async () => {
@@ -554,6 +687,30 @@ test('<Sparkline /> portals its tooltip into a native <dialog> and keeps ThemeSc
   expect(chart.contains(tooltip)).toBe(false);
   expect(tooltip).toHaveAttribute('lang', 'nb');
   expect(tooltip.style.getPropertyValue('--colors-surface')).toBe('#06131c');
+});
+
+test('an empty chart keeps the pointer and keyboard handlers of the app', async () => {
+  const user = userEvent.setup();
+  const handlers = {
+    onPointerMove: vi.fn(),
+    onPointerDown: vi.fn(),
+    onPointerLeave: vi.fn(),
+    onKeyDown: vi.fn(),
+    onBlur: vi.fn(),
+  };
+  render(<Sparkline data={[]} aria-label="Loading" {...handlers} />);
+  const chart = screen.getByRole('img');
+  // An app can make its loading placeholder focusable via a ref.
+  chart.tabIndex = 0;
+
+  await user.click(chart);
+  await user.unhover(chart);
+  await user.keyboard('{ArrowLeft}');
+  await user.tab();
+
+  for (const handler of Object.values(handlers)) {
+    expect(handler).toHaveBeenCalled();
+  }
 });
 
 test('emptying the chart dismisses the active point until the next interaction', async () => {

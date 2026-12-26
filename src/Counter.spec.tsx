@@ -1,6 +1,12 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
-import { createRef, type HTMLProps } from 'react';
+import { createRef, type HTMLProps, startTransition, useState } from 'react';
 
 import { Counter, useCounterState } from './Counter';
 import { LocaleProvider } from './LocaleProvider';
@@ -11,6 +17,95 @@ function Controlled(props: Parameters<typeof Counter>[0]) {
 }
 
 const input = () => screen.getByRole('spinbutton');
+
+test.each([
+  ['readOnly', '{Tab}'],
+  ['disabled', '{Enter}'],
+  ['fieldset', '{Tab}'],
+])(
+  'keeps a draft while locked by %s and applies limits on %s after unlocking',
+  async (lock, key) => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const onBlur = vi.fn();
+
+    const field = (active: string) => (
+      <form onSubmit={(e) => e.preventDefault()}>
+        <fieldset disabled={active === 'fieldset'}>
+          <Counter
+            label="Amount"
+            name="amount"
+            max={9}
+            onChange={onChange}
+            onBlur={onBlur}
+            readOnly={active === 'readOnly'}
+            disabled={active === 'disabled'}
+          />
+        </fieldset>
+      </form>
+    );
+
+    const { rerender } = render(field(''));
+    const form = screen.getByLabelText<HTMLInputElement>('Amount').form!;
+
+    await user.type(input(), '25');
+    onChange.mockClear();
+
+    rerender(field(lock));
+    if (lock === 'readOnly') {
+      await user.tab();
+    } else {
+      // jsdom does not blur a focused input when it becomes disabled.
+      fireEvent.blur(input());
+    }
+
+    expect(input()).toHaveValue('25');
+    expect(onChange).not.toHaveBeenCalled();
+    expect(onBlur).toHaveBeenCalledOnce();
+
+    rerender(field(''));
+    await user.click(input());
+    await user.keyboard(key);
+
+    expect(input()).toHaveValue('9');
+    expect(onChange).toHaveBeenCalledOnce();
+    expect(onChange.mock.calls[0][0].target.value).toBe(9);
+    expect(new FormData(form).get('amount')).toBe('9');
+  },
+);
+
+test('an app value that replaces a pending draft is left alone on blur', async () => {
+  const user = userEvent.setup();
+  const onChange = vi.fn();
+
+  function Amount({ replacement }: { replacement?: number }) {
+    const [value, setValue] = useState<number | string>('');
+
+    return (
+      <Counter
+        label="Amount"
+        max={9}
+        value={replacement ?? value}
+        onChange={(event) => {
+          setValue(event.target.value);
+          onChange(event.target.value);
+        }}
+      />
+    );
+  }
+
+  const { rerender } = render(<Amount />);
+
+  await user.type(input(), '25');
+  expect(input()).toHaveValue('25');
+  onChange.mockClear();
+
+  rerender(<Amount replacement={30} />);
+  await user.tab();
+
+  expect(input()).toHaveValue('30');
+  expect(onChange).not.toHaveBeenCalled();
+});
 
 test('<Counter /> can type decimals and negative numbers', async () => {
   const onChange = vi.fn();
@@ -257,6 +352,36 @@ test('<Counter id /> gives the container its own id', () => {
   expect(document.getElementById('amount-container')).toContainElement(input());
 });
 
+test.each([
+  [1e-7, '0.0000001'],
+  [1.25e-7, '0.000000125'],
+  [1e-101, `0.${'0'.repeat(100)}1`],
+] as const)(
+  'steps by %s without losing the fraction',
+  async (step, expected) => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <Counter
+        label="Amount"
+        defaultValue={0}
+        step={step}
+        onChange={onChange}
+      />,
+    );
+
+    await user.click(input());
+    await user.keyboard('{ArrowUp}');
+
+    expect(input()).toHaveValue(expected);
+    expect(onChange.mock.lastCall?.[0].target.value).toBe(step);
+
+    await user.click(screen.getByRole('button', { name: 'Decrease' }));
+
+    expect(input()).toHaveValue('0');
+  },
+);
+
 test('<Counter /> stays empty when the step is not a number', async () => {
   render(<Controlled step="abc" />);
   await userEvent.click(screen.getByRole('button', { name: 'Increase' }));
@@ -484,6 +609,7 @@ test('<Counter error disabled /> has the state on the input, not the wrapper', (
 
 describe('<Counter /> in a form', () => {
   const sent = vi.fn();
+
   function Order(props: Parameters<typeof Counter>[0]) {
     return (
       <form
@@ -499,6 +625,145 @@ describe('<Counter /> in a form', () => {
   }
 
   beforeEach(() => sent.mockReset());
+
+  test.each([
+    { replies: [45, 46], submitted: 9 },
+    { replies: [46, 45], submitted: 9 },
+    // The app returns to a number it already accepted.
+    { replies: [45, 46, 45], submitted: 45 },
+    // An unrelated value cancels the edit, including outstanding changes.
+    { replies: [45, 30, 46], submitted: 46 },
+  ])(
+    'typing faster than the parent updates value ($replies) submits $submitted after blur',
+    async ({ replies, submitted }) => {
+      const user = userEvent.setup();
+      const changes: (number | string)[] = [];
+      const order = (value: number | string) => (
+        <Order
+          max={9}
+          value={value}
+          onChange={(event) => changes.push(event.target.value)}
+        />
+      );
+      const { rerender } = render(order(4));
+
+      // Both keystrokes start from 4. Deliver the parent updates separately
+      // so the test does not depend on how fast the user types.
+      await user.click(input());
+      await user.keyboard('{ArrowRight}56');
+      expect(changes).toEqual([45, 46]);
+      for (const value of replies) {
+        rerender(order(value));
+        expect(input()).toHaveValue(String(value));
+      }
+
+      await user.tab();
+      if (submitted === 9) {
+        expect(changes).toEqual([45, 46, 9]);
+        rerender(order(changes[2]));
+      } else {
+        expect(changes).toEqual([45, 46]);
+      }
+      await user.click(screen.getByRole('button', { name: 'Send' }));
+      expect(sent).toHaveBeenCalledExactlyOnceWith({
+        amount: String(submitted),
+      });
+    },
+  );
+
+  test.each(['transition', 'timer'])(
+    'blur applies the limits after a %s returns the typed number',
+    async (delay) => {
+      const user = userEvent.setup();
+      const changed = vi.fn();
+
+      function Quantity() {
+        const [count, setCount] = useState(4);
+
+        return (
+          <Order
+            max={9}
+            value={count}
+            onChange={(event) => {
+              const next = Number(event.target.value);
+              changed(next);
+              if (delay === 'transition') {
+                startTransition(() => setCount(next));
+              } else {
+                setTimeout(() => setCount(next));
+              }
+            }}
+          />
+        );
+      }
+
+      render(<Quantity />);
+      const amount = screen.getByRole<HTMLInputElement>('spinbutton');
+
+      await user.click(amount);
+      await user.paste('12');
+      await waitFor(() => expect(amount).toHaveValue('12'));
+
+      await user.tab();
+
+      await waitFor(() => expect(amount).toHaveValue('9'));
+      expect(changed.mock.calls).toEqual([[12], [9]]);
+      await user.click(screen.getByRole('button', { name: 'Send' }));
+      expect(sent).toHaveBeenCalledExactlyOnceWith({ amount: '9' });
+    },
+  );
+
+  test.each([
+    ['{Tab}', '', '0', '1'],
+    ['{Enter}', '', '0', '1'],
+    ['{Tab}', '12.5', '13', '9'],
+    ['{Enter}', '12.5', '13', '9'],
+  ])(
+    '%s applies limits when the parent converts "%s" to %s',
+    async (key, text, draft, fixed) => {
+      const user = userEvent.setup();
+      const changed = vi.fn();
+
+      function Quantity() {
+        const [count, setCount] = useState(4);
+
+        return (
+          <Order
+            min={1}
+            max={9}
+            step={0.5}
+            value={count}
+            onChange={(event) => {
+              changed(event.target.value);
+              setCount(Math.round(Number(event.target.value)));
+            }}
+          />
+        );
+      }
+
+      render(<Quantity />);
+      const amount = screen.getByRole<HTMLInputElement>('spinbutton');
+
+      if (text) {
+        await user.click(amount);
+        await user.paste(text);
+      } else {
+        await user.clear(amount);
+      }
+
+      expect(amount).toHaveValue(draft);
+      changed.mockClear();
+
+      await user.keyboard(key);
+
+      expect(amount).toHaveValue(fixed);
+      expect(changed).toHaveBeenCalledExactlyOnceWith(Number(fixed));
+      expect(new FormData(amount.form!).get('amount')).toBe(fixed);
+      if (key === '{Enter}') {
+        expect(sent).toHaveBeenCalledExactlyOnceWith({ amount: fixed });
+      }
+    },
+  );
 
   test('Enter moves a typed number into the limits before the form is sent', async () => {
     const user = userEvent.setup();
