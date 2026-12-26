@@ -92,9 +92,15 @@ export function Tooltip({ title, children }: TooltipProps) {
     [],
   );
 
-  // An open tooltip closes when its title goes away.
+  const cancelLongPress = () => {
+    press.current = null;
+    clearTimeout(longPressTimer.current);
+  };
+
+  // Removing the title also cancels a press still waiting to show it.
   useEffect(() => {
     if (!hasTitle) {
+      cancelLongPress();
       endDisabledHover();
       hide();
     }
@@ -118,11 +124,6 @@ export function Tooltip({ title, children }: TooltipProps) {
   const hideLater = () => {
     clearTimeout(hideTimer.current);
     hideTimer.current = setTimeout(hide, TOUCH_HIDE_DELAY);
-  };
-
-  const cancelLongPress = () => {
-    press.current = null;
-    clearTimeout(longPressTimer.current);
   };
 
   const isOtherPointer = (id: number) =>

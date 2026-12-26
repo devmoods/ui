@@ -2025,7 +2025,8 @@ export function TaskList() {
   without padding of your own.
 - `Tooltip`: `title`; the child is the element it describes. With an
   empty `title` (`''`, `null` or `undefined`) nothing shows, so you can
-  pass one only sometimes without changing the markup. On touch
+  pass one only sometimes without changing the markup. Clearing the title
+  before a long press shows the tooltip lets the click through. On touch
   screens it shows on a long press for buttons and links, and on a tap for
   other content. When the child wraps a button or field, a tap on that
   control uses it, and a long press shows the tooltip. On a `disabled`
