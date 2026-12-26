@@ -77,6 +77,9 @@ export function Rating({
   );
 
   const handleChange: ChangeEventHandler<HTMLInputElement> = (e) => {
+    if (e.nativeEvent.defaultPrevented) {
+      return;
+    }
     const newValue = parseInt(e.target.value, 10);
     setUncontrolledValue(newValue);
     onChange?.({

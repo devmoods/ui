@@ -148,7 +148,11 @@ function ThemeRadio({
       type="radio"
       className={styles.input}
       checked={checked}
-      onChange={onChange}
+      onChange={(event) => {
+        if (!event.nativeEvent.defaultPrevented) {
+          onChange();
+        }
+      }}
     />
   );
 }

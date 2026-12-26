@@ -520,7 +520,7 @@ const controls: FormControl[] = [
     },
     notApplicable: {
       readOnly: 'HTML has no read-only radio. Use disabled.',
-      prevented: "The radios are the browser's, with no behavior of their own.",
+      prevented: 'Covered by the canceled radio activation test.',
       error: 'It has no error state.',
     },
   },
@@ -559,8 +559,7 @@ const controls: FormControl[] = [
     },
     notApplicable: {
       readOnly: 'HTML has no read-only radio. Use disabled.',
-      prevented:
-        "The keys and clicks are the browser's radio buttons, with no behavior of its own to prevent.",
+      prevented: 'Covered by the canceled radio activation test.',
       error: 'It has no error state.',
     },
   },
@@ -817,6 +816,40 @@ beforeAll(() => {
 });
 
 const field = () => screen.getByTestId('field');
+
+test.each(['Rating', 'ThemePicker'])(
+  '%s ignores a canceled radio activation and accepts the next one',
+  async (name) => {
+    const user = userEvent.setup();
+    const control = controls.find((entry) => entry.name === name)!;
+    const onChange = vi.fn();
+    let cancel = true;
+    render(
+      control.render({
+        ...control.controlled,
+        onChange,
+        'data-testid': 'field',
+        onClickCapture: (event: React.MouseEvent) => {
+          if (cancel && (event.target as Element).tagName === 'INPUT') {
+            event.preventDefault();
+          }
+        },
+      }),
+    );
+    const label =
+      within(field()).getAllByRole<HTMLInputElement>('radio')[1].labels![0];
+    const before = control.shown(field());
+
+    await user.click(label);
+
+    expect(onChange).not.toHaveBeenCalled();
+    expect(control.shown(field())).toBe(before);
+
+    cancel = false;
+    await user.click(label);
+    expect(onChange).toHaveBeenCalledOnce();
+  },
+);
 
 describe.each([
   { name: 'Counter', Field: Counter },

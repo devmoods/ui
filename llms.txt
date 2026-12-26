@@ -1215,7 +1215,8 @@ export function PriceRange() {
   Tab skips the control and an enabled field still sends zero.
   `onChange` gives a whole number. Without `name`, `Rating` makes one up,
   so its value is also sent with a form under a generated key. Pass
-  `name` to choose the key.
+  `name` to choose the key. In `Rating` and `ThemePicker`, canceling a
+  radio click with `preventDefault()` skips `onChange`.
 - `FileInput`: a drop area that also opens the file dialog. Always give it
   `children`, the text in the drop area, like "Add photos". It names the
   field, after `label` when there is one. `onChange` gets a `FileList` with

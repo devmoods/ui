@@ -54,7 +54,8 @@ ${jsx('Rating', [
         what is rated. Use a finite number of stars for <code>max</code>. With
         no stars, Tab skips the rating and the form gets zero.{' '}
         <code>labels</code> gives each star a word, and <code>showLabel</code>{' '}
-        shows the word for the picked star.
+        shows the word for the picked star. Canceling a click on the radio keeps
+        the previous rating.
       </Intro>
       <PlaygroundLayout
         code={code}
