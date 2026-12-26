@@ -3,7 +3,9 @@ import userEvent from '@testing-library/user-event';
 import { createRef, type KeyboardEvent } from 'react';
 
 import { LocaleProvider } from './LocaleProvider';
+import { Modal } from './Modal';
 import { Sparkline } from './Sparkline';
+import { watchDialogEscape } from './testDialogEscape';
 import { createTheme } from './theme';
 import { ThemeScope } from './ThemeScope';
 
@@ -31,6 +33,45 @@ test('<Sparkline /> is an image with a label, and tells the last value', () => {
     'points',
     '0,100 50,0 100,50',
   );
+});
+
+test('Escape dismisses the active point before a native dialog', async () => {
+  const user = userEvent.setup();
+  render(
+    <dialog open>
+      <Sparkline data={[10, 20]} aria-label="Chart" />
+    </dialog>,
+  );
+  const { closed } = watchDialogEscape(screen.getByRole('dialog'));
+
+  await user.tab();
+  await user.keyboard('{ArrowLeft}{Escape}{Escape}');
+
+  expect(closed).toEqual([false, true]);
+});
+
+test('Escape dismisses the active point before the Modal', async () => {
+  const user = userEvent.setup();
+  const onDismiss = vi.fn();
+  render(
+    <Modal title="Summary" onDismiss={onDismiss}>
+      <Sparkline data={[10, 20]} aria-label="Chart" />
+    </Modal>,
+  );
+  const chart = await screen.findByRole('img', { name: 'Chart' });
+  await user.click(chart);
+  await user.keyboard('{ArrowLeft}');
+
+  expect(chart).toHaveAccessibleDescription('10');
+
+  await user.keyboard('{Escape}');
+
+  expect(chart).toHaveAccessibleDescription('20');
+  expect(onDismiss).not.toHaveBeenCalled();
+
+  await user.keyboard('{Escape}');
+
+  expect(onDismiss).toHaveBeenCalledOnce();
 });
 
 test('<Sparkline /> moves between values with the arrow keys', async () => {

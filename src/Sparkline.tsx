@@ -204,7 +204,8 @@ export function Sparkline({
     if (e.key in keys) {
       e.preventDefault();
       setActive(keys[e.key]);
-    } else if (e.key === 'Escape') {
+    } else if (e.key === 'Escape' && isActive) {
+      e.preventDefault();
       setActive(null);
     }
   };
