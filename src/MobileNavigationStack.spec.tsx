@@ -1,5 +1,6 @@
 import {
   act,
+  cleanup,
   fireEvent,
   render,
   screen,
@@ -10,6 +11,7 @@ import { Children, createRef, type ReactNode, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { MobileNavigationStack } from './MobileNavigationStack';
+import { PagesInTheUrl } from './MobileNavigationStack.stories';
 import { Modal } from './Modal';
 import { Popover } from './Popover';
 import { Tooltip } from './Tooltip';
@@ -1162,4 +1164,121 @@ test('a stack that wraps its views still swipes back', () => {
   drag(screen.getByText('Back'));
 
   expect(onBack).toHaveBeenCalledOnce();
+});
+
+test('two quick pops keep both pages until each has slid out', async () => {
+  const stack = (views: Array<typeof list>) => (
+    <MobileNavigationStack views={views} onBack={vi.fn()} />
+  );
+  const { rerender } = render(stack([list, detail, preview]));
+  const top = movingPanel(screen.getByText('Back'));
+  const middle = movingPanel(screen.getByRole('textbox', { hidden: true }));
+  const first = holdSlide(top);
+  const second = holdSlide(middle);
+
+  rerender(stack([list, detail]));
+  rerender(stack([list]));
+
+  expect(top).toBeInTheDocument();
+  expect(middle).toHaveAttribute('data-slide', 'pop');
+
+  await act(async () => first.finish());
+
+  expect(top).not.toBeInTheDocument();
+  expect(middle).toBeInTheDocument();
+
+  await act(async () => second.finish());
+
+  expect(middle).not.toBeInTheDocument();
+});
+
+test('a page that opens during a pop comes over the one that leaves', async () => {
+  const stack = (views: Array<typeof list>) => (
+    <MobileNavigationStack views={views} onBack={vi.fn()} />
+  );
+  const other = { key: 'other', content: <p>Other</p> };
+  const { rerender } = render(stack([list, preview]));
+  const leaving = movingPanel(screen.getByText('Back'));
+  const pop = holdSlide(leaving);
+  rerender(stack([list]));
+  // Hold the push too, which starts as the page is mounted.
+  const push = holdSlide(HTMLElement.prototype as HTMLElement);
+  holdSlide(leaving);
+
+  rerender(stack([list, other]));
+  Reflect.deleteProperty(HTMLElement.prototype, 'getAnimations');
+  const entering = movingPanel(screen.getByText('Other'));
+
+  expect(leaving.nextElementSibling).toBe(entering);
+  expect(entering).toHaveAttribute('data-slide', 'push');
+
+  await act(async () => push.finish());
+
+  // Swipes wait for both.
+  expect(entering).not.toHaveAttribute('data-slide');
+  expect(leaving).toBeInTheDocument();
+
+  await act(async () => pop.finish());
+
+  expect(leaving).not.toBeInTheDocument();
+  expect(entering).toBeInTheDocument();
+});
+
+test('a page that opens again during its pop comes over the page under it now', () => {
+  const stack = (...views: Array<typeof list>) => (
+    <MobileNavigationStack views={views} onBack={vi.fn()} />
+  );
+  const other = { key: 'other', content: <p>Other</p> };
+  const { rerender } = render(stack(list, preview));
+  const again = movingPanel(screen.getByText('Back'));
+  holdSlide(again);
+  rerender(stack(list));
+  rerender(stack(list, other));
+
+  rerender(stack(list, other, preview));
+
+  expect(movingPanel(screen.getByText('Back'))).toBe(again);
+  expect(again).toHaveAttribute('data-slide', 'push');
+  expect(again.previousElementSibling).toBe(
+    movingPanel(screen.getByText('Other')),
+  );
+});
+
+test('a covered page rests at the side of the direction now', () => {
+  render(
+    <MobileNavigationStack
+      swipeBack
+      views={[list, preview]}
+      onBack={vi.fn()}
+    />,
+  );
+  const panel = movingPanel(screen.getByText('Back'));
+  const under = panel.previousElementSibling as HTMLElement;
+  const stack = panel.parentElement!;
+
+  expect(under).toHaveAttribute('data-covered', 'left');
+
+  stack.style.direction = 'rtl';
+  fireEvent.pointerDown(panel, { ...pointer, clientX: 0 });
+
+  expect(under).toHaveAttribute('data-covered', 'right');
+  expect(under.style.transition).toBe('');
+});
+
+test.each([
+  ['#park/%', 'Parks'],
+  ['#park/constructor', 'Parks'],
+  ['#cabin/constructor/name', 'Parks'],
+  ['#cabin/Jotunheimen/Nothing', 'Jotunheimen'],
+  ['#cabin/Rondane/Bj%C3%B8rnhollia', 'Bjørnhollia'],
+])('the story with pages in the URL can open %s', (hash, title) => {
+  window.history.replaceState(null, '', hash);
+  render(<PagesInTheUrl />);
+
+  expect(
+    screen.getByRole('heading', { level: 3, name: title }),
+  ).toBeInTheDocument();
+
+  cleanup();
+  window.history.replaceState(null, '', window.location.pathname);
 });

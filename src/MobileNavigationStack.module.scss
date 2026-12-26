@@ -34,16 +34,17 @@ $slide: 320ms cubic-bezier(0.32, 0.72, 0, 1);
     opacity: 1;
   }
 
-  // Keep just the previous view visible for the peek, and the one before it
-  // when a page opens before the last slide has ended.
+  // Keep just the previous view visible for the peek. During a slide more can
+  // show, when a page opens or closes before the last slide has ended.
   // A visibility transition on descendants can keep the returning
   // control hidden when we restore focus, even with reduced motion.
-  &:nth-last-child(n + 3):not([data-along]) {
+  &:nth-last-child(n + 3):not([data-along], [data-slide]) {
     opacity: 0;
     pointer-events: none;
   }
 
-  &:last-child {
+  &:last-child,
+  &[data-slide] {
     box-shadow: var(--shadows-elevation2);
   }
 
@@ -53,6 +54,7 @@ $slide: 320ms cubic-bezier(0.32, 0.72, 0, 1);
       transition: transform $slide;
     }
 
+    &[data-slide] > .dim,
     &[data-along] > .dim {
       transition: opacity $slide;
     }

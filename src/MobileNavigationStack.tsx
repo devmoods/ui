@@ -55,7 +55,15 @@ const EDGE_WIDTH = 28;
 const UNDER_SHIFT = 30;
 
 type Views = MobileNavigationStackProps['views'];
-type Slide = { direction: 'push' } | { direction: 'pop'; view: Views[number] };
+
+interface Slide {
+  /** All that shows, from the bottom to the top. */
+  panels: Views;
+  /** The keys of the views that slide out. They stay until that has ended. */
+  leaving: readonly string[];
+  /** The key of the view that slides in. */
+  entering?: string;
+}
 
 // Only one step along the same path is a push or pop. A new array with
 // the same keys can update the content while a slide is still running.
@@ -72,15 +80,61 @@ function nextSlide(
   ) {
     return;
   }
-  switch (views.length - previous.length) {
-    case 0:
-      return current;
-    case 1:
-      return { direction: 'push' };
-    case -1:
-      return { direction: 'pop', view: previous[previous.length - 1] };
+  if (previous.length === views.length) {
+    return current;
   }
+  if (longer.length - shorter.length > 1) {
+    return;
+  }
+
+  // Views that were already on their way out stay over the others. The view
+  // under them is not in place yet, so there would be a gap without them.
+  const panels = updatePanels(current?.panels ?? previous, previous);
+  const entering =
+    views.length > previous.length ? views[views.length - 1] : undefined;
+  if (entering) {
+    // It can still be on its way out. Then it turns around, over the page that
+    // is under it now.
+    const indexOf = (view: Views[number]) =>
+      panels.findIndex(({ key }) => key === view.key);
+    const index = indexOf(entering);
+    if (index < indexOf(previous[previous.length - 1])) {
+      if (index !== -1) {
+        panels.splice(index, 1);
+      }
+      panels.push(entering);
+    }
+  }
+  const kept = new Set(views.map(({ key }) => key));
+  return {
+    panels,
+    leaving: panels.map(({ key }) => key).filter((key) => !kept.has(key)),
+    entering: entering?.key,
+  };
 }
+
+/** The slides that are left when the one of this view has ended. */
+function endSlide(slide: Slide | undefined, ended: string): Slide | undefined {
+  if (!slide) {
+    return;
+  }
+  const leaving = slide.leaving.filter((key) => key !== ended);
+  const entering = slide.entering === ended ? undefined : slide.entering;
+  if (!leaving.length && !entering) {
+    return;
+  }
+  return {
+    panels: slide.leaving.includes(ended)
+      ? slide.panels.filter(({ key }) => key !== ended)
+      : slide.panels,
+    leaving,
+    entering,
+  };
+}
+
+/** The same panels, with the content the app gives them now. */
+const updatePanels = (panels: Views, views: Views) =>
+  panels.map((panel) => views.find((view) => view.key === panel.key) ?? panel);
 
 export const MobileNavigationStack = withAs<MobileNavigationStackProps, 'div'>(
   function MobileNavigationStack({
@@ -103,10 +157,14 @@ export const MobileNavigationStack = withAs<MobileNavigationStackProps, 'div'>(
     } else if (!animate && slide) {
       setSlide(undefined);
     }
-    const finishSlide = useCallback(() => setSlide(undefined), []);
-    // Keep the outgoing panel under its original key. Only the app's
+    const finishSlide = useCallback(
+      (key: string) => setSlide((current) => endSlide(current, key)),
+      [],
+    );
+    // Keep the outgoing panels under their original keys. Only the app's
     // current view can take focus, handle gestures or show a popup.
-    const panels = slide?.direction === 'pop' ? [...views, slide.view] : views;
+    const panels = slide ? updatePanels(slide.panels, views) : views;
+    const activeKey = views.at(-1)?.key;
     const mounted = useRef(false);
     const rootRef = useRef<HTMLElement>(null);
     const forkedRef = useForkedRef(ref, rootRef);
@@ -142,12 +200,18 @@ export const MobileNavigationStack = withAs<MobileNavigationStackProps, 'div'>(
         {panels.map(({ key, content }, index) => (
           <View
             key={key}
+            viewKey={key}
             mounted={mounted}
             lastInput={lastInput}
-            active={index === views.length - 1}
-            covered={index < views.length - 1}
-            last={index === panels.length - 1}
-            stackSlide={slide?.direction}
+            active={key === activeKey}
+            slide={
+              slide?.leaving.includes(key)
+                ? 'pop'
+                : key === slide?.entering
+                  ? 'push'
+                  : undefined
+            }
+            isSliding={slide !== undefined}
             onSlideEnd={finishSlide}
             swipeBack={swipeBack && index > 0}
             swipeArea={swipeArea}
@@ -174,10 +238,10 @@ function hideViewFocusRing(content: HTMLElement) {
 }
 
 function View({
+  viewKey,
   active,
-  covered,
-  last,
-  stackSlide,
+  slide,
+  isSliding,
   onSlideEnd,
   mounted,
   lastInput,
@@ -186,11 +250,13 @@ function View({
   onBack,
   children,
 }: {
+  viewKey: string;
   active: boolean;
-  covered: boolean;
-  last: boolean;
-  stackSlide?: Slide['direction'];
-  onSlideEnd: () => void;
+  /** Its own slide, in or out. */
+  slide?: 'push' | 'pop';
+  /** Any view in the stack slides. */
+  isSliding: boolean;
+  onSlideEnd: (viewKey: string) => void;
   mounted: RefObject<boolean>;
   lastInput: RefObject<'pointer' | 'keyboard' | null>;
   swipeBack: boolean;
@@ -203,23 +269,20 @@ function View({
   const lastFocus = useRef<HTMLElement | null>(null);
   const [parked, setParked] = useState(false);
   const inert = !active || parked;
-  const slide = last ? stackSlide : undefined;
+  const covered = !active && slide !== 'pop';
   const { portals, registerPortal } = useViewPortals();
 
   // A covered view rests a bit to the side, and moves in place when the page
   // over it goes away. The first effect here, so the attribute is set before
-  // moving focus applies the styles and starts the slide. CSS cannot see a
-  // `direction` that is set with CSS.
+  // moving focus applies the styles and starts the slide.
   useSafeLayoutEffect(() => {
-    if (!covered) {
-      return;
-    }
     const panel = panelRef.current!;
-    panel.dataset.covered =
-      getComputedStyle(panel).direction === 'rtl' ? 'right' : 'left';
-    return () => {
+    if (covered) {
+      updateSide(panel);
+    } else if (panel.dataset.covered) {
+      updateSide(panel);
       delete panel.dataset.covered;
-    };
+    }
   }, [covered]);
 
   // A touch can end over a different panel as it slides. Cancel it at
@@ -271,10 +334,19 @@ function View({
     enabled,
     panelRef,
     // Wait for a stationary edge and a visible parent to peek at.
-    directions: (event) =>
-      stackSlide ? [] : backDirection(event, portals, swipeArea),
+    directions: (event) => {
+      const directions = isSliding
+        ? []
+        : backDirection(event, portals, swipeArea);
+      const under = directions.length && getUnder(panelRef.current);
+      if (under) {
+        updateSide(under);
+      }
+      return directions;
+    },
     closeFraction: 0.5,
-    shared: swipeArea === 'screen',
+    forwardOnly: true,
+    waitForSwipe: swipeArea === 'screen',
     follow: (progress) => moveUnder(panelRef.current, progress),
     onParkedChange: setParked,
     onClose: onBack,
@@ -290,7 +362,7 @@ function View({
     // A completed swipe already moved this panel off screen, even if
     // the app took time to update its views. No second slide is needed.
     if (parked) {
-      onSlideEnd();
+      onSlideEnd(viewKey);
       return;
     }
     const panel = panelRef.current!;
@@ -307,13 +379,13 @@ function View({
     const transition = transformTransition(panel);
     if (!transition) {
       delete panel.dataset.edge;
-      onSlideEnd();
+      onSlideEnd(viewKey);
       return;
     }
     let current = true;
     const finish = () => {
       if (current) {
-        onSlideEnd();
+        onSlideEnd(viewKey);
       }
     };
     // Cancellation also ends this slide unless navigation superseded it.
@@ -322,7 +394,7 @@ function View({
       current = false;
       delete panel.dataset.edge;
     };
-  }, [slide, parked, onSlideEnd]);
+  }, [slide, parked, viewKey, onSlideEnd]);
 
   return (
     // The moving panel catches taps over the inert content. Otherwise
@@ -332,7 +404,7 @@ function View({
       ref={panelRef}
       className={styles.view}
       data-slide={slide}
-      data-along={(stackSlide && !last) || undefined}
+      data-along={(isSliding && !slide) || undefined}
       data-swipe-back={enabled || undefined}
       // Leave focus on the control we just returned to.
       onMouseDown={
@@ -388,14 +460,37 @@ function View({
 const openDialog =
   'dialog[open], [role="dialog"]:not([hidden]), [role="alertdialog"]:not([hidden])';
 
+// The view under this one. An `as` component can put other elements around
+// the views, and then there is none.
+function getUnder(panel: HTMLElement | null) {
+  const under = panel?.previousElementSibling as HTMLElement | null | undefined;
+  return under?.dataset.covered ? under : null;
+}
+
+// The side a covered view rests at. CSS cannot see a `direction` that is set
+// with CSS. It can change while the view is covered, so this runs again before
+// the view moves, and puts it at the other side without a slide.
+function updateSide(panel: HTMLElement) {
+  const side = getComputedStyle(panel).direction === 'rtl' ? 'right' : 'left';
+  const { covered } = panel.dataset;
+  if (covered === side) {
+    return;
+  }
+  panel.dataset.covered = side;
+  if (covered) {
+    panel.style.transition = 'none';
+    panel.getBoundingClientRect();
+    panel.style.removeProperty('transition');
+  }
+}
+
 // The page under follows the finger from its place in the CSS.
 function moveUnder(
   panel: HTMLElement | null,
   progress: number,
 ): SwipeFollower[] {
-  const under = panel?.previousElementSibling as HTMLElement | null | undefined;
-  // An `as` component can put other elements around the views.
-  if (!under?.dataset.covered) {
+  const under = getUnder(panel);
+  if (!under) {
     return [];
   }
   const followers: SwipeFollower[] = [

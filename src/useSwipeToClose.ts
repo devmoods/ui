@@ -87,11 +87,15 @@ export interface UseSwipeToCloseOptions {
   closeFraction?: number;
   /**
    * Leave a drag that starts the other way to the content, like a row that
-   * is swiped open to the left. And let the browser scroll until the drag is
-   * surely a swipe, as blocking the first move stops the whole scroll. For a
-   * swipe that can start anywhere on a page.
+   * is swiped open to the left.
    */
-  shared?: boolean;
+  forwardOnly?: boolean;
+  /**
+   * Let the browser scroll until the drag is surely a swipe, as blocking the
+   * first move stops the whole scroll. For a swipe that can start anywhere on
+   * a page.
+   */
+  waitForSwipe?: boolean;
   /**
    * The elements that move with the panel, like the page under it in a
    * stack. `progress` is 0 when the panel is in place, and 1 when it is out.
@@ -144,7 +148,8 @@ export function useSwipeToClose({
   closeInset = 0,
   rubberBand = false,
   closeFraction,
-  shared = false,
+  forwardOnly = false,
+  waitForSwipe = false,
   follow,
 }: UseSwipeToCloseOptions) {
   const gesture = useRef<Gesture | null>(null);
@@ -541,12 +546,12 @@ export function useSwipeToClose({
       const delta = axis === 'x' ? dx : dy;
       const isSure =
         Math.abs(dx) >= START_DISTANCE || Math.abs(dy) >= START_DISTANCE;
-      if (shared && !isSure) {
+      if (waitForSwipe && !isSure) {
         return;
       }
       const isSwipe =
         canSwipeAlong(axis) &&
-        (!shared || isAllowed(axis, delta)) &&
+        (!forwardOnly || isAllowed(axis, delta)) &&
         !canScroll(current, axis, delta);
       current.blocksScroll = isSwipe && (dx !== 0 || dy !== 0);
       if (!isSure) {

@@ -301,17 +301,32 @@ function CabinPage({ name }: { name: string }) {
   );
 }
 
-function HikePage({ path }: { path: string }) {
-  const [type, park, cabin] = decodeURIComponent(path).split('/');
-  if (type === '#cabin') {
-    return <CabinPage name={cabin} />;
+/** The park and cabin of a path, or null for a link we do not know. */
+function readHike(path: string) {
+  try {
+    const [type, park, cabin] = decodeURIComponent(path).split('/');
+    if (!Object.hasOwn(parks, park)) {
+      return null;
+    }
+    if (type === '#park' && cabin === undefined) {
+      return { park };
+    }
+    return type === '#cabin' && parks[park].includes(cabin)
+      ? { park, cabin }
+      : null;
+  } catch {
+    // Not a valid URL, like #park/%.
+    return null;
   }
+}
+
+function ParkPage({ park }: { park: string }) {
   return (
     <Stack padding="m" spacing="m">
       <BackButton>All parks</BackButton>
       <h3 className="dmk-text-headline">{park}</h3>
       <ListGroup flush padding="m">
-        {parks[park]?.map((name) => (
+        {parks[park].map((name) => (
           <ListGroupItem
             key={name}
             title={
@@ -357,14 +372,20 @@ export function PagesInTheUrl() {
         </Stack>
       ),
     },
-    // Another part of the page can have a hash of its own.
-    ...entries
-      .filter((entry) => /^#(park|cabin)\//.test(entry.path))
-      .map((entry) => ({
-        key: entry.key,
-        content: <HikePage path={entry.path} />,
-      })),
   ];
+  for (const entry of entries) {
+    const hike = readHike(entry.path);
+    if (hike) {
+      views.push({
+        key: entry.key,
+        content: hike.cabin ? (
+          <CabinPage name={hike.cabin} />
+        ) : (
+          <ParkPage park={hike.park} />
+        ),
+      });
+    }
+  }
 
   return (
     <>

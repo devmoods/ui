@@ -1376,11 +1376,13 @@ test('finishes a declined swipe when the app removed the panel', async () => {
 
 function Page({
   onClose,
-  shared,
+  forwardOnly,
+  waitForSwipe,
   onParkedChange,
 }: {
   onClose: () => void;
-  shared?: boolean;
+  forwardOnly?: boolean;
+  waitForSwipe?: boolean;
   onParkedChange?: (parked: boolean) => void;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
@@ -1392,7 +1394,8 @@ function Page({
     panelRef,
     directions: ['right'],
     closeFraction: 0.5,
-    shared,
+    forwardOnly,
+    waitForSwipe,
     follow: (progress) => [
       [underRef.current!, { opacity: `${1 - progress}`, transform: 'none' }],
     ],
@@ -1492,10 +1495,10 @@ test('followers go back with a panel the app kept, and stop when it is removed',
   expect(under.getAttribute('style')).toBe('');
 });
 
-test('a shared swipe leaves the other way and small moves to the content', () => {
+test('a swipe can leave the other way and small moves to the content', () => {
   const onClose = vi.fn();
   const capture = vi.fn();
-  render(<Page onClose={onClose} shared />);
+  render(<Page onClose={onClose} forwardOnly waitForSwipe />);
   const panel = screen.getByTestId('panel');
   panel.setPointerCapture = capture;
   // Sends the touch of the last move, and says if the browser can scroll.
