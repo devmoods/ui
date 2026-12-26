@@ -295,10 +295,10 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   under a short page refreshes. A tap on the status bar leaves the page under
   a sheet alone. Content that scrolls itself keeps away from the notch, also
   in columns. A hidden page does not take the tap. In a stack with
-  `avoidKeyboard` the toolbar is lifted only once. `useStickToEnd` keeps a
-  chat at its end, but not while the user reads further up, unfolds something
-  or has a finger on it. Runs in Chromium and WebKit, the touch gestures only
-  in Chromium.
+  `avoidKeyboard` the toolbar is lifted only once, also when iOS moves the
+  page. `useStickToEnd` keeps a chat at its end, but not while the user reads
+  further up, unfolds something or has a finger on it. Runs in Chromium and
+  WebKit, the touch gestures only in Chromium.
 - `tests/list-actions.spec.ts`: a swipe on a `ListGroup` row shows its
   actions and a scroll closes it, a long swipe runs its action, and a long
   press opens the menu and not the link. After `useConfirm` from the menu,

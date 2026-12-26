@@ -12,6 +12,7 @@ import {
 import { IoIosArrowBack, IoIosClose } from 'react-icons/io';
 
 import { isEmptyNode } from './isEmptyNode';
+import { OVER_KEYBOARD, watchVisibleArea } from './keyboard';
 import { PullToRefresh } from './PullToRefresh';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { useText } from './useText';
@@ -447,9 +448,13 @@ function useBottom(
         window.innerHeight,
       );
       // Pinch zoom makes the visible part smaller too. Some web views tell
-      // a height of 0 while they are hidden.
+      // a height of 0 while they are hidden. A stack that has made room can
+      // hear that iOS moves the page after this, and is then not in place yet.
       const covered =
-        viewport && viewport.scale === 1 && viewport.height > 0
+        viewport &&
+        viewport.scale === 1 &&
+        viewport.height > 0 &&
+        !root.closest(`[${OVER_KEYBOARD}]`)
           ? Math.round(bottom - viewport.offsetTop - viewport.height)
           : 0;
       const keyboard = covered >= MIN_KEYBOARD ? covered : 0;
@@ -463,9 +468,7 @@ function useBottom(
     };
     update();
 
-    viewport?.addEventListener('resize', update);
-    viewport?.addEventListener('scroll', update);
-    window.addEventListener('resize', update);
+    const stopWatching = watchVisibleArea(window, update);
     // The box can make room for the keyboard after the viewport changed. With
     // the border box, as the padding here depends on the keyboard.
     const sizes =
@@ -477,9 +480,7 @@ function useBottom(
     }
 
     return () => {
-      viewport?.removeEventListener('resize', update);
-      viewport?.removeEventListener('scroll', update);
-      window.removeEventListener('resize', update);
+      stopWatching();
       sizes?.disconnect();
       root.removeAttribute('data-keyboard');
       root.style.removeProperty('--MobilePage-keyboard');

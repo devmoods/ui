@@ -466,6 +466,19 @@ describe('the keyboard', () => {
     expect(page()).not.toHaveAttribute('data-keyboard');
   });
 
+  test('lets go when the keyboard closed while the page was hidden', () => {
+    render(<MobilePage data-testid="page" title="Trips" toolbar="Tools" />);
+    show({ height: 500 });
+    expect(keyboard()).toBe('300px');
+
+    // iOS sends no event from the viewport for it.
+    viewport.height = 800;
+    document.dispatchEvent(new Event('visibilitychange'));
+
+    expect(keyboard()).toBe('0px');
+    expect(page()).not.toHaveAttribute('data-keyboard');
+  });
+
   test('leaves the page alone in a box that makes room', () => {
     const callbacks: (() => void)[] = [];
     const observed: Element[] = [];

@@ -16,7 +16,12 @@ const rectOf = (element: Locator) =>
 
 // The keyboard in iOS covers the window and does not make it smaller. Only
 // the visual viewport tells.
-async function openKeyboard(page: Page, keyboard: number, scale = 1) {
+async function openKeyboard(
+  page: Page,
+  keyboard: number,
+  scale = 1,
+  offsetTop = 0,
+) {
   await page.evaluate(
     (viewport) => {
       for (const [key, value] of Object.entries(viewport)) {
@@ -27,7 +32,7 @@ async function openKeyboard(page: Page, keyboard: number, scale = 1) {
       }
       window.visualViewport!.dispatchEvent(new Event('resize'));
     },
-    { height: 844 - keyboard, offsetTop: 0, scale },
+    { height: 844 - keyboard, offsetTop, scale },
   );
 }
 
@@ -637,6 +642,51 @@ test.describe('in a stack that makes room for the keyboard', () => {
     await waitForFrames(page);
     expect((await rectOf(toolbar)).bottom).toBeCloseTo(844, 0);
   });
+
+  for (const name of ['the form', 'the chat', 'turned on later']) {
+    test(`the toolbar follows when iOS moves the page and back: ${name}`, async ({
+      page,
+    }) => {
+      if (name === 'the chat') {
+        await page.getByRole('button', { name: 'Chat' }).tap();
+        const log = page.getByRole('log');
+        await expect.poll(async () => (await rectOf(log)).left).toBe(0);
+      }
+      if (name === 'turned on later') {
+        await page.getByRole('button', { name: 'Turn off' }).tap();
+        await page.getByRole('button', { name: 'Turn on' }).tap();
+        await expect(
+          page.getByRole('button', { name: 'Turn off' }),
+        ).toBeVisible();
+      }
+      const toolbar =
+        name === 'the chat'
+          ? page.getByRole('textbox', { name: 'Message' })
+          : page.getByRole('button', { name: 'Chat' });
+      const bottomOfToolbar = async () =>
+        Math.round(
+          await toolbar.evaluate(
+            (el) =>
+              el
+                .closest('section')!
+                .querySelector(':scope > div:last-of-type')!
+                .getBoundingClientRect().bottom,
+          ),
+        );
+
+      await openKeyboard(page, 336);
+      await waitForFrames(page);
+      expect(await bottomOfToolbar()).toBe(508);
+
+      await openKeyboard(page, 336, 1, 100);
+      await waitForFrames(page);
+      expect(await bottomOfToolbar()).toBe(608);
+
+      await openKeyboard(page, 336);
+      await waitForFrames(page);
+      expect(await bottomOfToolbar()).toBe(508);
+    });
+  }
 
   test('content that scrolls itself ends at the toolbar over the keyboard', async ({
     page,

@@ -6,6 +6,8 @@ import { useState } from 'react';
 // Pages in a stack that makes room for the keyboard itself.
 export default function Page() {
   const [isChatOpen, setChatOpen] = useState(false);
+  // Off and on again, the page hears about the keyboard before the stack.
+  const [avoidKeyboard, setAvoidKeyboard] = useState(true);
 
   const views = [
     {
@@ -13,6 +15,11 @@ export default function Page() {
       content: (
         <MobilePage
           title="Order"
+          end={
+            <Button onClick={() => setAvoidKeyboard(!avoidKeyboard)}>
+              {avoidKeyboard ? 'Turn off' : 'Turn on'}
+            </Button>
+          }
           onRefresh={() => {}}
           toolbar={<Button onClick={() => setChatOpen(true)}>Chat</Button>}
         >
@@ -55,7 +62,7 @@ export default function Page() {
     <MobileNavigationStack
       views={views}
       onBack={() => setChatOpen(false)}
-      avoidKeyboard
+      avoidKeyboard={avoidKeyboard}
       swipeBack
       swipeArea="screen"
     />
