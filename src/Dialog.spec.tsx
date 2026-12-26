@@ -455,6 +455,49 @@ describe('<Dialog />', () => {
     expect(onConfirm).toHaveBeenCalledTimes(2);
   });
 
+  test('opened again while an older onConfirm runs, it can be used', async () => {
+    const user = userEvent.setup();
+    const saves: (() => void)[] = [];
+    const onConfirm = () =>
+      new Promise<void>((resolve) => {
+        saves.push(resolve);
+      });
+    const onCancel = vi.fn();
+    const dialog = (isOpen: boolean) => (
+      <Dialog
+        title="Delete?"
+        isOpen={isOpen}
+        onCancel={onCancel}
+        onConfirm={onConfirm}
+      />
+    );
+    const { rerender } = render(dialog(true));
+    const confirm = await screen.findByRole('button', { name: 'Confirm' });
+    await user.click(confirm);
+
+    expect(confirm).toHaveAttribute('data-state', 'pending');
+
+    // The app closes it before the save is done, and asks about the next.
+    rerender(dialog(false));
+    rerender(dialog(true));
+
+    expect(confirm).toHaveAttribute('data-state', 'initial');
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    expect(onCancel).toHaveBeenCalledTimes(1);
+
+    // The old save does not end the wait for the new one.
+    await user.click(confirm);
+    await act(async () => saves[0]());
+
+    expect(confirm).toHaveAttribute('data-state', 'pending');
+
+    await act(async () => saves[1]());
+
+    expect(confirm).toHaveAttribute('data-state', 'initial');
+  });
+
   test('as a sheet, can be swiped away and has wide buttons', async () => {
     const onCancel = vi.fn();
     render(
