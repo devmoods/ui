@@ -191,8 +191,11 @@ export function Counter({
 
     // Before onChange, so a form that is read, checked or sent there has the
     // new number.
-    if (clamp) {
-      inputRef.current!.value = String(toText(nextValue));
+    const input = inputRef.current!;
+    const newText = clamp ? String(toText(nextValue)) : `${newValue}`;
+    // Only when it is new, as writing it moves the caret.
+    if (input.value !== newText) {
+      input.value = newText;
     }
     setFormValueRef.current?.(toFormNumber(toNumber(nextValue)));
     const event = new Event('change');
