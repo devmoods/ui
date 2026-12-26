@@ -53,6 +53,42 @@ test.each(['day', 'range'])(
 );
 
 test.each(['day', 'range'])(
+  'the %s calendar keeps a tab stop in the chosen month after reversed limits recover',
+  async (kind) => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const calendar = (minDate: Date, maxDate: Date) => {
+      const props = { minDate, maxDate, onChange };
+      return kind === 'day' ? (
+        <Calendar value={value} {...props} />
+      ) : (
+        <DateRangeCalendar value={{ start: value, end: null }} {...props} />
+      );
+    };
+    const { rerender } = render(
+      calendar(new Date(2026, 11, 20), new Date(2026, 10, 16)),
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Next month' }));
+    rerender(calendar(new Date(2026, 10, 1), new Date(2026, 11, 31)));
+
+    const november = screen.getByText('17');
+    expect(november).toBeEnabled();
+
+    await user.tab();
+
+    expect(november).toHaveFocus();
+
+    await user.keyboard('{Enter}');
+
+    const picked = new Date(2026, 10, 17);
+    expect(onChange).toHaveBeenCalledWith(
+      kind === 'day' ? picked : { start: value, end: picked },
+    );
+  },
+);
+
+test.each(['day', 'range'])(
   'a canceled %s click leaves keyboard navigation on the focused day',
   async (kind) => {
     const user = userEvent.setup();
