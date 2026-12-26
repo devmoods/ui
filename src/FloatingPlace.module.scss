@@ -27,13 +27,11 @@
   --FloatingPlace-padding: 0px;
   // The same when it is the page itself that scrolls, or else 0.
   --FloatingPlace-scrollPadding: 0px;
-  --FloatingPlace-inside: min(
-    var(--FloatingPlace-padding),
-    var(--FloatingPlace-height)
-  );
-  // The toolbar of a MobilePage.
-  --FloatingPlace-below: calc(
-    var(--FloatingPlace-inside) + var(--MobilePage-toolbar, 0px)
+  // From the bottom of the screen to where the room starts. More than the
+  // room when the page has a lot of padding.
+  --FloatingPlace-end: max(
+    var(--FloatingPlace-height),
+    var(--FloatingPlace-padding)
   );
 
   --FloatingPlace-right: max(
@@ -55,16 +53,17 @@
   // push the bar under them.
   top: calc(
     min(100% + var(--FloatingPlace-scrollPadding), 100svh) -
-      var(--FloatingPlace-height) - var(--MobilePage-toolbar, 0px)
+      var(--FloatingPlace-end)
   );
-  bottom: calc(var(--FloatingPlace-below) - var(--FloatingPlace-scrollPadding));
+  bottom: calc(
+    var(--FloatingPlace-padding) - var(--FloatingPlace-scrollPadding)
+  );
   // Over the content, and under the bars of the page.
   z-index: var(--z-index-5);
   box-sizing: border-box;
   flex-shrink: 0;
   width: 100%;
-  height: calc(var(--FloatingPlace-height) - var(--FloatingPlace-inside));
-  padding-top: var(--FloatingPlace-gutter);
+  height: calc(var(--FloatingPlace-end) - var(--FloatingPlace-padding));
   // The content behind the empty part can be tapped.
   pointer-events: none;
   transition:
@@ -86,6 +85,10 @@
   left: var(--FloatingPlace-left);
   min-width: 0;
   max-width: var(--FloatingPlace-width);
+  margin-top: calc(
+    var(--FloatingPlace-end) - var(--FloatingPlace-height) +
+      var(--FloatingPlace-gutter)
+  );
 
   > * {
     pointer-events: auto;
@@ -94,7 +97,7 @@
 
 // The bar and the button are on one line.
 .place + .place {
-  margin-top: calc(var(--FloatingPlace-inside) - var(--FloatingPlace-height));
+  margin-top: calc(var(--FloatingPlace-padding) - var(--FloatingPlace-end));
 }
 
 // Room for the button, and a gap before it.
@@ -106,10 +109,9 @@
   max-width: calc(var(--FloatingPlace-width) - 68px);
 }
 
-// What gets focus from the keyboard must not end up behind the bar. Three
-// times, to be stronger than the same rule of MobilePage. Not for the bar
-// itself, as the page would scroll when a button in it gets focus.
-:has(> .place.place.place) :focus-visible:not(.place *) {
+// What gets focus from the keyboard must not end up behind the bar. Not for
+// the bar itself, as the page would scroll when a button in it gets focus.
+:has(> .place) :focus-visible:not(.place *) {
   scroll-margin-bottom: 104px;
 }
 
@@ -135,12 +137,24 @@
   }
 }
 
-:root:has(:read-write:focus)
-  .place:not(:focus-within, :global([data-dmk-navigation-view]) *) {
+// A field in a dialog or a menu over the page does not count either. The page
+// is hidden behind it anyway, and focus must be able to go back to the button
+// that opened it. The same layers as in the component.
+$field: ':read-write:focus';
+$view: ':global([data-dmk-navigation-view])';
+$layer: ':is(dialog, [popover], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"])';
+
+:root:has(#{$field}):not(:has(#{$layer} #{$field}))
+  .place:not(:focus-within, #{$view} *, #{$layer} *) {
   @include away;
 }
 
-:global([data-dmk-navigation-view]):has(:read-write:focus)
+#{$view}:has(#{$field}):not(:has(#{$layer} #{$field}))
+  .place:not(:focus-within) {
+  @include away;
+}
+
+#{$layer}:has(#{$field}):not(:has(#{$layer} #{$field}, #{$view} #{$field}))
   .place:not(:focus-within) {
   @include away;
 }

@@ -8,6 +8,10 @@ import { cx } from './utils';
 // A bit longer than it takes to fade away. Then CSS has hidden it.
 const FADE_TIME = 400;
 
+// The same as in the CSS. What lies over a page and has focus of its own.
+const LAYER =
+  'dialog, [popover], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]';
+
 /**
  * Where FloatingBar and FloatingButton are: at the bottom of the page, over
  * the content.
@@ -79,9 +83,9 @@ export function FloatingPlace({
   // Tab must not reach it before that.
   useSafeLayoutEffect(() => {
     const place = ref.current!;
-    // The same fields as in the CSS.
     const page =
-      place.closest('[data-dmk-navigation-view]') ?? place.getRootNode();
+      place.closest(`[data-dmk-navigation-view], ${LAYER}`) ??
+      place.getRootNode();
     let timer: ReturnType<typeof setTimeout> | undefined;
 
     const allowFocus = () => {
@@ -90,7 +94,12 @@ export function FloatingPlace({
     };
     const onFocusIn = ({ target }: Event) => {
       const field = target as Element;
-      if (!field.matches(':read-write') || place.contains(field)) {
+      // The same fields as in the CSS.
+      if (
+        !field.matches(':read-write') ||
+        place.contains(field) ||
+        field.closest(LAYER) !== place.closest(LAYER)
+      ) {
         return;
       }
 

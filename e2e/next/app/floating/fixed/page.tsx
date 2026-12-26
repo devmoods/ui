@@ -2,6 +2,8 @@
 import { Button, FloatingBar, FloatingButton } from '@devmoods/ui';
 import { useState } from 'react';
 
+const nextPadding: Record<number, number> = { 0: 50, 50: 130, 130: 0 };
+
 // The page has a fixed height, so new padding does not change its size.
 export default function FixedHeightPage() {
   const [paddingBottom, setPaddingBottom] = useState(0);
@@ -21,7 +23,7 @@ export default function FixedHeightPage() {
         <p key={index}>Note {index + 1}</p>
       ))}
       <FloatingBar as="nav" aria-label="Notes">
-        <Button onClick={() => setPaddingBottom((now) => (now ? 0 : 50))}>
+        <Button onClick={() => setPaddingBottom((now) => nextPadding[now])}>
           Change padding
         </Button>
         <Button onClick={() => setRows(2)}>Few</Button>

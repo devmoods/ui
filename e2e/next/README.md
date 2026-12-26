@@ -305,7 +305,8 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   not cover the last row or a link with focus. A long text does not make the
   page scroll sideways. They are away while a text field in the same view has
   focus, and Tab does not reach them while they fade, but not for a checkbox or
-  a field in the bar, and come back when the keyboard has closed. The bar is
+  a field in the bar, and come back when the keyboard has closed. Focus goes
+  back to them from a field in a sheet, a modal and a drawer. The bar is
   solid for a user who asked for less transparency (Chromium).
 - `tests/message-input.spec.ts`: `MessageInput` grows to its limit and shrinks
   when the text is sent, and a low limit has room for one line. Its buttons

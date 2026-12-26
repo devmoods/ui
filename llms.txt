@@ -1062,7 +1062,11 @@ are on one line.
   for themselves at the end of the page, so give the page no extra padding
   for them.
 - They slide away while a text field on the page has focus, and can not get
-  focus then. A field in the `FloatingBar` does not hide the bar.
+  focus then. A field in the `FloatingBar` does not hide the bar, and a field
+  in a `Modal` does not hide what is on the page under it.
+- Do not use them in `ResponsiveSidebarAppLayout` or
+  `ResponsiveMobileAppLayout`. These have empty room of their own under the
+  content, so the bar would be too high at the end of the page.
 - `FloatingButton` needs `icon` and `aria-label`. `indicator` shows a small
   dot, like for a draft. Screen readers do not read the dot, so say it in
   `aria-label` too. `isPending` and `disabled` work like on `Button`, and

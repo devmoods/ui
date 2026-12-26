@@ -312,6 +312,33 @@ test.describe('in a navigation stack', () => {
   });
 });
 
+for (const [opener, title] of [
+  ['New note', 'sheet'],
+  ['Center', 'center'],
+  ['Drawer', 'drawer'],
+]) {
+  test(`focus goes back to them from a field in a modal (${title})`, async ({
+    page,
+  }) => {
+    await expectCleanHydration(page, '/floating/modal');
+    const open = page.getByRole('button', { name: opener });
+    const field = page.getByRole('textbox', { name: 'Text' });
+
+    // With the keyboard, as Safari does not focus a button that is clicked.
+    await open.focus();
+    await open.press('Enter');
+    await field.click();
+
+    // A bar in the modal is away, like on a page.
+    await expect(page.getByLabel(`Bar in ${title}`)).toBeHidden();
+
+    await field.press('Escape');
+
+    await expect(page.getByRole('dialog')).toBeHidden();
+    await expect(open).toBeFocused();
+  });
+}
+
 test('they follow new padding on a page with a fixed height', async ({
   page,
 }) => {
@@ -351,12 +378,15 @@ test('they follow new padding on a page with a fixed height', async ({
   };
 
   await changePadding('50px');
+  // More than the room for the bar.
+  await changePadding('130px');
   await changePadding('0px');
   await changePadding('50px');
 
   // Also when the page is too short to scroll.
   await page.getByRole('button', { name: 'Few' }).click();
   await expect.poll(gaps).toEqual(inPlace);
+  await changePadding('130px');
   await changePadding('0px');
 
   // Like "ResizeObserver loop completed with undelivered notifications".
