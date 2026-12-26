@@ -6,6 +6,19 @@ import { intlLocales } from './languageTag.js';
 const formatterCache = new Map<string, Intl.DateTimeFormat>();
 
 /**
+ * The time zone of the machine, for a cache key. A formatter without a
+ * `timeZone` keeps the zone it was made in, also when the user travels with
+ * the app open. The offsets in winter and summer are much faster to read
+ * than the name of the zone.
+ */
+export function machineZoneKey() {
+  const year = new Date().getFullYear();
+  return [0, 6]
+    .map((month) => new Date(year, month, 1).getTimezoneOffset())
+    .join();
+}
+
+/**
  * A cached `Intl.DateTimeFormat`. It is shared with the components, so a
  * date in a table and in a `DatePicker` is the same text.
  */
@@ -13,7 +26,8 @@ export function dateTimeFormat(
   locale: string,
   options: Intl.DateTimeFormatOptions,
 ) {
-  const cacheKey = `${locale} ${JSON.stringify(options)}`;
+  const zone = options.timeZone ? '' : machineZoneKey();
+  const cacheKey = `${locale} ${JSON.stringify(options)} ${zone}`;
   // The calendar grid is Gregorian. Some locales, like `fa-IR` and
   // `th-TH`, use another calendar by default.
   return cacheGetOrSet(

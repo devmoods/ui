@@ -8,7 +8,13 @@ import {
 
 import { cacheGetOrSet } from './format/cache';
 import { type DateIsh, formatRelativeTime } from './format/datetime';
-import { isDateOnly, isInstant, toTimeZone, zoneSuffix } from './format/intl';
+import {
+  isDateOnly,
+  isInstant,
+  machineZoneKey,
+  toTimeZone,
+  zoneSuffix,
+} from './format/intl';
 import { intlLocales } from './languageTag';
 import { useLocaleProp } from './useLocaleProp';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
@@ -90,7 +96,7 @@ function formatFullDate(
   timeZone: string | undefined,
   dateOnly: boolean,
 ) {
-  const key = `${locale} ${timeZone ?? ''} ${dateOnly}`;
+  const key = `${locale} ${timeZone ?? machineZoneKey()} ${dateOnly}`;
   // A date without a time gets no time, not a made-up midnight.
   const formatter = cacheGetOrSet(
     fullDateFormats,

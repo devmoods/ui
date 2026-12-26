@@ -141,6 +141,23 @@ test('makes one date formatter per locale', () => {
   DateTimeFormat.mockRestore();
 });
 
+test('makes a new date formatter when the machine changes time zone', () => {
+  const offset = vi.spyOn(Date.prototype, 'getTimezoneOffset');
+  const DateTimeFormat = vi.spyOn(Intl, 'DateTimeFormat');
+  offset.mockReturnValue(-60);
+  const { rerender } = render(<RelativeTime date={NOW} locale="pt" />);
+
+  expect(DateTimeFormat).toHaveBeenCalledTimes(1);
+
+  offset.mockReturnValue(-540);
+  rerender(<RelativeTime date={NOW.getTime() - MINUTE} locale="pt" />);
+
+  expect(DateTimeFormat).toHaveBeenCalledTimes(2);
+
+  offset.mockRestore();
+  DateTimeFormat.mockRestore();
+});
+
 test('follows the clock while the page is open', async () => {
   render(<RelativeTime date={NOW.getTime()} />);
 

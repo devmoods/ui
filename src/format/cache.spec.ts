@@ -50,3 +50,23 @@ test('dateTimeFormat bounds its Intl.DateTimeFormat cache', () => {
     spy.mockRestore();
   }
 });
+
+test('dateTimeFormat makes a new formatter when the machine changes time zone', () => {
+  const offset = vi.spyOn(Date.prototype, 'getTimezoneOffset');
+
+  try {
+    offset.mockReturnValue(-60);
+    const oslo = dateTimeFormat('en-x-zone', { hour: 'numeric' });
+    const utc = dateTimeFormat('en-x-zone', { timeZone: 'UTC' });
+
+    expect(dateTimeFormat('en-x-zone', { hour: 'numeric' })).toBe(oslo);
+
+    offset.mockReturnValue(300);
+
+    expect(dateTimeFormat('en-x-zone', { hour: 'numeric' })).not.toBe(oslo);
+    // A given time zone does not follow the machine.
+    expect(dateTimeFormat('en-x-zone', { timeZone: 'UTC' })).toBe(utc);
+  } finally {
+    offset.mockRestore();
+  }
+});
