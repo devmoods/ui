@@ -10,6 +10,7 @@ import {
   useConfirm,
 } from '@devmoods/ui';
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 
 // Popups beside the Modal they are opened from, not inside it. Closed, they
 // keep their portal in the page, and the Modal makes the page inert.
@@ -47,11 +48,11 @@ function Editor({ name, dialogFirst }: { name: string; dialogFirst: boolean }) {
   );
 }
 
-function Actions() {
+function Actions({ label }: { label: string }) {
   const confirm = useConfirm();
   return (
     <DropdownMenu
-      label="Actions"
+      label={label}
       items={[
         {
           label: 'Remove',
@@ -62,13 +63,53 @@ function Actions() {
   );
 }
 
+// The same inside a web component, in a native dialog. The styles of the page
+// do not go into a shadow root, so it gets a copy.
+function InShadow() {
+  const [shadow, setShadow] = useState<ShadowRoot>();
+
+  function openDialog() {
+    const styles = new CSSStyleSheet();
+    styles.replaceSync(
+      [...document.styleSheets]
+        .flatMap((sheet) => [...sheet.cssRules])
+        .map((rule) => rule.cssText)
+        .join('\n'),
+    );
+    shadow!.adoptedStyleSheets = [styles];
+    shadow!.querySelector('dialog')!.showModal();
+  }
+
+  return (
+    <>
+      <Button onClick={openDialog}>Web component</Button>
+      <div
+        ref={(host) => {
+          if (host && !host.shadowRoot) {
+            setShadow(host.attachShadow({ mode: 'open' }));
+          }
+        }}
+      />
+      {shadow &&
+        createPortal(
+          <dialog aria-label="Native">
+            <Editor name="Nora" dialogFirst />
+            <Actions label="Shadow actions" />
+          </dialog>,
+          shadow,
+        )}
+    </>
+  );
+}
+
 export default function Page() {
   return (
     <ConfirmProvider>
       <main>
         <Editor name="Kari" dialogFirst={false} />
         <Editor name="Ola" dialogFirst />
-        <Actions />
+        <Actions label="Actions" />
+        <InShadow />
       </main>
     </ConfirmProvider>
   );

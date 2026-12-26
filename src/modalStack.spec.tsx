@@ -133,29 +133,31 @@ test.each<[string, PageProps['second'], RegExp]>([
 
 const focused = () => document.activeElement as HTMLElement;
 
+// Same z-index, so the last one in the page is on top.
+const isSecondOnTop = () =>
+  Boolean(
+    screen
+      .getByText('First')
+      .compareDocumentPosition(screen.getByText('Second')) &
+    Node.DOCUMENT_POSITION_FOLLOWING,
+  );
+
 test('a Dialog placed before the Modal opens on top of it, each time', async () => {
   const user = userEvent.setup();
   render(<Page before second={dialog} />);
   await openBoth(user);
   const second = await screen.findByRole('dialog', { name: 'Second' });
 
-  // Same z-index, so the last one in the page is on top.
-  const isOnTop = () =>
-    Boolean(
-      screen
-        .getByText('First')
-        .compareDocumentPosition(screen.getByText('Second')) &
-      Node.DOCUMENT_POSITION_FOLLOWING,
-    );
-  expect(isOnTop()).toBe(true);
+  expect(isSecondOnTop()).toBe(true);
 
   await user.click(within(second).getByRole('button', { name: 'Cancel' }));
   await waitFor(() => expect(second).not.toBeVisible());
+
   await user.click(screen.getByRole('button', { name: 'Open second' }));
 
   expect(await screen.findByRole('dialog', { name: 'Second' })).toBe(second);
   expect(second.closest('[inert]')).toBeNull();
-  expect(isOnTop()).toBe(true);
+  expect(isSecondOnTop()).toBe(true);
 });
 
 test.each([true, false])(
@@ -172,3 +174,32 @@ test.each([true, false])(
     await waitFor(() => expect(document.querySelector('[inert]')).toBeNull());
   },
 );
+
+test('the work to open one of many modals grows evenly with their number', async () => {
+  const contains = vi.spyOn(Node.prototype, 'contains');
+  const countFor = async (count: number) => {
+    const page = (openIndex: number) =>
+      Array.from({ length: count }, (_, index) => (
+        <Modal key={index} title={`Row ${index}`} isOpen={index === openIndex}>
+          Text
+        </Modal>
+      ));
+    const { rerender, unmount } = render(page(-1));
+    contains.mockClear();
+
+    rerender(page(0));
+    await screen.findByRole('dialog', { name: 'Row 0' });
+    const calls = contains.mock.calls.length;
+    unmount();
+    return calls;
+  };
+
+  try {
+    const few = await countFor(10);
+    const many = await countFor(40);
+
+    expect(many).toBeLessThan(few * 6);
+  } finally {
+    contains.mockRestore();
+  }
+});

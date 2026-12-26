@@ -10,6 +10,7 @@ import {
   useState,
 } from 'react';
 
+import { focusedElement } from './activeElement';
 import { LocaleContext } from './localeContext';
 import { ThemeScopeContext } from './themeScopeContext';
 import {
@@ -45,16 +46,6 @@ export type Ask<Options, Result> = (
 ) => Promise<Result>;
 
 type RequestContext<Options, Result> = Context<Ask<Options, Result> | null>;
-
-// The element with focus, also inside a shadow root. Not the body.
-function focusedElement() {
-  let element = globalThis.document?.activeElement;
-
-  while (element?.shadowRoot?.activeElement) {
-    element = element.shadowRoot.activeElement;
-  }
-  return element === element?.ownerDocument.body ? null : element;
-}
 
 // The element the user just pressed with a pointer. Safari does not focus a
 // button that is clicked, so focus can be on the body, or still somewhere
@@ -125,8 +116,10 @@ function popupButtons(element: Element) {
 
   while (popup) {
     const { id } = popup;
+    // An id counts in its own shadow root.
+    const root = popup.getRootNode() as Document | ShadowRoot;
     const button = Array.from(
-      popup.ownerDocument.querySelectorAll<HTMLElement>('[aria-controls]'),
+      root.querySelectorAll<HTMLElement>('[aria-controls]'),
     ).find((node) =>
       node.getAttribute('aria-controls')!.split(/\s+/).includes(id),
     );

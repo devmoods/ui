@@ -712,6 +712,21 @@ test('asked from a menu in a native <dialog>, it shows in the dialog', async () 
   await waitFor(() => expect(answers).toEqual([true]));
 });
 
+function DeleteMenu() {
+  const confirm = useConfirm();
+  return (
+    <DropdownMenu
+      label="Actions"
+      items={[
+        {
+          label: 'Delete',
+          action: () => void confirm({ title: 'Delete the file?' }),
+        },
+      ]}
+    />
+  );
+}
+
 test.each(['Escape', 'Confirm'])(
   'asked from a menu, %s gives focus back to the button of the menu',
   async (end) => {
@@ -723,28 +738,18 @@ test.each(['Escape', 'Confirm'])(
       return (shown ? [{}] : []) as unknown as DOMRectList;
     });
     const user = userEvent.setup();
-    function Actions() {
-      const confirm = useConfirm();
-      return (
-        <DropdownMenu
-          label="Actions"
-          items={[
-            {
-              label: 'Delete',
-              action: () => void confirm({ title: 'Delete the file?' }),
-            },
-          ]}
-        />
-      );
-    }
     render(
       <ConfirmProvider>
-        <Actions />
+        <DeleteMenu />
       </ConfirmProvider>,
     );
+
+    // Open the menu with the keyboard.
     screen.getByRole('button', { name: 'Actions' }).focus();
     await user.keyboard('{Enter}');
     await screen.findByRole('menuitem', { name: 'Delete' });
+
+    // Pick the item that asks.
     await user.keyboard('{Enter}');
     const dialog = await screen.findByRole('dialog');
     await waitFor(() =>

@@ -1,29 +1,46 @@
 import { type RefObject, useState } from 'react';
 
+import { focusedElement } from './activeElement';
 import { getToastRegions } from './toastRegion';
+import { closestComposed, composedAncestors } from './usePortalRoot';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 
 type DialogRef = RefObject<HTMLElement | null>;
 
+// Ariakit does not make an element with this attribute inert. It is for
+// backdrops, and empty means one of any dialog.
+const LEFT_ALONE = 'data-backdrop';
+
+// Every modal that is rendered, also the closed ones. They keep their portal
+// in the page. A list, as a search in the page does not see shadow roots.
+const modals = new Set<DialogRef>();
 // The modals that are open, in the order they opened.
 const openModals = new Set<DialogRef>();
 // What had focus when each modal opened.
 const openers = new WeakMap<Element, { current: Element | null }>();
 
-/**
- * The portals of the modals in the page that `element` is not in. The dialog
- * is a child of its portal, next to its backdrop.
- */
-export function getModalPortals(
-  element: Element,
-  include: (modal: Element) => boolean = () => true,
-) {
-  return Array.from(element.ownerDocument.querySelectorAll('[data-dmk-modal]'))
-    .filter(include)
-    .map((modal) => modal.parentElement)
-    .filter((portal) => portal != null && !portal.contains(element))
-    .map((portal) => portal!);
+/** The portals of the modals that `element` is not in, with their modal. */
+function otherPortals(element: Element) {
+  const around = new Set(composedAncestors(element));
+  const portals: [HTMLElement, DialogRef][] = [];
+
+  for (const modal of modals) {
+    // The dialog is a child of its portal, next to its backdrop.
+    const portal = modal.current?.parentElement;
+    if (
+      portal &&
+      portal.ownerDocument === element.ownerDocument &&
+      !around.has(portal)
+    ) {
+      portals.push([portal, modal]);
+    }
+  }
+  return portals;
 }
+
+/** The portals of the modals in the page that `element` is not in. */
+export const getModalPortals = (element: Element) =>
+  otherPortals(element).map(([portal]) => portal);
 
 /**
  * Lets modals open on top of each other, wherever they are in the page. Give
@@ -38,13 +55,22 @@ export function useModalStack(
   const [opener] = useState<{ current: Element | null }>({ current: null });
 
   useSafeLayoutEffect(() => {
+    modals.add(dialogRef);
+    return () => {
+      modals.delete(dialogRef);
+    };
+  }, [dialogRef]);
+
+  useSafeLayoutEffect(() => {
     if (!isOpen) {
       return;
     }
     const dialog = dialogRef.current;
     if (dialog) {
-      opener.current = dialog.ownerDocument.activeElement;
+      opener.current = focusedElement() ?? null;
       openers.set(dialog, opener);
+      // From here, one that opens on top makes this one inert.
+      dialog.parentElement?.removeAttribute(LEFT_ALONE);
       moveToTop(dialog);
     }
 
@@ -68,32 +94,34 @@ export function useModalStack(
 
 /**
  * What a modal gives to Ariakit's `getPersistentElements`, so it does not
- * make them inert:
- * - The toasts, so one shown while the modal is open can be read and
- *   clicked.
- * - The closed modals. They keep their portal in the page, and one of them
- *   can open on top, like a `Dialog` beside the `Modal` with its button. In
- *   an inert portal nothing in it could be clicked.
+ * make them inert: the toasts, so one shown while the modal is open can be
+ * read and clicked, and the modals on top, as Ariakit can ask again while
+ * they are open.
+ *
+ * A closed modal can open on top later, like a `Dialog` beside the `Modal`
+ * with its button. In an inert portal nothing in it could be clicked. There
+ * can be one in each row of a list, and Ariakit compares every persistent
+ * element with all of them. So they get an attribute and are not in the list.
  */
 function getPersistentElements(dialogRef: DialogRef) {
   const dialog = dialogRef.current;
   if (!dialog) {
     return [];
   }
-  // Ariakit can ask again while others are open on top.
   const open = Array.from(openModals);
-  const above = new Set<Element | null>(
-    openModals.has(dialogRef)
-      ? open.slice(open.indexOf(dialogRef) + 1).map((modal) => modal.current)
-      : [],
+  const above = new Set(
+    openModals.has(dialogRef) ? open.slice(open.indexOf(dialogRef) + 1) : [],
   );
-  return [
-    ...getToastRegions(dialog),
-    ...getModalPortals(
-      dialog,
-      (modal) => !modal.hasAttribute('data-open') || above.has(modal),
-    ),
-  ];
+  const persistent: HTMLElement[] = getToastRegions(dialog);
+
+  for (const [portal, modal] of otherPortals(dialog)) {
+    if (above.has(modal)) {
+      persistent.push(portal);
+    } else if (!openModals.has(modal)) {
+      portal.setAttribute(LEFT_ALONE, '');
+    }
+  }
+  return persistent;
 }
 
 /**
@@ -122,19 +150,24 @@ function moveToTop(dialog: HTMLElement) {
 /**
  * When a `Dialog` and the `Modal` it was opened from close at once, the
  * button in the `Modal` can not take focus. Then the one that opened the
- * `Modal` gets it. `null` when the button is still there.
+ * `Modal` gets it. `null` when the button is still there, as Ariakit finds
+ * it. But in a shadow root, Ariakit only sees the element around it.
  */
 function openerOfClosed(opener: Element | null) {
   const seen = new Set<Element>();
   let element = opener;
 
   while (element) {
-    const modal = element.closest('[data-dmk-modal]');
+    const modal = closestComposed(element, '[data-dmk-modal]');
     if (!modal || modal.hasAttribute('data-open') || seen.has(modal)) {
       break;
     }
     seen.add(modal);
     element = openers.get(modal)?.current ?? null;
   }
-  return element === opener ? null : (element as HTMLElement | null);
+  const root = element?.getRootNode() as Partial<ShadowRoot> | undefined;
+  if (element === opener && !root?.host) {
+    return null;
+  }
+  return element as HTMLElement | null;
 }

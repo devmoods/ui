@@ -68,7 +68,7 @@ for (const end of ['Escape', 'Confirm']) {
   test(`${end} on a question from a menu gives focus to the menu button`, async ({
     page,
   }) => {
-    const actions = page.getByRole('button', { name: 'Actions' });
+    const actions = page.getByRole('button', { name: 'Actions', exact: true });
     const question = page.getByRole('dialog', { name: 'Remove the file?' });
     await actions.press('Enter');
     await page.getByRole('menuitem', { name: 'Remove' }).press('Enter');
@@ -85,3 +85,41 @@ for (const end of ['Escape', 'Confirm']) {
     await expect(actions).toBeFocused();
   });
 }
+
+test.describe('in a native dialog in a shadow root', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.getByRole('button', { name: 'Web component' }).click();
+  });
+
+  test('a Dialog beside an open Modal can be used', async ({ page }) => {
+    const dialog = page.getByRole('dialog', { name: 'Delete Nora?' });
+    await page.getByRole('button', { name: 'Edit Nora' }).press('Enter');
+    const remove = page
+      .getByRole('dialog', { name: 'Nora', exact: true })
+      .getByRole('button', { name: 'Delete' });
+    await remove.press('Enter');
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+
+    await expect(dialog).toBeHidden();
+    await expect(remove).toBeFocused();
+
+    await remove.press('Enter');
+    await dialog.getByRole('button', { name: 'Confirm' }).click();
+
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Edit Nora' })).toBeFocused();
+  });
+
+  test('a question from a menu gives focus to the menu button', async ({
+    page,
+  }) => {
+    const actions = page.getByRole('button', { name: 'Shadow actions' });
+    const question = page.getByRole('dialog', { name: 'Remove the file?' });
+    await actions.press('Enter');
+    await page.getByRole('menuitem', { name: 'Remove' }).press('Enter');
+    await question.getByRole('button', { name: 'Confirm' }).click();
+
+    await expect(question).toBeHidden();
+    await expect(actions).toBeFocused();
+  });
+});

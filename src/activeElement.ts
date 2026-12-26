@@ -13,3 +13,13 @@ export function getActiveElement(node: Node | null): Element | null {
   }
   return node.ownerDocument?.activeElement ?? null;
 }
+
+/** The element with focus, also inside a shadow root. Not the body. */
+export function focusedElement() {
+  let element = globalThis.document?.activeElement;
+
+  while (element?.shadowRoot?.activeElement) {
+    element = element.shadowRoot.activeElement;
+  }
+  return element === element?.ownerDocument.body ? null : element;
+}
