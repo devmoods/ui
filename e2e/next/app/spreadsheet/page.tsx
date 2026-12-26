@@ -12,10 +12,11 @@ const DATA: SpreadsheetData = [
 
 export default function Page() {
   const [pastes, setPastes] = useState(0);
+  const [pagePastes, setPagePastes] = useState(0);
   const [changes, setChanges] = useState(0);
 
   return (
-    <>
+    <div onPasteCapture={() => setPagePastes((count) => count + 1)}>
       <Spreadsheet
         defaultValue={DATA}
         onPasteCapture={(event) => {
@@ -31,7 +32,8 @@ export default function Page() {
         style={{ height: 400, margin: 16 }}
       />
       <output aria-label="Pastes">{pastes}</output>
+      <output aria-label="Page captures">{pagePastes}</output>
       <output aria-label="Changes">{changes}</output>
-    </>
+    </div>
   );
 }

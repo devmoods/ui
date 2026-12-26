@@ -255,7 +255,8 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   formulas, selecting by dragging, copy, cut and paste), a grid taller
   than the window, and touch. It checks that `onPasteCapture` can cancel
   a keyboard paste, including when Firefox sends it to the body, and
-  that the next paste applies once. Runs in Chromium, Firefox and WebKit.
+  that the next paste applies once. The document sees each paste once.
+  Runs in Chromium, Firefox and WebKit.
 - `tests/toast.spec.ts`: a mouse press on a toast that is let go outside
   it. The toast still closes, and does not follow the mouse after (#202).
   Runs in Chromium, Firefox and WebKit, as pointer events differ.

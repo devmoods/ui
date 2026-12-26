@@ -68,14 +68,6 @@ function clipboard(
     },
     getData: (format: string) => store[format] ?? '',
   };
-  if (target === document.body && !globalThis.ClipboardEvent) {
-    // jsdom has no constructor for forwarding the paste to the grid.
-    const original = globalThis.ClipboardEvent;
-    vi.stubGlobal('ClipboardEvent', Event);
-    onTestFinished(() => {
-      vi.stubGlobal('ClipboardEvent', original);
-    });
-  }
   fireEvent[type](target, { clipboardData });
   if (type !== 'paste') {
     copiedData = store;
@@ -1531,6 +1523,79 @@ describe('Spreadsheet', () => {
         expect(text(1, 0)).toBe('Allowed');
       },
     );
+
+    it.each(['body', 'sibling'])(
+      'handles a paste to the %s without sending another paste to the page',
+      async (where) => {
+        const user = userEvent.setup();
+        const pageCapture = vi.fn();
+        const documentCapture = vi.fn();
+        const bubble = vi.fn();
+        const capture = vi.fn((event: React.ClipboardEvent) => {
+          event.persist();
+          if (event.clipboardData.getData('text/plain') === 'Blocked') {
+            event.preventDefault();
+          }
+        });
+        const onChange = vi.fn();
+        document.addEventListener('paste', documentCapture, true);
+        onTestFinished(() => {
+          document.removeEventListener('paste', documentCapture, true);
+        });
+
+        render(
+          <div onPasteCapture={pageCapture}>
+            <input aria-label="Other" />
+            <Spreadsheet
+              defaultValue={DATA}
+              onChange={onChange}
+              onPasteCapture={capture}
+              onPaste={bubble}
+            />
+          </div>,
+        );
+        const target =
+          where === 'body' ? document.body : screen.getByLabelText('Other');
+
+        await user.click(cell(1, 0));
+        clipboard('paste', 'Blocked', target);
+
+        expect(documentCapture).toHaveBeenCalledOnce();
+        expect(pageCapture).toHaveBeenCalledTimes(where === 'body' ? 0 : 1);
+        expect(capture).toHaveBeenCalledOnce();
+        const event = capture.mock.calls[0][0];
+        expect(event.nativeEvent).toBe(documentCapture.mock.calls[0][0]);
+        expect(event.clipboardData).toBe(event.nativeEvent.clipboardData);
+        expect(event.target).toBe(screen.getByRole('grid'));
+        expect(event.isDefaultPrevented()).toBe(true);
+        expect(bubble).toHaveBeenCalledOnce();
+        expect(onChange).not.toHaveBeenCalled();
+        expect(text(1, 0)).toBe('Coffee');
+
+        clipboard('paste', 'Allowed', target);
+
+        expect(documentCapture).toHaveBeenCalledTimes(2);
+        expect(pageCapture).toHaveBeenCalledTimes(where === 'body' ? 0 : 2);
+        expect(capture).toHaveBeenCalledTimes(2);
+        expect(bubble).toHaveBeenCalledTimes(2);
+        expect(onChange).toHaveBeenCalledOnce();
+        expect(text(1, 0)).toBe('Allowed');
+      },
+    );
+
+    it('stops a body paste at the sheet when capture stops propagation', async () => {
+      const bubble = vi.fn();
+      const { user, onChange } = setup({
+        onPasteCapture: (event) => event.stopPropagation(),
+        onPaste: bubble,
+      });
+
+      await user.click(cell(1, 0));
+      clipboard('paste', 'Blocked', document.body);
+
+      expect(onChange).not.toHaveBeenCalled();
+      expect(bubble).not.toHaveBeenCalled();
+    });
 
     it('ignores a cancelled paste sent to the body', async () => {
       const { user, onChange } = setup();

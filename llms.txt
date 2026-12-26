@@ -3980,7 +3980,9 @@ sheet, keeps its formulas and moves their cell references. Any other paste
 is read like typed text, so `=1+2` from a text editor becomes a formula.
 To cancel a grid operation, call `preventDefault()` in `onCopyCapture`,
 `onCutCapture` or `onPasteCapture`. The grid leaves the clipboard and
-the selected cells unchanged. Cancel a key in `onKeyDownCapture` to
+the selected cells unchanged. If Firefox sends a paste outside the focused
+sheet, the sheet still runs its handlers without sending another paste
+through the page. Cancel a key in `onKeyDownCapture` to
 keep it from changing the grid, cell editor, formula or address.
 
 ```tsx

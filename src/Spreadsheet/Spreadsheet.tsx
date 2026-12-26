@@ -58,7 +58,7 @@ import { type NumberStyle, numberStyleFor } from '../numberStyle';
 import { useLocaleProp } from '../useLocaleProp';
 import { useSafeLayoutEffect } from '../useSafeLayoutEffect';
 import { useText } from '../useText';
-import { cx } from '../utils';
+import { cx, useForkedRef } from '../utils';
 import { VisuallyHidden } from '../VisuallyHidden';
 
 /** Settings for one column of a `Spreadsheet`. */
@@ -408,6 +408,8 @@ function SpreadsheetContent({
   const isLocked = (row: number, col: number) =>
     sheetReadOnly || (lockedCell?.(row, col) ?? false);
 
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const mergedRef = useForkedRef(ref, sheetRef);
   const gridRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<HTMLTextAreaElement>(null);
   const formulaInputRef = useRef<HTMLTextAreaElement>(null);
@@ -1078,15 +1080,20 @@ function SpreadsheetContent({
 
   // Firefox can send a paste to the old selection or to the body, even
   // with focus on the grid. Let the sheet's capture handlers run once.
-  const pasteRef = useRef(paste);
+  const pasteHandlers = {
+    paste,
+    capture: props.onPasteCapture,
+    bubble: props.onPaste,
+  };
+  const pasteRef = useRef(pasteHandlers);
   useSafeLayoutEffect(() => {
-    pasteRef.current = paste;
+    pasteRef.current = pasteHandlers;
   });
 
   useSafeLayoutEffect(() => {
     const el = gridRef.current!;
     const doc = el.ownerDocument;
-    const sheet = el.parentElement!;
+    const sheet = sheetRef.current!;
     const onDocumentPaste = (event: globalThis.ClipboardEvent) => {
       if (
         doc.activeElement !== el ||
@@ -1097,23 +1104,45 @@ function SpreadsheetContent({
         return;
       }
 
+      const { paste: applyPaste, capture, bubble } = pasteRef.current;
       // A paste on the formula bar already went through the sheet.
       if (sheet.contains(event.target as Node)) {
-        pasteRef.current(event);
+        applyPaste(event);
         return;
       }
 
-      event.preventDefault();
-      const forwarded = new globalThis.ClipboardEvent('paste', {
-        bubbles: true,
-        cancelable: true,
-      });
-      // Firefox ignores clipboardData in the constructor. Keep the actual
-      // transfer, including the HTML and custom types from a copied range.
-      Object.defineProperty(forwarded, 'clipboardData', {
-        value: event.clipboardData,
-      });
-      el.dispatchEvent(forwarded);
+      // Only the sheet missed the paste. Give its React handlers the grid
+      // as target, without dispatching a second event through the page.
+      let stopped = false;
+      const local: ClipboardEvent<HTMLDivElement> = {
+        nativeEvent: event,
+        clipboardData: event.clipboardData,
+        currentTarget: sheet,
+        target: el,
+        type: event.type,
+        timeStamp: event.timeStamp,
+        isTrusted: event.isTrusted,
+        bubbles: event.bubbles,
+        cancelable: event.cancelable,
+        eventPhase: Event.CAPTURING_PHASE,
+        get defaultPrevented() {
+          return event.defaultPrevented;
+        },
+        preventDefault: () => event.preventDefault(),
+        isDefaultPrevented: () => event.defaultPrevented,
+        stopPropagation: () => {
+          stopped = true;
+          event.stopPropagation();
+        },
+        isPropagationStopped: () => stopped,
+        persist() {},
+      };
+      capture?.(local);
+      if (!local.isPropagationStopped()) {
+        applyPaste(event);
+        local.eventPhase = Event.BUBBLING_PHASE;
+        bubble?.(local);
+      }
     };
     doc.addEventListener('paste', onDocumentPaste);
     return () => doc.removeEventListener('paste', onDocumentPaste);
@@ -1896,7 +1925,7 @@ function SpreadsheetContent({
 
   return (
     <div
-      ref={ref}
+      ref={mergedRef}
       {...props}
       className={cx(styles.root, className)}
       style={{ ...cssVariables, ...props.style }}
