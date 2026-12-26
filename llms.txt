@@ -4324,7 +4324,9 @@ export const theme = createTheme({
   theme is dark, from its surface color.
 - `ThemePicker` lets the user pick one of your themes, with a small
   preview of each: `label`, `options` (`{ value, label, theme, darkTheme? }`),
-  `value`, `onChange(value)`. It works like radio buttons. Other props,
+  `value`, `onChange(value)`. It works like radio buttons. Set `name` to
+  send the selected value with a form. For a form elsewhere on the page,
+  give its id in `form`. Other props,
   like `className`, `style`, `ref` and `disabled`, go on its `<fieldset>`.
 
 ```tsx

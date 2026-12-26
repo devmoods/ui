@@ -42,6 +42,7 @@ const OPTIONS = [
 /**
  * Let the user pick the look of their shop. `ThemeScope` shows a preview
  * of the picked theme without changing the rest of the page.
+ * With `name` and `form`, the choice can be sent with a form elsewhere.
  */
 export function ShopLook() {
   const [value, setValue] = useState('forest');

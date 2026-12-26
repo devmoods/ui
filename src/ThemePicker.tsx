@@ -81,6 +81,7 @@ export function ThemePicker({
             // oxlint-disable-next-line jsx-a11y/label-has-associated-control
             <label key={option.value} className={styles.option}>
               <ThemeRadio
+                form={props.form}
                 name={name ?? generatedName}
                 value={option.value}
                 checked={checked}
@@ -133,6 +134,7 @@ function ThemeRadio({
   ...props
 }: {
   name: string;
+  form?: string;
   value: string;
   checked: boolean;
   onChange: () => void;
