@@ -13,6 +13,7 @@ import {
   type ReactNode,
 } from 'react';
 
+import { handleHoverEscape } from './hoverEscape';
 import { OverlayPortal } from './OverlayPortal';
 import { ThemeScopeContext } from './themeScopeContext';
 import { usePopupEscape, usePortalRoot } from './usePortalRoot';
@@ -120,6 +121,8 @@ export function Popover({
           portal={portalRoot.portal}
           fixed={portalRoot.fixed}
           lang={portalRoot.lang}
+          data-dmk-hover-escape=""
+          onKeyDown={isOpen ? handleHoverEscape : undefined}
           hideOnEscape={escape.hideOnEscape}
           unmountOnHide
           gutter={8}

@@ -1,21 +1,31 @@
+import { type KeyboardEvent as ReactKeyboardEvent } from 'react';
+
 // A hovered chart may not have focus. Let the focused control in its
 // dialog handle Escape first, and leave nested popups alone.
 const scope =
   'dialog, [popover], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]';
 
-// Modal handles Escape in React, before it reaches the document.
-export const modalHoverEscape = new WeakMap<
-  Element,
-  (event: KeyboardEvent) => void
->();
+// Modal and Popover handle Escape in React, before it reaches the document.
+type Escape = KeyboardEvent | ReactKeyboardEvent;
+const hovered = new WeakMap<Element, (event: Escape) => void>();
+
+export function handleHoverEscape(event: ReactKeyboardEvent<HTMLElement>) {
+  hovered.get(event.currentTarget)?.(event);
+}
 
 export function listenForHoverEscape(chart: HTMLElement, hide: () => void) {
   const dialog = chart.closest(scope);
-  const onKeyDown = (event: KeyboardEvent) => {
-    if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) {
+
+  const onKeyDown = (event: Escape) => {
+    const native = 'nativeEvent' in event ? event.nativeEvent : event;
+    if (
+      event.key !== 'Escape' ||
+      native.defaultPrevented ||
+      native.isComposing
+    ) {
       return;
     }
-    const owner = event
+    const owner = native
       .composedPath()
       .find((node) => (node as Element).matches?.(scope));
     if ((owner ?? null) !== dialog) {
@@ -25,11 +35,11 @@ export function listenForHoverEscape(chart: HTMLElement, hide: () => void) {
     hide();
   };
 
-  if (dialog?.hasAttribute('data-dmk-modal')) {
-    modalHoverEscape.set(dialog, onKeyDown);
+  if (dialog?.hasAttribute('data-dmk-hover-escape')) {
+    hovered.set(dialog, onKeyDown);
     return () => {
-      if (modalHoverEscape.get(dialog) === onKeyDown) {
-        modalHoverEscape.delete(dialog);
+      if (hovered.get(dialog) === onKeyDown) {
+        hovered.delete(dialog);
       }
     };
   }

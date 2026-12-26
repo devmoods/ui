@@ -2488,8 +2488,8 @@ export function Widget({ children }: { children: ReactNode }) {
   zero: up for a positive value, down for a negative one. A value that is not a
   finite number, like `NaN` for a missing day, is left out of the chart and
   reads "No value". Escape hides the active value first, even when the
-  pointer is over the chart and another control in the same dialog has
-  focus. The chart fills the width of its parent. Other props
+  pointer is over the chart and another control in the same dialog or
+  `Popover` has focus. The chart fills the width of its parent. Other props
   (`className`, `style`, `ref`, `id`, `aria-*`, `data-*`) go on the chart.
   Pointer, keyboard and blur handlers stay attached when `data` is empty.
   For full charts with axes, use a chart library.

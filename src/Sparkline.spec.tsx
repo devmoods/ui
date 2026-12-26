@@ -4,6 +4,7 @@ import { createRef, type KeyboardEvent } from 'react';
 
 import { LocaleProvider } from './LocaleProvider';
 import { Modal } from './Modal';
+import { Popover } from './Popover';
 import { Sparkline } from './Sparkline';
 import { watchDialogEscape } from './testDialogEscape';
 import { createTheme } from './theme';
@@ -74,7 +75,7 @@ test('Escape dismisses the active point before the Modal', async () => {
   expect(onDismiss).toHaveBeenCalledOnce();
 });
 
-test.each(['dialog', 'Modal'])(
+test.each(['dialog', 'Modal', 'Popover'])(
   'Escape dismisses a hovered point before its %s with focus on a sibling',
   async (kind) => {
     const user = userEvent.setup();
@@ -85,15 +86,27 @@ test.each(['dialog', 'Modal'])(
         <Sparkline data={[10, 20]} aria-label="Chart" />
       </>
     );
-    render(
-      kind === 'dialog' ? (
-        <dialog open>{content}</dialog>
-      ) : (
+
+    if (kind === 'Popover') {
+      render(
+        <Popover
+          content={content}
+          onOpenChange={(open) => !open && onDismiss()}
+        >
+          <button type="button">Summary</button>
+        </Popover>,
+      );
+      await user.click(screen.getByRole('button', { name: 'Summary' }));
+    } else if (kind === 'Modal') {
+      render(
         <Modal title="Summary" onDismiss={onDismiss}>
           {content}
-        </Modal>
-      ),
-    );
+        </Modal>,
+      );
+    } else {
+      render(<dialog open>{content}</dialog>);
+    }
+
     const dialog = await screen.findByRole('dialog');
     const native = kind === 'dialog' ? watchDialogEscape(dialog) : null;
     const sibling = screen.getByText('Details');

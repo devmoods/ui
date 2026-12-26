@@ -48,11 +48,11 @@ export function Playground() {
         A Sparkline is a small chart with no axes, for a trend next to a number.
         It fills the width of its parent. Use a line for change over time, and
         bars for amounts per day or week. Hover, touch or use the arrow keys to
-        see each value with its label. Escape hides the value even when you
-        hover without clicking. A value that is not a number, like{' '}
-        <code>NaN</code> for a week with no data, is left out: the line joins
-        the points around it, and the bar is empty. An empty array leaves space
-        for the chart and keeps your event handlers.
+        see each value with its label. Inside a dialog or popover, the first
+        Escape hides the value even when you hover without clicking. A value
+        that is not a number, like <code>NaN</code> for a week with no data, is
+        left out. The line joins the points around it, and the bar is empty. An
+        empty array leaves space for the chart and keeps your event handlers.
       </Intro>
       <PlaygroundLayout
         code={code}
