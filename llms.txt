@@ -3956,7 +3956,8 @@ sheet, keeps its formulas and moves their cell references. Any other paste
 is read like typed text, so `=1+2` from a text editor becomes a formula.
 To cancel a grid operation, call `preventDefault()` in `onCopyCapture`,
 `onCutCapture` or `onPasteCapture`. The grid leaves the clipboard and
-the selected cells unchanged.
+the selected cells unchanged. Cancel a key in `onKeyDownCapture` to
+keep it from changing the grid, cell editor, formula or address.
 
 ```tsx
 import { useMemo, useState } from 'react';

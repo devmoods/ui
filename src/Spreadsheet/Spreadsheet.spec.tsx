@@ -747,6 +747,37 @@ describe('Spreadsheet', () => {
   });
 
   describe('editing', () => {
+    it.each(['cell', 'formula', 'address'])(
+      'keeps editing the %s after a canceled Enter',
+      async (field) => {
+        const { user, onChange } = setup({
+          onKeyDownCapture: (event) => {
+            if (event.key === 'Enter') {
+              event.preventDefault();
+            }
+          },
+        });
+        await user.click(cell(1, 0));
+        if (field === 'cell') {
+          await user.keyboard('B');
+        } else {
+          const input =
+            field === 'formula'
+              ? formulaBar()
+              : screen.getByRole('textbox', { name: 'Cell address' });
+          await user.clear(input);
+          await user.keyboard('B2');
+        }
+        const editor = document.activeElement;
+
+        await user.keyboard('{Enter}');
+
+        expect(onChange).not.toHaveBeenCalled();
+        expect(editor).toHaveFocus();
+        expect(text(1, 0)).toBe('Coffee');
+      },
+    );
+
     it('names the cell editor with the address of the cell', async () => {
       const { user } = setup();
       await user.click(cell(1, 1));

@@ -1243,7 +1243,7 @@ function SpreadsheetContent({
 
   const onEditorKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     const current = editingRef.current;
-    if (!current || event.nativeEvent.isComposing) {
+    if (!current || event.defaultPrevented || event.nativeEvent.isComposing) {
       return;
     }
     const field = event.currentTarget;
@@ -1671,6 +1671,9 @@ function SpreadsheetContent({
   const activeText = cellText(data[active.row]?.[active.col], numberStyle);
 
   const onNameKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.defaultPrevented) {
+      return;
+    }
     if (event.key === 'Enter') {
       event.preventDefault();
       const [first, second] = event.currentTarget.value.split(':') as [

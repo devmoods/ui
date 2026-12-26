@@ -62,7 +62,8 @@ export function Playground() {
         in the corner of the selection to fill. Only the cells on screen are
         rendered, so it stays fast with 100 000 rows. To stop a cut before it
         clears cells, call <code>preventDefault()</code> in{' '}
-        <code>onCutCapture</code>.
+        <code>onCutCapture</code>. Use <code>onKeyDownCapture</code> to cancel
+        Enter while editing.
       </Intro>
       <PlaygroundLayout
         code={code}
