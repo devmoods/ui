@@ -102,16 +102,17 @@ export function useFormReset<T extends HTMLInputElement | HTMLTextAreaElement>(
   return resets;
 }
 
-// During dispatch, defer a blur or popup close until every listener has
-// had a chance to cancel. Keep one commit in case both happen. When
-// rendering, hide a draft only after the reset has actually succeeded.
+// Even after preventDefault, a reset handler can change the value before
+// React renders it. Defer a blur or popup close for the whole dispatch.
+// Keep one commit in case both happen. Hide a draft during render only
+// after the reset has succeeded.
 export function isResetting(
   resets: ReadonlySet<PendingReset>,
   onCancel?: () => void,
 ) {
   for (const pending of resets) {
     const { event } = pending;
-    if (onCancel && (!event.defaultPrevented || pending.onCancel)) {
+    if (onCancel && (event.eventPhase !== Event.NONE || pending.onCancel)) {
       pending.onCancel = onCancel;
       return true;
     }
@@ -122,13 +123,12 @@ export function isResetting(
   return false;
 }
 
-// A reset handler can move focus, then replace the edit or lock the field
-// before canceling. Only finish the same draft, with the latest limits,
-// unless another reset has already succeeded in this turn.
-export function useResetBlur(
+// After a canceled reset, finish only the same editable draft, with the
+// latest limits. A picker passes null when the draft has been discarded.
+export function useDeferBlurOnReset(
   resets: ReadonlySet<PendingReset>,
   inputRef: RefObject<HTMLInputElement | null>,
-  text: string,
+  text: string | null,
   commit: (field: HTMLInputElement) => void,
 ) {
   const latest = useRef({ text, commit });
@@ -136,21 +136,21 @@ export function useResetBlur(
     latest.current = { text, commit };
   });
 
-  return (field: HTMLInputElement) => {
-    const finish = () => {
+  return () => {
+    const field = inputRef.current;
+    return isResetting(resets, () => {
       if (
-        !isResetting(resets) &&
+        field &&
         field === inputRef.current &&
+        text !== null &&
         text === latest.current.text &&
+        !isResetting(resets) &&
         !field.readOnly &&
         !isDisabledField(field)
       ) {
         latest.current.commit(field);
       }
-    };
-    if (!isResetting(resets, finish)) {
-      finish();
-    }
+    });
   };
 }
 

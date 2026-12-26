@@ -855,18 +855,22 @@ describe.each([
   { name: 'Counter', Field: Counter },
   { name: 'NumberInput', Field: NumberInput },
 ])('$name', ({ Field }) => {
-  test.each([
-    { action: 'reset', expected: '3' },
-    { action: 'cancel', expected: '5' },
-    { action: 'cancel then reset', expected: '3' },
-    { action: 'cancel then reset without changing the value', expected: '9' },
-    { action: 'replace', expected: '3' },
-    { action: 'replace outside the limits', expected: '8' },
-    { action: 'disable', expected: '9' },
-    { action: 'lock', expected: '9' },
-  ])(
-    'resolves a blur during a reset when handlers $action',
-    async ({ action, expected }) => {
+  test.each(
+    [
+      { action: 'reset', expected: '3' },
+      { action: 'cancel', expected: '5' },
+      { action: 'cancel then reset', expected: '3' },
+      { action: 'cancel then reset without changing the value', expected: '9' },
+      { action: 'replace', expected: '3' },
+      { action: 'replace', expected: '3', cancelFirst: true },
+      { action: 'replace outside the limits', expected: '8' },
+      { action: 'disable', expected: '9' },
+      { action: 'disable', expected: '9', cancelFirst: true },
+      { action: 'lock', expected: '9' },
+    ].map((entry) => ({ cancelFirst: false, ...entry })),
+  )(
+    'resolves a blur during a reset when handlers $action (cancel first: $cancelFirst)',
+    async ({ action, expected, cancelFirst }) => {
       const user = userEvent.setup();
       const change = vi.fn();
       let resetCount = 0;
@@ -880,7 +884,12 @@ describe.each([
             data-testid="form"
             onReset={(event) => {
               resetCount++;
-              screen.getByText('Next').focus();
+              const next = screen.getByText('Next');
+              if (cancelFirst) {
+                event.preventDefault();
+              } else {
+                next.focus();
+              }
 
               if (
                 action === 'reset' ||
@@ -894,7 +903,9 @@ describe.each([
                 setLocked(true);
               }
 
-              if (action !== 'reset' && resetCount === 1) {
+              if (cancelFirst) {
+                next.focus();
+              } else if (action !== 'reset' && resetCount === 1) {
                 event.preventDefault();
               }
             }}

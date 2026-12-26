@@ -1055,7 +1055,8 @@ export function PriceRange() {
   `Counter`, moving focus during a reset discards the edit if the reset
   succeeds. If it is canceled, the limits apply only while the same edit
   is still shown and the field is editable. A new value or a successful
-  reset takes precedence. Set `min={0}` when the number can not be negative, so
+  reset takes precedence, whether the handler cancels before or after
+  moving focus. Set `min={0}` when the number can not be negative, so
   phones show a number keypad. Without `min`, or with a `min` below 0, the
   field takes negative numbers, and phones show the full keyboard, as the
   number keypad on iPhones has no minus key. The same goes for `Counter`.

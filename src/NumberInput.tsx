@@ -25,7 +25,7 @@ import {
   toFormNumber,
 } from './numberStyle';
 import { isDisabledField } from './useDisabledField';
-import { useFormReset, useResetBlur } from './useFormReset';
+import { useDeferBlurOnReset, useFormReset } from './useFormReset';
 import { useLocaleProp } from './useLocaleProp';
 import { useTextBeforeHydration } from './useTextBeforeHydration';
 import {
@@ -375,10 +375,13 @@ const NumberInputBase = withAs<
       }
     };
 
-    const finishBlur = useResetBlur(resets, inputRef, shownText, fixText);
+    const deferBlur = useDeferBlurOnReset(resets, inputRef, shownText, fixText);
 
     const handleBlur: FocusEventHandler<HTMLInputElement> = (e) => {
-      finishBlur(e.currentTarget);
+      const field = e.currentTarget;
+      if (!field.readOnly && !isDisabledField(field) && !deferBlur()) {
+        fixText(field);
+      }
       onBlur?.(e);
     };
 

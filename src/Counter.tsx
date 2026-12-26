@@ -14,7 +14,7 @@ import { FormValue } from './FormValue';
 import { useLocale } from './LocaleProvider';
 import { numberStyleFor, plainNumber, toFormNumber } from './numberStyle';
 import { isDisabledField } from './useDisabledField';
-import { useFormReset, useResetBlur } from './useFormReset';
+import { useDeferBlurOnReset, useFormReset } from './useFormReset';
 import { useText } from './useText';
 import { useTextBeforeHydration } from './useTextBeforeHydration';
 import { cx, useForkedRef } from './utils';
@@ -272,10 +272,12 @@ export function Counter({
     fixTyped,
   );
 
-  const finishBlur = useResetBlur(resets, inputRef, shownText, fixTyped);
+  const deferBlur = useDeferBlurOnReset(resets, inputRef, shownText, fixTyped);
 
   const handleBlur = (e: React.FocusEvent<HTMLInputElement>) => {
-    finishBlur(e.currentTarget);
+    if (!deferBlur()) {
+      fixTyped();
+    }
     onBlur?.(e);
   };
 
