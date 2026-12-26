@@ -1930,7 +1930,8 @@ export function TaskList() {
   is not dimmed, as a page can not read the color Safari shows there.
   Opened inside a native `<dialog>` or `[popover]`, it goes into it, so it
   stays on top, and Escape closes only the modal. The `title` is also its name
-  for screen readers. Without a `title`, give it `aria-label`. Other
+  for screen readers. Both `Modal` and `Popover` keep a numeric title of
+  zero. Without a `title`, give the modal an `aria-label`. Other
   props go to the dialog element. `description` is a short text under the
   title, like what a form is for. Screen readers read it with the title
   when the modal opens, which they do not do for text in the content. It

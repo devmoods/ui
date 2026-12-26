@@ -24,6 +24,12 @@ import { ThemeScope } from './ThemeScope';
 const defaultProps: ModalProps = {};
 
 describe('<Modal />', () => {
+  test('a zero title names the dialog', async () => {
+    render(<Modal title={0}>Results</Modal>);
+
+    expect(await screen.findByRole('dialog')).toHaveAccessibleName('0');
+  });
+
   test('default', () => {
     render(<Modal {...defaultProps} />);
   });

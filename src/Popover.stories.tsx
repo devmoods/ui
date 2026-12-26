@@ -51,7 +51,9 @@ export function Playground() {
       <Intro>
         A Popover shows a small panel next to a button: a few filters, a short
         form or some extra facts. It opens on click or tap, and closes with
-        Escape or a click outside. For a short label on hover, use a Tooltip.
+        Escape or a click outside. For a short label on hover, use a Tooltip. A
+        title names the panel for screen readers, even when it is a count of
+        zero.
       </Intro>
       <PlaygroundLayout
         code={code}
