@@ -263,7 +263,9 @@ function DateRangePickerContent({
     if (!controlled) {
       setOwnValue(next);
     }
-    // Before onChange, so a form that is read or sent there has the new dates.
+    // Before onChange, so a form that is read, checked or sent there has the
+    // new dates.
+    inputRef.current!.value = formatter(next);
     setFormStartRef.current?.(toFormDate(next?.start));
     setFormEndRef.current?.(toFormDate(next?.end));
     markSaved();

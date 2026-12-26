@@ -312,29 +312,6 @@ function TimePickerContent({
   const markSaved = useSaveBeforeSubmit(inputRef, hasUserInput && !isPart, () =>
     flushSync(saveTyping),
   );
-  // A <fieldset> around the field can be disabled while the picker is
-  // open. The picker is in a portal, outside the fieldset, so a choice
-  // made then is ignored, and the picker is closed.
-  const change = useCallback(
-    (next: string | null) => {
-      if (!isDisabledField(inputRef.current)) {
-        if (!controlled) {
-          setOwnValue(next);
-        }
-        // Before onChange, so a form that is read or sent there has the new
-        // time.
-        setFormValueRef.current?.(next ?? '');
-        markSaved();
-        try {
-          onChange?.(next);
-        } catch (error) {
-          setOpen(false);
-          throw error;
-        }
-      }
-    },
-    [controlled, onChange, markSaved],
-  );
   useOnDisabled(inputRef, open, () => closePicker(false));
 
   // The input handles Escape itself. For Escape in the picker, Ariakit asks
@@ -410,6 +387,31 @@ function TimePickerContent({
   const formattedValue = useMemo(
     () => formatter(parsedValue),
     [formatter, parsedValue],
+  );
+
+  // A <fieldset> around the field can be disabled while the picker is
+  // open. The picker is in a portal, outside the fieldset, so a choice
+  // made then is ignored, and the picker is closed.
+  const change = useCallback(
+    (next: string | null) => {
+      if (!isDisabledField(inputRef.current)) {
+        if (!controlled) {
+          setOwnValue(next);
+        }
+        // Before onChange, so a form that is read, checked or sent there has
+        // the new time.
+        inputRef.current!.value = formatter(parseTime(next));
+        setFormValueRef.current?.(next ?? '');
+        markSaved();
+        try {
+          onChange?.(next);
+        } catch (error) {
+          setOpen(false);
+          throw error;
+        }
+      }
+    },
+    [controlled, onChange, markSaved, formatter],
   );
 
   // Track user text input state

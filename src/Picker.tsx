@@ -18,6 +18,7 @@ import {
   useEffect,
   useId,
   useMemo,
+  useReducer,
   useRef,
   useState,
 } from 'react';
@@ -317,6 +318,30 @@ export function Picker(props: PickerProps) {
   // `multiple` can change. The value then gets the new shape.
   const value = toStoreValue(isControlled ? props.value : innerValue, multiple);
 
+  // Before onChange, so a form that is read, checked or sent there has the
+  // new value. The next render sets the select from `value` again, also when
+  // the app did not take the change.
+  const [, rerender] = useReducer((count: number) => count + 1, 0);
+  const addedOptions = useRef<HTMLOptionElement[]>([]);
+  const chooseInSelect = (next: StoreValue) => {
+    const select = hiddenSelectRef.current;
+    if (!select) {
+      return;
+    }
+    const chosen = new Set(Array.isArray(next) ? next : [next]);
+
+    for (const option of select.options) {
+      option.selected = chosen.delete(option.value);
+    }
+    // Options from a server are not in the select before they are chosen.
+    for (const missing of chosen) {
+      const option = new Option(missing, missing, false, true);
+      select.add(option);
+      addedOptions.current.push(option);
+    }
+    rerender();
+  };
+
   const setValue = (next: StoreValue) => {
     // A <fieldset> around the field can be disabled while the list is open.
     // The list is in a portal, outside the fieldset, so a choice made then
@@ -328,6 +353,7 @@ export function Picker(props: PickerProps) {
     if (!isControlled) {
       setInnerValue(next);
     }
+    chooseInSelect(next);
     if (multiple) {
       (props as PickerMultipleProps).onChange?.(next as string[]);
     } else {
@@ -874,6 +900,12 @@ export function Picker(props: PickerProps) {
       ),
     ),
   ];
+  // React has its own options for them now. First, as the next effect selects
+  // the ones that stay.
+  useSafeLayoutEffect(() => {
+    addedOptions.current.forEach((option) => option.remove());
+    addedOptions.current = [];
+  });
   useSafeLayoutEffect(() => {
     const select = hiddenSelectRef.current;
     if (!select) {

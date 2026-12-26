@@ -189,7 +189,11 @@ export function Counter({
       return;
     }
 
-    // Before onChange, so a form that is read there has the new number.
+    // Before onChange, so a form that is read, checked or sent there has the
+    // new number.
+    if (clamp) {
+      inputRef.current!.value = String(toText(nextValue));
+    }
     setFormValueRef.current?.(toFormNumber(toNumber(nextValue)));
     const event = new Event('change');
     const target = {

@@ -287,7 +287,9 @@ function DatePickerContent({
     if (!controlled) {
       setOwnValue(next);
     }
-    // Before onChange, so a form that is read or sent there has the new date.
+    // Before onChange, so a form that is read, checked or sent there has the
+    // new date.
+    inputRef.current!.value = formatter(next);
     setFormValueRef.current?.(toFormDate(next));
     markSaved();
     onChange?.(next);

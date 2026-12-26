@@ -3,6 +3,7 @@ import {
   useCallback,
   useEffect,
   useEffectEvent,
+  useReducer,
   useRef,
 } from 'react';
 
@@ -20,12 +21,17 @@ import { useSafeLayoutEffect } from './useSafeLayoutEffect';
  * Returns a function to call right before `onChange`. An app can send the
  * form from there, before the render that knows the text is saved, and it
  * must not be saved twice.
+ *
+ * Write the new text in the field before that too, so the browser checks the
+ * new value and not the old one. The function also renders again, which sets
+ * the field back when the app does not take the change.
  */
 export function useSaveBeforeSubmit(
   fieldRef: RefObject<HTMLInputElement | null>,
   isTyping: boolean,
   save: () => void,
 ) {
+  const [, rerender] = useReducer((count: number) => count + 1, 0);
   const isSavedRef = useRef(false);
   useSafeLayoutEffect(() => {
     isSavedRef.current = false;
@@ -57,5 +63,6 @@ export function useSaveBeforeSubmit(
 
   return useCallback(() => {
     isSavedRef.current = true;
+    rerender();
   }, []);
 }
