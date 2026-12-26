@@ -629,6 +629,10 @@ describe('useHotkeys', () => {
     it('leaves nothing on the window after it is released', () => {
       const add = vi.spyOn(window, 'addEventListener');
       const remove = vi.spyOn(window, 'removeEventListener');
+      onTestFinished(() => {
+        add.mockRestore();
+        remove.mockRestore();
+      });
       const { unmount } = render(<Page />);
       press(slash);
       unmount();
@@ -642,9 +646,6 @@ describe('useHotkeys', () => {
         expect.arrayContaining(['keydown', 'keyup', 'blur']),
       );
       expect(press(held).defaultPrevented).toBe(false);
-
-      add.mockRestore();
-      remove.mockRestore();
     });
   });
 

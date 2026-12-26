@@ -884,6 +884,7 @@ describe('numbers', () => {
 
     expect(onChange).toHaveBeenCalledOnce();
     expect(sent()).toEqual([['amount', '2']]);
+    expect(screen.getByRole('spinbutton')).toHaveValue('2');
   });
 
   test('a line break in the text is not taken for typing', async () => {

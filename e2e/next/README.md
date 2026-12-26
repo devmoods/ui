@@ -57,7 +57,9 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   Tabbing into the stack from an iframe shows the ring immediately.
 - `tests/dates.spec.ts`: `Calendar` and `DateRangeCalendar` with the server
   in another time zone, and a prerendered page opened on a later day (#20).
-  A month where summer time starts at midnight, in Cairo, has all its days.
+  A month where summer time starts at midnight, in Cairo, has all its days,
+  and the day that Samoa skipped has an empty place. The page follows the
+  machine to a new time zone.
   The popups of `DatePicker` and `DateRangePicker` fit a 320px phone.
 - `tests/images.spec.ts`: `Image` with a broken `src` (#31).
 - `tests/bitmap.spec.ts` switches records in a query that returns an
@@ -282,7 +284,8 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   open `Modal`, not inside it, is on top and can be clicked. Escape, Cancel
   and a click on the backdrop close only the one on top, and focus goes
   back, also when both close at once. After `useConfirm` from a menu, focus
-  goes to the button of the menu. Runs in Chromium, Firefox and WebKit.
+  goes to the button of the menu. The same in a shadow root, and with a
+  modal that opens again under another one. Runs in Chromium, Firefox and WebKit.
 - `tests/toast-overlays.spec.ts`: toasts shown while a `Modal`, a native
   `<dialog>` or `ImageLightbox` is open can be clicked, popups opened from
   a toast and `useConfirm` show on top, and a toast that fades out lets
