@@ -372,6 +372,27 @@ describe.each(['list', 'grid'] as const)('focus in a %s', (layout) => {
 });
 
 describe('focus', () => {
+  test.each([0, -1])(
+    'keeps a tabIndex of %s added while the group has focus',
+    async (tabIndex) => {
+      const user = userEvent.setup();
+      const list = (files: UploadItem[], index?: number) => (
+        <UploadList items={files} onRemove={vi.fn()} tabIndex={index} />
+      );
+      const { rerender } = render(list(items));
+      act(() => remove('a.pdf').focus());
+      rerender(list([]));
+      const group = screen.getByRole('group', { name: 'Files' });
+      expect(group).toHaveFocus();
+
+      rerender(list(items, tabIndex));
+      await user.tab();
+
+      expect(group).not.toHaveFocus();
+      expect(group).toHaveAttribute('tabindex', String(tabIndex));
+    },
+  );
+
   test('goes to the list after "Try again" without remove buttons', async () => {
     const user = userEvent.setup();
     render(

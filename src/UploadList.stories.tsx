@@ -197,7 +197,8 @@ function usePretendUpload(saved: UploadItem[] = []) {
 /**
  * Documents for a case. Choose three files or more to see one fail. The list
  * is under the field, and is there with no files too, so focus has a place to
- * go when the last file is removed.
+ * go when the last file is removed. A `tabIndex` set while the list has
+ * focus still applies when focus leaves.
  */
 export function Documents() {
   const { items, add, remove, retry } = usePretendUpload();
