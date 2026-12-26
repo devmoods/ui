@@ -37,8 +37,10 @@ export function toFormNumber(value: number | '') {
 export interface NumberStyle {
   /** The decimal mark, `.` or `,`. */
   decimal: '.' | ',';
-  /** The marks read between groups of three digits. Can be empty. */
+  /** The marks read between groups of digits. Can be empty. */
   groups: string;
+  /** The digits before the last mark, as a pattern for `RegExp` and HTML. */
+  groupedDigits: string;
   /** True when a `.` is read as a decimal mark too, like 1.5 from an API. */
   dotToo: boolean;
   /** Reads a number in this style, or gives `null`. */
@@ -51,21 +53,26 @@ const escapeRegex = (text: string) =>
 export function makeNumberStyle(
   decimal: '.' | ',',
   group: string,
+  pairs = false,
 ): NumberStyle {
   // A space between groups can be typed as a normal space too.
   const groups = (/\s/.test(group) ? [' ', '\u00a0', '\u202f'] : [group])
     .filter((mark) => mark !== decimal)
     .join('');
   const groupClass = escapeRegex(groups);
+  // Groups of three, like `1,234,567`. In India also of two before the last
+  // three, like `12,34,567`.
+  const threes = `[0-9]{1,3}([${groupClass}][0-9]{3})+`;
+  const groupedDigits = pairs
+    ? `(${threes}|[0-9]{1,2}([${groupClass}][0-9]{2})*[${groupClass}][0-9]{3})`
+    : threes;
   const point = escapeRegex(decimal);
   // Require the point before the second run of digits. Otherwise a long
   // invalid paste tries every way to split the digits between the runs.
   const plain = new RegExp(
     `^[+-]?(?:\\d+(?:${point}\\d*)?|${point}\\d+)(?:[eE][+-]?\\d+)?$`,
   );
-  const grouped = new RegExp(
-    `^[+-]?\\d{1,3}(?:[${groupClass}]\\d{3})+(?:${point}\\d+)?$`,
-  );
+  const grouped = new RegExp(`^[+-]?${groupedDigits}(?:${point}\\d+)?$`);
   const anyGroup = new RegExp(`[${groupClass}]`, 'g');
   // A `.` is also read as a decimal mark, like 1.5 from an API, unless the
   // language puts it between groups, like German 1.500.
@@ -73,6 +80,7 @@ export function makeNumberStyle(
   return {
     decimal,
     groups,
+    groupedDigits,
     dotToo,
     read: (text) => {
       if (plain.test(text)) {
@@ -101,11 +109,16 @@ export function numberStyleFor(locale: string | undefined): NumberStyle {
   }
   return cacheGetOrSet(numberStyles, tag, () => {
     const parts = new Intl.NumberFormat(intlLocales(tag)).formatToParts(
-      12345.6,
+      1234567.8,
     );
     const decimal = parts.find((part) => part.type === 'decimal')?.value;
     const group = parts.find((part) => part.type === 'group')?.value;
     // Without a group mark, numbers are read without groups.
-    return makeNumberStyle(decimal === ',' ? ',' : '.', group ?? '');
+    return makeNumberStyle(
+      decimal === ',' ? ',' : '.',
+      group ?? '',
+      // `12,34,567`, as in India.
+      parts.filter((part) => part.type === 'integer')[1]?.value.length === 2,
+    );
   });
 }

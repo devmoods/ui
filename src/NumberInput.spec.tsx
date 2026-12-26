@@ -682,6 +682,11 @@ describe('NumberInput with a locale', () => {
     ['nb', '1\u00a0234,5', '1234,5'],
     ['nb', '\u22121 234,5', '-1234,5'],
     ['en-US', '1,234.', '1234'],
+    // Groups of two before the last three, as in India.
+    ['en-IN', '12,34,567.5', '1234567.5'],
+    ['hi-IN', '1,23,456', '123456'],
+    // Also groups of three, as in English text from elsewhere.
+    ['en-IN', '1,234,567', '1234567'],
   ])('%s reads %j', async (locale, typed, afterBlur) => {
     const onChange = vi.fn();
     render(<NumberInput locale={locale} onChange={onChange} />);
@@ -739,6 +744,9 @@ describe('NumberInput with a locale', () => {
     ['en-US', '1,2,3'],
     ['en-US', '1.234.5'],
     ['en-US', '1,23'],
+    ['en-US', '12,34,567'],
+    ['en-IN', '1,23'],
+    ['en-IN', '123,45,678'],
     ['de', '1,2,3'],
     ['nb', '1,2,3'],
     ['nb', '1e999'],
@@ -1062,6 +1070,7 @@ describe('NumberInput with a locale', () => {
     ['nb', ['1 234,5', '1.5', '-1,5', '1e3'], ['1,234.5', '12 3456', 'abc']],
     ['de', ['1.234,5', '+1,5'], ['1,234.5', '1.5']],
     ['en-US', ['1,234.5', '.5'], ['1,5', '1,2,3', '1,5.0.0', 'abc']],
+    ['en-IN', ['12,34,567.5', '1,234,567'], ['1,23', '123,45,678']],
   ])('%s pattern', (locale, valid, invalid) => {
     render(<NumberInput locale={locale} />);
     const pattern = screen.getByRole('textbox').getAttribute('pattern')!;
