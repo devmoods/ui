@@ -1,7 +1,13 @@
 import { File as Download } from 'node:buffer';
 import { runInNewContext } from 'node:vm';
 
-import { act, render, renderHook, waitFor } from '@testing-library/react';
+import {
+  act,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { useEffect, useLayoutEffect } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
@@ -490,6 +496,18 @@ test('useQuery is not loading after an error or an abort', async () => {
 
   expect(aborted.result.current.loading).toBe(false);
   expect(aborted.result.current.error?.message).toBe('Aborted');
+});
+
+test('useQuery gives an error when get throws before it returns a promise', async () => {
+  const { result } = renderHook(() =>
+    useQuery((): Promise<string> => {
+      throw new Error('No id');
+    }, []),
+  );
+
+  await waitFor(() => expect(result.current.error?.message).toBe('No id'));
+
+  expect(result.current.loading).toBe(false);
 });
 
 test('useMutation runs the mutation and can be reset', async () => {

@@ -92,7 +92,12 @@ export function useQuery<T>(
 ) {
   const [counter, refetch] = useReducer((count: number) => count + 1, 0);
   const key = hashKey([...inputs, counter]);
-  const [result, abort] = useAbortablePromise(get, [key]);
+  // Async, so a `get` that throws before it returns a promise gives an
+  // error too, and does not take down the app.
+  const [result, abort] = useAbortablePromise(
+    async (signal: AbortSignal | undefined) => get(signal),
+    [key],
+  );
 
   // The request starts in an effect, so `result.loading` is false in the
   // render before it: on the server, in the first browser render and when
