@@ -210,7 +210,12 @@ export function Counter({
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     onKeyDown?.(e);
-    if (e.defaultPrevented || props.readOnly) {
+    if (
+      e.defaultPrevented ||
+      props.readOnly ||
+      // The arrows also move in the list of an input method.
+      isComposingKey(e.nativeEvent)
+    ) {
       return;
     }
     if (e.key === 'Home' && min > -Infinity) {
@@ -225,7 +230,7 @@ export function Counter({
     } else if (e.key === 'ArrowDown') {
       e.preventDefault();
       updateValue(addStep(currentNumber, -step));
-    } else if (e.key === 'Enter' && !isComposingKey(e.nativeEvent)) {
+    } else if (e.key === 'Enter') {
       // Apply limits before Enter submits. A controlled form still sends
       // the value the parent has accepted by then.
       flushSync(fixTyped);
