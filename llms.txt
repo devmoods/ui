@@ -3290,7 +3290,7 @@ export function Invoices({ invoices }: { invoices: Invoice[] }) {
   `hideable` and `label` are for `TableColumnMenu` (see "Show and hide
   columns").
 - `SmartTable` takes the `Table` props too: `caption` (read by screen
-  readers), `isPending` (shows a spinner), `renderEmpty`, `renderFooter`,
+  readers, including a numeric `0`), `isPending` (shows a spinner), `renderEmpty`, `renderFooter`,
   `className` and `style`. `items={null}` means not loaded yet, so the
   empty state does not show.
 - Each row is keyed by its `id` field. Rows without one, or with a `null`

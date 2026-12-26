@@ -217,7 +217,9 @@ export function Table<T>({
           : style
       }
     >
-      {caption && <VisuallyHidden as="caption">{caption}</VisuallyHidden>}
+      {caption != null && typeof caption !== 'boolean' && caption !== '' && (
+        <VisuallyHidden as="caption">{caption}</VisuallyHidden>
+      )}
       <thead>{renderHeaderRow()}</thead>
       {items && items.length > 0 && <tbody>{items.map(renderRow)}</tbody>}
       <tfoot>

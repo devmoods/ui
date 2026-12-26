@@ -117,7 +117,7 @@ const productSorting = createTableSorting<Product>();
  * page controls are under the table, not in it, so they do not scroll away.
  * A sticky cell holds a `LinkOverlay` in it, so to make the rows clickable,
  * put the link in a cell that is not sticky. A tap on the sticky cell still
- * opens it.
+ * opens it. The caption names the table for screen readers.
  */
 export function ProductList() {
   const { sorted, getThProps } = useSorting(productSorting, {
