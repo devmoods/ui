@@ -83,9 +83,12 @@ export function RichItems() {
         title="Ola Hansen"
         description="Invited 2 days ago"
         end={
-          <Button variant="text" size="s" aria-label="More for Ola Hansen">
-            <HiOutlineEllipsisHorizontal aria-hidden />
-          </Button>
+          <Button
+            variant="text"
+            size="s"
+            icon={<HiOutlineEllipsisHorizontal />}
+            aria-label="More for Ola Hansen"
+          />
         }
       />
     </ListGroup>
@@ -166,11 +169,10 @@ function ChecklistRow({
           variant="text"
           intent="danger"
           size="s"
+          icon={<HiOutlineTrash />}
           aria-label={`Remove ${item.name}`}
           onClick={onRemove}
-        >
-          <HiOutlineTrash aria-hidden />
-        </Button>
+        />
       }
     />
   );

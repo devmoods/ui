@@ -244,11 +244,10 @@ export function FieldHelp() {
         >
           <Button
             variant="text"
-            size="s"
+            size={['m', 's', 's']}
+            icon={<HiOutlineQuestionMarkCircle />}
             aria-label="About organisation number"
-          >
-            <HiOutlineQuestionMarkCircle aria-hidden />
-          </Button>
+          />
         </Popover>
       </Stack>
       <Input id={id} inputMode="numeric" placeholder="123 456 789" />
