@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { createRef, useState } from 'react';
 
@@ -125,6 +125,19 @@ test('Escape empties the field and calls onKeyDown', async () => {
   expect(onKeyDown).toHaveBeenCalledTimes(5);
   expect(ref.current).toBe(input);
 });
+
+test.each([{ isComposing: true }, { keyCode: 229 }])(
+  'Escape of an input method keeps the text: %o',
+  (composing) => {
+    render(<StatefulSearch />);
+    const input = screen.getByRole('searchbox');
+    fireEvent.change(input, { target: { value: 'にほん' } });
+
+    fireEvent.keyDown(input, { key: 'Escape', ...composing });
+
+    expect(input).toHaveValue('にほん');
+  },
+);
 
 test('the clear button is hidden without a value', () => {
   render(<SearchInput aria-label="Search" />);

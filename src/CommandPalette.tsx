@@ -17,6 +17,7 @@ import {
 import { IoIosSearch } from 'react-icons/io';
 
 import { Backdrop } from './Backdrop';
+import { isComposingKey } from './isComposingKey';
 import { isEmptyNode } from './isEmptyNode';
 import { useModalStack } from './modalStack';
 import { OverlayPortal } from './OverlayPortal';
@@ -97,12 +98,6 @@ export interface CommandPaletteProps extends Omit<
 const isGroup = (
   entry: CommandPaletteItem | CommandPaletteGroup,
 ): entry is CommandPaletteGroup => 'items' in entry;
-
-// Safari ends an input-method composition with a keydown whose isComposing
-// is already false and only keyCode is 229.
-const isComposingKey = (event: KeyboardEvent) =>
-  // oxlint-disable-next-line typescript/no-deprecated
-  event.isComposing || event.keyCode === 229;
 
 function firstEnabled(
   entries: readonly (CommandPaletteItem | CommandPaletteGroup)[],

@@ -10,6 +10,7 @@ import {
 import { IoIosClose, IoIosSearch } from 'react-icons/io';
 
 import { Input } from './Input';
+import { isComposingKey } from './isComposingKey';
 import { useFormReset } from './useFormReset';
 import { useText } from './useText';
 import { useForkedRef } from './utils';
@@ -83,7 +84,7 @@ export function SearchInput({
     props.onKeyDown?.(e);
     if (
       e.key === 'Escape' &&
-      !e.nativeEvent.isComposing &&
+      !isComposingKey(e.nativeEvent) &&
       !e.defaultPrevented &&
       !props.readOnly &&
       !props.disabled &&

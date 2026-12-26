@@ -14,6 +14,7 @@ import {
   type ReactNode,
 } from 'react';
 
+import { isComposingKey } from './isComposingKey';
 import { SearchInput } from './SearchInput';
 import { searchText } from './searchText';
 import { isDisabledField, useOnDisabled } from './useDisabledField';
@@ -243,7 +244,7 @@ export function Combobox({
             open &&
             hasOptions &&
             !event.defaultPrevented &&
-            !event.nativeEvent.isComposing
+            !isComposingKey(event.nativeEvent)
           ) {
             event.preventDefault();
             setOpen(false);

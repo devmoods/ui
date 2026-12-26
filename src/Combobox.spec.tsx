@@ -726,6 +726,7 @@ test('<Combobox /> keeps the list open on Escape during IME composition', async 
   expect(await screen.findByRole('listbox')).toBeInTheDocument();
 
   fireEvent.keyDown(input, { key: 'Escape', isComposing: true });
+  fireEvent.keyDown(input, { key: 'Escape', keyCode: 229 });
   await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
 
   expect(screen.getByRole('listbox')).toBeInTheDocument();

@@ -20,6 +20,7 @@ import { IoIosArrowDown } from 'react-icons/io';
 
 import { useClientOnly } from './ClientOnly';
 import { HamburgerButton } from './HamburgerButton';
+import { isComposingKey } from './isComposingKey';
 import { Stack } from './Layout';
 import { getModalPortals } from './modalStack';
 import { PullToRefresh } from './PullToRefresh';
@@ -584,7 +585,7 @@ export function ResponsiveSidebarAppLayout({
       if (
         event.key !== 'Escape' ||
         event.defaultPrevented ||
-        event.isComposing
+        isComposingKey(event)
       ) {
         return;
       }

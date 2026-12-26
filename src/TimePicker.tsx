@@ -27,6 +27,7 @@ import {
 } from './dateLocale';
 import { FormValue } from './FormValue';
 import { Input } from './Input';
+import { isComposingKey } from './isComposingKey';
 import { isControlled } from './isControlled';
 import { LocaleTexts } from './LocaleTexts';
 import { OverlayPortal } from './OverlayPortal';
@@ -1157,7 +1158,7 @@ function TimePickerContent({
     // The user's handler runs first, and it or a parent can stop what the
     // keys do here.
     onKeyDown?.(event);
-    if (event.defaultPrevented || event.nativeEvent.isComposing) {
+    if (event.defaultPrevented || isComposingKey(event.nativeEvent)) {
       return;
     }
     if (event.key === 'ArrowDown') {

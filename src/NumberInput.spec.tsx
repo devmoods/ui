@@ -1211,6 +1211,20 @@ describe('<NumberInput /> in a form', () => {
     },
   );
 
+  test.each([{ isComposing: true }, { keyCode: 229 }])(
+    'Enter of an input method does not fix the number: %o',
+    async (composing) => {
+      const user = userEvent.setup();
+      render(<Order min={1} max={10} />);
+      const input = screen.getByRole('textbox');
+      await user.type(input, '50');
+
+      fireEvent.keyDown(input, { key: 'Enter', ...composing });
+
+      expect(input).toHaveValue('50');
+    },
+  );
+
   // JavaScript writes such numbers as 1e-7, which the field does not take.
   test.each([
     [undefined, {}, '0.0000001', '0.0000001'],

@@ -2619,11 +2619,13 @@ test('<TimePicker /> ignores ArrowDown, Enter and Escape during IME composition'
   expect(input).toHaveValue('오후');
 
   fireEvent.keyDown(input, { key: 'Enter', isComposing: true });
+  fireEvent.keyDown(input, { key: 'Enter', keyCode: 229 });
 
   expect(input).toHaveValue('오후');
   expect(onChange).not.toHaveBeenCalled();
 
   fireEvent.keyDown(input, { key: 'Escape', isComposing: true });
+  fireEvent.keyDown(input, { key: 'Escape', keyCode: 229 });
 
   expect(input).toHaveValue('오후');
   expect(screen.getByRole('dialog')).toBeInTheDocument();

@@ -28,6 +28,7 @@ import {
 } from './dateLocale';
 import { FormValue } from './FormValue';
 import { Input } from './Input';
+import { isComposingKey } from './isComposingKey';
 import { isControlled } from './isControlled';
 import { LocaleTexts } from './LocaleTexts';
 import { OverlayPortal } from './OverlayPortal';
@@ -373,7 +374,7 @@ function DatePickerContent({
     if (event.defaultPrevented) {
       return;
     }
-    if (event.nativeEvent.isComposing) {
+    if (isComposingKey(event.nativeEvent)) {
       return;
     }
     if (event.key === 'ArrowDown') {
@@ -570,7 +571,7 @@ function DatePickerContent({
           onKeyDownCapture={(event) => {
             // A key that picks a word in an input method does not move
             // between days or pick one. It still does what it does there.
-            if (event.nativeEvent.isComposing) {
+            if (isComposingKey(event.nativeEvent)) {
               event.stopPropagation();
               return;
             }

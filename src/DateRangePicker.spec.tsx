@@ -659,14 +659,17 @@ test('<DateRangePicker /> ignores Enter, Escape and ArrowDown during IME composi
   await user.keyboard('{Control>}a{/Control}2026');
 
   fireEvent.keyDown(input, { key: 'ArrowDown', isComposing: true });
+  fireEvent.keyDown(input, { key: 'ArrowDown', keyCode: 229 });
 
   expect(screen.queryByRole('dialog')).toBeNull();
 
   fireEvent.keyDown(input, { key: 'Enter', isComposing: true });
+  fireEvent.keyDown(input, { key: 'Enter', keyCode: 229 });
 
   expect(onChange).not.toHaveBeenCalled();
 
   fireEvent.keyDown(input, { key: 'Escape', isComposing: true });
+  fireEvent.keyDown(input, { key: 'Escape', keyCode: 229 });
 
   expect(input).toHaveValue('2026');
 
@@ -1104,6 +1107,7 @@ test('<DateRangePicker /> does not move or pick days with keys of an input metho
   await waitFor(() => expect(start).toHaveFocus());
   for (const key of ['ArrowDown', 'Enter', 'Enter']) {
     fireEvent.keyDown(start, { key, isComposing: true });
+    fireEvent.keyDown(start, { key, keyCode: 229 });
   }
 
   expect(start).toHaveFocus();

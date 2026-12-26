@@ -1,5 +1,6 @@
 import { type KeyboardEvent as ReactKeyboardEvent } from 'react';
 
+import { isComposingKey } from './isComposingKey';
 import { closestComposed } from './usePortalRoot';
 
 // A hovered chart may not have focus. Let the focused control in its
@@ -23,7 +24,7 @@ export function listenForHoverEscape(chart: HTMLElement, hide: () => void) {
     if (
       event.key !== 'Escape' ||
       native.defaultPrevented ||
-      native.isComposing
+      isComposingKey(native)
     ) {
       return;
     }

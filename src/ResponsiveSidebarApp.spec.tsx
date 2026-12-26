@@ -1926,6 +1926,7 @@ test('<ResponsiveSidebarAppLayout /> ignores Escape during IME composition', asy
   expect(sidebar).toHaveAttribute('data-open', 'true');
 
   fireEvent.keyDown(sidebar, { key: 'Escape', isComposing: true });
+  fireEvent.keyDown(sidebar, { key: 'Escape', keyCode: 229 });
 
   expect(sidebar).toHaveAttribute('data-open', 'true');
 

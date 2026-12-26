@@ -21,6 +21,7 @@ import {
   DialogRequestProvider,
   useDialogRequest,
 } from './DialogRequest';
+import { isComposingKey } from './isComposingKey';
 import { isEmptyNode } from './isEmptyNode';
 import { Modal } from './Modal';
 import { SearchInput } from './SearchInput';
@@ -294,7 +295,7 @@ function Actions({
   function navigate(event: KeyboardEvent<HTMLElement>) {
     const { key, target } = event;
     const inSearch = target === searchRef.current;
-    if (event.defaultPrevented || event.nativeEvent.isComposing) {
+    if (event.defaultPrevented || isComposingKey(event.nativeEvent)) {
       return;
     }
     if (inSearch && key === 'Escape') {

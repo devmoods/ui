@@ -836,6 +836,19 @@ describe('<Counter /> in a form', () => {
     },
   );
 
+  test.each([{ isComposing: true }, { keyCode: 229 }])(
+    'Enter of an input method does not fix the number: %o',
+    async (composing) => {
+      const user = userEvent.setup();
+      render(<Order min={1} max={10} />);
+      await user.type(input(), '50');
+
+      fireEvent.keyDown(input(), { key: 'Enter', ...composing });
+
+      expect(input()).toHaveValue('50');
+    },
+  );
+
   test('Enter leaves a number within the limits, and a prevented Enter, alone', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();

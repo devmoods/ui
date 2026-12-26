@@ -15,6 +15,7 @@ import { createPortal } from 'react-dom';
 
 import { canUseDOM } from './dom';
 import { listenForHoverEscape } from './hoverEscape';
+import { isComposingKey } from './isComposingKey';
 import { useLocale } from './LocaleProvider';
 import { numberText } from './numberText';
 import { ThemeScopeContext } from './themeScopeContext';
@@ -208,7 +209,11 @@ export function Sparkline({
     if (e.key in keys) {
       e.preventDefault();
       setActive(keys[e.key]);
-    } else if (e.key === 'Escape' && isActive && !e.nativeEvent.isComposing) {
+    } else if (
+      e.key === 'Escape' &&
+      isActive &&
+      !isComposingKey(e.nativeEvent)
+    ) {
       e.preventDefault();
       setActive(null);
     }

@@ -52,6 +52,7 @@ import {
   typedCell,
 } from './formula';
 
+import { isComposingKey } from '../isComposingKey';
 import { intlLocales } from '../languageTag';
 import { LocaleTexts } from '../LocaleTexts';
 import { type NumberStyle, numberStyleFor } from '../numberStyle';
@@ -1298,7 +1299,11 @@ function SpreadsheetContent({
 
   const onEditorKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     const current = editingRef.current;
-    if (!current || event.defaultPrevented || event.nativeEvent.isComposing) {
+    if (
+      !current ||
+      event.defaultPrevented ||
+      isComposingKey(event.nativeEvent)
+    ) {
       return;
     }
     const field = event.currentTarget;

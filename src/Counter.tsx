@@ -11,6 +11,7 @@ import { flushSync } from 'react-dom';
 import { IoIosAdd, IoIosRemove } from 'react-icons/io';
 
 import { FormValue } from './FormValue';
+import { isComposingKey } from './isComposingKey';
 import { useLocale } from './LocaleProvider';
 import { numberStyleFor, plainNumber, toFormNumber } from './numberStyle';
 import { isDisabledField } from './useDisabledField';
@@ -220,7 +221,7 @@ export function Counter({
     } else if (e.key === 'ArrowDown') {
       e.preventDefault();
       updateValue(addStep(currentNumber, -step));
-    } else if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+    } else if (e.key === 'Enter' && !isComposingKey(e.nativeEvent)) {
       // Apply limits before Enter submits. A controlled form still sends
       // the value the parent has accepted by then.
       flushSync(fixTyped);

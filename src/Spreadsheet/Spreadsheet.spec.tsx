@@ -1087,6 +1087,7 @@ describe('Spreadsheet', () => {
       expect(cellEditor()).toHaveValue('k');
 
       fireEvent.keyDown(cellEditor()!, { key: 'Enter', isComposing: true });
+      fireEvent.keyDown(cellEditor()!, { key: 'Enter', keyCode: 229 });
 
       expect(cellEditor()).toHaveValue('k');
 

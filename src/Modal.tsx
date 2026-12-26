@@ -19,6 +19,7 @@ import { IoIosClose } from 'react-icons/io';
 
 import { Backdrop } from './Backdrop';
 import { handleHoverEscape } from './hoverEscape';
+import { isComposingKey } from './isComposingKey';
 import { isEmptyNode } from './isEmptyNode';
 import { useModalStack } from './modalStack';
 import { OverlayPortal } from './OverlayPortal';
@@ -131,10 +132,7 @@ export function Modal({
       if (
         event.key !== 'Escape' ||
         event.defaultPrevented ||
-        event.isComposing ||
-        // Safari may only report keyCode 229 at the end of composition.
-        // oxlint-disable-next-line typescript/no-deprecated
-        event.keyCode === 229
+        isComposingKey(event)
       ) {
         return;
       }

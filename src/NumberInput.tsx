@@ -17,6 +17,7 @@ import { flushSync } from 'react-dom';
 
 import { FormValue } from './FormValue';
 import { Input, type InputProps } from './Input';
+import { isComposingKey } from './isComposingKey';
 import {
   NUMERIC,
   numberStyleFor,
@@ -334,7 +335,7 @@ const NumberInputBase = withAs<
       if (
         e.key === 'Enter' &&
         !e.defaultPrevented &&
-        !e.nativeEvent.isComposing &&
+        !isComposingKey(e.nativeEvent) &&
         !props.readOnly &&
         !props.disabled &&
         !isDisabledField(e.currentTarget)

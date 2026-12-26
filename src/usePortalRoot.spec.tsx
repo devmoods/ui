@@ -50,6 +50,7 @@ test('a popup receiving React keyboard events leaves composing Escape to the inp
   const input = screen.getByRole('textbox');
   await user.click(input);
   fireEvent.keyDown(input, { key: 'Escape', isComposing: true });
+  fireEvent.keyDown(input, { key: 'Escape', keyCode: 229 });
 
   expect(close).not.toHaveBeenCalled();
 
