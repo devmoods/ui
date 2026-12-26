@@ -336,6 +336,11 @@ function allowedFocusDay(
   const monthEnd = normalizeDay(endOfMonth(visibleMonth));
   const minDay = minDate && normalizeDay(minDate);
   const maxDay = maxDate && normalizeDay(maxDate);
+  // With no allowed day, clamping would alternate between the two limits
+  // on every render. Keep the same day until the limits allow a choice.
+  if (minDay && maxDay && isAfter(minDay, maxDay)) {
+    return focusedDate;
+  }
   const min = minDay && isAfter(minDay, monthStart) ? minDay : monthStart;
   const max = maxDay && isBefore(maxDay, monthEnd) ? maxDay : monthEnd;
   const inMonth = nearestAllowedDay(focusedDate, min, max, predicate);

@@ -24,6 +24,35 @@ vi.mock('date-fns', async (importOriginal) => {
 const value = new Date(2026, 9, 17);
 
 test.each(['day', 'range'])(
+  'the %s calendar recovers when the earliest day is after the latest',
+  async (kind) => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const calendar = (maxDate: Date) => {
+      const props = { minDate: new Date(2026, 9, 20, 12), maxDate, onChange };
+      return kind === 'day' ? (
+        <Calendar value={value} {...props} />
+      ) : (
+        <DateRangeCalendar value={{ start: value, end: null }} {...props} />
+      );
+    };
+    const { rerender } = render(calendar(new Date(2026, 9, 16)));
+
+    for (const button of screen.getAllByText(/^\d{1,2}$/)) {
+      expect(button).toBeDisabled();
+    }
+
+    // The limits compare days, even when the times are in reverse order.
+    rerender(calendar(new Date(2026, 9, 20, 8)));
+    const available = screen.getByText('20');
+    expect(available.tabIndex).toBe(0);
+    await user.click(available);
+
+    expect(onChange).toHaveBeenCalledOnce();
+  },
+);
+
+test.each(['day', 'range'])(
   'a canceled %s click leaves keyboard navigation on the focused day',
   async (kind) => {
     const user = userEvent.setup();

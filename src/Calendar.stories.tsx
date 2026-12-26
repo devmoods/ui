@@ -37,7 +37,8 @@ function freeTimes(date: Date) {
 /**
  * Booking a haircut. The salon is closed on Sundays, so `isDateDisabled`
  * turns them off, and `minDate` and `maxDate` allow today and the next six
- * weeks. Change month with the arrow buttons, Page Up and Page Down, or on a
+ * weeks. If the first day is after the last, every day is disabled.
+ * Change month with the arrow buttons, Page Up and Page Down, or on a
  * touch screen by swiping the days left or right. Arrow keys move between
  * days. A canceled click leaves the selection alone. Enter and the arrow
  * keys work from the day with focus.
