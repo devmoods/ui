@@ -147,6 +147,14 @@ function matches(hotkey: Hotkey, event: KeyboardEvent, apple: boolean) {
   // a Mac, Shift+1 types `!`, and a Russian layout types `л`. Then use the
   // place of the key. A layout with Latin letters, like Dvorak, uses `key`.
   if (isAscii(wanted) && !isAscii(key)) {
+    // A French layout has the comma on the M key, and Dvorak has it on W.
+    // The user pressed a comma, not that letter. Digits are different: a
+    // French layout types them with Shift. So is Option on a Mac, which can
+    // type a `@` for L.
+    const typed = !(apple && event.altKey) && /^[!-~]$/.test(key);
+    if (typed && /[a-z]/.test(wanted)) {
+      return false;
+    }
     return (
       event.code ===
       (/[0-9]/.test(wanted) ? `Digit${wanted}` : `Key${wanted.toUpperCase()}`)

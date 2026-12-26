@@ -354,6 +354,35 @@ describe('useHotkeys', () => {
     expect(callback).toHaveBeenCalledTimes(4);
   });
 
+  it('does not take punctuation for the letter that has its place elsewhere', () => {
+    const mute = vi.fn();
+    const settings = vi.fn();
+    render(
+      <>
+        <Shortcut keys={['m', 'mod+m']} callback={mute} />
+        <Shortcut keys="mod+," callback={settings} />
+      </>,
+    );
+    setPlatform('Win32');
+
+    // A French layout has the comma on the M key.
+    press({ key: ',', code: 'KeyM' });
+    press({ key: ',', ctrlKey: true, code: 'KeyM' });
+
+    expect(mute).not.toHaveBeenCalled();
+    expect(settings).toHaveBeenCalledTimes(1);
+  });
+
+  it('uses the place of a letter when Option on a Mac types punctuation', () => {
+    const { callback } = setup('alt+l');
+    setPlatform('MacIntel');
+
+    // A German layout.
+    press({ key: '@', altKey: true, code: 'KeyL' });
+
+    expect(callback).toHaveBeenCalledTimes(1);
+  });
+
   it('prevents the default, unless told not to', () => {
     const { callback, rerender } = setup('/');
 

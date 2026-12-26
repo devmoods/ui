@@ -2946,7 +2946,8 @@ export function MessageList({ onSave }: { onSave: () => void }) {
   runs on Windows and Linux. Use a–z or 0–9 with `alt+`.
 - When a modifier or the layout changes a letter or digit (Option+K
   types `˚` on a Mac, and a Russian layout types `л`), the place of the
-  key counts: `alt+k` still runs.
+  key counts: `alt+k` still runs. When the layout types punctuation there,
+  like a comma on the M key of a French keyboard, the comma counts.
 - Options: `enabled` (default `true`), `preventDefault` (default
   `true`, so `mod+s` does not open the save dialog and `/` is not typed
   into the field it focuses), `ignoreInputs` (default `true`: skip keys
