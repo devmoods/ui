@@ -583,7 +583,7 @@ const Item = memo(function Item({
   const id = useId();
   const describedBy = [
     !isEmptyNode(item.description) && `${id}-description`,
-    item.shortcut != null && `${id}-shortcut`,
+    !isEmptyNode(item.shortcut) && `${id}-shortcut`,
   ]
     .filter(Boolean)
     .join(' ');
@@ -632,7 +632,7 @@ const Item = memo(function Item({
           </span>
         )}
       </span>
-      {item.shortcut != null && (
+      {!isEmptyNode(item.shortcut) && (
         // Read as a description, so the name is only the label.
         <kbd aria-hidden id={`${id}-shortcut`} className={styles.shortcut}>
           {item.shortcut}

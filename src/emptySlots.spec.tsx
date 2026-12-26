@@ -116,6 +116,15 @@ const cases: Record<string, Case> = {
       />
     ),
   },
+  'CommandPalette shortcut': {
+    render: (slot) => (
+      <CommandPalette
+        isOpen
+        onDismiss={() => {}}
+        items={[{ id: 'a', label: 'Copy', shortcut: slot }]}
+      />
+    ),
+  },
   ActionSheet: {
     render: (slot) => (
       <ActionSheetProvider>
@@ -141,19 +150,27 @@ beforeEach(() => {
   Element.prototype.scrollIntoView = vi.fn();
 });
 
-// The elements in the page, without the ids, which differ each time.
+// The elements in the page with their own text, without the ids, which differ
+// each time.
 async function markup({ render: ui, open }: Case, slot: ReactNode) {
   // Ariakit updates some state after the first render.
   await act(async () => {
     render(<>{ui(slot)}</>);
   });
   await open?.();
-  const text = Array.from(document.body.querySelectorAll('*'), (element) =>
-    [element.localName, element.getAttribute('class')].join(' '),
+  const elements = Array.from(
+    document.body.querySelectorAll('*'),
+    (element) => ({
+      element: [element.localName, element.getAttribute('class')].join(' '),
+      text: Array.from(element.childNodes, (node) =>
+        node.nodeType === Node.TEXT_NODE ? node.textContent : '',
+      ).join(''),
+      isDescribed: element.hasAttribute('aria-describedby'),
+    }),
   );
   // Removes the container too, which unmount() leaves in the page.
   cleanup();
-  return text;
+  return elements;
 }
 
 // `icon={isNew && <NewIcon />}` gives `false`.
@@ -167,9 +184,12 @@ describe.each(Object.entries(cases))('%s', (_name, slotCase) => {
     },
   );
 
-  test('shows 0', async () => {
-    expect(await markup(slotCase, 0)).not.toEqual(
-      await markup(slotCase, undefined),
-    );
+  test('shows 0 in every slot', async () => {
+    const zeros = async (slot: ReactNode) =>
+      (await markup(slotCase, slot)).filter(({ text }) => text === '0').length;
+    const slots = await zeros(<b>0</b>);
+
+    expect(slots).toBeGreaterThan(0);
+    expect(await zeros(0)).toBe(slots);
   });
 });
