@@ -476,6 +476,258 @@ test('a sheet closes when swiped down, and opens again at once', async ({
     .toBeLessThan(844 - 200);
 });
 
+for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+  test(`a sheet with sizes grows before its content scrolls, and shrinks before it closes (${reducedMotion})`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion });
+    const finger = await fingers(page);
+    await page.goto('/components/Modal');
+    await finger.tap(
+      await centerOf(page.getByRole('button', { name: 'Show stops' })),
+    );
+    const sheet = page.getByRole('dialog', { name: /^Line 4/ });
+    const height = () => sheet.evaluate((el) => el.clientHeight);
+    const scrollTop = () =>
+      sheet.evaluate((el) => el.querySelector('section')!.scrollTop);
+    // Set by a drag, and removed when it has settled.
+    const settled = async () => {
+      await expect(sheet).toHaveJSProperty('style.height', '');
+      await expect(sheet).toHaveJSProperty('style.transform', '');
+    };
+
+    // Half of 844px.
+    await expect.poll(height).toBeCloseTo(422, -1);
+    await expect
+      .poll(async () => (await sheet.boundingBox())!.y)
+      .toBeCloseTo(422, -1);
+
+    // On a row of the list, which could scroll.
+    await finger.drag({ x: 200, y: 800 }, { x: 200, y: 500 });
+
+    await expect.poll(height).toBeGreaterThan(800);
+    await settled();
+    expect(await scrollTop()).toBe(0);
+
+    await finger.drag({ x: 200, y: 800 }, { x: 200, y: 600 });
+
+    await expect.poll(scrollTop).toBeGreaterThan(50);
+    expect(await height()).toBeGreaterThan(800);
+
+    // Down scrolls back to the top first. The next drag makes it smaller.
+    await finger.drag({ x: 200, y: 400 }, { x: 200, y: 800 });
+
+    await expect.poll(scrollTop).toBe(0);
+    expect(await height()).toBeGreaterThan(800);
+
+    await finger.drag({ x: 200, y: 300 }, { x: 200, y: 600 });
+
+    await expect.poll(height).toBeCloseTo(422, -1);
+    await settled();
+
+    await finger.drag({ x: 200, y: 450 }, { x: 200, y: 700 });
+
+    await expect(sheet).toBeHidden();
+  });
+}
+
+test('a sheet with sizes stays above the keyboard with the field in view', async ({
+  page,
+}) => {
+  const finger = await fingers(page);
+  await page.goto('/components/Modal');
+  await finger.tap(
+    await centerOf(page.getByRole('button', { name: 'Show stops' })),
+  );
+  const sheet = page.getByRole('dialog', { name: /^Line 4/ });
+  const field = sheet.getByRole('textbox', { name: 'Find a stop' });
+  await finger.tap(await centerOf(field));
+
+  await expect(field).toBeFocused();
+
+  // It keeps its height when there is room, and else fits.
+  for (const [visible, top] of [
+    [508, 86],
+    [380, 12],
+  ]) {
+    await setVisualViewport(page, visible);
+
+    await expect
+      .poll(async () => {
+        const box = (await sheet.boundingBox())!;
+        return [Math.round(box.y), Math.round(box.y + box.height)];
+      })
+      .toEqual([top, visible]);
+
+    const box = (await field.boundingBox())!;
+
+    expect(box.y).toBeGreaterThan(top);
+    expect(box.y + box.height).toBeLessThan(visible);
+  }
+
+  // Both sizes are equally tall now, so a drag up scrolls the list.
+  const content = sheet.locator('section');
+  await content.evaluate((el) =>
+    el.addEventListener('scrollend', () => (el.dataset.scrolled = 'true')),
+  );
+  await finger.drag({ x: 200, y: 340 }, { x: 200, y: 140 });
+
+  // A finger on a list that still moves goes on scrolling it.
+  await expect(content).toHaveAttribute('data-scrolled', 'true');
+  expect(await content.evaluate((el) => el.scrollTop)).toBeGreaterThan(50);
+
+  // Without the keyboard it has two heights again.
+  await setVisualViewport(page, 844);
+
+  await expect
+    .poll(async () => (await sheet.boundingBox())!.height)
+    .toBeCloseTo(422, -1);
+
+  await finger.drag({ x: 200, y: 800 }, { x: 200, y: 500 });
+
+  await expect
+    .poll(async () => (await sheet.boundingBox())!.height)
+    .toBeGreaterThan(800);
+});
+
+test('a mouse drags the handle of a sheet up and down, and a click works too', async ({
+  page,
+}) => {
+  await page.goto('/components/Modal');
+  await page.getByRole('button', { name: 'Show stops' }).click();
+  const sheet = page.getByRole('dialog', { name: /^Line 4/ });
+  const handle = sheet.getByRole('button', { name: 'Full height' });
+  const height = async () => (await sheet.boundingBox())!.height;
+  await expect
+    .poll(async () => (await sheet.boundingBox())!.y)
+    .toBeCloseTo(422, -1);
+
+  const drag = async (distance: number) => {
+    const bar = await centerOf(handle.locator('span'));
+    await page.mouse.move(bar.x, bar.y);
+    await page.mouse.down();
+    await page.mouse.move(bar.x, bar.y + distance, {
+      steps: Math.abs(distance) / 3,
+    });
+    await page.mouse.up();
+  };
+  // Small steps, so the mouse is outside the sheet before the drag starts.
+  await drag(-300);
+
+  await expect.poll(height).toBeGreaterThan(800);
+  await expect(sheet).toHaveJSProperty('style.height', '');
+  await expect(handle).toHaveAttribute('aria-pressed', 'true');
+
+  await handle.click();
+
+  await expect.poll(height).toBeCloseTo(422, -1);
+  await expect(handle).toHaveAttribute('aria-pressed', 'false');
+});
+
+for (const [from, title, label, text] of [
+  ['a button', 'Rename the album', 'Name', 'Summer trip'],
+  ['a menu', 'Rename the board', 'Board name', 'Kitchen'],
+] as const) {
+  test(`a prompt from ${from} focuses its field in the same tap, with the text selected`, async ({
+    page,
+  }) => {
+    // The page moves while the stories and the fonts load, and a tap would
+    // hit something else.
+    await page.goto('/components/Prompt', { waitUntil: 'networkidle' });
+    await page.evaluate(() => document.fonts.ready);
+    const menu = page.getByRole('button', { name: 'Board', exact: true });
+    if (from === 'a menu') {
+      // With room for the open menu. A page that scrolls to an item moves the
+      // menu, and the tap hits what is under it.
+      await menu.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+      await menu.tap();
+    }
+    const trigger =
+      from === 'a menu'
+        ? page.getByRole('menuitem', { name: 'Rename' })
+        : page.getByRole('button', { name: 'Rename album' });
+    await expect(trigger).toBeVisible();
+
+    // The last listener for the tap. iOS opens the keyboard only for a field
+    // that has focus by then.
+    await page.evaluate(() => {
+      window.addEventListener('click', () => {
+        const field = document.activeElement as HTMLInputElement;
+        document.body.dataset.selected = field.value?.slice(
+          field.selectionStart!,
+          field.selectionEnd!,
+        );
+      });
+    });
+    await trigger.tap();
+
+    await expect(page.locator('body')).toHaveAttribute('data-selected', text);
+
+    const dialog = page.getByRole('dialog', { name: title });
+
+    await expect(dialog.getByRole('textbox', { name: label })).toBeFocused();
+
+    await page.keyboard.type('Fjelltur');
+    await page.keyboard.press('Enter');
+
+    await expect(dialog).toBeHidden();
+    await expect(page.getByText('is called “Fjelltur”.')).toBeVisible();
+    if (from === 'a menu') {
+      await expect(menu).toBeFocused();
+    }
+  });
+}
+
+test('the app can set the room for the home indicator in every sheet', async ({
+  page,
+}) => {
+  const finger = await fingers(page, 34);
+  for (const [path, role, name] of [
+    ['Modal', 'button', 'Show stops'],
+    ['Picker', 'combobox', 'Fruit'],
+  ] as const) {
+    await page.goto(`/components/${path}`);
+    const trigger = page.getByRole(role, { name, exact: true });
+    await trigger.scrollIntoViewIfNeeded();
+    await finger.tap(await centerOf(trigger));
+    const sheet = page.locator('[data-dmk-modal][data-open]');
+
+    await expect(sheet).toHaveCSS('padding-bottom', '34px');
+
+    await page.evaluate(() =>
+      document.documentElement.style.setProperty('--safe-area-bottom', '0px'),
+    );
+
+    await expect(sheet).toHaveCSS('padding-bottom', '0px');
+  }
+});
+
+test('the native look of an action sheet has a close button with a big tap area', async ({
+  page,
+}) => {
+  await storybookTheme('ios', 'light')(page);
+  const finger = await fingers(page);
+  await page.goto('/components/ActionSheet');
+  await page.getByText('List', { exact: true }).first().click();
+  const more = page.getByRole('button', { name: 'More', exact: true }).first();
+  await finger.tap(await centerOf(more));
+  const sheet = page.getByRole('dialog', { name: 'Summer trip' });
+
+  await expect(sheet).toHaveCSS('border-top-left-radius', '28px');
+  await expect(sheet.getByRole('button', { name: 'Cancel' })).toHaveCount(0);
+
+  const close = sheet.getByRole('button', { name: 'Close' });
+  const box = (await close.boundingBox())!;
+
+  expect(box.width).toBeGreaterThanOrEqual(44);
+  expect(box.height).toBeGreaterThanOrEqual(44);
+
+  await finger.tap(await centerOf(close));
+
+  await expect(sheet).toBeHidden();
+  await expect(more).toBeFocused();
+});
+
 test('swiping from an action cancels the sheet without choosing it', async ({
   page,
 }) => {

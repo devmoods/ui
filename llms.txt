@@ -20,6 +20,7 @@ import {
   ActionSheetProvider,
   ConfirmProvider,
   LocaleProvider,
+  PromptProvider,
   ThemeProvider,
   ToastProvider,
   createTheme,
@@ -36,7 +37,9 @@ export function Providers({ children }: { children: ReactNode }) {
       <ThemeProvider theme={theme} allowDarkMode respectDefaultDarkMode>
         <ToastProvider>
           <ConfirmProvider>
-            <ActionSheetProvider>{children}</ActionSheetProvider>
+            <PromptProvider>
+              <ActionSheetProvider>{children}</ActionSheetProvider>
+            </PromptProvider>
           </ConfirmProvider>
         </ToastProvider>
       </ThemeProvider>
@@ -50,8 +53,8 @@ export function Providers({ children }: { children: ReactNode }) {
   It also keeps buttons, rows and options from looking pressed while a
   finger scrolls or swipes, which iOS Safari would show.
 - Include the providers for the hooks you use. `useToast` needs
-  `ToastProvider`, `useConfirm` needs `ConfirmProvider` and `useActionSheet`
-  needs `ActionSheetProvider`.
+  `ToastProvider`, `useConfirm` needs `ConfirmProvider`, `usePrompt` needs
+  `PromptProvider` and `useActionSheet` needs `ActionSheetProvider`.
 - `LocaleProvider` sets the language and region, like `nb-NO` or `en-US`.
   `DatePicker`, `DateRangePicker`, `Calendar`, `TimePicker`,
   `DateTimePicker`, `Money` and `NumberInput` follow it: date format (`20.10.2026` or `10/20/2026`), month and weekday
@@ -1935,6 +1938,10 @@ export function TaskList() {
   of visible height it uses compact spacing. A short window still leaves
   room for the home indicator. The sheet drops that padding only when the
   keyboard shrinks the visual viewport relative to the layout viewport.
+  That room is `env(safe-area-inset-bottom)`. When something in your app
+  already makes room there, like the toolbar of a native shell, set the CSS
+  variable `--safe-area-bottom` on `:root`, for example to `0px`. Every
+  sheet and drawer, and the sheet of a `Picker`, uses it instead.
   Pinch zoom leaves the sheet in place. When dismissed, it keeps its height
   and slides off screen even if the keyboard closes at the same time. The
   modal is in a portal and keeps the colors of a `ThemeScope` and the
@@ -1954,6 +1961,33 @@ export function TaskList() {
   title, like what a form is for. Screen readers read it with the title
   when the modal opens, which they do not do for text in the content. It
   scrolls with the content.
+- `Modal` as a bottom sheet has more to give an app that should feel native:
+  - `sizes={['medium', 'large']}` gives it two heights. It opens in the
+    first one. `medium` is half the screen, and `large` nearly all of it.
+    The user drags it up and down between them, also in the content, and
+    closes it from the smallest. A flick goes to the next one. The content
+    scrolls when the sheet is at its largest. The handle is a button named
+    "Full height" that the keyboard and screen readers can use (the text
+    `modal.fullHeight`), and the up and down arrows work on it. Use it for
+    a long list, or for details where the first part is often enough.
+    Without `sizes`, the height fits the content. That is best for a form or
+    a few choices. With one size, like `['large']`, the height does not
+    change with the content. It starts in the first size each time it
+    opens.
+  - `dismissDisabled` keeps any `Modal` open for now, like while it saves.
+    A swipe gives a little and springs back. Escape, a click outside and
+    the close button do nothing, and the close button shows as disabled.
+    Do not take away `onDismiss` for this, as the close button then
+    disappears, and the handle too when the sheet has only one height.
+  - `appearance="native"` is the look of a sheet in an iOS app: round
+    corners at the top, a smaller title of at most two lines, and a close
+    button on a soft circle. Set it for the whole app with
+    `createTheme({ sheet: { appearance: 'native' } })`. `useConfirm`,
+    `usePrompt`, `Dialog` and the `list` look of `useActionSheet` follow
+    it when they are a sheet. The action sheet then has the close button at
+    the top in place of Cancel. Give it a `cancelLabel` to keep that button.
+    A centered modal and a drawer look the same as before, and a
+    `ThemeScope` does not change it.
 - `Dialog`: a confirm dialog. `isOpen`, `title`, `onConfirm`, `onCancel`,
   `intent="danger"` for destructive actions. `confirmLabel` and
   `cancelLabel` set the button text; let the confirm button say what it
@@ -1961,13 +1995,14 @@ export function TaskList() {
   the confirm button shows as pending until it settles; close the dialog
   and handle errors inside `onConfirm`. Escape and a click outside call
   `onCancel`, but not while the promise runs: then Cancel does nothing (it
-  keeps focus), and the dialog can not be closed. It has no close button in the corner.
+  keeps focus), a sheet springs back when it is swiped, and the dialog can not be closed. It has no close button in the corner.
   `sheet` works as on `Modal`, and like `Modal` it keeps the colors of a `ThemeScope`.
   The `title` is its name for screen readers. Without a `title`, give it
   `aria-label`, or `aria-labelledby` with the id of a heading in it.
   Put what happens in `description` ("This can not be undone."), not in
   the children: screen readers read it with the title when the dialog
-  opens. Children are for more content, like a field.
+  opens. Children are for more content, like a field. Cancel gets focus
+  when it opens. Give `initialFocusRef` the ref of a field to start there.
 - `useConfirm()`: asks in one line, in place of `window.confirm()`.
   `await confirm({ title, description, intent, confirmLabel, cancelLabel })`
   is `true` when the user confirms, and `false` when they cancel, press
@@ -1983,6 +2018,20 @@ export function TaskList() {
   effect when you ask. Changing either keeps the same `confirm` function,
   so it won't restart an effect that depends on `confirm`. When the
   question closes, focus returns to the trigger if it is still available.
+- `usePrompt()`: asks for a text in one line, in place of
+  `window.prompt()`. `await prompt({ title, description, label,
+  defaultValue, placeholder, confirmLabel, cancelLabel, inputProps })` is
+  the text when the user confirms, and `null` when they cancel. An empty
+  text is `''`, so check for `null` and not for a falsy value. The text is
+  not trimmed. It is a sheet on phones and a dialog on larger screens. The
+  field has focus with the text selected, and Enter confirms. Without
+  `label`, the title is the name of the field. `inputProps` go to the
+  `Input`, like `type`, `inputMode`, `autoCapitalize` or `hint`. With a
+  rule like `required` or `pattern`, the user can not confirm a text that
+  breaks it. Call `prompt` directly in the event handler, before any
+  `await`: iOS only opens the keyboard when the field gets focus in the same
+  tap. The rest is like `useConfirm`: one question at a time, and it
+  always settles. For more than one field, use a `Modal` with a form.
 - `useActionSheet()` offers a choice of actions in a bottom sheet on phones
   and a compact dialog on larger screens. Give each action a unique string
   `id` and a `label`. An action can also have an `icon`, a `description`,
@@ -2258,6 +2307,67 @@ export function DeleteButton({ onDelete }: { onDelete: () => void }) {
     >
       Delete
     </Button>
+  );
+}
+```
+
+Ask for a new name:
+
+```tsx
+import { Button, usePrompt } from '@devmoods/ui';
+
+export function RenameButton({
+  name,
+  onRename,
+}: {
+  name: string;
+  onRename: (name: string) => void;
+}) {
+  const prompt = usePrompt();
+
+  async function rename() {
+    const answer = await prompt({
+      title: 'Rename the album',
+      label: 'Name',
+      defaultValue: name,
+      confirmLabel: 'Rename',
+      inputProps: { required: true, maxLength: 40 },
+    });
+    if (answer !== null) {
+      onRename(answer.trim());
+    }
+  }
+
+  return <Button onClick={rename}>Rename</Button>;
+}
+```
+
+A list in a sheet that opens at half the screen, and can be pulled up:
+
+```tsx
+import { Button, ListGroup, ListGroupItem, Modal, useModal } from '@devmoods/ui';
+
+export function StopsSheet({ stops }: { stops: string[] }) {
+  const modal = useModal();
+
+  return (
+    <>
+      <Button onClick={modal.open}>Show stops</Button>
+      <Modal
+        title="Stops"
+        sheet
+        sizes={['medium', 'large']}
+        appearance="native"
+        isOpen={modal.isOpen}
+        onDismiss={modal.dismiss}
+      >
+        <ListGroup flush aria-label="Stops">
+          {stops.map((stop) => (
+            <ListGroupItem key={stop} title={stop} />
+          ))}
+        </ListGroup>
+      </Modal>
+    </>
   );
 }
 ```
@@ -3312,6 +3422,13 @@ the components do not use the browser fallback, so nothing ticks twice.
 `useHaptic()` returns the same function for your own controls: call it
 from an event handler.
 
+Two more kinds are for your app to call: `'success'` when work is done, and
+`'error'` when it failed. The components do not call them, as only the app
+knows. In the browser, Android vibrates in a pattern for each. iOS ticks
+twice for a success and three times for an error, but only right after a
+tap, so not after a slow request. Do not count on it: show the result too,
+for example with a toast.
+
 ```tsx
 'use client';
 
@@ -3332,6 +3449,30 @@ function nativeHaptic(kind: HapticKind) {
 
 export function AppHaptics({ children }: { children: ReactNode }) {
   return <HapticsProvider haptic={nativeHaptic}>{children}</HapticsProvider>;
+}
+```
+
+```tsx
+'use client';
+
+import { Button, useHaptic, useToast } from '@devmoods/ui';
+
+export function SaveRecipe({ save }: { save: () => Promise<void> }) {
+  const haptic = useHaptic();
+  const toast = useToast();
+
+  async function onSave() {
+    try {
+      await save();
+      haptic('success');
+      toast({ title: 'The recipe is saved', intent: 'success' });
+    } catch {
+      haptic('error');
+      toast({ title: 'The recipe was not saved', intent: 'error' });
+    }
+  }
+
+  return <Button onClick={onSave}>Save</Button>;
 }
 ```
 

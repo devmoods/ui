@@ -91,7 +91,10 @@ runs the tests. Arguments go to `playwright test`, like
   while it moves only stops it, and the next tap picks the theme under the
   finger.
   A sheet closes when swiped down and
-  opens again at once, a long press on a link shows its tooltip without
+  opens again at once. A sheet with sizes grows before its content scrolls,
+  shrinks before it closes, and fits above the keyboard. A prompt focuses its
+  field in the same tap, and the native look of an action sheet has a
+  close button of at least 44px. A long press on a link shows its tooltip without
   following the link, pull to refresh loads new items, and everything that
   can be tapped in a story or a guide is at least 44px. The check
   measures what the finger hits: the visible box of a text field, and the

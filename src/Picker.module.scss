@@ -410,7 +410,7 @@
 .popover.sheet {
   --sheet-height: 100dvh;
   --sheet-inset: 0px;
-  --sheet-safe-area: env(safe-area-inset-bottom, 0px);
+  --sheet-safe-area: var(--safe-area-bottom, env(safe-area-inset-bottom, 0px));
   width: 100%;
   max-width: 640px;
   min-width: 0;

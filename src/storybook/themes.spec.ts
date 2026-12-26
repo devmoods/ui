@@ -191,6 +191,51 @@ test.each(Object.keys(themes) as ThemeKey[])(
   },
 );
 
+// The bar is all that shows of the button that changes the size of a sheet.
+test.each(Object.keys(themes) as ThemeKey[])(
+  'the handle of a sheet with sizes has 3:1 contrast in %s, light and dark',
+  (key) => {
+    const { css } = compile(path.join(__dirname, '../Modal.module.scss'));
+    const amounts = [
+      ...css.matchAll(
+        /\.handleButton(?::hover)? \.handle \{\s*background: color-mix\(in srgb, var\(--colors-primary-text\) (\d+)%, transparent\)/g,
+      ),
+    ].map((match) => Number(match[1]) / 100);
+
+    // At rest and with a mouse over it.
+    expect(amounts).toHaveLength(2);
+
+    const light: Theme = themes[key];
+    const failures: string[] = [];
+
+    for (const [mode, { tokens }] of [
+      ['light', light],
+      ['dark', getDarkTheme(key) ?? convertToDarkTheme(light)],
+      ['automatic dark', convertToDarkTheme(light)],
+    ] as const) {
+      const { gray, primaryText, surface } = tokens.colors;
+
+      // A modal is gray-05 in dark mode.
+      for (const background of [surface, gray['05']]) {
+        const panel = compositeOver(RGBAToHex(background), RGBAToHex(surface));
+        const text = compositeOver(RGBAToHex(primaryText), RGBAToHex(surface));
+
+        for (const amount of amounts) {
+          const bar = text.map(
+            (channel, i) => channel * amount + panel[i] * (1 - amount),
+          ) as unknown as RGB;
+          const ratio = rgbContrast(bar, panel);
+          if (ratio < 3) {
+            failures.push(`${mode}: ${amount} = ${ratio.toFixed(2)}`);
+          }
+        }
+      }
+    }
+
+    expect(failures).toEqual([]);
+  },
+);
+
 // The themes the Storybook tests check, light and in dark mode.
 const CANARY_THEMES = [
   'default',

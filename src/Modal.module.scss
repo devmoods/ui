@@ -171,18 +171,23 @@
 }
 
 @media (hover: hover) {
-  .closeButton:hover {
+  .closeButton:hover:not([aria-disabled='true']) {
     color: var(--colors-primary-text);
   }
 }
 
 // global.scss turns off the tap color of the browser.
-.closeButton:active:not(#{$dragged}) {
+.closeButton:active:not(#{$dragged}):not([aria-disabled='true']) {
   color: var(--colors-primary-text);
 
   svg {
     transform: scale(0.85);
   }
+}
+
+.closeButton[aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
 .closeButton:focus-visible {
@@ -242,14 +247,20 @@
 .dialog.sheet {
   --sheet-height: 100dvh;
   --sheet-inset: 0px;
-  --sheet-safe-area: env(safe-area-inset-bottom, 0px);
+  --sheet-safe-area: var(--safe-area-bottom, env(safe-area-inset-bottom, 0px));
+  // The page that shows above the sheet.
+  --sheet-top-gap: 32px;
+  --sheet-large: calc(var(--sheet-height) - var(--sheet-top-gap));
+  // Half of the whole screen, so it keeps its height when the keyboard opens.
+  // On a phone on its side that is too low for a header and some content.
+  --sheet-medium: min(max(50dvh, 280px), var(--sheet-large));
   top: auto;
   bottom: var(--sheet-inset);
   left: 0;
   right: 0;
   width: 100%;
   max-width: 640px;
-  max-height: calc(var(--sheet-height) - 32px);
+  max-height: var(--sheet-large);
   height: auto;
   margin: 0 auto;
   padding-bottom: var(--sheet-safe-area);
@@ -262,6 +273,20 @@
 
   &[data-enter] {
     transform: translateY(0);
+  }
+
+  // Not under the clock and the notch.
+  &[data-dmk-sheet-size] {
+    --sheet-top-gap: max(32px, env(safe-area-inset-top, 0px) + 12px);
+  }
+
+  // useSwipeToClose animates from one to the other.
+  &[data-dmk-sheet-size='medium'] {
+    height: var(--sheet-medium);
+  }
+
+  &[data-dmk-sheet-size='large'] {
+    height: var(--sheet-large);
   }
 
   // Its edge is the edge of the screen. Repeated class matches the dark-mode
@@ -303,7 +328,7 @@
 // A short window alone does not tell us whether a keyboard covers the
 // home indicator. Make room for the safe area by trimming the gaps.
 .dialog.sheet.compact {
-  max-height: calc(var(--sheet-height) - var(--sheet-gap));
+  --sheet-top-gap: var(--sheet-gap);
 }
 
 // Little room above a keyboard: smaller gaps, so the focused field is
@@ -338,6 +363,154 @@
   background: color-mix(in srgb, var(--colors-primary-text) 25%, transparent);
 }
 
+// The handle of a sheet with more than one size. A press makes it larger or
+// smaller, for the keyboard, a screen reader and a mouse.
+.handleButton {
+  position: absolute;
+  top: 0;
+  left: calc(50% - 36px);
+  width: 72px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: var(--cursor-pointer);
+  user-select: none;
+  touch-action: none;
+
+  // The bar is all that shows of the button, so it needs 3:1 contrast.
+  .handle {
+    background: color-mix(in srgb, var(--colors-primary-text) 65%, transparent);
+  }
+
+  &:focus-visible {
+    outline: none;
+
+    .handle {
+      outline: var(--focus-ring-width) solid var(--focus-ring-color);
+      outline-offset: 2px;
+    }
+  }
+
+  @media (hover: hover) {
+    &:hover .handle {
+      background: color-mix(
+        in srgb,
+        var(--colors-primary-text) 80%,
+        transparent
+      );
+    }
+  }
+
+  &:active:not(#{$dragged}) .handle {
+    background: var(--colors-primary-text);
+  }
+}
+
+/**
+ * The native look of a bottom sheet, like in an iOS app. After the rules for
+ * dark mode, as it has its own border and shadow there too.
+ */
+.dialog.sheet.native {
+  --modal-padding: 18px;
+  --modal-header-height: 66px;
+  --sheet-top-gap: calc(env(safe-area-inset-top, 0px) + 12px);
+  --sheet-soft: color-mix(in srgb, var(--colors-primary-text) 6%, transparent);
+  border: 0;
+  border-top: 1px solid
+    color-mix(in srgb, var(--colors-primary-text) 12%, transparent);
+  border-radius: 28px 28px 0 0;
+  box-shadow: 0 -8px 44px rgb(5 8 22 / 12%);
+
+  .header {
+    align-items: center;
+    padding-block: 16px 6px;
+    padding-inline: var(--modal-padding);
+  }
+
+  .header.hasCloseButton {
+    padding-inline-end: calc(var(--modal-padding) + 46px);
+  }
+
+  // Nothing between the title and the content, also when it scrolls.
+  .header::after,
+  .content::before {
+    display: none;
+  }
+
+  .title {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: calc(21px * var(--typography-scale, 1));
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+    text-align: start;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .handle {
+    top: 7px;
+    border-radius: 4px;
+  }
+
+  // The circle is smaller than the area that takes a tap.
+  .closeButton {
+    top: 16px;
+    right: auto;
+    inset-inline-end: calc(var(--modal-padding) - 6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border-radius: 50%;
+    background: radial-gradient(
+      closest-side,
+      var(--sheet-soft) 76%,
+      transparent 78%
+    );
+    font-size: 18px;
+  }
+
+  .content {
+    // Room for the focus ring of a field at the top.
+    padding-top: 4px;
+  }
+
+  .description {
+    color: var(--colors-gray-50);
+    font-size: calc(14px * var(--typography-scale, 1));
+  }
+}
+
+// As specific as the edges the sheet gets in dark mode.
+.dialog.sheet.native.native::after {
+  left: 0;
+  right: 0;
+  border: 0;
+}
+
+// Little room above a keyboard, like the other look.
+.dialog.sheet.native.compact {
+  --modal-header-height: 52px;
+  --sheet-top-gap: var(--sheet-gap);
+
+  .header {
+    padding-block: 8px 0;
+  }
+
+  .title {
+    -webkit-line-clamp: 1;
+  }
+
+  .closeButton {
+    top: 8px;
+  }
+}
+
 /**
  * Drawer from the left or right edge
  */
@@ -345,7 +518,7 @@
   --sheet-height: 100dvh;
   --sheet-top: 0px;
   --sheet-inset: 0px;
-  --sheet-safe-area: env(safe-area-inset-bottom, 0px);
+  --sheet-safe-area: var(--safe-area-bottom, env(safe-area-inset-bottom, 0px));
   // Above the keyboard on a phone, like the sheet. useKeyboardInset sets
   // these while it is open.
   top: var(--sheet-top);

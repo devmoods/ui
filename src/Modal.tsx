@@ -16,6 +16,7 @@ import {
   useRef,
 } from 'react';
 import { IoIosClose } from 'react-icons/io';
+import { LuX } from 'react-icons/lu';
 
 import { Backdrop } from './Backdrop';
 import { handleHoverEscape } from './hoverEscape';
@@ -31,10 +32,25 @@ import {
   usePortalPlace,
 } from './usePortalRoot';
 import { type ResponsiveValue, useResponsiveValue } from './useResponsiveValue';
+import { type SheetAppearance, useSheetAppearance } from './useSheetAppearance';
 import { useSwipeToClose } from './useSwipeToClose';
 import { useText } from './useText';
 import { cx, useForkedRef } from './utils';
 import { ViewActiveContext } from './viewActiveContext';
+
+export type { SheetAppearance };
+
+/**
+ * `medium` is about half the height of the screen, and `large` nearly all of
+ * it.
+ */
+export type SheetSize = 'medium' | 'large';
+
+// The smallest first.
+const sheetSizes: SheetSize[] = ['medium', 'large'];
+
+// Set in Modal.module.scss.
+const heightOf = (size: SheetSize) => `var(--sheet-${size})`;
 
 // Other props, like `aria-label` for a modal without `title`, go to the
 // dialog element.
@@ -79,6 +95,25 @@ export interface ModalProps extends Omit<ComponentProps<'div'>, 'title'> {
    * tablets up.
    */
   placement?: ResponsiveValue<'center' | 'bottom' | 'left' | 'right'>;
+  /**
+   * The heights a bottom sheet can have. It opens in the first one. With
+   * both, the user drags it up and down between them, or uses the handle,
+   * which is then a button. Dragged down from the smallest it closes.
+   * Without it, the height fits the content. Only for a sheet.
+   */
+  sizes?: SheetSize[];
+  /**
+   * Keep the modal open for now, for example while it saves. A swipe gives a
+   * little and springs back. Escape, a click outside and the close button do
+   * nothing. The close button still shows, as disabled.
+   */
+  dismissDisabled?: boolean;
+  /**
+   * The look of a bottom sheet. `native` is like in an iOS app. Set it for the
+   * whole app with `sheet.appearance` in the theme. Defaults to that, or
+   * `default`. Only for a sheet.
+   */
+  appearance?: SheetAppearance;
 }
 
 export function Modal({
@@ -94,10 +129,15 @@ export function Modal({
   hideCloseButton = false,
   sheet = false,
   placement: placementProp,
+  sizes,
+  dismissDisabled = false,
+  appearance,
   ref,
   ...props
 }: ModalProps) {
-  const hideOnInteractOutside = hideOnInteractOutsideProp ?? !!onDismiss;
+  const canDismiss = !!onDismiss && !dismissDisabled;
+  const hideOnInteractOutside =
+    !dismissDisabled && (hideOnInteractOutsideProp ?? !!onDismiss);
   const sheetValue = useResponsiveValue(sheet);
   const placementValue = useResponsiveValue(placementProp ?? 'center');
   const placement =
@@ -108,6 +148,25 @@ export function Modal({
   // keyboard on a phone, and slide in and out.
   const isEdge = isSheet || isDrawer;
   const hasCloseButton = !!onDismiss && !hideCloseButton;
+  const isNative = useSheetAppearance(appearance) === 'native' && isSheet;
+
+  // The size the user picked. Each time it opens it has the first size.
+  const [pickedSize, setPickedSize] = useState<SheetSize | null>(null);
+  const [wasOpen, setWasOpen] = useState(isOpen);
+  if (isOpen !== wasOpen) {
+    setWasOpen(isOpen);
+    if (isOpen) {
+      setPickedSize(null);
+    }
+  }
+  const size =
+    isSheet && sizes?.length
+      ? pickedSize && sizes.includes(pickedSize)
+        ? pickedSize
+        : sizes[0]
+      : undefined;
+  const ownSizes = sheetSizes.filter((name) => sizes?.includes(name));
+  const canResize = size != null && ownSizes.length > 1;
   const t = useText();
   // In a portal, the modal is not inside a ThemeScope in the DOM.
   const themeScope = use(ThemeScopeContext);
@@ -122,7 +181,7 @@ export function Modal({
   // A popup inside the modal gets Escape first. Without a dismiss handler
   // prevent the browser from closing the surrounding native dialog.
   useEffect(() => {
-    if (!isOpen || onDismiss || !place.found) {
+    if (!isOpen || canDismiss || !place.found) {
       return;
     }
     const win = place.root?.ownerDocument.defaultView ?? window;
@@ -163,7 +222,7 @@ export function Modal({
       win.removeEventListener('keydown', preventDismiss);
       win.removeEventListener('cancel', onCancel, true);
     };
-  }, [isOpen, onDismiss, place.root, place.found]);
+  }, [isOpen, canDismiss, place.root, place.found]);
 
   // `description={cond && 'Text'}` gives false. It must not leave an empty
   // description and a gap.
@@ -180,7 +239,7 @@ export function Modal({
   // Swipe the sheet down, or a drawer toward its edge, to close it. The
   // content takes the swipe only when it can not scroll that way, and only
   // by touch, so a mouse can still select text in it.
-  const isSwipeable = isEdge && !!onDismiss;
+  const isSwipeable = isEdge && (!!onDismiss || canResize);
   const swipe = useSwipeToClose({
     enabled: isSwipeable && isOpen && use(ViewActiveContext) !== false,
     onClose: () => onDismiss?.(),
@@ -191,6 +250,18 @@ export function Modal({
     // A sheet slides out past the keyboard. A drawer slides out sideways.
     closeInset: isSheet ? keyboardInset.bottom : 0,
     rubberBand: true,
+    locked: !canDismiss,
+    sizes:
+      size != null
+        ? {
+            heights: ownSizes.map(heightOf),
+            current: heightOf(size),
+            onChange: (height) =>
+              setPickedSize(
+                ownSizes.find((name) => heightOf(name) === height)!,
+              ),
+          }
+        : undefined,
   });
   // The content takes only touch, so a mouse can select text in it.
   // React also sends events from a modal opened inside this one through
@@ -240,6 +311,9 @@ export function Modal({
               // again when onDismiss keeps it open, and lands on top of a dialog
               // that onDismiss opened.
               e.preventDefault();
+              if (dismissDisabled) {
+                return;
+              }
               escape.onOpenChange(false);
               onDismiss?.();
             }}
@@ -258,12 +332,14 @@ export function Modal({
             // useHotkeys waits while it is open.
             data-dmk-modal=""
             {...stack}
+            data-dmk-sheet-size={size}
             hideOnInteractOutside={hideOnInteractOutside}
-            hideOnEscape={onDismiss ? escape.hideOnEscape : false}
+            hideOnEscape={canDismiss ? escape.hideOnEscape : false}
             className={cx(
               styles.dialog,
               styles.withTitle,
               isSheet && styles.sheet,
+              isNative && styles.native,
               isDrawer && styles.drawer,
               isDrawer && styles[placement],
               keyboardInset.compact && styles.compact,
@@ -285,7 +361,7 @@ export function Modal({
               )}
               {...(isSwipeable ? headerSwipe : {})}
             >
-              {isSwipeable && isSheet && (
+              {isSwipeable && isSheet && !canResize && (
                 <div className={styles.handle} aria-hidden="true" />
               )}
               {!isEmptyNode(title) && (
@@ -301,9 +377,42 @@ export function Modal({
                 aria-label={t('close')}
                 className={styles.closeButton}
                 style={{ display: hasCloseButton ? undefined : 'none' }}
+                // It keeps its focus, so the keyboard stays in the modal.
+                {...(dismissDisabled && {
+                  disabled: true,
+                  accessibleWhenDisabled: true,
+                })}
               >
-                <IoIosClose />
+                {isNative ? <LuX /> : <IoIosClose />}
               </Ariakit.DialogDismiss>
+
+              {/* After the close button, so that one still gets focus first. */}
+              {canResize && (
+                <button
+                  type="button"
+                  className={styles.handleButton}
+                  aria-label={t('modal.fullHeight')}
+                  aria-pressed={size === 'large'}
+                  // It is close to the edge, so a mouse that drags it up
+                  // leaves the header before the swipe has started.
+                  onPointerDown={(event) =>
+                    event.currentTarget.setPointerCapture?.(event.pointerId)
+                  }
+                  onClick={() =>
+                    setPickedSize(size === 'large' ? 'medium' : 'large')
+                  }
+                  onKeyDown={(event) => {
+                    if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+                      event.preventDefault();
+                      setPickedSize(
+                        event.key === 'ArrowUp' ? 'large' : 'medium',
+                      );
+                    }
+                  }}
+                >
+                  <span className={styles.handle} />
+                </button>
+              )}
             </header>
             <section
               ref={isEdge && isOpen ? watchSheetContent : undefined}

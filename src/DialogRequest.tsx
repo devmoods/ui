@@ -169,7 +169,7 @@ function returnFocusRef(field: Element) {
 // The providers share one set of listeners.
 let listeners = 0;
 
-// Shared by useConfirm and useActionSheet. Each provider has its own
+// Shared by useConfirm, usePrompt and useActionSheet. Each provider has its own
 // pending request and its own answer for cancellation.
 export function DialogRequestProvider<Options, Result>({
   context: Request,

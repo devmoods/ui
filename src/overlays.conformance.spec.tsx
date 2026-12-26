@@ -32,6 +32,7 @@ import { MobileNavigationStack } from './MobileNavigationStack';
 import { Modal } from './Modal';
 import { Picker } from './Picker';
 import { Popover } from './Popover';
+import { PromptProvider, usePrompt } from './Prompt';
 import {
   ResponsiveSidebarAppHeader,
   ResponsiveSidebarAppLayout,
@@ -99,6 +100,15 @@ function AskButton() {
   const confirm = useConfirm();
   return (
     <button type="button" onClick={() => confirm({ title: 'Overlay' })}>
+      Open
+    </button>
+  );
+}
+
+function PromptButton() {
+  const prompt = usePrompt();
+  return (
+    <button type="button" onClick={() => prompt({ title: 'Overlay' })}>
       Open
     </button>
   );
@@ -265,6 +275,16 @@ const overlays: Overlay[] = [
     name: 'Confirm',
     render: () => <AskButton />,
     wrapper: ConfirmProvider,
+    open: async (user) => {
+      await user.click(trigger());
+      return findPopup('dialog', 'Overlay');
+    },
+    isOpen: () => visible('dialog', 'Overlay'),
+  },
+  {
+    name: 'Prompt',
+    render: () => <PromptButton />,
+    wrapper: PromptProvider,
     open: async (user) => {
       await user.click(trigger());
       return findPopup('dialog', 'Overlay');
@@ -486,6 +506,7 @@ test('every popup is checked', () => {
     'Dialog',
     'ImageLightbox',
     'Confirm',
+    'Prompt',
     'ActionSheet',
     'ActionSheet grouped',
     'Popover',
@@ -662,6 +683,7 @@ const modalOverlays = [
   'Dialog',
   'ImageLightbox',
   'Confirm',
+  'Prompt',
   'ActionSheet',
   'ActionSheet grouped',
 ];
