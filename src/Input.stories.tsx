@@ -226,7 +226,9 @@ export function SignIn() {
           <Button type="submit" size="l">
             Sign in
           </Button>
-          <a href="#forgot-password">Forgot your password?</a>
+          <Button as="a" variant="text" href="#forgot-password">
+            Forgot your password?
+          </Button>
         </Stack>
       </form>
     </Card>

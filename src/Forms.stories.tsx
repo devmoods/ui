@@ -1,4 +1,5 @@
 import styles from './Forms.stories.module.scss';
+import inputStyles from './Input.stories.module.scss';
 
 import { useId, useState, type SubmitEventHandler } from 'react';
 import { HiOutlineEye, HiOutlineEyeSlash } from 'react-icons/hi2';
@@ -193,7 +194,7 @@ export function SignIn() {
               aria-label="Show password"
               aria-pressed={showPassword.value}
               variant="text"
-              className={styles.eye}
+              className={inputStyles.iconButton}
               onClick={showPassword.toggle}
             >
               {showPassword.value ? (
@@ -206,7 +207,9 @@ export function SignIn() {
         />
         <div className={styles.between}>
           <Checkbox name="remember">Keep me signed in</Checkbox>
-          <a href="#reset-password">Forgot password?</a>
+          <Button as="a" variant="text" href="#reset-password">
+            Forgot password?
+          </Button>
         </div>
         <Button type="submit">Sign in</Button>
       </Stack>
