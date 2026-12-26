@@ -47,7 +47,7 @@ function hasNewDownload(
       Object.getOwnPropertyDescriptor(owner, Symbol.toStringTag)?.value;
     if (
       typeof tag !== 'string' ||
-      /^(ArrayBuffer|SharedArrayBuffer|Blob|File|FormData|Headers|Request|Response|ReadableStream)$/.test(
+      /^(ArrayBuffer|SharedArrayBuffer|Blob|File|FormData|Headers|ImageBitmap|Request|Response|ReadableStream)$/.test(
         tag,
       )
     ) {
