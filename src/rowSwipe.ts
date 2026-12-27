@@ -366,9 +366,11 @@ export function createRowSwipe(row: HTMLElement, options: RowSwipeOptions) {
     doc.defaultView!.addEventListener(
       'keydown',
       (event) => {
-        if (event.key === 'Tab') {
-          isTabbing = true;
+        // Other keys can scroll, like Page Down. Shift comes before Shift+Tab.
+        if (event.key !== 'Shift') {
+          isTabbing = event.key === 'Tab';
         }
+
         if (event.key === 'Escape') {
           // Not also the dialog around the list.
           event.preventDefault();

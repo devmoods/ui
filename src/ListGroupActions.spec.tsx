@@ -403,11 +403,20 @@ describe('an open row', () => {
     const user = userEvent.setup();
     render(<Messages onSelect={() => {}} />);
 
-    for (const scroll of [fireEvent.wheel, fireEvent.pointerDown]) {
+    const scrolls = [
+      fireEvent.wheel,
+      fireEvent.pointerDown,
+      (element: Element) => fireEvent.keyDown(element, { key: 'PageDown' }),
+    ];
+
+    for (const scroll of scrolls) {
       openKari();
       act(() => screen.getByRole('button', { name: 'Pin' }).focus());
       await user.tab();
+      // The page can still scroll when Shift+Tab starts.
+      await user.keyboard('{Shift>}');
       fireEvent.scroll(document);
+      await user.keyboard('{/Shift}');
 
       expect(screen.getByRole('button', { name: 'Delete' })).toHaveFocus();
       expect(isOpen('Kari')).toBe(true);
