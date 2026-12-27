@@ -123,6 +123,9 @@
 // Not for a field in the bar itself. A field in one view of a navigation
 // stack does not count for the bar in another.
 @mixin away {
+  // Read by the component.
+  --FloatingPlace-isAway: 1;
+
   transform: var(--FloatingPlace-away, none);
   visibility: hidden;
   transition:
@@ -139,7 +142,7 @@
 
 // A field in a dialog or a menu over the page does not count either. The page
 // is hidden behind it anyway, and focus must be able to go back to the button
-// that opened it. The same layers as in the component.
+// that opened it.
 $field: ':read-write:focus';
 $view: ':global([data-dmk-navigation-view])';
 $layer: ':is(dialog, [popover], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"])';

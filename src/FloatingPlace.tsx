@@ -8,10 +8,6 @@ import { cx } from './utils';
 // How often to see if it has faded away, in ms.
 const FADE_CHECK = 100;
 
-// The same as in the CSS. What lies over a page and has focus of its own.
-const LAYER =
-  'dialog, [popover], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]';
-
 /**
  * Where FloatingBar and FloatingButton are: at the bottom of the page, over
  * the content.
@@ -85,48 +81,33 @@ export function FloatingPlace({
   }, []);
 
   // CSS hides it while a text field has focus, but only after it has faded.
-  // Tab must not reach it before that.
+  // Tab must not reach it before that. Only the CSS knows which fields count.
   useSafeLayoutEffect(() => {
     const place = ref.current!;
-    const page =
-      place.closest(`[data-dmk-navigation-view], ${LAYER}`) ??
-      place.getRootNode();
+    const root = place.getRootNode();
     let timer: ReturnType<typeof setInterval> | undefined;
 
-    const allowFocus = () => {
-      clearInterval(timer);
-      place.inert = false;
-    };
-    const onFocusIn = ({ target }: Event) => {
-      const field = target as Element;
-      // The same fields as in the CSS.
-      if (
-        !field.matches(':read-write') ||
-        place.contains(field) ||
-        field.closest(LAYER) !== place.closest(LAYER)
-      ) {
-        return;
-      }
+    const update = () => {
+      const style = getComputedStyle(place);
+      const isFading =
+        style.getPropertyValue('--FloatingPlace-isAway').trim() === '1' &&
+        style.visibility !== 'hidden';
 
+      place.inert = isFading;
       clearInterval(timer);
-      place.inert = true;
-      // From when CSS has hidden it, CSS also shows it again. Not only when
-      // the field loses focus, as there is no event for that when it is
-      // removed.
-      timer = setInterval(() => {
-        const isHidden = getComputedStyle(place).visibility === 'hidden';
-        if (isHidden || !field.matches(':read-write:focus')) {
-          allowFocus();
-        }
-      }, FADE_CHECK);
+      if (isFading) {
+        // There is no event when a field with focus is removed.
+        timer = setInterval(update, FADE_CHECK);
+      }
     };
-    page.addEventListener('focusin', onFocusIn);
-    page.addEventListener('focusout', allowFocus);
+    root.addEventListener('focusin', update);
+    root.addEventListener('focusout', update);
 
     return () => {
-      page.removeEventListener('focusin', onFocusIn);
-      page.removeEventListener('focusout', allowFocus);
-      allowFocus();
+      root.removeEventListener('focusin', update);
+      root.removeEventListener('focusout', update);
+      clearInterval(timer);
+      place.inert = false;
     };
   }, []);
 

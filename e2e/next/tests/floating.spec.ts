@@ -360,6 +360,30 @@ for (const [opener, title] of [
   });
 }
 
+test('a bar in a modal can be used while a view in the modal has focus', async ({
+  page,
+}) => {
+  await expectCleanHydration(page, '/floating/modal');
+  await page.getByRole('button', { name: 'New note' }).click();
+  const sheetBar = page.getByLabel('Bar in sheet');
+  await expect(sheetBar).toBeVisible();
+
+  // Like a MobileNavigationStack next to the bar.
+  await page.getByRole('dialog').evaluate((dialog) => {
+    const view = document.createElement('div');
+    view.dataset.dmkNavigationView = '';
+    const field = document.createElement('input');
+    view.append(field);
+    dialog.append(view);
+    field.focus({ preventScroll: true });
+  });
+
+  await expect(sheetBar).toBeVisible();
+  expect(
+    await sheetBar.evaluate((element) => element.closest('[inert]')),
+  ).toBeNull();
+});
+
 test('they follow new padding on a page with a fixed height', async ({
   page,
 }) => {
