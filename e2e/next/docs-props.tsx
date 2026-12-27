@@ -89,4 +89,5 @@ export const props = {
   StopsSheet: { stops: ['Stortinget', 'Grønland'] },
   SaveRecipe: { save: async () => {} },
   ImportStatus: { id: '1' },
+  ProductPage: { id: '1' },
 };
