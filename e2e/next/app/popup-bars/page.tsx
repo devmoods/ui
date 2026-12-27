@@ -90,6 +90,7 @@ export default function Page() {
       <Stack spacing="s" style={{ padding: '80px 16px', height: 2000 }}>
         <Button onClick={() => setPopup('sheet')}>Sheet</Button>
         <Button onClick={() => setPopup('center')}>Center</Button>
+        <Button onClick={() => setPopup('auto')}>Auto</Button>
         <Button onClick={() => setPopup('drawer')}>Drawer</Button>
         <Button onClick={() => setPopup('palette')}>Palette</Button>
         <Button onClick={() => setPopup('lightbox')}>Lightbox</Button>
@@ -122,8 +123,22 @@ export default function Page() {
           On top of the sheet
         </Modal>
       </Modal>
-      <Modal title="Center" isOpen={popup === 'center'} onDismiss={close}>
-        In the middle
+      {/* The class is for a z-index from the test. */}
+      <Modal
+        title="Center"
+        className="app-modal"
+        isOpen={popup === 'center'}
+        onDismiss={close}
+      >
+        <Button onClick={close}>Save</Button>
+      </Modal>
+      <Modal
+        title="Auto"
+        style={{ zIndex: 'auto' }}
+        isOpen={popup === 'auto'}
+        onDismiss={close}
+      >
+        <Button onClick={close}>Save</Button>
       </Modal>
       <Modal
         title="Drawer"

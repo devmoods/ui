@@ -410,6 +410,13 @@ $list-padding: 4px;
   }
 }
 
+// Ariakit's own element around the sheet, which is its layer. Ariakit copies
+// the z-index of the sheet to it when the sheet opens. If the styles have not
+// loaded yet, that is `auto`, and the backdrop would cover the sheet.
+.sheetWrapper {
+  z-index: var(--z-index-9) !important;
+}
+
 .popover.sheet {
   --sheet-height: 100dvh;
   --sheet-inset: 0px;

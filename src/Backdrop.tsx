@@ -24,27 +24,69 @@ export function Backdrop({ isOpen, ref, ...props }: BackdropProps) {
     [isOpen],
   );
 
-  // Ariakit copies the z-index of the popup to the backdrop, but only when the
-  // popup mounts. If the stylesheets have not loaded yet, that is `auto`, and
-  // the header of the page stays on top of the backdrop. So copy it again while
-  // the popup is open. No dependencies: for a popup that mounts open, Ariakit
-  // does it in a later render with the same props.
+  // After each render, as Ariakit writes `auto` again in a later render for a
+  // popup that mounts open.
   useEffect(() => {
-    const backdrop = backdropRef.current!;
-    // Suspense takes it out of the page while it shows its fallback.
-    const popup = isOpen && backdrop.isConnected && getPopup(backdrop);
-    if (!popup) {
-      return;
-    }
-
-    const { zIndex } = getComputedStyle(popup);
-    // Still not loaded. Then the class of the backdrop sets it.
-    const next = zIndex === 'auto' ? '' : zIndex;
-    // `dimSafariBars` looks again after each write.
-    if (backdrop.style.zIndex !== next) {
-      backdrop.style.zIndex = next;
+    if (isOpen) {
+      matchPopupLayer(backdropRef.current!);
     }
   });
 
+  // The styles can also load while the popup is open.
+  useEffect(
+    () => (isOpen ? watchStylesheets(backdropRef.current!) : undefined),
+    [isOpen],
+  );
+
   return <div {...props} ref={forkedRef} />;
+}
+
+/**
+ * Puts the backdrop on the layer of its popup. Ariakit copies the z-index of
+ * the popup, but only when the popup mounts. If the stylesheets have not loaded
+ * yet, that is `auto`, and then the header of the page stays on top of the
+ * backdrop. An `auto` is copied too: on another layer than its popup, the
+ * backdrop would take the taps on it.
+ */
+function matchPopupLayer(backdrop: HTMLElement) {
+  // Suspense takes it out of the page while it shows its fallback.
+  const popup = backdrop.isConnected && getPopup(backdrop);
+  if (!popup) {
+    return;
+  }
+
+  const { zIndex } = getComputedStyle(popup);
+  // `dimSafariBars` looks again after each write.
+  if (backdrop.style.zIndex !== zIndex) {
+    backdrop.style.zIndex = zIndex;
+  }
+}
+
+/** Matches the layer again when a stylesheet loads, until the cleanup. */
+function watchStylesheets(backdrop: HTMLElement) {
+  let frame = 0;
+
+  const onLoad = ({ target }: Event) => {
+    if (['LINK', 'STYLE'].includes((target as Element).tagName)) {
+      cancelAnimationFrame(frame);
+      // The app can turn the stylesheet on in its own load handler.
+      frame = requestAnimationFrame(() => matchPopupLayer(backdrop));
+    }
+  };
+
+  // In a web component, the shadow root has stylesheets of its own. Safari
+  // also waits for a stylesheet that fails.
+  const roots = new Set([backdrop.ownerDocument, backdrop.getRootNode()]);
+  for (const root of roots) {
+    root.addEventListener('load', onLoad, true);
+    root.addEventListener('error', onLoad, true);
+  }
+
+  return () => {
+    cancelAnimationFrame(frame);
+    for (const root of roots) {
+      root.removeEventListener('load', onLoad, true);
+      root.removeEventListener('error', onLoad, true);
+    }
+  };
 }

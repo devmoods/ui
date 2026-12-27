@@ -1234,6 +1234,7 @@ export function Picker(props: PickerProps) {
           wrapperProps={
             isSheet
               ? {
+                  className: styles.sheetWrapper,
                   style: {
                     position: 'fixed',
                     inset: 'auto 0 0 0',

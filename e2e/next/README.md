@@ -349,8 +349,9 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
 - `tests/slider.spec.ts`: the colored track of a `Slider` without a `value`
   follows the value when new limits or a new step move it.
 - `tests/popup-late-styles.spec.ts`: the backdrop of a popup covers the header
-  of the page, also when the CSS loads after the page has hydrated. Runs in
-  Chromium and WebKit.
+  of the page, also when the CSS loads after the page has hydrated, and never
+  the popup itself: a modal or a `Picker` that is open before the CSS loads,
+  and a modal with `z-index: auto`, can be used. Runs in Chromium and WebKit.
 - `tests/modal-stack.spec.ts`: a `Dialog` or `CommandPalette` beside an
   open `Modal`, not inside it, is on top and can be clicked. Escape, Cancel
   and a click on the backdrop close only the one on top, and focus goes
