@@ -30,6 +30,9 @@ const RUBBER_BAND_LIMIT = 60;
 const RUBBER_BAND_STIFFNESS = 0.55;
 // The browser sends the click from a touch a little after the finger goes up.
 const CLICK_AFTER_RELEASE = 1000; // ms
+// Frames without a scroll before the scroll to a focused button is over, or
+// was not needed. Frames, not time, so a busy page does not end it early.
+const FOCUS_SCROLL_FRAMES = 10;
 
 // A drag that starts on these selects text or moves a value.
 const NO_SWIPE =
@@ -369,13 +372,31 @@ export function createRowSwipe(row: HTMLElement, options: RowSwipeOptions) {
     whileOpen = new AbortController();
     const listen = { capture: true, signal: whileOpen.signal };
     // The browser scrolls to a button that gets focus with Tab, when it is
-    // behind the edge of the screen. The row must stay open for that scroll.
-    let isTabbing = false;
+    // behind the edge of the screen. The row must stay open for that scroll,
+    // but not for a later one.
+    let framesLeft = 0;
+    let frame = 0;
+    const endFocusScroll = () => {
+      framesLeft = 0;
+      cancelAnimationFrame(frame);
+    };
+    const countFrame = () => {
+      framesLeft -= 1;
+      if (framesLeft > 0) {
+        frame = requestAnimationFrame(countFrame);
+      }
+    };
+    const expectFocusScroll = () => {
+      endFocusScroll();
+      framesLeft = FOCUS_SCROLL_FRAMES;
+      frame = requestAnimationFrame(countFrame);
+    };
+    whileOpen.signal.addEventListener('abort', endFocusScroll);
 
     doc.addEventListener(
       'pointerdown',
       (event) => {
-        isTabbing = false;
+        endFocusScroll();
         const target = event.composedPath()[0] as Element;
         if (
           panel?.contains(target) ||
@@ -403,21 +424,19 @@ export function createRowSwipe(row: HTMLElement, options: RowSwipeOptions) {
       },
       listen,
     );
-    doc.addEventListener(
-      'wheel',
-      () => {
-        isTabbing = false;
-      },
-      { ...listen, passive: true },
-    );
+    doc.addEventListener('wheel', endFocusScroll, { ...listen, passive: true });
     doc.addEventListener(
       'scroll',
       (event) => {
-        const isForFocus =
-          isTabbing && panel?.contains(focusedElement() ?? null);
-        if (!isForFocus && (event.target as Node).contains(row)) {
-          close();
+        if (!(event.target as Node).contains(row)) {
+          return;
         }
+        if (framesLeft > 0 && panel?.contains(focusedElement() ?? null)) {
+          // It can be a smooth scroll, with more to come.
+          framesLeft = FOCUS_SCROLL_FRAMES;
+          return;
+        }
+        close();
       },
       { ...listen, passive: true },
     );
@@ -425,8 +444,10 @@ export function createRowSwipe(row: HTMLElement, options: RowSwipeOptions) {
       'keydown',
       (event) => {
         // Other keys can scroll, like Page Down. Shift comes before Shift+Tab.
-        if (event.key !== 'Shift') {
-          isTabbing = event.key === 'Tab';
+        if (event.key === 'Tab') {
+          expectFocusScroll();
+        } else if (event.key !== 'Shift') {
+          endFocusScroll();
         }
 
         if (event.key === 'Escape') {

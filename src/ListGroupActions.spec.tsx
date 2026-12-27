@@ -400,36 +400,85 @@ describe('an open row', () => {
   });
 
   // The browser scrolls to a button that is behind the edge of the screen.
-  test('stays open when Tab in it scrolls the page, until the user scrolls', async () => {
-    const user = userEvent.setup();
-    render(<Messages onSelect={() => {}} />);
+  describe('with Tab to one of its buttons', () => {
+    const deleteButton = () => screen.getByRole('button', { name: 'Delete' });
+    const passFrames = (count: number) => {
+      for (let i = 0; i < count; i++) {
+        vi.advanceTimersToNextFrame();
+      }
+    };
 
-    const scrolls = [
-      fireEvent.wheel,
-      fireEvent.pointerDown,
-      (element: Element) => fireEvent.keyDown(element, { key: 'PageDown' }),
-    ];
-
-    for (const scroll of scrolls) {
+    async function tabToDelete() {
+      const user = userEvent.setup();
+      render(<Messages onSelect={() => {}} />);
       openKari();
       act(() => screen.getByRole('button', { name: 'Pin' }).focus());
+      vi.useFakeTimers({
+        toFake: ['requestAnimationFrame', 'cancelAnimationFrame'],
+      });
+
       await user.tab();
+
+      expect(deleteButton()).toHaveFocus();
+      return user;
+    }
+
+    test('stays open for each step of the scroll to it', async () => {
+      const user = await tabToDelete();
+
+      for (let step = 0; step < 5; step++) {
+        passFrames(6);
+        fireEvent.scroll(document);
+      }
+
+      expect(isOpen('Kari')).toBe(true);
+
       // The page can still scroll when Shift+Tab starts.
       await user.keyboard('{Shift>}');
       fireEvent.scroll(document);
-      await user.keyboard('{/Shift}');
 
-      expect(screen.getByRole('button', { name: 'Delete' })).toHaveFocus();
       expect(isOpen('Kari')).toBe(true);
+    });
 
-      scroll(screen.getByRole('button', { name: 'Delete' }));
+    test('closes with a later scroll when it was in view already', async () => {
+      await tabToDelete();
+      passFrames(10);
+
+      fireEvent.scroll(document);
+
+      expect(isOpen('Kari')).toBe(false);
+    });
+
+    test('closes with a later scroll when the scroll to it is over', async () => {
+      await tabToDelete();
+      fireEvent.scroll(document);
+      passFrames(10);
 
       expect(isOpen('Kari')).toBe(true);
 
       fireEvent.scroll(document);
 
       expect(isOpen('Kari')).toBe(false);
-    }
+    });
+
+    test.each([
+      ['the wheel', () => fireEvent.wheel(deleteButton())],
+      ['a finger', () => fireEvent.pointerDown(deleteButton(), pointer())],
+      [
+        'Page Down',
+        () => fireEvent.keyDown(deleteButton(), { key: 'PageDown' }),
+      ],
+    ])('closes at once when the user scrolls with %s', async (_, start) => {
+      await tabToDelete();
+
+      start();
+
+      expect(isOpen('Kari')).toBe(true);
+
+      fireEvent.scroll(document);
+
+      expect(isOpen('Kari')).toBe(false);
+    });
   });
 
   test('closes with Escape, and only that', () => {

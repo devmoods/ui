@@ -82,6 +82,23 @@ const middleOf = async (row: Locator) => {
   return box.y + box.height / 2;
 };
 
+/**
+ * Waits until the page has not scrolled for 30 frames. An open row waits for
+ * fewer of them (`FOCUS_SCROLL_FRAMES`), so a slow machine sees the same.
+ */
+const waitForStill = (page: Page) =>
+  page.evaluate(async () => {
+    let last = window.scrollY;
+
+    for (let still = 0; still < 30; still++) {
+      await new Promise(requestAnimationFrame);
+      if (window.scrollY !== last) {
+        last = window.scrollY;
+        still = 0;
+      }
+    }
+  });
+
 const phone = {
   viewport: { width: 390, height: 844 },
   isMobile: true,
@@ -405,6 +422,39 @@ test.describe('layouts', () => {
       await expect(read).toBeInViewport({ ratio: 1 });
       await expect(read).toBeFocused();
       await expect(row).toHaveAttribute('data-swipe-row', 'open');
+
+      // That scroll is over, so the next one closes the row.
+      await waitForStill(page);
+      await expect(row).toHaveAttribute('data-swipe-row', 'open');
+      await page.evaluate(() => window.scrollBy(0, -5));
+
+      await expect(row).toHaveAttribute('data-swipe-row', '');
+    });
+
+    test('a row in view closes with a scroll after Tab', async ({ page }) => {
+      const row = page
+        .getByRole('list', { name: 'Fields' })
+        .getByRole('listitem');
+      // All of the row is in view, and the page can scroll.
+      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      await row
+        .getByRole('button', { name: 'Start' })
+        .evaluate((button) => button.focus({ preventScroll: true }));
+      const before = await page.evaluate(() => window.scrollY);
+
+      await (await finger(page, row, 130)).drag(-110);
+      await page.keyboard.press('Tab');
+
+      await expect(
+        row.getByRole('button', { name: 'Read', exact: true }),
+      ).toBeFocused();
+      await waitForStill(page);
+      expect(await page.evaluate(() => window.scrollY)).toBe(before);
+      await expect(row).toHaveAttribute('data-swipe-row', 'open');
+
+      await page.evaluate(() => window.scrollBy(0, -5));
+
+      await expect(row).toHaveAttribute('data-swipe-row', '');
     });
   });
 });
