@@ -32,6 +32,23 @@ test('fields set the form tokens, and the same tokens in colors win', () => {
   expect(formsShadow).toBe(createTheme({}).tokens.colors.formsShadow);
 });
 
+test('an app can still have tokens of its own in the new groups', () => {
+  const theme = createTheme({
+    fields: { labelGap: '4px' },
+    mobilePage: { headerGap: '8px' },
+  });
+  // Also a test that they still compile without a cast.
+  const labelGap: string = theme.tokens.fields.labelGap;
+  const headerGap: string = theme.tokens.mobilePage.headerGap;
+
+  expect([labelGap, headerGap]).toEqual(['4px', '8px']);
+  expect(getThemeVariables(theme)).toMatchObject({
+    'fields-label-gap': '4px',
+    'mobile-page-header-gap': '8px',
+    'colors-forms-padding': '10px',
+  });
+});
+
 test('a theme without the new tokens resets them, so a nested one keeps the default look', () => {
   expect(getThemeVariables(createTheme({}))).toMatchObject({
     'button-pressed-scale': 'initial',

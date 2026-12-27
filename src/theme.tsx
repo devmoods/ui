@@ -199,6 +199,8 @@ export interface ThemeDefinition {
     radius?: string;
     /** A CSS `box-shadow`. Default: a small shadow. */
     shadow?: string;
+    /** Tokens of the app itself, from before this group had a meaning. */
+    [token: string]: unknown;
   };
   mobilePage?: {
     /**
@@ -207,6 +209,8 @@ export interface ThemeDefinition {
      * behind the notch. Default: `colors.surface`.
      */
     background?: string;
+    /** Tokens of the app itself, from before this group had a meaning. */
+    [token: string]: unknown;
   };
   actionSheet?: {
     /**
@@ -261,7 +265,6 @@ type ThemeOptionKey =
   | 'borders'
   | 'typography'
   | 'button'
-  | 'fields'
   | 'segmentedControl'
   | 'zIndex'
   | 'breakpoints';
@@ -1159,6 +1162,8 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
     id,
     tokens: {
       ...customTokens,
+      // Kept, as an app can have tokens of its own in a group with this name.
+      ...(fieldsOverrides && { fields: fieldsOverrides }),
       ...(segmentedControl != null && {
         segmentedControl: normalizeSegmentedControl(
           segmentedControl as SegmentedControlTokens,
