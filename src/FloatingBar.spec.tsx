@@ -135,3 +135,24 @@ test('works in the tests of an app, where jsdom has no ResizeObserver', () => {
     vi.unstubAllGlobals();
   }
 });
+
+test('in a list that scrolls itself, the toolbar of the page does not lift it', () => {
+  const list = (overflow: string) => (
+    <div style={{ overflow }}>
+      <FloatingBar data-testid="bar">14 notes</FloatingBar>
+    </div>
+  );
+  const toolbarOf = () =>
+    placeOf(screen.getByTestId('bar')).style.getPropertyValue(
+      '--FloatingPlace-toolbar',
+    );
+  const { unmount } = render(list('auto'));
+
+  expect(toolbarOf()).toBe('0px');
+
+  unmount();
+  render(list('visible'));
+
+  // The height of the toolbar, from the CSS.
+  expect(toolbarOf()).toBe('');
+});
