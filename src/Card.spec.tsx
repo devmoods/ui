@@ -221,6 +221,79 @@ test('<Card /> keeps the state of a child when text next to it comes and goes', 
   expect(screen.getByRole('textbox')).toHaveValue('Ada');
 });
 
+const noText = '';
+
+test.each([
+  ['the children', noText],
+  [
+    'a Fragment',
+    <>
+      {noText}
+      <>{noText}</>
+    </>,
+  ],
+])('<Card /> renders nothing for an empty string in %s', (_, empty) => {
+  render(
+    <Card title="Order 42">
+      {empty}
+      <p>One</p>
+      {empty}
+    </Card>,
+  );
+
+  const body = screen.getByRole('heading').parentElement!;
+
+  expect([...body.children]).toEqual([
+    screen.getByRole('heading'),
+    screen.getByText('One'),
+  ]);
+});
+
+test('<Card /> shows a 0 in the children', () => {
+  render(<Card title="Orders">{0}</Card>);
+
+  expect(screen.getByText('0').parentElement).toBe(
+    screen.getByRole('heading').parentElement,
+  );
+});
+
+test.each([
+  ['a block', <input key="name" aria-label="Name" />],
+  [
+    'an inline element',
+    <span key="name">
+      <input aria-label="Name" />
+    </span>,
+  ],
+])(
+  '<Card /> keeps the state of %s when text next to it goes between empty and a value',
+  async (_, field) => {
+    const user = userEvent.setup();
+    const card = (error: string) => (
+      <Card title="Sign up">
+        {error}
+        {field}
+      </Card>
+    );
+    const { rerender } = render(card(''));
+    const input = screen.getByRole('textbox');
+
+    await user.type(input, 'Ada');
+
+    rerender(card('Failed'));
+
+    expect(screen.getByText('Failed')).toBeInTheDocument();
+    expect(screen.getByRole('textbox')).toBe(input);
+    expect(input).toHaveValue('Ada');
+
+    rerender(card(''));
+
+    expect(screen.queryByText('Failed')).not.toBeInTheDocument();
+    expect(screen.getByRole('textbox')).toBe(input);
+    expect(input).toHaveValue('Ada');
+  },
+);
+
 test('<Card /> puts block children straight in the body', () => {
   render(
     <Card title="Order 42">
