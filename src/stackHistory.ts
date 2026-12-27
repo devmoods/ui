@@ -101,6 +101,7 @@ type Trail = readonly Step[];
 /** The pages a step has now. The browser's entries after it have a copy. */
 interface Change {
   pages: readonly StackHistoryEntry[];
+  overRoot?: boolean;
   /** The steps before it are not under it any more. */
   alone: boolean;
 }
@@ -143,27 +144,48 @@ function isStep(value: unknown): value is Step {
 
 const pagesOf = (trail: Trail) => trail.flatMap((step) => step.pages);
 
+/** All the pages in the browser's entry that shows. */
+function inOneStep(
+  trail: Trail,
+  pages: readonly StackHistoryEntry[],
+): readonly [Step] {
+  const [first] = trail;
+  const { id } = trail[trail.length - 1];
+  return [{ id, pages, overRoot: first.overRoot || !first.pages.length }];
+}
+
 // Says if two trails have the same page of the same entry on top.
 const markOf = (trail: Trail | null) => {
   const top = trail?.at(-1);
   return top && `${top.id} ${top.pages.at(-1)?.key}`;
 };
 
+/** What the Navigation API says, or nothing in a browser without it. */
+function readNavigation() {
+  try {
+    // Without the API, this can be an element or a frame with that name. One
+    // from another site throws on each read.
+    const { navigation } = window;
+    const { length } = navigation.entries();
+    const canGoBack: unknown = navigation.canGoBack;
+    return typeof canGoBack === 'boolean' ? { length, canGoBack } : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 // Whether the browser has something to go back to, and so a swipe back in iOS.
+// True too when we can not know.
 function hasEntryBefore() {
-  const { history, navigation } = window;
-  if (history.length === 1) {
+  const { length } = window.history;
+  if (length === 1) {
     return false;
   }
 
-  // `navigation` leaves out the entries of other sites, like a page to log in,
-  // and those of an iframe. Then we can not know if they are before this one.
-  // An older browser does not have it at all, but `window.navigation` can be an
-  // element with that id.
-  const hasAll =
-    typeof navigation?.entries === 'function' &&
-    navigation.entries().length === history.length;
-  return !hasAll || navigation.canGoBack;
+  // The API leaves out the entries of other sites, like a page to log in, and
+  // those of an iframe. They can be before this one.
+  const known = readNavigation();
+  return known?.length !== length || known.canGoBack;
 }
 
 // Anything can be in `history.state`, also from an older version of the app.
@@ -262,8 +284,8 @@ export function createStackHistory({
   function write(next: Trail, url?: string) {
     writeTrail(next, url);
 
-    const { id, pages } = next[next.length - 1];
-    const change = { pages, alone: next.length === 1 };
+    const { id, ...step } = next[next.length - 1];
+    const change = { ...step, alone: next.length === 1 };
     const others = Object.entries(allChanges()).filter(
       ([other]) => other !== id,
     );
@@ -290,7 +312,8 @@ export function createStackHistory({
       if (change?.alone) {
         below = [];
       }
-      below.push(change ? { id: step.id, pages: change.pages } : step);
+      const { pages, overRoot } = change ?? step;
+      below.push({ id: step.id, pages, overRoot });
     }
     return [...below, saved[saved.length - 1]];
   }
@@ -360,12 +383,24 @@ export function createStackHistory({
     }
   }
 
-  function onNavigate() {
-    read();
-    save();
+  function notifyChange() {
     if (state !== toldState) {
       notify();
     }
+  }
+
+  function onNavigate() {
+    read();
+    save();
+    notifyChange();
+  }
+
+  // No event tells that an iframe made an entry, so look when a touch starts.
+  // Does not save, as the browser can refuse that, and then the stack would
+  // keep its swipe.
+  function onPointerDown() {
+    read();
+    notifyChange();
   }
 
   function subscribe(onChange: () => void) {
@@ -377,10 +412,9 @@ export function createStackHistory({
       window.addEventListener('popstate', onNavigate);
       window.addEventListener('hashchange', onNavigate);
       if (singleEntry) {
-        // No event tells that an iframe made an entry. In the capture phase,
-        // React has rendered the new `swipeBack` before the stack gets the
-        // touch.
-        window.addEventListener('pointerdown', onNavigate, true);
+        // In the capture phase, so React has rendered the new `swipeBack`
+        // before the stack gets the touch.
+        window.addEventListener('pointerdown', onPointerDown, true);
       }
     }
     listeners.add(onChange);
@@ -390,7 +424,7 @@ export function createStackHistory({
       if (!listeners.size) {
         window.removeEventListener('popstate', onNavigate);
         window.removeEventListener('hashchange', onNavigate);
-        window.removeEventListener('pointerdown', onNavigate, true);
+        window.removeEventListener('pointerdown', onPointerDown, true);
       }
     };
   }
@@ -434,10 +468,7 @@ export function createStackHistory({
       const pages = [...top.pages.slice(0, -1), createEntry(hash)];
       next = [...trail.slice(0, -1), { ...top, pages }];
     } else if (stays) {
-      const [first] = trail;
-      const overRoot = first.overRoot || !first.pages.length;
-      const pages = [...pagesOf(trail), createEntry(hash)];
-      next = [{ id, pages, overRoot }];
+      next = inOneStep(trail, [...pagesOf(trail), createEntry(hash)]);
     } else {
       next = [...trail, { id, pages: [createEntry(hash)] }];
     }
@@ -458,10 +489,9 @@ export function createStackHistory({
     // with `singleEntry` there is none. And the browser drops its oldest
     // entries when there are many. A browser that is too old to say so stays
     // on the page.
-    if (trail.length === 1 || window.navigation?.canGoBack === false) {
-      const top = trail[trail.length - 1];
+    if (trail.length === 1 || readNavigation()?.canGoBack === false) {
       const pages = pagesOf(trail).slice(0, -1);
-      const next = [{ ...top, pages }];
+      const next = inOneStep(trail, pages);
       write(next, withoutHash() + (pages.at(-1)?.path ?? ''));
       set(next, true);
       notify();

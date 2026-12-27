@@ -11,7 +11,16 @@ async function middle(page: Page, name: string) {
   return box.y + box.height / 2;
 }
 
-/** Drags a finger, and holds it still before it lifts. */
+const pageLeft = (page: Page) =>
+  page
+    .locator('[data-dmk-navigation-view]')
+    .last()
+    .evaluate((el) => el.getBoundingClientRect().left);
+
+/**
+ * Drags a finger, and holds it still before it lifts. Gives how far the page
+ * has moved to the side with the finger.
+ */
 async function swipe(
   page: Page,
   { x, y, by, up = 0 }: { x: number; y: number; by: number; up?: number },
@@ -22,15 +31,19 @@ async function swipe(
       type,
       touchPoints: [{ x: x + by * part, y: y - up * part, id: 1 }],
     });
+  const before = await pageLeft(page);
   await touch('touchStart', 0);
   for (let step = 1; step <= 10; step++) {
     await touch('touchMove', step / 10);
   }
   await page.waitForTimeout(150);
+  const moved = (await pageLeft(page)) - before;
   await cdp.send('Input.dispatchTouchEvent', {
     type: 'touchEnd',
     touchPoints: [],
   });
+
+  return moved;
 }
 
 /**
@@ -101,15 +114,14 @@ test.describe('on a phone', () => {
     // A tab has a swipe of its own, from the browser.
     await tab.goto('/native-app#job/1/chat');
     await expect(tab.getByRole('log')).toBeVisible();
-    await swipe(tab, { x: 120, y: 300, by: 240 });
-    await tab.waitForTimeout(700);
+    expect(await swipe(tab, { x: 120, y: 300, by: 240 })).toBe(0);
     expect(await hash(tab)).toBe('#job/1/chat');
 
     const app = await openFromHomeScreen(tab, '/native-app');
     await openChat(app);
     expect(await app.evaluate(() => history.length)).toBe(1);
 
-    await swipe(app, { x: 120, y: 300, by: 240 });
+    expect(await swipe(app, { x: 120, y: 300, by: 240 })).toBeGreaterThan(200);
     await expect.poll(() => hash(app)).toBe('#job/1');
   });
 
@@ -138,8 +150,7 @@ test.describe('on a phone', () => {
     await expect.poll(() => app.evaluate(() => history.length)).toBe(2);
 
     // Nothing has told the app to render since then.
-    await swipe(app, { x: 120, y: 300, by: 240 });
-    await app.waitForTimeout(700);
+    expect(await swipe(app, { x: 120, y: 300, by: 240 })).toBe(0);
     expect(await hash(app)).toBe('#job/1/chat');
   });
 

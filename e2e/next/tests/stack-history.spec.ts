@@ -262,22 +262,25 @@ test('an app on the home screen of an iPhone has all pages in one entry', async 
   expect(await entriesInBrowser()).toBe(1);
   await expect(swipeBack).toHaveAttribute('data-swipe-back', 'true');
 
-  // The browser makes an entry for this one, as for a plain link. So iOS has
-  // its swipe again.
-  await app.evaluate(() => {
-    window.location.hash = '#item/link';
-  });
+  // The browser makes an entry for this one, so iOS has its swipe again.
+  const openPlainLink = () =>
+    app.evaluate(() => {
+      window.location.hash = '#item/link';
+    });
+  await openPlainLink();
   await expectPages(app, '#item/link');
   await expect(swipeBack).toHaveAttribute('data-swipe-back', 'false');
 
+  // Not `goBack`: Firefox skips the entries that no click made.
+  await app.evaluate(() => window.history.back());
+  await expectPages(app, '#item/b', '#item/b/c');
+  await expect(swipeBack).toHaveAttribute('data-swipe-back', 'true');
+
+  // A page over a plain link gets its own entry, as in a tab. The test does not
+  // go back from it: Next.js loads the page again at the entry of the link.
+  await openPlainLink();
+  await expectPages(app, '#item/link');
   await open(app, '#item/e');
   await expectPages(app, '#item/link', '#item/e');
   expect(await entriesInBrowser()).toBe(3);
-
-  // Not `goBack`: Firefox skips the entries that no click made.
-  await app.evaluate(() => window.history.back());
-  await expectPages(app, '#item/link');
-
-  await app.evaluate(() => window.history.back());
-  await expectPages(app, '#item/b', '#item/b/c');
 });

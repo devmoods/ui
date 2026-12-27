@@ -657,7 +657,7 @@ test('Back stays in place when the browser has dropped the entry before', async 
   history.open('#b');
   history.open('#c');
   const all = keys(history);
-  vi.stubGlobal('navigation', { canGoBack: false });
+  vi.stubGlobal('navigation', { canGoBack: false, entries: () => [] });
   const goBack = vi.spyOn(window.history, 'back');
 
   await history.back();
@@ -838,15 +838,38 @@ describe('singleEntry', () => {
     expect(history.getState().swipeBack).toBe(false);
   });
 
-  test('an element with the id navigation is not the Navigation API', () => {
+  test.each([
+    ['an element with that id', () => document.createElement('nav')],
+    [
+      'a frame of another site with that name',
+      () =>
+        new Proxy(
+          {},
+          {
+            get() {
+              throw new DOMException('Blocked a frame', 'SecurityError');
+            },
+          },
+        ),
+    ],
+    [
+      'an API without canGoBack',
+      () => ({ entries: () => Array.from({ length: 2 }) }),
+    ],
+  ])('works when window.navigation is %s', async (_, getNavigation) => {
     stubEntries({ before: 1 });
-    vi.stubGlobal('navigation', document.createElement('nav'));
+    vi.stubGlobal('navigation', getNavigation());
     const history = create();
     const { result } = renderHook(() => useStackHistory(history));
 
     expect(result.current.swipeBack).toBe(false);
 
     act(() => history.open('#a'));
+    act(() => history.open('#b'));
+
+    expect(result.current).toMatchObject({ path: '#b', swipeBack: false });
+
+    await act(() => history.back());
 
     expect(result.current).toMatchObject({ path: '#a', swipeBack: false });
   });
@@ -945,20 +968,19 @@ describe('singleEntry', () => {
     expect(paths(history)).toEqual(['#x/y', '#c/d']);
   });
 
-  test('replace of a page from a link, or of the root, adds the parent', async () => {
+  // Another page has been open over it, as that must not change the answer.
+  test.each([
+    ['a page from a link', '#a'],
+    ['the root', ''],
+  ])('replace of %s adds the parent', async (_, start) => {
     stubEntries();
-    window.history.replaceState(null, '', '#a');
+    window.history.replaceState(null, '', `/app${start}`);
     const history = create();
     history.open('#b');
     await history.back();
-    history.open('#x/y', { replace: true });
 
-    expect(paths(history)).toEqual(['#x', '#x/y']);
+    expect(history.getState().path).toBe(start);
 
-    await history.back();
-    await history.back();
-    history.open('#a');
-    await history.back();
     history.open('#x/y', { replace: true });
 
     expect(paths(history)).toEqual(['#x', '#x/y']);
@@ -1015,6 +1037,29 @@ describe('singleEntry', () => {
     fireEvent.pointerDown(document.body);
 
     expect(onChange).toHaveBeenCalledOnce();
+  });
+
+  test('the touch turns the swipe off also when the browser refuses to save', () => {
+    stubEntries();
+    const history = create();
+    const told: (boolean | undefined)[] = [];
+    stops.push(
+      history.subscribe(() => told.push(history.getState().swipeBack)),
+    );
+    history.open('#a');
+
+    // Other code makes an entry that does not have our state.
+    window.history.pushState(null, '');
+    stubEntries({ before: 1 });
+    const replace = vi
+      .spyOn(window.history, 'replaceState')
+      .mockImplementation(() => {
+        throw new DOMException('Too many calls', 'SecurityError');
+      });
+    fireEvent.pointerDown(document.body);
+
+    expect(told).toEqual([true, false]);
+    expect(replace).not.toHaveBeenCalled();
   });
 
   test('a page is not opened when the browser refuses, and can be tried again', () => {
@@ -1092,5 +1137,44 @@ describe('singleEntry', () => {
     history.open('#x/y', { replace: true });
 
     expect(paths(history)).toEqual(['#x/y']);
+  });
+
+  test('Back from the oldest entry the browser has kept still has the root', async () => {
+    const before = createStackHistory({ parent });
+    before.open('#a');
+    before.open('#b');
+
+    // Its entries for the root and '#a' are gone.
+    stubEntries({ after: 1 });
+    const history = create();
+    await history.back();
+
+    expect(paths(history)).toEqual(['#a']);
+
+    history.open('#x/y', { replace: true });
+
+    expect(paths(history)).toEqual(['#x/y']);
+
+    await history.back();
+
+    expect(history.getState().path).toBe('');
+  });
+
+  test('the root stays under pages in one entry when more entries come', async () => {
+    stubEntries();
+    const history = create();
+    history.open('#a');
+
+    // An iframe made an entry, so the next page gets its own.
+    stubEntries({ unseen: 1 });
+    history.open('#b');
+    const reloaded = create();
+
+    // The browser has dropped the entry of '#a'.
+    stubEntries();
+    await reloaded.back();
+    reloaded.open('#x/y', { replace: true });
+
+    expect(paths(reloaded)).toEqual(['#x/y']);
   });
 });

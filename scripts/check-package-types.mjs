@@ -6,7 +6,8 @@
 // of the package, like `@devmoods/ui/styles.css`, has no types (#309). The
 // app has no CSS declarations of its own, like a plain React app without a
 // framework, and uses `noUncheckedSideEffectImports`, so TypeScript reports
-// a CSS import it can not find.
+// a CSS import it can not find. It also uses `exactOptionalPropertyTypes`, for
+// a small app that passes what a hook gives to a prop.
 
 /* eslint-disable no-console -- a command line script that prints results */
 
@@ -69,6 +70,7 @@ try {
         strict: true,
         noEmit: true,
         noUncheckedSideEffectImports: true,
+        exactOptionalPropertyTypes: true,
         skipLibCheck: true,
         types: [],
       },
@@ -83,6 +85,38 @@ try {
 import '@devmoods/ui/styles.css';
 import '@devmoods/ui';
 import '@devmoods/ui/format';
+`,
+  );
+  // With `exactOptionalPropertyTypes`, an optional value from a hook only fits
+  // a prop that takes `undefined`.
+  fs.writeFileSync(
+    path.join(app, 'stack.tsx'),
+    `import {
+  createStackHistory,
+  MobileNavigationStack,
+  type StackHistoryState,
+  useStackHistory,
+} from '@devmoods/ui';
+
+const pages = createStackHistory();
+
+// From before \`swipeBack\`.
+export const start: StackHistoryState = {
+  path: '',
+  entries: [],
+  animate: false,
+};
+
+export function App() {
+  const { swipeBack } = useStackHistory(pages);
+  return (
+    <MobileNavigationStack
+      views={[{ key: 'home', content: 'Home' }]}
+      onBack={pages.back}
+      swipeBack={swipeBack}
+    />
+  );
+}
 `,
   );
   const readme = fs.readFileSync('README.md', 'utf8');
@@ -100,7 +134,7 @@ import '@devmoods/ui/format';
   );
   if (checked.status !== 0) {
     console.error(
-      `The entry points or README examples do not compile in an app with the packed package:\n${checked.stdout}${checked.stderr}`,
+      `The entry points, README examples or stack.tsx do not compile in an app with the packed package:\n${checked.stdout}${checked.stderr}`,
     );
     process.exitCode = 1;
   } else {

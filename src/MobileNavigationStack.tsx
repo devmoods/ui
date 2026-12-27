@@ -41,7 +41,7 @@ export interface MobileNavigationStackProps {
    * turn it on in your own native shell where the web view has
    * `allowsBackForwardNavigationGestures = false`.
    */
-  swipeBack?: boolean;
+  swipeBack?: boolean | undefined;
   /**
    * Where a swipe back can start: at the `edge` of the screen, or anywhere on
    * the `screen`, like in iOS 26. Text fields, sliders and what scrolls
