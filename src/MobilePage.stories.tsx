@@ -1,17 +1,14 @@
 import styles from './MobilePage.stories.module.scss';
 
 import { useRef, useState } from 'react';
-import {
-  HiArrowDown,
-  HiChevronRight,
-  HiOutlineEllipsisHorizontal,
-} from 'react-icons/hi2';
+import { HiChevronRight, HiOutlineEllipsisHorizontal } from 'react-icons/hi2';
 
 import { Button } from './Button';
 import { LinkOverlay } from './LinkOverlay';
 import { ListGroup, ListGroupItem } from './ListGroup';
 import { MobileNavigationStack } from './MobileNavigationStack';
 import { MobilePage, scrollPageToTop } from './MobilePage';
+import { ScrollToEndButton } from './ScrollToEndButton';
 import {
   Control,
   Intro,
@@ -289,15 +286,7 @@ export function ContentThatScrolls() {
             <pre ref={output} className={styles.output} tabIndex={0}>
               {lines.join('\n')}
             </pre>
-            {!atEnd && (
-              <Button
-                className={styles.latest}
-                startIcon={<HiArrowDown />}
-                onClick={scrollToEnd}
-              >
-                Latest
-              </Button>
-            )}
+            <ScrollToEndButton isVisible={!atEnd} onClick={scrollToEnd} />
           </div>
         </MobilePage>
       </div>

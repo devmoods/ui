@@ -1039,7 +1039,8 @@ What they unfold in it (a `<details>` or a button with `aria-expanded`) stays
 in place too. Give your own button that opens a popup there `aria-haspopup`,
 like `DropdownMenu` does, so the hook does not wait for it. `ref` is the element that scrolls. It gives:
 
-- `atEnd`: `false` when the user has scrolled up. Show a button then.
+- `atEnd`: `false` when the user has scrolled up. Show a `ScrollToEndButton`
+  then.
 - `scrollToEnd()`: goes to the end and follows again. It scrolls smoothly, but
   not with reduced motion. Use `useStickToEnd(ref, { behavior: 'instant' })`
   to never scroll smoothly.
@@ -1047,7 +1048,12 @@ like `DropdownMenu` does, so the hook does not wait for it. `ref` is the element
 ```tsx
 'use client';
 
-import { Button, Input, MobilePage, Stack, useStickToEnd } from '@devmoods/ui';
+import {
+  MessageInput,
+  MobilePage,
+  ScrollToEndButton,
+  useStickToEnd,
+} from '@devmoods/ui';
 import { useRef, useState } from 'react';
 
 export function SupportChat() {
@@ -1061,37 +1067,35 @@ export function SupportChat() {
       subtitle="Answers in a few minutes"
       scroll="content"
       toolbar={
-        <Stack
-          as="form"
-          spacing="s"
-          onSubmit={(event) => {
-            event.preventDefault();
-            const text = String(new FormData(event.currentTarget).get('text'));
+        <MessageInput
+          aria-label="Message"
+          onSubmit={(text) => {
             setMessages((all) => [...all, text]);
-            event.currentTarget.reset();
             scrollToEnd();
           }}
-        >
-          {!atEnd && (
-            <Button type="button" variant="outlined" onClick={scrollToEnd}>
-              Latest
-            </Button>
-          )}
-          <Input name="text" aria-label="Message" required />
-          <Button type="submit">Send</Button>
-        </Stack>
+        />
       }
     >
       <div
-        ref={list}
-        role="log"
-        aria-label="Messages"
-        tabIndex={0}
-        style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: 16 }}
+        style={{
+          position: 'relative',
+          display: 'flex',
+          flex: 1,
+          minHeight: 0,
+        }}
       >
-        {messages.map((message, index) => (
-          <p key={index}>{message}</p>
-        ))}
+        <div
+          ref={list}
+          role="log"
+          aria-label="Messages"
+          tabIndex={0}
+          style={{ flex: 1, minHeight: 0, overflow: 'auto', padding: 16 }}
+        >
+          {messages.map((message, index) => (
+            <p key={index}>{message}</p>
+          ))}
+        </div>
+        <ScrollToEndButton isVisible={!atEnd} onClick={scrollToEnd} />
       </div>
     </MobilePage>
   );
@@ -1259,6 +1263,8 @@ are on one line.
 - They slide away while a text field on the page has focus, and can not get
   focus then. A field in the `FloatingBar` does not hide the bar, and a field
   in a `Modal` does not hide what is on the page under it.
+- In a `MobilePage`, put them last in its children, on a page without a
+  `toolbar`. A toolbar would cover them.
 - Do not use them in `ResponsiveSidebarAppLayout` or
   `ResponsiveMobileAppLayout`. These have empty room of their own under the
   content, so the bar would be too high at the end of the page.
@@ -1338,7 +1344,8 @@ text scrolls. It is never lower than one line.
 `ScrollToEndButton` is the "Latest" button over a chat or a log. It fades in
 and out with `isVisible`, and is at the bottom of the nearest parent with a
 `position`. Put it next to what scrolls and not in it, or it scrolls away.
-Your app knows where the user is, and scrolls. Children replace the text.
+Your app knows where the user is, and scrolls. `useStickToEnd` does both, see
+"A chat, a log or a terminal". Children replace the text.
 
 ```tsx
 'use client';
