@@ -188,6 +188,23 @@ test('keeps what the user wrote while the message was sent', async () => {
   expect(field()).toHaveValue('Hi again');
 });
 
+test('keeps a new text that is the same as the one that is sent', async () => {
+  const request = deferred();
+  const onChange = vi.fn();
+  const { user } = setup({ onChange, onSubmit: () => request.promise });
+
+  await user.type(field(), 'ok{Enter}');
+  await user.clear(field());
+  await user.type(field(), 'ok');
+  onChange.mockClear();
+
+  await act(async () => request.resolve());
+
+  expect(field()).toHaveValue('ok');
+  expect(onChange).not.toHaveBeenCalled();
+  expect(sendButton()).not.toHaveAttribute('aria-disabled');
+});
+
 test('the app empties a field it controls', async () => {
   const user = userEvent.setup();
   const onSubmit = vi.fn();
@@ -252,9 +269,11 @@ test('gives onPaste and other props to the field', async () => {
 });
 
 describe('after a form reset', () => {
-  function setupForm(defaultValue?: string) {
+  function setupForm(
+    defaultValue?: string,
+    onSubmit = vi.fn<(text: string) => unknown>(),
+  ) {
     const user = userEvent.setup();
-    const onSubmit = vi.fn();
     const onChange = vi.fn((event) => event.currentTarget.value);
     render(
       <form data-testid="form">
@@ -296,6 +315,24 @@ describe('after a form reset', () => {
     expect(onChange).toHaveBeenCalledOnce();
     expect(onChange).toHaveLastReturnedWith('');
     expect(sendButton()).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  test('the first text stays when the same text was on its way', async () => {
+    const request = deferred();
+    const { user, onChange, reset } = setupForm(
+      'Hi',
+      vi.fn(() => request.promise),
+    );
+
+    await user.click(field());
+    await user.keyboard('{Enter} there');
+    await reset();
+    onChange.mockClear();
+
+    await act(async () => request.resolve());
+
+    expect(field()).toHaveValue('Hi');
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   test('the same text can be typed again', async () => {

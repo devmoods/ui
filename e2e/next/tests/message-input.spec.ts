@@ -109,25 +109,50 @@ test('ScrollToEndButton can only be reached while it shows', async ({
   page,
 }) => {
   const latest = page.getByText('Latest');
+  const toggle = page.getByRole('button', { name: 'Toggle' });
 
   await expect(latest).toBeHidden();
 
-  await page.getByRole('button', { name: 'Toggle' }).click();
+  await toggle.click();
+
   await expect(page.getByRole('button', { name: 'Latest' })).toBeVisible();
 
-  // Not while it fades out either.
-  const toggle = page.getByRole('button', { name: 'Toggle' });
+  // Hold the fade. It can not get focus while it fades out either.
   await page.addStyleTag({
     content: '* { transition: visibility 60s 60s !important; }',
   });
   await toggle.click();
+
   await expect(latest).toHaveCSS('visibility', 'visible');
+
   const gotFocus = await latest.evaluate((element) => {
     element.focus();
     return document.activeElement === element;
   });
 
   expect(gotFocus).toBe(false);
+});
+
+test('Enter that is held down on the send button sends once', async ({
+  page,
+}) => {
+  await expectCleanHydration(page, '/message-input/limits');
+  const button = page
+    .getByRole('group', { name: 'Always' })
+    .getByRole('button', { name: 'Send' });
+  const count = page.getByText(/^Times: /);
+
+  await button.focus();
+  await page.keyboard.down('Enter');
+  await page.keyboard.down('Enter');
+  await page.keyboard.down('Enter');
+  await page.keyboard.up('Enter');
+
+  await expect(count).toHaveText('Times: 1');
+
+  await page.keyboard.press('Enter');
+
+  await expect(count).toHaveText('Times: 2');
 });
 
 test('a low limit has room for one line and the send button', async ({

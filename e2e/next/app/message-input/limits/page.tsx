@@ -2,11 +2,13 @@
 import { Button, MessageInput, Stack } from '@devmoods/ui';
 import { useState } from 'react';
 
-// A low limit right under a button, and a message that fails the first time.
+// A low limit right under a button, a message that fails the first time, and
+// one that can always be sent.
 export default function MessageLimitsPage() {
   const [taps, setTaps] = useState(0);
   const [tries, setTries] = useState(0);
   const [sent, setSent] = useState('nothing');
+  const [times, setTimes] = useState(0);
 
   return (
     <Stack spacing="none" padding="m">
@@ -29,6 +31,15 @@ export default function MessageLimitsPage() {
           setSent(text);
         }}
       />
+      <div role="group" aria-label="Always">
+        <MessageInput
+          aria-label="Kept by the app"
+          value="Hello"
+          onChange={() => {}}
+          onSubmit={() => setTimes((count) => count + 1)}
+        />
+        <p>Times: {times}</p>
+      </div>
     </Stack>
   );
 }

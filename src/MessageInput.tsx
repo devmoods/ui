@@ -91,6 +91,8 @@ export function MessageInput({
   const boxRef = useRef<HTMLDivElement>(null);
   const forkedRef = useForkedRef(ref, fieldRef);
   const [isSending, setSending] = useState(false);
+  // Counts the changes, as a new text can be the same as the one that is sent.
+  const revision = useRef(0);
 
   // `null` from JavaScript is no value, like in Input.
   const isControlled = value != null;
@@ -108,6 +110,7 @@ export function MessageInput({
       // see a change back to the text from before the reset.
       const text = field.value;
       field.value = text;
+      revision.current++;
       setHasText(hasContent(text));
     },
     !isControlled,
@@ -118,10 +121,16 @@ export function MessageInput({
   const canSend =
     !isLocked && (canSubmit ?? (isControlled ? hasContent(value) : hasText));
 
-  // Only the text that was sent. The user can have written more.
-  const clear = (sent: string) => {
+  // Only the text that was sent. The user can have written another.
+  const clear = (sent: string, sentRevision: number) => {
     const field = fieldRef.current;
-    if (isControlled || !field || !sent || field.value !== sent) {
+    if (
+      isControlled ||
+      !field ||
+      !sent ||
+      field.value !== sent ||
+      revision.current !== sentRevision
+    ) {
       return;
     }
 
@@ -145,9 +154,10 @@ export function MessageInput({
       return;
     }
 
+    const sentRevision = revision.current;
     const result = onSubmit(text);
     if (!isPromiseLike(result)) {
-      clear(text);
+      clear(text, sentRevision);
       return;
     }
 
@@ -155,7 +165,7 @@ export function MessageInput({
     void Promise.resolve(result).then(
       () => {
         setSending(false);
-        clear(text);
+        clear(text, sentRevision);
       },
       (reason: unknown) => {
         setSending(false);
@@ -237,6 +247,7 @@ export function MessageInput({
             )}
             aria-invalid={error ? true : props['aria-invalid']}
             onChange={(event: ChangeEvent<HTMLTextAreaElement>) => {
+              revision.current++;
               setHasText(hasContent(event.currentTarget.value));
               onChange?.(event);
             }}
@@ -252,6 +263,12 @@ export function MessageInput({
             aria-disabled={!canSend || undefined}
             data-state={pending ? 'pending' : undefined}
             onClick={submit}
+            onKeyDown={(event) => {
+              // Enter that is held down clicks again and again.
+              if (event.key === 'Enter' && event.repeat) {
+                event.preventDefault();
+              }
+            }}
           >
             {pending ? (
               <CircularProgress size={20} thickness={2} aria-hidden />
