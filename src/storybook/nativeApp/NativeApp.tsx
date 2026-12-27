@@ -66,6 +66,9 @@ const pages = createStackHistory({
 
 type Update = (id: string, change: (job: Job) => Partial<Job>) => void;
 
+// Not only spaces.
+const hasText = '.*\\S.*';
+
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const nextId = (items: { id: number }[]) =>
@@ -356,6 +359,8 @@ function NewJobSheet({
         <Input
           label="What is wrong?"
           required
+          pattern={hasText}
+          disabled={isSaving}
           value={title}
           onChange={(event) => {
             setTitle(event.currentTarget.value);
@@ -364,6 +369,7 @@ function NewJobSheet({
         />
         <Select
           label="Building"
+          disabled={isSaving}
           value={building}
           onChange={(event) => setBuilding(event.currentTarget.value)}
         >
@@ -375,6 +381,7 @@ function NewJobSheet({
           label="More about it"
           multiline
           rows={4}
+          disabled={isSaving}
           value={text}
           onChange={(event) => {
             setText(event.currentTarget.value);
@@ -383,6 +390,7 @@ function NewJobSheet({
         />
         <Switch
           checked={isUrgent}
+          disabled={isSaving}
           onChange={(event) => setIsUrgent(event.currentTarget.checked)}
         >
           Urgent
@@ -429,10 +437,10 @@ function JobPage({
         title: 'Name of the job',
         defaultValue: job.title,
         confirmLabel: 'Rename',
-        inputProps: { required: true },
+        inputProps: { required: true, pattern: hasText },
       });
       if (title !== null) {
-        onUpdate(job.id, () => ({ title }));
+        onUpdate(job.id, () => ({ title: title.trim() }));
       }
     } else if (id === 'delete') {
       await onDelete(job);
@@ -641,8 +649,24 @@ function MaterialsPage({ job, onUpdate }: { job: Job; onUpdate: Update }) {
             description="Write what you need in the field at the bottom."
           />
         )}
-        <Input label="Note to the shop" multiline rows={5} />
-        <Input label="Who picks it up?" />
+        <Input
+          label="Note to the shop"
+          multiline
+          rows={5}
+          value={job.note ?? ''}
+          onChange={(event) => {
+            const note = event.currentTarget.value;
+            onUpdate(job.id, () => ({ note }));
+          }}
+        />
+        <Input
+          label="Who picks it up?"
+          value={job.pickedUpBy ?? ''}
+          onChange={(event) => {
+            const pickedUpBy = event.currentTarget.value;
+            onUpdate(job.id, () => ({ pickedUpBy }));
+          }}
+        />
       </Stack>
     </MobilePage>
   );

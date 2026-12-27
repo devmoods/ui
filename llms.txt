@@ -1489,6 +1489,9 @@ const dark = createTheme({
 
 const pages = createStackHistory();
 
+// Not only spaces.
+const hasText = '.*\\S.*';
+
 interface Trip {
   id: number;
   name: string;
@@ -1548,7 +1551,7 @@ function TripsPage({
           id="new-trip"
           onSubmit={(event) => {
             event.preventDefault();
-            onAdd(name);
+            onAdd(name.trim());
             setName('');
             setIsOpen(false);
           }}
@@ -1556,6 +1559,7 @@ function TripsPage({
           <Input
             label="Where to?"
             required
+            pattern={hasText}
             value={name}
             onChange={(event) => setName(event.currentTarget.value)}
           />
@@ -1596,10 +1600,10 @@ function TripPage({
         title: 'Name of the trip',
         defaultValue: trip.name,
         confirmLabel: 'Rename',
-        inputProps: { required: true },
+        inputProps: { required: true, pattern: hasText },
       });
       if (name !== null) {
-        onChange({ name });
+        onChange({ name: name.trim() });
       }
     } else if (id === 'delete') {
       const isSure = await confirm({

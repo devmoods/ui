@@ -9,20 +9,20 @@ async function middle(page: Page, name: string) {
   return box.y + box.height / 2;
 }
 
-/** Drags a finger sideways, and holds it still before it lifts. */
+/** Drags a finger, and holds it still before it lifts. */
 async function swipe(
   page: Page,
-  { x, y, by }: { x: number; y: number; by: number },
+  { x, y, by, up = 0 }: { x: number; y: number; by: number; up?: number },
 ) {
   const cdp: CDPSession = await page.context().newCDPSession(page);
-  const touch = (type: 'touchStart' | 'touchMove', at: number) =>
+  const touch = (type: 'touchStart' | 'touchMove', part: number) =>
     cdp.send('Input.dispatchTouchEvent', {
       type,
-      touchPoints: [{ x: at, y, id: 1 }],
+      touchPoints: [{ x: x + by * part, y: y - up * part, id: 1 }],
     });
-  await touch('touchStart', x);
+  await touch('touchStart', 0);
   for (let step = 1; step <= 10; step++) {
-    await touch('touchMove', x + (by * step) / 10);
+    await touch('touchMove', step / 10);
   }
   await page.waitForTimeout(150);
   await cdp.send('Input.dispatchTouchEvent', {
@@ -90,13 +90,34 @@ test.describe('on a phone', () => {
   }) => {
     await page.goto('/native-app#job/1/materials');
     const y = await middle(page, 'Still to buy');
-    await swipe(page, { x: 120, y, by: 240 });
-    // Longer than the slide of the page.
-    await page.waitForTimeout(700);
+    const scrolled = () =>
+      page
+        .getByRole('radiogroup', { name: 'Filter' })
+        .last()
+        .evaluate((el) => el.parentElement!.scrollLeft);
+
+    await swipe(page, { x: 300, y, by: -200 });
+
+    await expect.poll(scrolled).toBeGreaterThan(10);
     expect(await hash(page)).toBe('#job/1/materials');
 
+    // It can scroll back, but not from the edge.
     await swipe(page, { x: 8, y, by: 240 });
+
     await expect.poll(() => hash(page)).toBe('#job/1');
+  });
+
+  test('a scroll that starts on the filter at the edge scrolls the page', async ({
+    page,
+  }) => {
+    // Low, so there is something to scroll.
+    await page.setViewportSize({ width: 390, height: 560 });
+    await page.goto('/native-app#job/1/materials');
+    const y = await middle(page, 'Still to buy');
+    await swipe(page, { x: 8, y: y + 20, by: 12, up: 100 });
+
+    await expect.poll(() => middle(page, 'Still to buy')).toBeLessThan(y - 40);
+    expect(await hash(page)).toBe('#job/1/materials');
   });
 
   test('the page under a sheet does not move until the sheet is closed', async ({
@@ -128,6 +149,58 @@ test.describe('on a phone', () => {
       'absolute',
     );
   });
+});
+
+test('a job needs a name, also when it is renamed', async ({ page }) => {
+  await page.goto('/native-app');
+  await page.getByRole('button', { name: 'New job' }).click();
+  const sheet = page.getByRole('dialog', { name: 'New job' });
+  const title = sheet.getByLabel('What is wrong?');
+  await title.fill('   ');
+  await sheet.getByRole('button', { name: 'Add job' }).click();
+
+  expect(
+    await title.evaluate((el: HTMLInputElement) => el.validity.valid),
+  ).toBe(false);
+  await expect(sheet).toBeVisible();
+
+  await title.fill(' The gate is stuck ');
+  await sheet.getByRole('button', { name: 'Add job' }).click();
+
+  // What is saved can not be changed on the way.
+  await expect(title).toBeDisabled();
+  await expect(sheet.getByLabel('Urgent')).toBeDisabled();
+  await expect(sheet).toBeHidden();
+
+  await page
+    .getByRole('button', { name: 'The gate is stuck', exact: true })
+    .click();
+  await page.getByRole('button', { name: 'More', exact: true }).last().click();
+  await page.getByRole('button', { name: 'Rename' }).click();
+  const prompt = page.getByRole('dialog', { name: 'Name of the job' });
+  await prompt.getByRole('textbox').fill('  ');
+  await prompt.getByRole('button', { name: 'Rename' }).click();
+
+  await expect(prompt).toBeVisible();
+
+  await prompt.getByRole('textbox').fill('The gate is open');
+  await prompt.getByRole('button', { name: 'Rename' }).click();
+
+  await expect(
+    page.getByRole('heading', { name: 'The gate is open' }).first(),
+  ).toBeVisible();
+});
+
+test('the note to the shop stays with its job', async ({ page }) => {
+  await page.goto('/native-app#job/1/materials');
+  const note = page.getByLabel('Note to the shop');
+  await note.fill('Ask for Kari');
+
+  await page.goto('/native-app#job/2/materials');
+  await expect(note).toHaveValue('');
+
+  await page.goto('/native-app#job/1/materials');
+  await expect(note).toHaveValue('Ask for Kari');
 });
 
 test('no text in the app has too little contrast', async ({ page }) => {

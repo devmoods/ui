@@ -21,6 +21,9 @@ export interface Job {
   isUrgent?: boolean;
   materials: Material[];
   messages: Message[];
+  /** To the shop. */
+  note?: string;
+  pickedUpBy?: string;
 }
 
 export const buildings = ['Birch Street 4', 'Harbour Road 12', 'Mill Lane 7'];

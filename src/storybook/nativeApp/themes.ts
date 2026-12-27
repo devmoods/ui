@@ -11,7 +11,6 @@ export const light = createTheme({
     base: '#f1f3f6',
     surface: '#ffffff',
     primaryText: '#171a22',
-    warningText: '#995100',
   },
 });
 
@@ -24,6 +23,5 @@ export const dark = createTheme({
     base: '#101216',
     surface: '#1b1e24',
     primaryText: '#f5f6f9',
-    warningText: '#ffbf4b',
   },
 });
