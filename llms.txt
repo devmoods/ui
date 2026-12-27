@@ -1171,7 +1171,10 @@ types. `height` is in pixels, and 0 when the keyboard is closed. It is
 closed on the server. Both work in Safari, in an app on the home screen and
 in a web view of an app, also with `interactive-widget=resizes-content` in
 the viewport tag. Some other browsers make the whole window lower for the
-keyboard. Then nothing is covered, and it can say that it is closed.
+keyboard. Then nothing is covered, and it can say that it is closed. With
+`resizes-content`, the full height must be known before the keyboard opens.
+So keep a stack with `avoidKeyboard`, or a component with `useKeyboard`,
+mounted all the time, and not only while the user types.
 
 ```tsx
 'use client';

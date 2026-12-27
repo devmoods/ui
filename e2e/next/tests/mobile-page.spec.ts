@@ -710,12 +710,15 @@ test.describe('in a stack that makes room for the keyboard', () => {
     const log = page.getByRole('log');
     const field = page.getByRole('textbox', { name: 'Message' });
     await expect.poll(async () => (await rectOf(log)).left).toBe(0);
-    const bar = page.locator('header').last();
-    const gapUnderField = async (end: number) =>
-      end - (await rectOf(field)).bottom;
-    const closedGap = await gapUnderField(844);
-    await field.focus();
 
+    const bar = page.locator('header').last();
+    const layout = async () => ({
+      bar: Math.round((await rectOf(bar)).top),
+      gap: Math.round(844 - (await rectOf(field)).bottom),
+    });
+    const closed = await layout();
+
+    await field.focus();
     await openKeyboard(page, 336);
     await page.evaluate(() => {
       Object.defineProperty(window, 'innerHeight', {
@@ -724,10 +727,8 @@ test.describe('in a stack that makes room for the keyboard', () => {
       });
     });
     await openKeyboard(page, 336, 1, 336);
-    await waitForFrames(page);
 
-    expect((await rectOf(bar)).top).toBeCloseTo(336, 0);
-    expect(await gapUnderField(844)).toBeCloseTo(closedGap - 34, 0);
+    await expect.poll(layout).toEqual({ bar: 336, gap: closed.gap - 34 });
   });
 
   test('content that scrolls itself ends at the toolbar over the keyboard', async ({

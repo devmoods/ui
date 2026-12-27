@@ -215,10 +215,16 @@ describe('in iOS', () => {
 
     expect(result.current.open).toBe(false);
 
+    // No other event comes with the focus.
     const field = focusField();
-    lower(468);
 
     expect(result.current).toEqual({ open: true, height: 300 });
+
+    // The keyboard is still there for a moment.
+    act(() => field.blur());
+    lower(480);
+
+    expect(result.current).toEqual({ open: true, height: 288 });
 
     // The bars of a browser.
     lower(668);
@@ -226,15 +232,33 @@ describe('in iOS', () => {
     expect(result.current.open).toBe(false);
 
     // Developer tools beside the page on a computer.
+    lower(768);
     vi.stubGlobal(
       'navigator',
       Object.create(navigator, { maxTouchPoints: { value: 0 } }),
     );
+    act(() => field.focus());
     lower(468);
 
     expect(result.current.open).toBe(false);
+  });
 
-    field.remove();
+  test('is only right after the first close when it starts with the keyboard open', () => {
+    // A width that no other test has, so nothing is known.
+    vi.stubGlobal('innerWidth', 391);
+    focusField();
+    setPage(468, 468);
+    viewport.height = 468;
+    const { result } = renderHook(() => useKeyboard());
+
+    expect(result.current.open).toBe(false);
+
+    setPage(768, 768);
+    setViewport({ height: 768 });
+    setPage(468, 468);
+    setViewport({ height: 468 });
+
+    expect(result.current).toEqual({ open: true, height: 300 });
   });
 
   test('finds a field in a web component', () => {
@@ -265,12 +289,53 @@ describe('in iOS', () => {
 
     expect(result.current).toEqual({ open: true, height: 222 });
 
+    // The guess was too high, as there are bars now.
+    setPage(382, 382);
+    setViewport({ height: 382 });
+    setPage(180, 180);
+    setViewport({ height: 180 });
+
+    expect(result.current).toEqual({ open: true, height: 202 });
+
     // An app or a window that is really lower.
     vi.stubGlobal('outerHeight', 180);
     setViewport({ height: 180 });
 
     expect(result.current.open).toBe(false);
   });
+});
+
+test('measures a turned phone with bars, and does not guess', () => {
+  vi.stubGlobal(
+    'navigator',
+    Object.create(navigator, { maxTouchPoints: { value: 5 } }),
+  );
+  const { result } = renderHook(() => useKeyboard());
+  const turn = (width: number, outerHeight: number, height: number) => {
+    vi.stubGlobal('innerWidth', width);
+    vi.stubGlobal('outerHeight', outerHeight);
+    vi.stubGlobal('innerHeight', height);
+    setViewport({ height });
+  };
+
+  // It fills the screen, and then there are bars.
+  turn(812, 375, 375);
+  turn(375, 812, 635);
+  const field = document.body.appendChild(document.createElement('input'));
+  act(() => field.focus());
+  setViewport({ height: 335 });
+
+  expect(result.current).toEqual({ open: true, height: 300 });
+
+  // The page gets lower, and is turned while the keyboard is open.
+  vi.stubGlobal('innerHeight', 335);
+  setViewport({ height: 335 });
+  turn(812, 500, 170);
+
+  // 500 without the 177 of the bars.
+  expect(result.current).toEqual({ open: true, height: 153 });
+
+  field.remove();
 });
 
 /** The stack, as if it was laid out at this place without a keyboard. */

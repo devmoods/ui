@@ -156,7 +156,7 @@ test.each([
 
     expect(result.current.bottom).toBeUndefined();
 
-    field.focus();
+    act(() => field.focus());
     vi.stubGlobal('innerHeight', innerHeight);
     vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(
       clientHeight,

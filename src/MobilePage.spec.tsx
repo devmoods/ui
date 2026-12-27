@@ -479,6 +479,11 @@ describe('the keyboard', () => {
     expect(keyboard()).toBe('200px');
     expect(page()).toHaveAttribute('data-keyboard');
 
+    // Almost all of it. What is left still covers the toolbar.
+    vi.stubGlobal('innerHeight', 530);
+    show({ offsetTop: 270 });
+    expect(keyboard()).toBe('30px');
+
     // Moved by all of the keyboard. The home indicator is still behind it.
     vi.stubGlobal('innerHeight', 500);
     show({ offsetTop: 300 });
