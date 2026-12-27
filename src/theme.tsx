@@ -495,6 +495,7 @@ function darkenMenu(
 ) {
   const { dropdownMenu: menu } = light.tokens;
   const { dropdownMenu: darkMenu, colors } = dark.tokens;
+  const surfaceRgba = parseCssColor(surface);
   const convert = (value: string) => convertDarkModeValue(value, true, true);
 
   if (typeof menu?.shadow === 'string') {
@@ -502,24 +503,38 @@ function darkenMenu(
   }
 
   // The background is under text, so a strong color gets dark too. In a
-  // `color-mix()` it is most often a weak tint, and must stay bright.
+  // `color-mix()` it is most often a weak tint, and must stay bright. A
+  // see-through color is a tint too, and black must turn white to be seen,
+  // but not so white that it hides the text.
   const active = menu?.item?.active;
   const darkActive = darkMenu?.item?.active;
   if (typeof active?.background === 'string') {
     const texts = [colors.primaryText, colors.dangerText].filter(isString);
+    const darkenRow = (color: string) => {
+      const rgba = parseCssColor(color);
+      if (rgba == null || rgba[3] === 1) {
+        return darkenLayerColor(color, texts);
+      }
+      const tint = invertColor(rgba);
+      const seen = visibleFieldColors(surfaceRgba, [tint]);
+      return readableOn(colors.primaryText, seen) === colors.primaryText
+        ? tint
+        : darkenLayerColor(color);
+    };
     darkActive.background = active.background.startsWith('color-mix(')
       ? convert(active.background)
-      : replaceColors(
-          active.background,
-          (color) => darkenLayerColor(color, texts),
-          true,
-        );
+      : replaceColors(active.background, darkenRow, true);
   }
 
+  // The row as it is seen. A see-through one shows the surface.
   const row = darkActive?.background ?? colors.gray?.[10];
-  const behind = [surface, row].filter(isString);
-  if (typeof active?.dangerText === 'string') {
-    darkActive.dangerText = replaceColors(convert(active.dangerText), (color) =>
+  const behind = [surface, ...visibleFieldColors(surfaceRgba, [row])];
+  const dangerText =
+    typeof active?.dangerText === 'string'
+      ? convert(active.dangerText)
+      : active?.background && colors.dangerText;
+  if (typeof dangerText === 'string') {
+    darkActive.dangerText = replaceColors(dangerText, (color) =>
       readableOn(color, behind),
     );
   }

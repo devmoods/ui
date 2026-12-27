@@ -39,6 +39,14 @@ function colorIn(variables: Variables, value: string): RGB {
   return name ? colorIn(variables, String(variables[name])) : toRGB(value);
 }
 
+/** `#ffffff80` as `rgba(255, 255, 255, 0.5)`, and the rest as it is. */
+const toRgba = (color: string) =>
+  color.replace(
+    /^#(\w{6})(\w{2})$/,
+    (_, hex: string, alpha: string) =>
+      `rgba(${toRGB(`#${hex}`).join(', ')}, ${parseInt(alpha, 16) / 255})`,
+  );
+
 /** The contrast in the row of a menu that has focus. */
 function menuContrast(theme: Parameters<typeof getThemeVariables>[0]) {
   const variables = getThemeVariables(theme);
@@ -46,16 +54,22 @@ function menuContrast(theme: Parameters<typeof getThemeVariables>[0]) {
     const value = String(variables[name]);
     return colorIn(variables, value.replace(/^inset 0 0 0 \S+ /, ''));
   };
-  const row = color('dropdown-menu-item-active-background');
+  const surface = color('colors-surface');
+  const background = String(variables['dropdown-menu-item-active-background']);
+  // A see-through row shows the surface.
+  const alpha = Number(
+    /^rgba\(.*, ([\d.]+)\)$/.exec(toRgba(background))?.[1] ?? 1,
+  );
+  const row = colorIn(variables, background).map(
+    (channel, i) => channel * alpha + surface[i] * (1 - alpha),
+  );
   const ring = color('dropdown-menu-item-focus-shadow');
 
   return {
+    row: contrast(row, surface),
     text: contrast(color('colors-primary-text'), row),
     danger: contrast(color('dropdown-menu-item-active-danger-text'), row),
-    ring: Math.min(
-      contrast(ring, row),
-      contrast(ring, color('colors-surface')),
-    ),
+    ring: Math.min(contrast(ring, row), contrast(ring, surface)),
   };
 }
 
@@ -201,6 +215,36 @@ describe('a menu in automatic dark mode', () => {
         const text = colorIn(variables, String(variables[name]));
         expect(contrast(text, row)).toBeGreaterThanOrEqual(4.5);
       }
+    },
+  );
+
+  test.each([
+    'rgba(0, 0, 0, 0.05)',
+    '#0000000d',
+    'rgba(0, 0, 0, 0.3)',
+    'rgba(144, 238, 144, 0.9)',
+    'rgba(0, 0, 0, 0.9)',
+  ])(
+    'shows a see-through background, under readable text, %s',
+    (background) => {
+      const { row, text, danger, ring } = menuContrast(
+        convertToDarkTheme(
+          createTheme({
+            dropdownMenu: {
+              item: {
+                focusShadow: 'inset 0 0 0 2px black',
+                active: { background },
+              },
+            },
+          }),
+        ),
+      );
+
+      // About what 5% black gives on white.
+      expect(row).toBeGreaterThan(1.09);
+      expect(text).toBeGreaterThanOrEqual(4.5);
+      expect(danger).toBeGreaterThanOrEqual(4.5);
+      expect(ring).toBeGreaterThanOrEqual(3);
     },
   );
 
