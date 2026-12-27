@@ -51,8 +51,8 @@
   }
 }
 
-// The icon of a LoadError.
-.failed .icon {
+// The icon of a LoadError, but not of an EmptyState in it.
+.failed > .icon {
   color: var(--colors-danger-text);
   background: color-mix(
     in srgb,

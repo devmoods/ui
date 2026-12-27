@@ -91,16 +91,20 @@ const ORDERS = [
   { id: '#1042', name: 'Sofie Berg', total: '1 290 kr' },
 ];
 
-// Fails two times, and then works.
-let tries = 0;
+// A pretend server that fails two times, and then works.
+function createServer() {
+  let tries = 0;
 
-async function getOrders() {
-  await new Promise((resolve) => setTimeout(resolve, 1200));
-  tries++;
-  if (tries % 3 !== 0) {
-    throw new Error('The server is down');
-  }
-  return ORDERS;
+  return async (signal?: AbortSignal) => {
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    signal?.throwIfAborted();
+
+    tries++;
+    if (tries <= 2) {
+      throw new Error('The server is down');
+    }
+    return ORDERS;
+  };
 }
 
 /**
@@ -109,6 +113,7 @@ async function getOrders() {
  * fail.
  */
 export function WithUseQuery() {
+  const [getOrders] = useState(createServer);
   const orders = useQuery(getOrders, []);
 
   return (

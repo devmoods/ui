@@ -266,3 +266,17 @@ test('NotificationBadge dot uses its default, explicit, and isolated offsets', a
   expect(await dotOffset('dot-explicit')).toEqual({ top: '6px', right: '6px' });
   expect(await dotOffset('dot-nested')).toEqual({ top: '4px', right: '2px' });
 });
+
+test('an EmptyState in a LoadError keeps its own icon colors', async ({
+  page,
+}) => {
+  const iconColors = (id: string) =>
+    page.locator(`#${id} > [aria-hidden]`).evaluate((icon) => {
+      const css = getComputedStyle(icon);
+      return { icon: css.color, circle: css.backgroundColor };
+    });
+  const empty = await iconColors('empty');
+
+  expect(await iconColors('empty-in-error')).toEqual(empty);
+  expect(await iconColors('load-error')).not.toEqual(empty);
+});

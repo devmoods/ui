@@ -92,10 +92,10 @@ const cases = [
     // Not free of side effects, so bundlers keep it once it is imported.
     without: ['node_modules/classnames/'],
     // Comparing nested downloads without reading lazy properties, knowing
-    // which inputs the data came from (`keepData`), and loading again by
-    // itself (`refetchInterval`, about 0.35 KB) bring the import to about
-    // 3.2 KB gzip on Node 26.
-    maxGzip: 3.3,
+    // which inputs the data came from (`keepData`), loading again by itself
+    // (`refetchInterval`, about 0.35 KB) and keeping the error during a new
+    // try (`lastError`) bring the import to about 3.3 KB gzip on Node 26.
+    maxGzip: 3.4,
   },
   {
     code: "export { useIsStandalone } from '@devmoods/ui';",

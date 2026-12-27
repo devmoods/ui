@@ -163,20 +163,27 @@ export function useQuery<T>(
   const inBackground = busy && backgroundKey === key;
 
   // Keep the error while a new request for the same inputs runs, so a message
-  // with a button that loads again can stay until the answer is here.
-  const [failed, setFailed] = useState<{
+  // with a button that loads again can stay until the answer is here. Other
+  // inputs forget it at once, also when they change back.
+  const [kept, setKept] = useState<{
     error: Error | null;
+    lastError: Error | null;
     inputsKey: string;
-  }>({ error: null, inputsKey });
-  // Any value can be thrown, also NaN, which is not equal to itself.
+  }>({ error: null, lastError: null, inputsKey });
+  // Any value can be thrown, also `undefined` and NaN, so `error` does not
+  // tell if a request failed. One that went well always has a result.
+  const failed = !busy && !result.data;
   if (
-    !busy &&
-    (!Object.is(failed.error, error) || failed.inputsKey !== inputsKey)
+    kept.inputsKey !== inputsKey ||
+    (!busy &&
+      (!Object.is(kept.error, error) || (kept.lastError != null) !== failed))
   ) {
-    setFailed({ error, inputsKey });
+    setKept({
+      error,
+      lastError: failed ? error || new Error('The request failed') : null,
+      inputsKey,
+    });
   }
-  const keptError = failed.inputsKey === inputsKey ? failed.error : null;
-  const lastError = busy ? keptError : error;
 
   // Keep the last data while a new request loads. It is taken from `result`,
   // which only holds data from the latest request, so a slow old request
@@ -274,14 +281,14 @@ export function useQuery<T>(
   return {
     data: keepData ? last.data : currentData,
     ...rest,
-    error: inBackground ? lastError : error,
+    error: inBackground ? kept.error : error,
     /**
      * The error of the last request that was done. Unlike `error`, it stays
      * while `refetch` loads again, so a `LoadError` with a "Try again" button
      * can stay too. It is `null` when the inputs change, and when a request
-     * succeeds.
+     * succeeds. When `get` rejects with no reason, it is still an error.
      */
-    lastError,
+    lastError: kept.lastError,
     loading: busy && !inBackground,
     abort,
     refetch,

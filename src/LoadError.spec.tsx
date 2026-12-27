@@ -1,7 +1,9 @@
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { StrictMode } from 'react';
 
 import { LoadError, type LoadErrorProps } from './LoadError';
+import { WithUseQuery } from './LoadError.stories';
 import { LocaleProvider } from './LocaleProvider';
 import { useQuery } from './useQuery';
 
@@ -134,4 +136,33 @@ test('<LoadError /> keeps its button and focus while useQuery tries again', asyn
 
   expect(screen.getByText('Two orders')).toBeInTheDocument();
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+});
+
+test('the story with useQuery fails two times on each visit, also in Strict Mode', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  onTestFinished(() => {
+    vi.useRealTimers();
+  });
+  const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+  const answer = () => act(() => vi.advanceTimersByTimeAsync(1200));
+
+  for (const visit of ['first', 'second']) {
+    const { unmount } = render(<WithUseQuery />, { wrapper: StrictMode });
+    await answer();
+    const button = screen.getByRole('button', { name: 'Try again' });
+
+    await user.click(button);
+    await answer();
+
+    expect(button, visit).toBeInTheDocument();
+    expect(button, visit).not.toHaveAttribute('aria-disabled');
+
+    await user.click(button);
+    await answer();
+
+    expect(button, visit).not.toBeInTheDocument();
+    expect(screen.getByText('Magnus Lie'), visit).toBeInTheDocument();
+
+    unmount();
+  }
 });

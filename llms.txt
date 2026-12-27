@@ -4322,8 +4322,8 @@ export function Todos({ userId }: { userId: number }) {
 - `error` is `null` as soon as `refetch` starts. `lastError` stays until the
   new request is done, so use it to show a message with a button that tries
   again. With `error` the message goes away and comes back, and the button
-  loses focus. `lastError` is `null` when the request succeeds, and while
-  the first request for new `deps` runs.
+  loses focus. `lastError` is `null` when the request succeeds, and as soon
+  as `deps` change.
 - `LoadError` is that message. Show it in place of what did not load. Props:
   `title` (what failed, or general words without it), `description` (what to
   do), `onRetry` (shows the "Try again" button), `isPending` (the button
