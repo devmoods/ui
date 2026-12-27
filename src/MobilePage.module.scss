@@ -277,8 +277,9 @@
     calc(var(--MobilePage-gutter) + var(--MobilePage-safeBottom))
     max(var(--MobilePage-gutter), var(--MobilePage-safeLeft));
 
-  // What gets focus from the keyboard must not end up behind the bars.
-  :focus-visible {
+  // What gets focus from the keyboard must not end up behind the bars. With
+  // `:where`, so the larger margin for a FloatingBar wins.
+  :where(:focus-visible) {
     scroll-margin-top: calc(var(--MobilePage-bar) + 8px);
     scroll-margin-bottom: calc(
       var(--MobilePage-toolbar) + var(--MobilePage-keyboard) + 8px

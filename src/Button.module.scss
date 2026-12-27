@@ -25,7 +25,8 @@
   transition-duration: 0.1s;
   display: inline-flex;
   gap: 4px;
-  flex-shrink: 0;
+  // FloatingBar has little room, and lets a long label be cut.
+  flex-shrink: var(--Button-shrink, 0);
   justify-content: center;
   align-items: center;
   white-space: nowrap;
@@ -289,9 +290,14 @@ a.root:not(.text) {
 
 // A square button with only an icon.
 .iconOnly {
+  flex-shrink: 0;
   width: var(--Button-height);
   padding: 0;
   // The tap area below must not be cut off.
+  overflow: visible;
+}
+
+.iconOnly .content {
   overflow: visible;
 }
 
@@ -311,6 +317,7 @@ a.root:not(.text) {
 }
 
 .content {
+  overflow: var(--Button-labelOverflow, visible);
   display: inline-flex;
   align-items: center;
   gap: inherit;

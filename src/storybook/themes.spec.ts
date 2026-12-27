@@ -237,6 +237,81 @@ test('a grouped list, a pressed row and the gray button of a swipe are readable,
   expect(failures).toEqual([]);
 });
 
+// A tinted Badge has the text color of its intent, with some of the primary
+// text color, on 8% of the same color.
+// It lies on the surface, or on a pressed or hovered row, which is up to 7%
+// of the text color.
+test('a tinted badge is readable, light and dark', () => {
+  const failures: string[] = [];
+
+  for (const key of Object.keys(themes) as ThemeKey[]) {
+    const light: Theme = themes[key];
+
+    for (const [mode, { tokens }] of [
+      ['light', light],
+      ['dark', getDarkTheme(key) ?? convertToDarkTheme(light)],
+      ['automatic dark', convertToDarkTheme(light)],
+    ] as const) {
+      const { colors } = tokens;
+      const surface = compositeOver(RGBAToHex(colors.surface), '#ffffff');
+      const on = (color: string) =>
+        compositeOver(RGBAToHex(color), RGBAToHex(colors.surface));
+      const mix = (a: RGB, b: RGB, part: number) =>
+        a.map((x, i) => x * part + b[i] * (1 - part)) as unknown as RGB;
+      const row = mix(on(colors.primaryText), surface, 0.07);
+
+      for (const name of [
+        'primaryText',
+        'dangerText',
+        'warningText',
+        'successText',
+      ] as const) {
+        const text = mix(on(colors[name]), on(colors.primaryText), 0.8);
+
+        for (const [place, behind] of [
+          ['surface', surface],
+          ['row', row],
+        ] as const) {
+          const ratio = rgbContrast(text, mix(text, behind, 0.08));
+          if (ratio < 4.5) {
+            failures.push(
+              `${key} ${mode} ${name} on ${place}: ${ratio.toFixed(2)}`,
+            );
+          }
+        }
+      }
+    }
+  }
+
+  expect(failures).toEqual([]);
+});
+
+// ScrollToEndButton has the colors of the page the other way round.
+test('the text of a scroll to end button is readable, light and dark', () => {
+  const failures: string[] = [];
+
+  for (const key of Object.keys(themes) as ThemeKey[]) {
+    const light: Theme = themes[key];
+
+    for (const [mode, { tokens }] of [
+      ['light', light],
+      ['dark', getDarkTheme(key) ?? convertToDarkTheme(light)],
+      ['automatic dark', convertToDarkTheme(light)],
+    ] as const) {
+      const { primaryText, surface } = tokens.colors;
+      const ratio = compositedContrast(
+        RGBAToHex(surface),
+        RGBAToHex(primaryText),
+      );
+      if (ratio < 4.5) {
+        failures.push(`${key} ${mode}: ${ratio.toFixed(2)}`);
+      }
+    }
+  }
+
+  expect(failures).toEqual([]);
+});
+
 // The themes the Storybook tests check, light and in dark mode.
 const CANARY_THEMES = [
   'default',

@@ -733,3 +733,61 @@ test.describe('in a stack that makes room for the keyboard', () => {
     await expect(page.getByRole('button', { name: 'Chat' })).toBeVisible();
   });
 });
+
+test.describe('with a FloatingBar and a FloatingButton', () => {
+  const bar = (page: Page) => page.getByTestId('bar');
+  const button = (page: Page) => page.getByRole('button', { name: 'New note' });
+
+  test.beforeEach(async ({ page }) => {
+    await expectCleanHydration(page, '/mobile-page/floating');
+  });
+
+  test('they stay in the same place, and leave the end of the page free', async ({
+    page,
+  }) => {
+    const last = page.getByRole('link', { name: 'Note 40' });
+    const expectInPlace = async () => {
+      // 5px into the room of the home indicator.
+      await expect
+        .poll(async () => Math.round((await rectOf(bar(page))).bottom))
+        .toBe(844 - 29);
+      const { bottom, right } = await rectOf(button(page));
+      expect(Math.round(bottom)).toBe(844 - 29);
+      expect(Math.round(right)).toBe(390 - 16);
+      expect(Math.round((await rectOf(bar(page))).left)).toBe(16);
+    };
+
+    await expectInPlace();
+    await page.evaluate(() => window.scrollTo(0, 300));
+    await expectInPlace();
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await expectInPlace();
+    expect((await rectOf(last)).bottom).toBeLessThan(
+      (await rectOf(bar(page))).top,
+    );
+
+    await page.getByRole('button', { name: 'Shorter' }).tap();
+    await expect(last).toHaveCount(0);
+    await expectInPlace();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollHeight),
+    ).toBe(844);
+  });
+
+  test('a link that gets focus is not behind them', async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName !== 'chromium', 'Safari does not Tab to links');
+    const focused = page.locator('a:focus');
+    await page.getByRole('link', { name: 'Note 1', exact: true }).focus();
+
+    for (let i = 0; i < 32; i++) {
+      await page.keyboard.press('Tab');
+      const { top } = await rectOf(bar(page));
+      await expect
+        .poll(async () => (await rectOf(focused)).bottom)
+        .toBeLessThanOrEqual(top);
+    }
+  });
+});
