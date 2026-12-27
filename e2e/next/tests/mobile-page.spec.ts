@@ -132,6 +132,20 @@ test.describe('a page that scrolls with the window', () => {
     expect((await rectOf(toolbar)).bottom).toBe(844);
   });
 
+  test('the field is over the keyboard when iOS has moved the page almost all the way', async ({
+    page,
+  }) => {
+    const field = page.getByRole('textbox', { name: 'Reply' });
+    await field.focus();
+
+    // The user sees 306 to 814, so 30px of the page is still covered.
+    await openKeyboard(page, 336, 1, 306);
+
+    const bottom = async () => Math.round((await rectOf(field)).bottom);
+    await expect.poll(bottom).toBeLessThanOrEqual(814);
+    expect(await bottom()).toBeGreaterThan(790);
+  });
+
   test('a short page fills the screen, and a pull under it refreshes', async ({
     page,
     browserName,

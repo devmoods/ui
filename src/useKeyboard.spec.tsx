@@ -204,6 +204,40 @@ describe('in iOS', () => {
     expect(fitOf(stack)).toBeNull();
   });
 
+  test('the stack stays as it is when focus goes to another field, or leaves', () => {
+    render(
+      <MobileNavigationStack
+        data-testid="stack"
+        avoidKeyboard
+        views={[
+          {
+            key: 'form',
+            content: (
+              <>
+                <input aria-label="Name" />
+                <input aria-label="Reply" />
+              </>
+            ),
+          },
+        ]}
+        onBack={vi.fn()}
+      />,
+    );
+    const stack = screen.getByTestId('stack');
+    const [name, reply] = screen.getAllByRole('textbox');
+    placeStack(stack, { top: 0, height: 468 });
+    act(() => name.focus());
+    setPage(468, 468);
+    setViewport({ height: 468 });
+    const letGo = vi.spyOn(stack, 'removeAttribute');
+
+    act(() => reply.focus());
+    act(() => reply.blur());
+
+    expect(letGo).not.toHaveBeenCalled();
+    expect(fitOf(stack)).toEqual({ height: '468px', shift: '0px' });
+  });
+
   test('a lower page is only a keyboard with focus in a field, on a touch screen', () => {
     const { result } = renderHook(() => useKeyboard());
     const lower = (height: number) => {
