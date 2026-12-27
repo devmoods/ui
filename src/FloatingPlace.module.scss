@@ -143,9 +143,12 @@
 // A field in a dialog or a menu over the page does not count either. The page
 // is hidden behind it anyway, and focus must be able to go back to the button
 // that opened it.
+//
+// `:where` and not `:is`, as the build makes `:not(dialog)` of
+// `:not(:is(dialog) *)`.
 $field: ':read-write:focus';
 $view: ':global([data-dmk-navigation-view])';
-$layer: ':is(dialog, [popover], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"])';
+$layer: ':where(dialog, [popover], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"])';
 
 :root:has(#{$field}):not(:has(#{$layer} #{$field}))
   .place:not(:focus-within, #{$view} *, #{$layer} *) {
@@ -157,7 +160,8 @@ $layer: ':is(dialog, [popover], [role="dialog"], [role="alertdialog"], [role="me
   @include away;
 }
 
-#{$layer}:has(#{$field}):not(:has(#{$layer} #{$field}, #{$view} #{$field}))
-  .place:not(:focus-within) {
+// A sheet or a dialog works like a page.
+#{$layer}:has(#{$field}):not(:has(#{$layer} #{$field}))
+  .place:not(:focus-within, #{$layer} #{$view} *) {
   @include away;
 }

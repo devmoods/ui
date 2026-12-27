@@ -360,29 +360,68 @@ for (const [opener, title] of [
   });
 }
 
-test('a bar in a modal can be used while a view in the modal has focus', async ({
-  page,
-}) => {
-  await expectCleanHydration(page, '/floating/modal');
-  await page.getByRole('button', { name: 'New note' }).click();
-  const sheetBar = page.getByLabel('Bar in sheet');
-  await expect(sheetBar).toBeVisible();
+// A `view` is one of a MobileNavigationStack, and a `dialog` is one that is not
+// modal, so the page beside it can have focus.
+for (const [place, barIn, fieldIn, result] of [
+  ['page', 'itself', 'view', 'away'],
+  ['page', 'view', 'itself', 'stays'],
+  ['page', 'view', 'view', 'away'],
+  ['page', 'dialog', 'itself', 'stays'],
+  ['page', 'itself', 'dialog', 'stays'],
+  ['page', 'dialog', 'dialog', 'away'],
+  ['sheet', 'itself', 'view', 'away'],
+  ['sheet', 'view', 'itself', 'stays'],
+  ['sheet', 'view', 'view', 'away'],
+]) {
+  test(`in a ${place}: a bar in ${barIn} ${result} for a field in ${fieldIn}`, async ({
+    page,
+  }) => {
+    await expectCleanHydration(page, '/floating/modal');
+    if (place === 'sheet') {
+      await page.getByRole('button', { name: 'New note' }).click();
+      await expect(page.getByRole('dialog')).toBeVisible();
+    }
+    const floatingBar = page.locator(
+      `nav[aria-label="${place === 'sheet' ? 'Bar in sheet' : 'Notes'}"]`,
+    );
+    await expect(floatingBar).toBeVisible();
 
-  // Like a MobileNavigationStack next to the bar.
-  await page.getByRole('dialog').evaluate((dialog) => {
-    const view = document.createElement('div');
-    view.dataset.dmkNavigationView = '';
-    const field = document.createElement('input');
-    view.append(field);
-    dialog.append(view);
-    field.focus({ preventScroll: true });
+    await floatingBar.evaluate(
+      (element, [barParent, fieldParent]) => {
+        const barPlace = element.parentElement!.parentElement!;
+        const container = barPlace.parentElement!;
+        const part = document.createElement(
+          [barParent, fieldParent].includes('dialog') ? 'dialog' : 'div',
+        );
+        if (part instanceof HTMLDialogElement) {
+          part.open = true;
+        } else {
+          part.dataset.dmkNavigationView = '';
+        }
+        container.append(part);
+
+        if (barParent !== 'itself') {
+          part.append(barPlace);
+        }
+
+        const field = document.createElement('input');
+        (fieldParent === 'itself' ? container : part).append(field);
+        field.focus({ preventScroll: true });
+      },
+      [barIn, fieldIn],
+    );
+
+    if (result === 'away') {
+      await expect(floatingBar).toBeHidden();
+    } else {
+      // It is inert at once when it starts to go away.
+      expect(
+        await floatingBar.evaluate((element) => element.closest('[inert]')),
+      ).toBeNull();
+      await expect(floatingBar).toBeVisible();
+    }
   });
-
-  await expect(sheetBar).toBeVisible();
-  expect(
-    await sheetBar.evaluate((element) => element.closest('[inert]')),
-  ).toBeNull();
-});
+}
 
 test('they follow new padding on a page with a fixed height', async ({
   page,
