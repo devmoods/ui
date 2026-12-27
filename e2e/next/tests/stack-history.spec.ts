@@ -224,3 +224,53 @@ test('Back works at the oldest entry the browser has kept', async ({
   await back(page);
   await expectPages(page);
 });
+
+test('an app on the home screen of an iPhone has all pages in one entry', async ({
+  page,
+  context,
+  baseURL,
+}) => {
+  await context.addInitScript(() => {
+    Object.defineProperty(navigator, 'standalone', { value: true });
+    Object.defineProperty(navigator, 'maxTouchPoints', { value: 5 });
+  });
+  // A new window has no entry before the app. The first page of a test has.
+  const opened = page.waitForEvent('popup');
+  await page.evaluate(
+    (url) => void window.open(url),
+    `${baseURL}/stack-history`,
+  );
+  const app = await opened;
+  const swipeBack = app.locator('output');
+  const entriesInBrowser = () => app.evaluate(() => window.history.length);
+  await expectPages(app);
+  await expect(swipeBack).toHaveAttribute('data-swipe-back', 'true');
+
+  await open(app, '#item/a');
+  await open(app, '#item/b/c', { reset: true });
+  await open(app, '#item/d');
+  await expectPages(app, '#item/b', '#item/b/c', '#item/d');
+
+  await app.reload();
+  await expectPages(app, '#item/b', '#item/b/c', '#item/d');
+
+  await back(app);
+  await expectPages(app, '#item/b', '#item/b/c');
+  expect(await entriesInBrowser()).toBe(1);
+  await expect(swipeBack).toHaveAttribute('data-swipe-back', 'true');
+
+  // The browser makes an entry for this one, so iOS has its swipe again.
+  await app.getByRole('link', { name: 'Plain link' }).click();
+  await expectPages(app, '#item/link');
+  await expect(swipeBack).toHaveAttribute('data-swipe-back', 'false');
+
+  await open(app, '#item/e');
+  await expectPages(app, '#item/link', '#item/e');
+  expect(await entriesInBrowser()).toBe(3);
+
+  await app.goBack();
+  await expectPages(app, '#item/link');
+
+  await app.goBack();
+  await expectPages(app, '#item/b', '#item/b/c');
+});

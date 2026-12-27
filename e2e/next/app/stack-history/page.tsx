@@ -3,6 +3,7 @@
 import {
   createStackHistory,
   Input,
+  isIosHomeScreen,
   ListGroup,
   ListGroupItem,
   MobileNavigationStack,
@@ -16,6 +17,7 @@ import { Children, type ComponentProps, useState } from 'react';
 // content, and `#item/a/b` is over `#item/a`.
 const history = createStackHistory({
   parent: (path) => path.match(/^(#item\/.+)\/[^/]+$/)?.[1],
+  singleEntry: isIosHomeScreen(),
 });
 
 declare global {
@@ -98,7 +100,7 @@ function Item({ path }: { path: string }) {
 }
 
 export default function Page() {
-  const { path, entries, animate } = useStackHistory(history);
+  const { path, entries, animate, swipeBack } = useStackHistory(history);
   const [swipeArea, setSwipeArea] = useState<'edge' | 'screen'>('screen');
   const [isWrapped, setIsWrapped] = useState(false);
   const router = useRouter();
@@ -117,6 +119,7 @@ export default function Page() {
         ]}
         animate={animate}
         onBack={history.back}
+        // Always on, for the tests of the swipe.
         swipeBack
         swipeArea={swipeArea}
         avoidKeyboard
@@ -130,7 +133,8 @@ export default function Page() {
       <button type="button" hidden onClick={() => router.refresh()}>
         Refresh
       </button>
-      <output hidden>
+      <a href="#item/link">Plain link</a>
+      <output hidden data-swipe-back={swipeBack}>
         {JSON.stringify({ path, entries: entries.map((entry) => entry.path) })}
       </output>
     </main>

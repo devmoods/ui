@@ -64,7 +64,12 @@ test('opens pages over each other, and keeps the rest of the URL', () => {
   const history = createStackHistory();
   const onChange = listen(history);
 
-  expect(history.getState()).toEqual({ path: '', entries: [], animate: false });
+  expect(history.getState()).toEqual({
+    path: '',
+    entries: [],
+    animate: false,
+    swipeBack: false,
+  });
 
   history.open('#a');
   history.open('#b/æ');
@@ -731,4 +736,248 @@ test('two pages in one tab keep the changes of each other', async () => {
   expect(
     JSON.parse(window.sessionStorage.getItem('dmkStackChanges')!).other,
   ).toEqual({ pages: [], alone: true });
+});
+
+describe('singleEntry', () => {
+  // The entries of the test before are there too, so say that they are not.
+  // As in the browser, `length` has all of them, also those after this one.
+  function stubEntries({ before = 0, after = 0, unseen = 0 } = {}) {
+    const known = before + 1 + after;
+    vi.spyOn(History.prototype, 'length', 'get').mockReturnValue(
+      known + unseen,
+    );
+    vi.stubGlobal('navigation', {
+      canGoBack: before > 0,
+      entries: () => Array.from({ length: known }),
+    });
+  }
+
+  const create = () => createStackHistory({ parent, singleEntry: true });
+
+  test('opens and closes pages without a new entry in the browser', async () => {
+    stubEntries();
+    const push = vi.spyOn(window.history, 'pushState');
+    const goBack = vi.spyOn(window.history, 'back');
+    const history = create();
+    const onChange = listen(history);
+
+    expect(history.getState().swipeBack).toBe(true);
+
+    history.open('#a');
+    history.open('#b');
+    history.open('#c');
+    const all = keys(history);
+
+    expect(paths(history)).toEqual(['#a', '#b', '#c']);
+    expect(window.location.hash).toBe('#c');
+    expect(history.getState()).toMatchObject({
+      animate: true,
+      swipeBack: true,
+    });
+    expect(onChange).toHaveBeenCalledTimes(3);
+
+    await history.back();
+
+    expect(window.location.hash).toBe('#b');
+    expect(keys(history)).toEqual(all.slice(0, 2));
+
+    // Two fast calls are one Back.
+    await Promise.all([history.back(), history.back()]);
+
+    expect(keys(history)).toEqual(all.slice(0, 1));
+
+    await history.back();
+
+    expect(history.getState()).toMatchObject({ path: '', entries: [] });
+
+    await history.back();
+
+    expect(push).not.toHaveBeenCalled();
+    expect(goBack).not.toHaveBeenCalled();
+  });
+
+  test('works in a browser that does not have the Navigation API', () => {
+    stubEntries();
+    vi.stubGlobal('navigation', undefined);
+    const push = vi.spyOn(window.history, 'pushState');
+    const history = create();
+    history.open('#a');
+
+    expect(push).not.toHaveBeenCalled();
+    expect(history.getState().swipeBack).toBe(true);
+
+    // Then we can not know if the other one is before or after.
+    vi.spyOn(History.prototype, 'length', 'get').mockReturnValue(2);
+    history.open('#b');
+
+    expect(push).toHaveBeenCalledOnce();
+    expect(history.getState().swipeBack).toBe(false);
+  });
+
+  test('a reload keeps the pages and their keys', async () => {
+    stubEntries();
+    const history = create();
+    history.open('#a');
+    history.open('#b');
+
+    const reloaded = create();
+
+    expect(reloaded.getState().entries).toEqual(history.getState().entries);
+
+    await reloaded.back();
+
+    expect(paths(reloaded)).toEqual(['#a']);
+  });
+
+  test('a link has its parents, and opens more over them', async () => {
+    stubEntries();
+    window.history.replaceState(null, '', '#a/b');
+    const history = create();
+    listen(history);
+    history.open('#c');
+
+    expect(paths(history)).toEqual(['#a', '#a/b', '#c']);
+
+    await history.back();
+    await history.back();
+
+    expect(paths(history)).toEqual(['#a']);
+  });
+
+  test('reset starts a new trail in the same entry', async () => {
+    stubEntries();
+    const push = vi.spyOn(window.history, 'pushState');
+    const history = create();
+    history.open('#a');
+    history.open('#b');
+    history.open('#x/y', { reset: true });
+
+    expect(paths(history)).toEqual(['#x', '#x/y']);
+
+    history.open('');
+
+    expect(history.getState()).toMatchObject({ path: '', entries: [] });
+    expect(window.location.href).not.toContain('#');
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    ['one entry', true],
+    ['an entry for each', false],
+  ])('replace gives the same pages with %s', async (_, singleEntry) => {
+    stubEntries();
+    const history = createStackHistory({ parent, singleEntry });
+
+    // The app opened it over the root, so the root stays under it.
+    history.open('#a');
+    history.open('#x/y', { replace: true });
+
+    expect(paths(history)).toEqual(['#x/y']);
+
+    history.open('#b');
+    history.open('#c/d', { replace: true });
+
+    expect(paths(history)).toEqual(['#x/y', '#c/d']);
+  });
+
+  test('replace of a page from a link, or of the root, adds the parent', async () => {
+    stubEntries();
+    window.history.replaceState(null, '', '#a');
+    const history = create();
+    history.open('#b');
+    await history.back();
+    history.open('#x/y', { replace: true });
+
+    expect(paths(history)).toEqual(['#x', '#x/y']);
+
+    await history.back();
+    await history.back();
+    history.open('#a');
+    await history.back();
+    history.open('#x/y', { replace: true });
+
+    expect(paths(history)).toEqual(['#x', '#x/y']);
+  });
+
+  test.each([
+    ['a plain link', { before: 1 }],
+    ['a page of another site', { unseen: 1 }],
+  ])(
+    'with an entry before it from %s, it works as in a tab',
+    async (_, entries) => {
+      stubEntries(entries);
+      const push = vi.spyOn(window.history, 'pushState');
+      const history = create();
+      listen(history);
+      history.open('#a');
+
+      expect(history.getState().swipeBack).toBe(false);
+
+      history.open('#b');
+
+      expect(push).toHaveBeenCalledTimes(2);
+
+      await navigate(() => window.history.back());
+
+      expect(paths(history)).toEqual(['#a']);
+    },
+  );
+
+  test('the swipe is back when the user goes back from a plain link', async () => {
+    stubEntries();
+    const history = create();
+    listen(history);
+    history.open('#a');
+    history.open('#b');
+    const all = keys(history);
+
+    stubEntries({ before: 1 });
+    await navigate(() => {
+      window.location.hash = '#x';
+    });
+
+    expect(paths(history)).toEqual(['#x']);
+    expect(history.getState().swipeBack).toBe(false);
+
+    stubEntries({ after: 1 });
+    await navigate(() => window.history.back());
+
+    expect(keys(history)).toEqual(all);
+    expect(history.getState().swipeBack).toBe(true);
+
+    history.open('#c');
+    await navigate(() => window.history.forward());
+    await navigate(() => window.history.back());
+
+    expect(paths(history)).toEqual(['#a', '#b', '#c']);
+  });
+
+  test('pages with an entry each, from before, still work', async () => {
+    const before = createStackHistory({ parent });
+    before.open('#a');
+    before.open('#b');
+    const all = keys(before);
+
+    stubEntries({ before: 2 });
+    const history = create();
+    listen(history);
+
+    expect(keys(history)).toEqual(all);
+
+    await act(() => history.back());
+
+    expect(keys(history)).toEqual(all.slice(0, 1));
+
+    // The browser has dropped those before this one.
+    stubEntries({ after: 1 });
+    history.open('#c');
+    history.open('#d/e', { replace: true });
+
+    expect(paths(history)).toEqual(['#a', '#d/e']);
+
+    await history.back();
+    history.open('#x/y', { replace: true });
+
+    expect(paths(history)).toEqual(['#x/y']);
+  });
 });

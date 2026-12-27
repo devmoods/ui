@@ -427,6 +427,7 @@ export function PagesInTheUrl() {
           views={views}
           animate={animate}
           onBack={hikes.back}
+          // Always on, to try it here. An app takes it from `useStackHistory`.
           swipeBack
           swipeArea="screen"
           avoidKeyboard

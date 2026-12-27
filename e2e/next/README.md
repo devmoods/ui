@@ -61,7 +61,9 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
 - `tests/stack-history.spec.ts`: `createStackHistory` in all three browsers.
   Back, Forward and reload keep the pages, a link has the pages above it,
   and a Back that is turned around slides in again. Forward shows the pages
-  Back goes to, also when one below was replaced.
+  Back goes to, also when one below was replaced. On the home screen of an
+  iPhone, which the test fakes, all pages are in one entry until a plain link
+  makes another.
 - `tests/navigation-stack-focus.spec.ts` checks focus in nested stacks in
   Chromium and WebKit. After tapping Back, the inner view shows a focus
   ring only when you press a key. Tapping the view hides the ring again.

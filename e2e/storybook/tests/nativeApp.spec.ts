@@ -33,6 +33,22 @@ async function swipe(
   });
 }
 
+/**
+ * Opens the app as from the home screen of an iPhone, where it has the swipe
+ * back. In a new window, as nothing can be before it in the history.
+ */
+async function openFromHomeScreen(page: Page, url: string) {
+  await page.goto('/favicon.svg');
+  await page.context().addInitScript(() => {
+    Object.defineProperty(navigator, 'standalone', { value: true });
+  });
+  const opened = page.waitForEvent('popup');
+  await page.evaluate((to) => void window.open(to), url);
+  const app = await opened;
+  await app.waitForLoadState();
+  return app;
+}
+
 const hash = (page: Page) => page.evaluate(() => location.hash);
 
 const colors = {
@@ -52,9 +68,12 @@ test.describe('on a phone', () => {
   });
 
   test('a swipe back goes from page to page, from a row and from the chat', async ({
-    page,
+    page: opener,
   }) => {
-    await page.goto('/native-app#job/1/materials');
+    const page = await openFromHomeScreen(
+      opener,
+      '/native-app#job/1/materials',
+    );
     await swipe(page, {
       x: 120,
       y: await middle(page, 'Plumber tape'),
@@ -62,16 +81,19 @@ test.describe('on a phone', () => {
     });
     await expect.poll(() => hash(page)).toBe('#job/1');
 
-    await page.goto('/native-app#job/1/chat');
-    await expect(page.getByRole('log')).toBeVisible();
-    await swipe(page, { x: 120, y: 300, by: 240 });
-    await expect.poll(() => hash(page)).toBe('#job/1');
+    const chat = await openFromHomeScreen(opener, '/native-app#job/1/chat');
+    await expect(chat.getByRole('log')).toBeVisible();
+    await swipe(chat, { x: 120, y: 300, by: 240 });
+    await expect.poll(() => hash(chat)).toBe('#job/1');
   });
 
   test('a swipe on an open row closes it, and one from the edge goes back', async ({
-    page,
+    page: opener,
   }) => {
-    await page.goto('/native-app#job/1/materials');
+    const page = await openFromHomeScreen(
+      opener,
+      '/native-app#job/1/materials',
+    );
     const y = await middle(page, 'Plumber tape');
     const open = page.locator('[data-swipe-row="open"]');
     await swipe(page, { x: 300, y, by: -160 });
@@ -88,9 +110,12 @@ test.describe('on a phone', () => {
   });
 
   test('a filter that scrolls keeps its drags, but not from the edge', async ({
-    page,
+    page: opener,
   }) => {
-    await page.goto('/native-app#job/1/materials');
+    const page = await openFromHomeScreen(
+      opener,
+      '/native-app#job/1/materials',
+    );
     const y = await middle(page, 'Still to buy');
     const scrolled = () =>
       page
@@ -110,11 +135,14 @@ test.describe('on a phone', () => {
   });
 
   test('a scroll that starts on the filter at the edge scrolls the page', async ({
-    page,
+    page: opener,
   }) => {
+    const page = await openFromHomeScreen(
+      opener,
+      '/native-app#job/1/materials',
+    );
     // Low, so there is something to scroll.
     await page.setViewportSize({ width: 390, height: 560 });
-    await page.goto('/native-app#job/1/materials');
     const y = await middle(page, 'Still to buy');
     await swipe(page, { x: 8, y: y + 20, by: 12, up: 100 });
 
@@ -123,9 +151,9 @@ test.describe('on a phone', () => {
   });
 
   test('the page under a sheet does not move until the sheet is closed', async ({
-    page,
+    page: opener,
   }) => {
-    await page.goto('/native-app#job/1');
+    const page = await openFromHomeScreen(opener, '/native-app#job/1');
     await page.getByRole('button', { name: 'More' }).last().tap();
     const sheet = page.getByRole('dialog', {
       name: 'Tap drips in the kitchen',

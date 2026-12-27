@@ -105,6 +105,7 @@ export * from './useFormat';
 export * from './useHotkeys';
 export * from './useInterval';
 export * from './useInView';
+export * from './isIosHomeScreen';
 export * from './useIsStandalone';
 export * from './useMedia';
 export * from './useMounted';

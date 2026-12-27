@@ -33,7 +33,14 @@ export interface MobileNavigationStackProps {
   onBack: () => unknown;
   /** Slide a single view on push or pop. Defaults to true. */
   animate?: boolean;
-  /** Only enable in hosts without a native back gesture. */
+  /**
+   * Go back with a swipe. Only where the browser or web view has no swipe back
+   * of its own, or both move at once. A browser tab has one, and so has an app
+   * on the home screen of an iPhone when the browser's history has a page to
+   * go back to. Use `swipeBack` from `useStackHistory` with `singleEntry`, or
+   * turn it on in your own native shell where the web view has
+   * `allowsBackForwardNavigationGestures = false`.
+   */
   swipeBack?: boolean;
   /**
    * Where a swipe back can start: at the `edge` of the screen, or anywhere on
