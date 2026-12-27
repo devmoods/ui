@@ -420,6 +420,8 @@
   border-top: 1px solid
     color-mix(in srgb, var(--colors-primary-text) 12%, transparent);
   border-radius: 28px 28px 0 0;
+  // Also in dark mode, as in iOS. gray-05 is darker than the page there.
+  background: var(--colors-surface);
   box-shadow: 0 -8px 44px rgb(5 8 22 / 12%);
 
   .header {
@@ -486,11 +488,36 @@
   }
 }
 
-// As specific as the edges the sheet gets in dark mode.
+// As specific as the rules for the sheet in dark mode.
+.dialog.sheet.native.native .footer {
+  background: var(--colors-surface);
+}
+
 .dialog.sheet.native.native::after {
   left: 0;
   right: 0;
   border: 0;
+}
+
+/**
+ * The same look for a modal in the middle of a larger screen. As specific as
+ * the rules for dark mode.
+ */
+.dialog.nativeCard.nativeCard {
+  border-radius: 28px;
+  background: var(--colors-surface);
+  // The footer and the scroll bar must not stick out of the corners.
+  overflow: hidden;
+
+  .footer {
+    background: var(--colors-surface);
+  }
+
+  // Nothing between the title and the content, like in the sheet.
+  .header::after,
+  .content::before {
+    display: none;
+  }
 }
 
 // Little room above a keyboard, like the other look.

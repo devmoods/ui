@@ -938,7 +938,9 @@ or in a column beside another page.
 
 The page has the theme's medium spacing around the content. Set the CSS
 variable `--MobilePage-gutter` to `0px` on the page for content from edge to
-edge. `--MobilePage-background` sets the color of the page and its bars.
+edge. `--MobilePage-background` sets the color of one page and its bars. For
+all pages, use `mobilePage.background` in the theme, which also colors what
+shows around a page when it bounces.
 Use another element with `as`, like `as="main"`.
 
 The page fills the window, or the box it is in: a view in the stack, or a
@@ -1402,6 +1404,329 @@ export function MessageThread() {
         }
       />
     </div>
+  );
+}
+```
+
+### An app that feels native on a phone
+
+These parts are made to be used together. This is how they fit:
+
+- **The look** is `nativeLook`, all the theme tokens except the colors. Give
+  it your own colors, once for a light and once for a dark theme. Cards have
+  the color `surface` on pages with the color `base`, so make those two
+  different. See "Theming".
+- **The pages** are in one `MobileNavigationStack` around the whole app, with
+  `avoidKeyboard`. `createStackHistory` keeps them in the URL, and `animate`
+  from `useStackHistory` goes to the stack. Turn on `swipeBack` with
+  `swipeArea="screen"` only in an app on the home screen
+  (`useIsStandalone`), as a browser tab has a swipe of its own.
+- **Each page** is a `MobilePage`. The first has `largeTitle`, and the ones
+  over it `onBack`. What the user does most goes in `toolbar`. A chat has
+  `scroll="content"`, `MessageInput` in the toolbar and `useStickToEnd`.
+- **Lists** are `ListGroup` with a `header`. A row that opens a page has a
+  `LinkOverlay` and `chevron`. `actions` are for swiping, and `marker` for the
+  rows that wait for the user.
+- **Over the first page** are a `FloatingBar` and a `FloatingButton`. Put them
+  inside the `MobilePage`, so they move with it.
+- **Questions** come in sheets: a `Modal` with `sheet` for a form,
+  `useActionSheet` for a choice, `useConfirm` before something is lost, and
+  `usePrompt` for one line of text. Their providers go around the stack.
+- **Around it all**, set the viewport meta tag to
+  `width=device-width, initial-scale=1, viewport-fit=cover`, or there is no
+  room for the notch.
+
+Do not make the page behind the app another color: `nativeLook` gives it the
+color of `MobilePage`, as Safari shows it behind the notch.
+
+```tsx
+'use client';
+
+import {
+  ActionSheetProvider,
+  Badge,
+  Button,
+  ConfirmProvider,
+  createStackHistory,
+  createTheme,
+  FloatingButton,
+  Input,
+  LinkOverlay,
+  ListGroup,
+  ListGroupItem,
+  MobileNavigationStack,
+  MobilePage,
+  Modal,
+  nativeLook,
+  PromptProvider,
+  ThemeProvider,
+  useActionSheet,
+  useConfirm,
+  useIsStandalone,
+  usePrompt,
+  useStackHistory,
+} from '@devmoods/ui';
+import { useEffect, useEffectEvent, useState } from 'react';
+
+const light = createTheme({
+  ...nativeLook,
+  id: 'app',
+  colors: { primary: '#305eb6', base: '#f1f3f6', surface: '#ffffff' },
+});
+
+const dark = createTheme({
+  ...nativeLook,
+  id: 'app-dark',
+  colors: {
+    primary: '#91bbff',
+    base: '#101216',
+    surface: '#1b1e24',
+    primaryText: '#f5f6f9',
+  },
+});
+
+const pages = createStackHistory();
+
+interface Trip {
+  id: number;
+  name: string;
+  isBooked: boolean;
+}
+
+function TripsPage({
+  trips,
+  onAdd,
+}: {
+  trips: Trip[];
+  onAdd: (name: string) => void;
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [name, setName] = useState('');
+
+  return (
+    <MobilePage title="Trips" largeTitle>
+      <ListGroup header="This year" headerCount={trips.length}>
+        {trips.map((trip) => (
+          <ListGroupItem
+            key={trip.id}
+            title={
+              <LinkOverlay
+                as="button"
+                onClick={() => pages.open(`#trip/${trip.id}`)}
+              >
+                {trip.name}
+              </LinkOverlay>
+            }
+            description={
+              <Badge
+                variant="tinted"
+                intent={trip.isBooked ? 'success' : 'warning'}
+              >
+                {trip.isBooked ? 'Booked' : 'Not booked'}
+              </Badge>
+            }
+            marker={trip.isBooked ? undefined : 'warning'}
+            chevron
+          />
+        ))}
+      </ListGroup>
+
+      <FloatingButton
+        icon="+"
+        aria-label="New trip"
+        onClick={() => setIsOpen(true)}
+      />
+      <Modal
+        title="New trip"
+        sheet={[true, false, false]}
+        isOpen={isOpen}
+        onDismiss={() => setIsOpen(false)}
+      >
+        <form
+          id="new-trip"
+          onSubmit={(event) => {
+            event.preventDefault();
+            onAdd(name);
+            setName('');
+            setIsOpen(false);
+          }}
+        >
+          <Input
+            label="Where to?"
+            required
+            value={name}
+            onChange={(event) => setName(event.currentTarget.value)}
+          />
+        </form>
+        <Modal.Footer>
+          <Button type="submit" form="new-trip">
+            Add
+          </Button>
+        </Modal.Footer>
+      </Modal>
+    </MobilePage>
+  );
+}
+
+function TripPage({
+  trip,
+  onChange,
+  onDelete,
+}: {
+  trip: Trip;
+  onChange: (change: Partial<Trip>) => void;
+  onDelete: () => void;
+}) {
+  const choose = useActionSheet();
+  const confirm = useConfirm();
+  const prompt = usePrompt();
+
+  const showMore = async () => {
+    const id = await choose({
+      title: trip.name,
+      actions: [
+        { id: 'rename', label: 'Rename' },
+        { id: 'delete', label: 'Delete', intent: 'danger' },
+      ],
+    });
+    if (id === 'rename') {
+      const name = await prompt({
+        title: 'Name of the trip',
+        defaultValue: trip.name,
+        confirmLabel: 'Rename',
+        inputProps: { required: true },
+      });
+      if (name !== null) {
+        onChange({ name });
+      }
+    } else if (id === 'delete') {
+      const isSure = await confirm({
+        title: 'Delete the trip?',
+        confirmLabel: 'Delete',
+        intent: 'danger',
+      });
+      if (isSure) {
+        onDelete();
+      }
+    }
+  };
+
+  return (
+    <MobilePage
+      title={trip.name}
+      onBack={pages.back}
+      end={
+        <Button variant="text" onClick={showMore}>
+          More
+        </Button>
+      }
+      toolbar={
+        <Button
+          style={{ width: '100%' }}
+          onClick={() => onChange({ isBooked: !trip.isBooked })}
+        >
+          {trip.isBooked ? 'Cancel the booking' : 'Book'}
+        </Button>
+      }
+    >
+      <ListGroup header="Status">
+        <ListGroupItem title={trip.isBooked ? 'Booked' : 'Not booked'} />
+      </ListGroup>
+    </MobilePage>
+  );
+}
+
+function TripPages() {
+  const { path, entries, animate } = useStackHistory(pages);
+  const isStandalone = useIsStandalone();
+  const [trips, setTrips] = useState<Trip[]>([
+    { id: 1, name: 'Lofoten', isBooked: false },
+    { id: 2, name: 'Bergen', isBooked: true },
+  ]);
+
+  const views = [
+    {
+      key: 'trips',
+      content: (
+        <TripsPage
+          trips={trips}
+          onAdd={(name) =>
+            setTrips((all) => [
+              ...all,
+              { id: Date.now(), name, isBooked: false },
+            ])
+          }
+        />
+      ),
+    },
+  ];
+  let known = '';
+  for (const entry of entries) {
+    const trip = trips.find(({ id }) => entry.path === `#trip/${id}`);
+    if (!trip) {
+      break;
+    }
+    known = entry.path;
+    views.push({
+      key: entry.key,
+      content: (
+        <TripPage
+          trip={trip}
+          onChange={(change) =>
+            setTrips((all) =>
+              all.map((item) =>
+                item.id === trip.id ? { ...item, ...change } : item,
+              ),
+            )
+          }
+          onDelete={() =>
+            setTrips((all) => all.filter(({ id }) => id !== trip.id))
+          }
+        />
+      ),
+    });
+  }
+
+  // The trip was deleted, or an old link points to it.
+  const isUnknown = path !== known;
+  const leaveUnknown = useEffectEvent(() =>
+    pages.open(known, { replace: true, reset: true }),
+  );
+  useEffect(() => {
+    if (isUnknown) {
+      leaveUnknown();
+    }
+  }, [isUnknown]);
+
+  return (
+    <MobileNavigationStack
+      as="main"
+      views={views}
+      onBack={pages.back}
+      animate={animate}
+      swipeBack={isStandalone}
+      swipeArea="screen"
+      avoidKeyboard
+    />
+  );
+}
+
+export function PhoneApp() {
+  return (
+    <ThemeProvider
+      theme={light}
+      darkTheme={dark}
+      allowDarkMode
+      respectDefaultDarkMode
+    >
+      <ConfirmProvider>
+        <ActionSheetProvider>
+          <PromptProvider>
+            <TripPages />
+          </PromptProvider>
+        </ActionSheetProvider>
+      </ConfirmProvider>
+    </ThemeProvider>
   );
 }
 ```
@@ -2636,8 +2961,9 @@ export function TaskList() {
     `usePrompt`, `Dialog` and the `list` look of `useActionSheet` follow
     it when they are a sheet. The action sheet then has the close button at
     the top in place of Cancel. Give it a `cancelLabel` to keep that button.
-    A centered modal and a drawer look the same as before, and a
-    `ThemeScope` does not change it.
+    A modal in the middle of a larger screen gets round corners too. A
+    drawer looks the same as before, and a `ThemeScope` does not change
+    it.
 - `Dialog`: a confirm dialog. `isOpen`, `title`, `onConfirm`, `onCancel`,
   `intent="danger"` for destructive actions. `confirmLabel` and
   `cancelLabel` set the button text; let the confirm button say what it
@@ -5046,6 +5372,15 @@ export const theme = createTheme({
 - `button.containedShadow` and `button.containedActiveShadow` take CSS
   `box-shadow` values for filled buttons at rest and while pressed.
   Each defaults to `none`. Text and outlined buttons stay flat.
+  `button.pressedScale` is how small a pressed button gets (`0.98` without
+  it), and `button.textDecoration` is the line under a `text` button
+  (`underline` without it).
+- `fields` sets the `padding`, `radius` and `shadow` of form fields without
+  any colors: `fields: { padding: '11px', radius: '14px' }`. The same tokens
+  in `colors` (`formsPadding`, `formsBorderRadius` and `formsShadow`) win.
+- `mobilePage.background` is the color of every `MobilePage`, of what shows
+  around a view in `MobileNavigationStack`, and of the page itself, which
+  Safari shows behind the notch. It is `colors.surface` without it.
 - `listGroup.appearance` sets the look of every `ListGroup`, `default` or
   `grouped`, and `listGroup.radius` the corners of a grouped one. See "Lists
   like in iOS".
@@ -5141,6 +5476,24 @@ import { classicTheme, createTheme } from '@devmoods/ui';
 export const theme = createTheme({
   ...classicTheme,
   colors: { ...classicTheme.colors, primary: '#7c3aed' },
+});
+```
+
+- `nativeLook` is the look of a native app on a phone: the font of the
+  system, round corners, soft shadows, buttons that shrink a little when
+  pressed, lists in cards, sheets like in iOS and a page with the color
+  `base`. It has all the tokens except the colors, so use it for the light
+  and the dark theme. Give `base` and `surface` different colors, as cards
+  are `surface` on a page that is `base`. To change one token in a group, like
+  `button`, spread that group too. See "An app that feels native on a phone":
+
+```tsx
+import { createTheme, nativeLook } from '@devmoods/ui';
+
+export const theme = createTheme({
+  ...nativeLook,
+  colors: { primary: '#305eb6', base: '#f1f3f6', surface: '#ffffff' },
+  button: { ...nativeLook.button, fontWeight: 600 },
 });
 ```
 

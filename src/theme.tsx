@@ -182,6 +182,31 @@ export interface ThemeDefinition {
       m?: string;
       l?: string;
     };
+    /** The line under a `text` button. Default: `underline`. */
+    textDecoration?: string;
+    /** How small a button gets while it is pressed. Default: `0.98`. */
+    pressedScale?: number;
+  };
+  /**
+   * The shape of form fields. Buttons have the same `radius`. The same as
+   * `formsPadding`, `formsBorderRadius` and `formsShadow` in `colors`, which
+   * win when both are set.
+   */
+  fields?: {
+    /** Default: `10px`. */
+    padding?: string;
+    /** Default: `10px`. */
+    radius?: string;
+    /** A CSS `box-shadow`. Default: a small shadow. */
+    shadow?: string;
+  };
+  mobilePage?: {
+    /**
+     * The color of a `MobilePage` and its bars, of what shows around a view
+     * in `MobileNavigationStack`, and of the page itself, which Safari shows
+     * behind the notch. Default: `colors.surface`.
+     */
+    background?: string;
   };
   actionSheet?: {
     /**
@@ -196,7 +221,8 @@ export interface ThemeDefinition {
      * The look of a bottom sheet: `Modal`, `Dialog`, `useConfirm`,
      * `usePrompt` and the `list` look of `useActionSheet`. `default` is
      * the default. `native` is like in an iOS app: round corners at the top,
-     * a title to the left and a close button on a soft circle.
+     * a title to the left and a close button on a soft circle. A modal in the
+     * middle of a larger screen gets round corners too.
      */
     appearance?: 'default' | 'native';
   };
@@ -235,6 +261,7 @@ type ThemeOptionKey =
   | 'borders'
   | 'typography'
   | 'button'
+  | 'fields'
   | 'segmentedControl'
   | 'zIndex'
   | 'breakpoints';
@@ -1035,9 +1062,12 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
     borders,
     typography,
     button,
+    fields: fieldsOverrides,
     segmentedControl,
     ...customTokens
   } = theme;
+  // A key can be there without a value, like `radius: undefined`.
+  const fields = withZeroUnitKeys(fieldsOverrides, ['padding', 'radius']);
 
   const {
     primary: primaryOverride,
@@ -1247,8 +1277,8 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
         formsBorderDisabled: darkSurface ? adjustColor(surface, 25) : gray[20],
         formsBorderError: red[60],
         formsBorderWidth: '1px',
-        formsBorderRadius: '10px',
-        formsPadding: '10px',
+        formsBorderRadius: fields?.radius ?? '10px',
+        formsPadding: fields?.padding ?? '10px',
         formsBackground,
         formsBackgroundHover,
         formsBackgroundFocus: formsBackgroundHover,
@@ -1263,7 +1293,7 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
         formsTextError: darkSurface ? '#f9fafb' : gray[90],
         formsTextPlaceholder,
         formsError: red[60],
-        formsShadow: '0 1px 2px rgba(15, 23, 42, 0.06)',
+        formsShadow: fields?.shadow ?? '0 1px 2px rgba(15, 23, 42, 0.06)',
         selection,
         ...withZeroUnitKeys(restColors, [
           'formsBorderWidth',

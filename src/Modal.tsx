@@ -111,7 +111,8 @@ export interface ModalProps extends Omit<ComponentProps<'div'>, 'title'> {
   /**
    * The look of a bottom sheet. `native` is like in an iOS app. Set it for the
    * whole app with `sheet.appearance` in the theme. Defaults to that, or
-   * `default`. Only for a sheet.
+   * `default`. A modal in the middle of the screen gets the round corners and
+   * the background of it. A drawer gets nothing.
    */
   appearance?: SheetAppearance;
 }
@@ -148,7 +149,8 @@ export function Modal({
   // keyboard on a phone, and slide in and out.
   const isEdge = isSheet || isDrawer;
   const hasCloseButton = !!onDismiss && !hideCloseButton;
-  const isNative = useSheetAppearance(appearance) === 'native' && isSheet;
+  const looksNative = useSheetAppearance(appearance) === 'native';
+  const isNative = looksNative && isSheet;
 
   // The size the user picked. Each time it opens it has the first size.
   const [pickedSize, setPickedSize] = useState<SheetSize | null>(null);
@@ -340,6 +342,7 @@ export function Modal({
               styles.withTitle,
               isSheet && styles.sheet,
               isNative && styles.native,
+              looksNative && !isEdge && styles.nativeCard,
               isDrawer && styles.drawer,
               isDrawer && styles[placement],
               keyboardInset.compact && styles.compact,

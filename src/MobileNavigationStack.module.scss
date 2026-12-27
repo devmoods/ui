@@ -5,7 +5,7 @@ $slide: 320ms cubic-bezier(0.32, 0.72, 0, 1);
   height: 100dvh;
   overflow: clip;
   isolation: isolate;
-  background: var(--colors-surface);
+  background: var(--mobile-page-background, var(--colors-surface));
 }
 
 // With `avoidKeyboard`, while the keyboard is open. useAvoidKeyboard.ts
@@ -97,7 +97,7 @@ $slide: 320ms cubic-bezier(0.32, 0.72, 0, 1);
   overflow: auto;
   // Keep positioned children inside their own view, including during a drag.
   contain: paint;
-  background: var(--colors-surface);
+  background: var(--mobile-page-background, var(--colors-surface));
 
   &:focus-visible {
     outline: var(--focus-ring-width) solid var(--focus-ring-color);

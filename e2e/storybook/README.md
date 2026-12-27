@@ -6,7 +6,7 @@ runs the tests. Arguments go to `playwright test`, like
 `pnpm test:e2e:storybook -g Button`. A full run takes about 8 minutes.
 
 - `tests/home.spec.ts` picks iOS in the gallery and checks that action sheets
-  follow the theme until the caller chooses a list. It blocks a story
+  follow the theme until the caller groups the actions. It blocks a story
   download and checks that the demo and other components still work and
   the failed page can be reloaded. During a slow navigation it checks that
   the previous page stays visible, the delayed top loading bar appears

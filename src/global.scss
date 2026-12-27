@@ -14,7 +14,9 @@
 
   html {
     height: 100%;
-    background: var(--colors-surface);
+    // Safari shows this color behind the notch, and when the page is pulled
+    // past its end, so it must be the one of MobilePage.
+    background: var(--mobile-page-background, var(--colors-surface));
   }
 
   body {
