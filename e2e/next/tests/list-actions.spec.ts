@@ -326,6 +326,41 @@ test.describe('layouts', () => {
         row.getByRole('button', { name: 'Actions Field' }),
       ).toBeFocused();
     });
+
+    test('a row at the edge of the screen stays open when Tab scrolls to its buttons', async ({
+      page,
+    }) => {
+      const row = page
+        .getByRole('list', { name: 'Fields' })
+        .getByRole('listitem');
+      const read = row.getByRole('button', { name: 'Read', exact: true });
+      const scrollY = () => page.evaluate(() => window.scrollY);
+
+      // The bottom edge of the screen cuts off the last part of the row.
+      const { y, height } = (await row.boundingBox())!;
+      await page.setViewportSize({
+        width: phone.viewport.width,
+        height: Math.round(y + height * 0.75),
+      });
+      await row
+        .getByRole('button', { name: 'Start' })
+        .evaluate((button) => button.focus({ preventScroll: true }));
+      const before = await scrollY();
+
+      await (await finger(page, row, 130)).drag(-110);
+
+      await expect(
+        row.getByRole('button', { name: 'Pin', exact: true }),
+      ).toBeFocused();
+      expect(await scrollY()).toBe(before);
+
+      await page.keyboard.press('Tab');
+
+      await expect.poll(scrollY).toBeGreaterThan(before);
+      await expect(read).toBeInViewport({ ratio: 1 });
+      await expect(read).toBeFocused();
+      await expect(row).toHaveAttribute('data-swipe-row', 'open');
+    });
   });
 });
 

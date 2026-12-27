@@ -398,6 +398,30 @@ describe('an open row', () => {
     expect(isOpen('Kari')).toBe(false);
   });
 
+  // The browser scrolls to a button that is behind the edge of the screen.
+  test('stays open when Tab in it scrolls the page, until the user scrolls', async () => {
+    const user = userEvent.setup();
+    render(<Messages onSelect={() => {}} />);
+
+    for (const scroll of [fireEvent.wheel, fireEvent.pointerDown]) {
+      openKari();
+      act(() => screen.getByRole('button', { name: 'Pin' }).focus());
+      await user.tab();
+      fireEvent.scroll(document);
+
+      expect(screen.getByRole('button', { name: 'Delete' })).toHaveFocus();
+      expect(isOpen('Kari')).toBe(true);
+
+      scroll(screen.getByRole('button', { name: 'Delete' }));
+
+      expect(isOpen('Kari')).toBe(true);
+
+      fireEvent.scroll(document);
+
+      expect(isOpen('Kari')).toBe(false);
+    }
+  });
+
   test('closes with Escape, and only that', () => {
     const onKeyDown = vi.fn();
     render(

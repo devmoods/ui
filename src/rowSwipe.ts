@@ -6,6 +6,7 @@
 // browser never waits for those before it scrolls. The row has
 // `touch-action: pan-y`, so the browser leaves sideways moves to us.
 
+import { focusedElement } from './activeElement';
 import { isAtBackEdge } from './backEdge';
 
 // How far the finger must move before we decide between swipe and scroll.
@@ -309,10 +310,14 @@ export function createRowSwipe(row: HTMLElement, options: RowSwipeOptions) {
   function listenWhileOpen() {
     whileOpen = new AbortController();
     const listen = { capture: true, signal: whileOpen.signal };
+    // The browser scrolls to a button that gets focus with Tab, when it is
+    // behind the edge of the screen. The row must stay open for that scroll.
+    let isTabbing = false;
 
     doc.addEventListener(
       'pointerdown',
       (event) => {
+        isTabbing = false;
         const target = event.composedPath()[0] as Element;
         if (
           panel?.contains(target) ||
@@ -341,9 +346,18 @@ export function createRowSwipe(row: HTMLElement, options: RowSwipeOptions) {
       listen,
     );
     doc.addEventListener(
+      'wheel',
+      () => {
+        isTabbing = false;
+      },
+      { ...listen, passive: true },
+    );
+    doc.addEventListener(
       'scroll',
       (event) => {
-        if ((event.target as Node).contains(row)) {
+        const isForFocus =
+          isTabbing && panel?.contains(focusedElement() ?? null);
+        if (!isForFocus && (event.target as Node).contains(row)) {
           close();
         }
       },
@@ -352,6 +366,9 @@ export function createRowSwipe(row: HTMLElement, options: RowSwipeOptions) {
     doc.defaultView!.addEventListener(
       'keydown',
       (event) => {
+        if (event.key === 'Tab') {
+          isTabbing = true;
+        }
         if (event.key === 'Escape') {
           // Not also the dialog around the list.
           event.preventDefault();
