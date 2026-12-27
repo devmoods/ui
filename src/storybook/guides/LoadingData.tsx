@@ -91,6 +91,13 @@ export function Content() {
             stopped.
           </li>
           <li>Only fetch and return in it. Do not set state.</li>
+          <li>
+            Pass <code>{'{ refetchInterval: 30_000 }'}</code> as the last
+            argument for a page the user leaves open. It loads again 30 seconds
+            after each answer, pauses while the page is hidden, and does not set{' '}
+            <code>loading</code>. Show an <code>error</code> next to the data
+            then, so one failed request does not hide the list.
+          </li>
         </Points>
       </Section>
 

@@ -81,6 +81,9 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   and the page or panel in place in all three browsers. It also checks that
   an unlimited field starts at the requested number of rows, and that a
   growing field has no resize handle (no field has one on a touch screen).
+- `tests/refetch-interval.spec.ts`: the `ImportStatus` example in
+  `llms.txt` loads again until the job is done, keeps the data when a
+  request fails, and loads at once when the network is back.
 - `tests/relative-time.spec.ts`: a prerendered `RelativeTime` is
   corrected after hydration, also in another time zone than the server.
 - `tests/times.spec.ts`: `TimePicker` in locales that write 12 hours in

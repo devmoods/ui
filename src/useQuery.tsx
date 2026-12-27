@@ -86,7 +86,10 @@ function hasNewDownload(
   });
 }
 
-export interface UseQueryOptions {
+// The longest delay setTimeout takes. A longer one fires at once.
+const MAX_DELAY = 2 ** 31 - 1;
+
+export interface UseQueryOptions<T = unknown> {
   /**
    * Keep showing the last data while a request for new inputs loads, and if
    * it fails. Use `false` when the inputs pick another record, like a
@@ -95,12 +98,24 @@ export interface UseQueryOptions {
    * @default true
    */
   keepData?: boolean;
+  /**
+   * Load again by itself, this many milliseconds after the last request was
+   * done. `false` or 0 turns it off. A function gets the data for the current
+   * inputs, or `null` before they have loaded, so it can stop when a job is
+   * done.
+   *
+   * It pauses while the page is hidden. When the user comes back it loads at
+   * once if the time has passed, and also when the network is back. `loading`
+   * stays false, and `error` stays as it was until the request is done.
+   * @default false
+   */
+  refetchInterval?: number | false | ((data: T | null) => number | false);
 }
 
 export function useQuery<T>(
   get: (signal: AbortSignal | undefined) => Promise<T>,
   inputs: DependencyList,
-  { keepData = true }: UseQueryOptions = {},
+  { keepData = true, refetchInterval = false }: UseQueryOptions<T> = {},
 ) {
   const [counter, refetch] = useReducer((count: number) => count + 1, 0);
   // A copy, so a `toJSON` on the list itself can not hide its values.
@@ -122,11 +137,26 @@ export function useQuery<T>(
   // the inputs change. A key with no request started yet is loading too.
   // Set in the same effect pass as the start, so it adds no render.
   const [startedKey, setStartedKey] = useState<string | null>(null);
+  // The request that `refetchInterval` started, and the error from before it.
+  const [background, setBackground] = useState<{
+    key: string;
+    error: Error | null;
+  } | null>(null);
   useEffect(() => {
     setStartedKey(key);
-    return () => setStartedKey(null);
+    return () => {
+      setStartedKey(null);
+      // The same key can come back, when the inputs change and change back.
+      // That request is not in the background. Keep the one that starts now.
+      setBackground((current) => (current?.key === key ? null : current));
+    };
   }, [key]);
   const started = startedKey === key;
+  const busy = result.loading || !started;
+  // An <Activity> that hides the component cancels the request. That is no
+  // error for the user: it starts again when the component is shown.
+  const error: Error | null = started ? result.error : null;
+  const inBackground = busy && background?.key === key;
 
   // Keep the last data while a new request loads. It is taken from `result`,
   // which only holds data from the latest request, so a slow old request
@@ -158,16 +188,61 @@ export function useQuery<T>(
     });
   }
 
+  const currentData = last.inputsKey === inputsKey ? last.data : null;
+
+  const delay =
+    (typeof refetchInterval === 'function'
+      ? refetchInterval(currentData)
+      : refetchInterval) || 0;
+  useEffect(() => {
+    // Wait for the running request, so a slow one is never stopped by the
+    // next.
+    if (busy || delay <= 0 || delay === Infinity) {
+      return;
+    }
+
+    // By the clock, as timers stand still while a phone or a laptop sleeps.
+    let dueAt = Date.now() + delay;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    function load() {
+      setBackground({ key: `${counter + 1}:${inputsKey}`, error });
+      refetch();
+    }
+
+    function schedule() {
+      clearTimeout(timer);
+      if (document.visibilityState !== 'hidden') {
+        // Never longer than `delay`, also when the clock is set back.
+        const wait = Math.min(dueAt - Date.now(), delay, MAX_DELAY);
+        timer = setTimeout(load, Math.max(wait, 0));
+      }
+    }
+
+    function onOnline() {
+      dueAt = 0;
+      schedule();
+    }
+
+    schedule();
+    document.addEventListener('visibilitychange', schedule);
+    window.addEventListener('online', onOnline);
+
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', schedule);
+      window.removeEventListener('online', onOnline);
+    };
+  }, [busy, delay, counter, inputsKey, error]);
+
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { data: _, ...rest } = result;
 
   return {
-    data: keepData || last.inputsKey === inputsKey ? last.data : null,
+    data: keepData ? last.data : currentData,
     ...rest,
-    // An <Activity> that hides the component cancels the request. That is no
-    // error for the user: it starts again when the component is shown.
-    error: started ? result.error : null,
-    loading: result.loading || !started,
+    error: inBackground ? background.error : error,
+    loading: busy && !inBackground,
     abort,
     refetch,
   };
