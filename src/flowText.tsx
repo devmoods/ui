@@ -94,6 +94,14 @@ export function flowText(children: ReactNode, className?: string) {
   // A text block is keyed by the element before it, not by its place.
   let before = 'start';
   const endRun = () => {
+    // `''` shows nothing, so alone it makes no block. Next to an inline
+    // element it does, or the element would move into a new block, and lose
+    // its state, when the text gets a value.
+    if (run.every((item) => item === '')) {
+      run = [];
+      return;
+    }
+
     if (run.some(isText)) {
       result.push(
         <div key={`text:${before}`} className={className}>

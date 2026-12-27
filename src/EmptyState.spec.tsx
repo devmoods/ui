@@ -73,3 +73,24 @@ test('<EmptyState /> keeps text in children together, so it flows as one paragra
   expect(text).toHaveTextContent(/^Last order 2 days ago$/);
   expect(text).not.toContainElement(screen.getByRole('heading'));
 });
+
+const noText = '';
+
+test.each([
+  ['the children', noText],
+  ['a Fragment', <>{noText}</>],
+])('<EmptyState /> renders nothing for an empty string in %s', (_, empty) => {
+  const { container } = render(
+    <EmptyState title="No orders">{empty}</EmptyState>,
+  );
+
+  expect([...container.firstElementChild!.children]).toEqual([
+    screen.getByRole('heading'),
+  ]);
+});
+
+test('<EmptyState /> shows a 0 in the children', () => {
+  render(<EmptyState title="No orders">{0}</EmptyState>);
+
+  expect(screen.getByText('0')).toBeInTheDocument();
+});
