@@ -4,6 +4,11 @@ Images for posts about `@devmoods/ui` on X and other places. Each one is
 2400 x 1350 (16:9), and shows real components in one of the example themes.
 `collage.png` has all the themes in one image.
 
+Links to devmoods.com use a 1200 x 630 version of the collage with the
+package name in the middle. Twitter and Open Graph read the image URL and
+alt text from `index.html`. The image lives in `public/social-card.png` so
+Vite copies it into the site.
+
 The npm package has only the default theme of these. The others are examples
 built with `createTheme`, so do not write that they come with the package. Use
 only components in a scene that are in the latest version on npm.
@@ -35,11 +40,12 @@ and three others. The rest fit as replies in a thread.
 cd e2e/storybook && pnpm install && pnpm exec playwright install chromium && cd ../..
 pnpm promo                   # all of them
 pnpm promo collage porcelain # only these
+pnpm promo card              # only the link preview
 ```
 
 The first line is only needed once. The fonts come from Google Fonts, so you
 need a network.
 
 The scenes are in `src/storybook/promo/scenes.tsx`. To work on them, run
-`pnpm start` and open `/promo/`. When a scene changes, take its image and the
-collage again, and update the alt text here.
+`pnpm start` and open `/promo/`. When a scene changes, take its image, the
+collage and the card again. Check the alt texts here and in `index.html`.

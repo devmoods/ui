@@ -48,8 +48,8 @@ test('a tile has only the main part of the scene', () => {
   expect(screen.queryByText('@devmoods/ui')).not.toBeInTheDocument();
 });
 
-test('the collage has every scene once', () => {
-  const { container } = render(<Promo search="?collage" />);
+test.each(['collage', 'card'])('the %s has every scene once', (name) => {
+  const { container } = render(<Promo search={`?${name}`} />);
 
   const tiles = [...container.querySelectorAll('iframe')].map((iframe) =>
     new URL(iframe.src).searchParams.get('scene'),
@@ -59,6 +59,13 @@ test('the collage has every scene once', () => {
   expect(new Set(tiles)).toEqual(new Set<string | null>(themes));
 });
 
+test('the social card shows the name of the package and what it is', () => {
+  render(<Promo search="?card" />);
+
+  expect(screen.getByRole('heading')).toHaveTextContent('@devmoods/ui');
+  expect(screen.getByText('A UI kit for React')).toBeInTheDocument();
+});
+
 test.each(['', '?scene=nope', '?scene=toString'])(
   'the address "%s" shows links to all the images',
   (search) => {
@@ -66,7 +73,11 @@ test.each(['', '?scene=nope', '?scene=toString'])(
 
     const links = within(screen.getByRole('list')).getAllByRole('link');
 
-    expect(links).toHaveLength(themes.length + 1);
+    expect(links).toHaveLength(themes.length + 2);
+    expect(screen.getByRole('link', { name: 'Social card' })).toHaveAttribute(
+      'href',
+      '/promo/?card',
+    );
   },
 );
 

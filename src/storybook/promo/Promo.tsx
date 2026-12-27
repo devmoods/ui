@@ -68,10 +68,10 @@ export function ScenePage({
  * All the themes around a title. Each tile is a page of its own in an
  * iframe, as a theme also styles the page it is on.
  */
-export function CollagePage() {
+export function CollagePage({ card = false }: { card?: boolean }) {
   return (
     <ThemeProvider>
-      <main className={styles.collage}>
+      <main className={styles.collage} data-card={card || undefined}>
         {collageOrder.map((theme) => (
           <div key={theme} className={styles.tile}>
             {/* eslint-disable-next-line react/iframe-missing-sandbox -- our own page, which needs scripts and storage */}
@@ -82,10 +82,22 @@ export function CollagePage() {
           </div>
         ))}
         <div className={styles.title}>
-          <h1>
-            Same React components. <span>Any theme.</span>
-          </h1>
-          <code>pnpm add @devmoods/ui</code>
+          {card ? (
+            <>
+              <h1>
+                <img src="/favicon.svg" width="80" height="80" alt="" />
+                @devmoods/ui
+              </h1>
+              <p>A UI kit for React</p>
+            </>
+          ) : (
+            <>
+              <h1>
+                Same React components. <span>Any theme.</span>
+              </h1>
+              <code>pnpm add @devmoods/ui</code>
+            </>
+          )}
         </div>
       </main>
     </ThemeProvider>
@@ -101,6 +113,9 @@ export function PromoIndex() {
         <ul>
           <li>
             <a href={promoUrl('collage')}>Collage</a>
+          </li>
+          <li>
+            <a href={promoUrl('card')}>Social card</a>
           </li>
           {scenes.map(({ theme }) => (
             <li key={theme}>
@@ -122,8 +137,8 @@ export function Promo({ search }: { search: string }) {
     <LocaleProvider locale="en-US">
       {scene ? (
         <ScenePage scene={scene} tile={params.has('tile')} />
-      ) : params.has('collage') ? (
-        <CollagePage />
+      ) : params.has('collage') || params.has('card') ? (
+        <CollagePage card={params.has('card')} />
       ) : (
         <PromoIndex />
       )}

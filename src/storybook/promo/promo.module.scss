@@ -204,6 +204,32 @@
   }
 }
 
+// The link preview is wider than a post. Keep the name inside a square
+// crop too, for apps that show a thumbnail.
+.collage[data-card] {
+  height: 840px;
+
+  .tile {
+    display: grid;
+    align-content: center;
+
+    iframe {
+      transform-origin: left center;
+    }
+  }
+
+  h1 {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    font-size: 92px;
+  }
+
+  p {
+    font-size: 46px;
+  }
+}
+
 .index {
   padding: 32px;
 

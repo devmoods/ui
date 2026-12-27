@@ -1,7 +1,6 @@
-// Takes the promo images in promo/: one for each scene in
-// src/storybook/promo/scenes.tsx, and a collage of them all. Starts its own
-// dev server. Needs Playwright from e2e/storybook, and the network for the
-// fonts.
+// Takes the images for posts in promo/ and the link preview in public/.
+// Starts its own dev server. Needs Playwright from e2e/storybook, and
+// the network for the fonts.
 //
 // `pnpm promo` takes all, `pnpm promo collage porcelain` only some.
 
@@ -13,13 +12,13 @@ import { fileURLToPath } from 'node:url';
 
 import { createServer } from 'vite';
 
-const outDir = new URL('../promo/', import.meta.url);
+const root = new URL('../', import.meta.url);
 
-// 16:9, the shape X shows without cutting. Small pages in high resolution,
-// so the components are big enough to read on a phone.
+// Posts are 16:9. The 1200 x 630 link preview has shorter rows so all
+// three fit without cutting off the top and bottom of the collage.
 const sceneSize = { width: 960, height: 540 };
 const collageSize = { width: 1600, height: 900 };
-const imageWidth = 2400;
+const cardSize = { width: 1600, height: 840 };
 
 function loadChromium() {
   const require = createRequire(
@@ -63,8 +62,12 @@ async function waitForScene(frame) {
 }
 
 async function takeImage(browser, url, name) {
-  const isCollage = name === 'collage';
-  const viewport = isCollage ? collageSize : sceneSize;
+  const card = name === 'card';
+  const scene = !card && name !== 'collage';
+  const viewport = scene ? sceneSize : card ? cardSize : collageSize;
+  const imageWidth = card ? 1200 : 2400;
+  const file = card ? 'public/social-card.png' : `promo/${name}.png`;
+
   const page = await browser.newPage({
     viewport,
     deviceScaleFactor: imageWidth / viewport.width,
@@ -75,15 +78,17 @@ async function takeImage(browser, url, name) {
   // Else a scene that throws is only a timeout.
   page.on('pageerror', (error) => console.error(error));
 
-  await page.goto(`${url}promo/?${isCollage ? 'collage' : `scene=${name}`}`);
+  await page.goto(`${url}promo/?${scene ? `scene=${name}` : name}`);
   await page.waitForLoadState('networkidle');
   await Promise.all(page.frames().map(waitForScene));
 
-  await page.screenshot({
-    path: fileURLToPath(new URL(`${name}.png`, outDir)),
-  });
+  if (card) {
+    await page.locator('h1 img').evaluate((logo) => logo.decode());
+  }
+
+  await page.screenshot({ path: fileURLToPath(new URL(file, root)) });
   await page.close();
-  console.log(`promo/${name}.png`);
+  console.log(file);
 }
 
 const chromium = loadChromium();
@@ -100,7 +105,7 @@ try {
   const { scenes } = await server.ssrLoadModule(
     '/src/storybook/promo/scenes.tsx',
   );
-  const all = ['collage', ...scenes.map((scene) => scene.theme)];
+  const all = ['collage', 'card', ...scenes.map((scene) => scene.theme)];
   const names = process.argv.length > 2 ? process.argv.slice(2) : all;
   const unknown = names.filter((name) => !all.includes(name));
 
@@ -110,7 +115,7 @@ try {
     );
   }
 
-  fs.mkdirSync(outDir, { recursive: true });
+  fs.mkdirSync(new URL('promo/', root), { recursive: true });
   browser = await chromium.launch();
 
   for (const name of names) {
