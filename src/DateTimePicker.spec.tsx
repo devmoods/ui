@@ -644,7 +644,10 @@ describe('in a form', () => {
         HTMLInputElement.prototype,
         'value',
       )!.set!;
-      vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', false);
+      // Not `vi.stubGlobal`: its cleanup also removes the mocks of setupTests.
+      const actKey = 'IS_REACT_ACT_ENVIRONMENT';
+      const isActEnvironment: unknown = Reflect.get(globalThis, actKey);
+      Reflect.set(globalThis, actKey, false);
 
       try {
         for (const time of ['17:00', '18:00']) {
@@ -653,7 +656,7 @@ describe('in a form', () => {
           form.requestSubmit();
         }
       } finally {
-        vi.unstubAllGlobals();
+        Reflect.set(globalThis, actKey, isActEnvironment);
       }
 
       expect(onSend.mock.calls).toEqual([
