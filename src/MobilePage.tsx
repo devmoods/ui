@@ -456,7 +456,8 @@ function useBottom(
       const keyboard = covered >= MIN_KEYBOARD ? covered : 0;
       // Also when the page ends at the keyboard, as iOS has moved it up or the
       // window got lower. The home indicator is behind the keyboard then too.
-      const isAtKeyboard = !!area?.covered && covered >= -1;
+      const isAtKeyboard =
+        area !== null && area.covered >= MIN_KEYBOARD && covered >= -1;
 
       root.toggleAttribute('data-keyboard', keyboard > 0 || isAtKeyboard);
       root.style.setProperty('--MobilePage-keyboard', `${keyboard}px`);

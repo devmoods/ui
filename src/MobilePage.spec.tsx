@@ -456,9 +456,11 @@ describe('the keyboard', () => {
     show({ offsetTop: 100 });
     expect(keyboard()).toBe('200px');
 
-    // A scrollbar, pinch zoom and a hidden web view.
+    // A scrollbar or a bit more, pinch zoom and a hidden web view.
     show({ height: 785, offsetTop: 0 });
     expect(keyboard()).toBe('0px');
+    show({ height: 775 });
+    expect(page()).not.toHaveAttribute('data-keyboard');
     show({ height: 400, scale: 2 });
     expect(keyboard()).toBe('0px');
     show({ height: 0, scale: 1 });
