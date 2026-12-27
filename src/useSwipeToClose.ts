@@ -11,6 +11,10 @@ import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 
 // How far the finger must move before we decide between swipe and scroll.
 const START_DISTANCE = 10;
+// A drag that goes before a scroll must be taken sooner, or the browser starts
+// to scroll. Not at the first pixel, as a scroll up or down can start a bit to
+// the side.
+const EARLY_START_DISTANCE = 4;
 // Close when the panel is dragged this far, or flicked this fast.
 const CLOSE_DISTANCE = 80;
 const CLOSE_VELOCITY = 0.5; // px per ms
@@ -108,7 +112,7 @@ export interface UseSwipeToCloseOptions {
   waitForSwipe?: boolean;
   /**
    * Whether this drag goes before what scrolls the same way under the finger,
-   * like one from the edge of the screen. It does not wait then either, as the
+   * like one from the edge of the screen. It does not wait as long then, as the
    * browser would start to scroll in the meantime. Asked at pointer down.
    */
   winsOverScroll?: (event: ReactPointerEvent<HTMLElement>) => boolean;
@@ -763,7 +767,10 @@ export function useSwipeToClose({
       const delta = axis === 'x' ? dx : dy;
       const isSure =
         Math.abs(dx) >= START_DISTANCE || Math.abs(dy) >= START_DISTANCE;
-      if (waitForSwipe && !isSure && !current.winsOverScroll) {
+      const isEarly =
+        current.winsOverScroll &&
+        Math.max(Math.abs(dx), Math.abs(dy)) >= EARLY_START_DISTANCE;
+      if (waitForSwipe && !isSure && !isEarly) {
         return;
       }
       // A panel that can grow does that before its content scrolls.

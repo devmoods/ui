@@ -38,7 +38,8 @@ export interface MobileNavigationStackProps {
   /**
    * Where a swipe back can start: at the `edge` of the screen, or anywhere on
    * the `screen`, like in iOS 26. Text fields, sliders and what scrolls
-   * sideways keep their own drags. Defaults to `edge`.
+   * sideways keep their own drags, but a swipe from the edge goes back over
+   * what scrolls sideways. Defaults to `edge`.
    */
   swipeArea?: 'edge' | 'screen';
   /**

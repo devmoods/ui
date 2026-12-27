@@ -1378,11 +1378,13 @@ function Page({
   onClose,
   forwardOnly,
   waitForSwipe,
+  winsOverScroll,
   onParkedChange,
 }: {
   onClose: () => void;
   forwardOnly?: boolean;
   waitForSwipe?: boolean;
+  winsOverScroll?: () => boolean;
   onParkedChange?: (parked: boolean) => void;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
@@ -1396,6 +1398,7 @@ function Page({
     closeFraction: 0.5,
     forwardOnly,
     waitForSwipe,
+    winsOverScroll,
     follow: (progress) => [
       [underRef.current!, { opacity: `${1 - progress}`, transform: 'none' }],
     ],
@@ -1530,4 +1533,27 @@ test('a swipe can leave the other way and small moves to the content', () => {
 
   expect(canScroll()).toBe(false);
   expect(capture).toHaveBeenCalledOnce();
+});
+
+test('a drag that goes before a scroll is taken early, but not at the first pixel', () => {
+  render(<Page onClose={vi.fn()} waitForSwipe winsOverScroll={() => true} />);
+  const panel = screen.getByTestId('panel');
+  const canScroll = () => fireEvent.touchMove(panel, { cancelable: true });
+  setWidth(panel, 400);
+
+  // A finger that lands a bit to the side, and then scrolls down.
+  down(panel);
+  move(panel, 202, 201);
+
+  expect(canScroll()).toBe(true);
+
+  move(panel, 203, 215);
+
+  expect(canScroll()).toBe(true);
+
+  up(panel);
+  down(panel);
+  move(panel, 205);
+
+  expect(canScroll()).toBe(false);
 });
