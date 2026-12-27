@@ -36,7 +36,8 @@
 @supports not selector(:has(a)) {
   .card
     :is(a, button, input, select, textarea, label, [tabindex]):not(
-      [data-link-overlay]
+      [data-link-overlay],
+      :global(.dmk-visually-hidden)
     ):not(.card td *):not(.card th *) {
     position: relative;
     z-index: 1;
@@ -55,7 +56,8 @@
   )
 ) {
   :is(a, button, input, select, textarea, label, [tabindex]):not(
-    [data-link-overlay]
+    [data-link-overlay],
+    :global(.dmk-visually-hidden)
   ) {
     position: relative;
     z-index: 1;
