@@ -15,9 +15,9 @@
   min-width: 200px;
   background: var(--colors-surface);
   color: var(--colors-primary-text);
-  box-shadow: var(--shadows-elevation1);
+  box-shadow: var(--dropdown-menu-shadow, var(--shadows-elevation1));
   border: var(--borders-width) var(--borders-style) var(--colors-border);
-  border-radius: 4px;
+  border-radius: var(--dropdown-menu-radius, 4px);
   // A long menu, or one on a phone held sideways, scrolls. The page under it
   // does not. Overflow also keeps the rounded corners.
   overflow-x: hidden;
@@ -30,7 +30,7 @@
 }
 
 .listItem {
-  padding: 12px;
+  padding: var(--dropdown-menu-item-padding, 12px);
   // Like the menu items in global.scss, also without global.css: no zoom
   // on a fast tap, and no text selection on a long press.
   touch-action: manipulation;
@@ -40,7 +40,7 @@
   overflow-wrap: anywhere;
   position: relative;
   cursor: var(--cursor-pointer);
-  font-size: 90%;
+  font-size: var(--dropdown-menu-item-font-size, 90%);
   background: var(--colors-surface);
   color: var(--colors-primary-text);
   border: 0;
@@ -86,16 +86,22 @@
 .listItem:focus,
 .listItem:focus-visible,
 .listItem:not([aria-disabled='true']):active:not(#{$dragged}) {
-  background: var(--colors-gray-10);
-  font-weight: 600;
+  background: var(
+    --dropdown-menu-item-active-background,
+    var(--colors-gray-10)
+  );
+  font-weight: var(--dropdown-menu-item-active-font-weight, 600);
   border-color: transparent;
 }
 
 // Only with a mouse, or the style stays after a tap.
 @media (hover: hover) {
   .listItem:not([aria-disabled='true']):hover {
-    background: var(--colors-gray-10);
-    font-weight: 600;
+    background: var(
+      --dropdown-menu-item-active-background,
+      var(--colors-gray-10)
+    );
+    font-weight: var(--dropdown-menu-item-active-font-weight, 600);
     border-color: transparent;
   }
 }

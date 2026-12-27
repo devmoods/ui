@@ -33,6 +33,9 @@ export function getThemeVariables(
   variables['button-text-decoration'] ??= 'initial';
   variables['list-group-radius'] ??= 'initial';
   variables['mobile-page-background'] ??= 'initial';
+  for (const name of dropdownMenuVariables) {
+    variables[name] ??= 'initial';
+  }
   // A MobilePage sets it. A ThemeScope in the page has other grays.
   variables['mobile-page-muted'] ??= 'initial';
   // A nested theme without a SegmentedControl look gets the default look,
@@ -42,6 +45,19 @@ export function getThemeVariables(
   }
   return variables;
 }
+
+/**
+ * Every token of `dropdownMenu` as a variable name. `initial` makes `var()`
+ * in DropdownMenu.module.scss use its default.
+ */
+const dropdownMenuVariables = [
+  'radius',
+  'shadow',
+  'item-padding',
+  'item-font-size',
+  'item-active-background',
+  'item-active-font-weight',
+].map((name) => `dropdown-menu-${name}`);
 
 /**
  * Every token of `SegmentedControlTokens` as a variable name. `initial`

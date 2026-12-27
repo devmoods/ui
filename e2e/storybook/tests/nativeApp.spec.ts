@@ -1,5 +1,11 @@
 import { AxeBuilder } from '@axe-core/playwright';
-import { type CDPSession, expect, type Page, test } from '@playwright/test';
+import {
+  type CDPSession,
+  expect,
+  type Locator,
+  type Page,
+  test,
+} from '@playwright/test';
 
 import { expectReadableUnderMouse } from './intentCountContrasts';
 
@@ -423,5 +429,60 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expect(sheet).toHaveCSS('background-color', surface);
     // At the bottom on a phone, and in the middle of a larger screen.
     await expect(sheet).toHaveCSS('border-top-left-radius', '28px');
+  });
+}
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`the menu of a row looks like the list it is over, ${colorScheme}`, async ({
+    page,
+    isMobile,
+  }) => {
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    await page.goto('/native-app');
+    await expect
+      .poll(() => background(page, 'html'))
+      .toBe(colors[colorScheme].base);
+    const look = (element: Locator) =>
+      element.evaluate((el) => {
+        const { borderRadius, fontSize, fontWeight } = getComputedStyle(el);
+        return { borderRadius, fontSize, fontWeight };
+      });
+    const list = page.getByRole('list').first();
+    const name = page.getByRole('button', {
+      name: 'Tap drips in the kitchen',
+      exact: true,
+    });
+
+    await name.click({ button: 'right' });
+    const menu = page.getByRole('menu');
+    const item = menu.getByRole('menuitem', { name: 'Delete' });
+    await expect(item).toBeVisible();
+
+    const { borderRadius } = await look(list);
+    expect(borderRadius).toBe('20px');
+    expect((await look(menu)).borderRadius).toBe(borderRadius);
+    expect((await look(item)).fontSize).toBe((await look(name)).fontSize);
+    if (isMobile) {
+      expect((await item.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
+
+    // The same gray as a pressed row, and the text does not get bold.
+    await item.focus();
+    expect((await look(item)).fontWeight).toBe('400');
+    const pressedRow = await list.evaluate((el) => {
+      const probe = document.createElement('div');
+      probe.style.background = 'var(--list-group-pressed)';
+      el.append(probe);
+      const color = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      return color;
+    });
+    await expect(item).toHaveCSS('background-color', pressedRow);
+
+    const { violations } = await new AxeBuilder({ page })
+      .include('[role="menu"]')
+      .withRules(['color-contrast'])
+      .analyze();
+    expect(violations).toEqual([]);
   });
 }

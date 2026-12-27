@@ -56,6 +56,30 @@ interface MobilePageTokens {
   background?: string;
 }
 
+interface DropdownMenuTokens {
+  /** The corners of the menu. Default: `4px`. */
+  radius?: string;
+  /**
+   * A CSS `box-shadow`. The menu also has a border. Default:
+   * `shadows.elevation1`.
+   */
+  shadow?: string;
+  /** The rows. On touch screens they are at least 44px high. */
+  item?: {
+    /** Default: `12px`. */
+    padding?: string;
+    /** Default: `90%` of the text around. */
+    fontSize?: string;
+    /** The row that is pressed, has focus or is under the mouse. */
+    active?: {
+      /** Default: `colors.gray[10]`. */
+      background?: string;
+      /** Default: `600`. */
+      fontWeight?: string | number;
+    };
+  };
+}
+
 // An app can have tokens of its own under a name from before it had a
 // meaning here. They can be anything, also an interface or one value.
 type OwnTokens = {} | null;
@@ -216,6 +240,11 @@ export interface ThemeDefinition {
    */
   fields?: FieldTokens | OwnTokens;
   mobilePage?: MobilePageTokens | OwnTokens;
+  /**
+   * The look of a `DropdownMenu`, and of the menu of a `ListGroupItem` with
+   * `actions`.
+   */
+  dropdownMenu?: DropdownMenuTokens | OwnTokens;
   actionSheet?: {
     /**
      * The look of `useActionSheet`. `list` is the default. `grouped` is the

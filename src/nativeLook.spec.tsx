@@ -17,6 +17,8 @@ test('the native look has no colors of its own, and takes yours', () => {
     'button-pressed-scale': 0.96,
     'button-text-decoration': 'none',
     'mobile-page-background': 'var(--colors-base)',
+    'dropdown-menu-radius': '20px',
+    'dropdown-menu-item-active-font-weight': 400,
   });
 });
 
@@ -36,15 +38,19 @@ test('an app can still have tokens of its own in the new groups', () => {
   const theme = createTheme({
     fields: { labelGap: '4px', padding: '12px' },
     mobilePage: { headerGap: '8px', background: 'var(--colors-base)' },
+    dropdownMenu: { arrowGap: '2px', radius: '8px' },
   });
   // Also a test that they still compile without a cast.
   const labelGap: string = theme.tokens.fields.labelGap;
   const headerGap: string = theme.tokens.mobilePage.headerGap;
+  const arrowGap: string = theme.tokens.dropdownMenu.arrowGap;
 
-  expect([labelGap, headerGap]).toEqual(['4px', '8px']);
+  expect([labelGap, headerGap, arrowGap]).toEqual(['4px', '8px', '2px']);
   expect(getThemeVariables(theme)).toMatchObject({
     'fields-label-gap': '4px',
     'mobile-page-header-gap': '8px',
+    'dropdown-menu-arrow-gap': '2px',
+    'dropdown-menu-radius': '8px',
     'colors-forms-padding': '12px',
     'mobile-page-background': 'var(--colors-base)',
   });
@@ -74,11 +80,16 @@ test('the new groups take what an app had there before', () => {
 test.each([0, false, 'wide'])(
   'one value and not a group is kept too: %s',
   (value) => {
-    const theme = createTheme({ fields: value, mobilePage: value });
+    const theme = createTheme({
+      fields: value,
+      mobilePage: value,
+      dropdownMenu: value,
+    });
 
     expect(getThemeVariables(theme)).toMatchObject({
       fields: value,
       'mobile-page': value,
+      'dropdown-menu': value,
       'colors-forms-padding': '10px',
     });
   },
@@ -100,6 +111,12 @@ test('a theme without the new tokens resets them, so a nested one keeps the defa
     'button-text-decoration': 'initial',
     'mobile-page-background': 'initial',
     'mobile-page-muted': 'initial',
+    'dropdown-menu-radius': 'initial',
+    'dropdown-menu-shadow': 'initial',
+    'dropdown-menu-item-padding': 'initial',
+    'dropdown-menu-item-font-size': 'initial',
+    'dropdown-menu-item-active-background': 'initial',
+    'dropdown-menu-item-active-font-weight': 'initial',
   });
 });
 
