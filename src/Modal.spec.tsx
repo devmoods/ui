@@ -441,6 +441,67 @@ describe('<Modal />', () => {
     expect(observers.has(body)).toBe(false);
   });
 
+  test('a centered modal scrolls the focused field clear of its footer, but not under a mouse button', async () => {
+    Object.defineProperty(window, 'visualViewport', {
+      configurable: true,
+      value: Object.assign(new EventTarget(), {
+        height: 768,
+        offsetTop: 0,
+        scale: 1,
+      }),
+    });
+    onTestFinished(() => {
+      delete (window as { visualViewport?: unknown }).visualViewport;
+    });
+    const user = userEvent.setup();
+    const { rerender } = render(
+      <Modal title="Edit">
+        <input aria-label="Name" />
+        <input aria-label="Notes" />
+        <Modal.Footer>
+          <button>Save</button>
+        </Modal.Footer>
+      </Modal>,
+    );
+    await screen.findByRole('dialog');
+    const name = screen.getByRole('textbox', { name: 'Name' });
+    const notes = screen.getByRole('textbox', { name: 'Notes' });
+    const body = notes.closest('section')!;
+    const footer = screen
+      .getByRole('button', { name: 'Save' })
+      .closest('footer')!;
+    body.getBoundingClientRect = () => new DOMRect(0, 100, 390, 200);
+    name.getBoundingClientRect = () => new DOMRect(0, 110, 390, 44);
+    footer.getBoundingClientRect = () => new DOMRect(0, 240, 390, 60);
+    notes.getBoundingClientRect = () => new DOMRect(0, 210, 390, 44);
+
+    await user.click(name);
+    await user.click(notes);
+
+    // It would move the field away from the mouse.
+    expect(body.scrollTop).toBe(0);
+
+    await user.click(name);
+    await user.tab();
+
+    expect(notes).toHaveFocus();
+    expect(body.scrollTop).toBe(18);
+
+    // Without a footer, the browser shows the field itself.
+    body.scrollTop = 0;
+    rerender(
+      <Modal title="Edit">
+        <input aria-label="Name" />
+        <input aria-label="Notes" />
+      </Modal>,
+    );
+    await user.click(name);
+    await user.tab();
+
+    expect(notes).toHaveFocus();
+    expect(body.scrollTop).toBe(0);
+  });
+
   test('an initially open sheet follows the window its portal mounts in', () => {
     const frame = document.createElement('iframe');
     document.body.append(frame);

@@ -418,7 +418,13 @@ export function Modal({
               )}
             </header>
             <section
-              ref={isEdge && isOpen ? watchSheetContent : undefined}
+              ref={
+                isOpen
+                  ? isEdge
+                    ? watchEdgeContent
+                    : watchCenteredContent
+                  : undefined
+              }
               className={cx(styles.content, styles.withTitle)}
               {...(isSwipeable ? contentSwipe : {})}
             >
@@ -450,33 +456,79 @@ export function Modal({
 
 // A keyboard can shorten the scroll area after the browser has already
 // scrolled to the field. The sticky footer can cover it even then. Move
-// only this sheet's body, and leave ordinary scrolling alone.
-function watchSheetContent(content: HTMLElement | null) {
+// only the body of this modal, and leave ordinary scrolling alone.
+function watchContent(
+  content: HTMLElement | null,
+  reveal: (
+    content: HTMLElement,
+    field: Element,
+    footer: Element | null,
+  ) => void,
+) {
   if (!content?.ownerDocument.defaultView?.visualViewport) {
     return;
   }
-  const reveal = () => {
+  const update = () => {
     const field = content.querySelector(':focus');
     const footer = content.querySelector(`.${styles.footer}`);
-    if (!field || footer?.contains(field)) {
-      return;
-    }
-    const rect = field.getBoundingClientRect();
-    const body = content.getBoundingClientRect();
-    // Include the focus ring, which extends past the field's border.
-    const bottom = (footer?.getBoundingClientRect().top ?? body.bottom) - 4;
-    if (rect.top < body.top) {
-      content.scrollTop += rect.top - body.top;
-    } else if (rect.bottom > bottom) {
-      content.scrollTop += Math.min(rect.bottom - bottom, rect.top - body.top);
+    if (field && !footer?.contains(field)) {
+      reveal(content, field, footer);
     }
   };
-  const observer = new ResizeObserver(reveal);
+  const observer = new ResizeObserver(update);
   observer.observe(content);
-  content.addEventListener('focusin', reveal);
+  content.addEventListener('focusin', update);
   return () => {
     observer.disconnect();
-    content.removeEventListener('focusin', reveal);
+    content.removeEventListener('focusin', update);
+  };
+}
+
+function scrollToField(
+  content: HTMLElement,
+  field: Element,
+  footer: Element | null,
+) {
+  const rect = field.getBoundingClientRect();
+  const body = content.getBoundingClientRect();
+  // Include the focus ring, which extends past the field's border.
+  const bottom = (footer?.getBoundingClientRect().top ?? body.bottom) - 4;
+  if (rect.top < body.top) {
+    content.scrollTop += rect.top - body.top;
+  } else if (rect.bottom > bottom) {
+    content.scrollTop += Math.min(rect.bottom - bottom, rect.top - body.top);
+  }
+}
+
+const watchEdgeContent = (content: HTMLElement | null) =>
+  watchContent(content, scrollToField);
+
+// In the middle of the screen, only the footer needs this. Not while a mouse
+// button is down, as the click would then end on something else.
+function watchCenteredContent(content: HTMLElement | null) {
+  let isPressed = false;
+  const press = () => {
+    isPressed = true;
+  };
+  const release = () => {
+    isPressed = false;
+  };
+  const stop = watchContent(content, (body, field, footer) => {
+    if (footer && !isPressed) {
+      scrollToField(body, field, footer);
+    }
+  });
+
+  const doc = content?.ownerDocument;
+  content?.addEventListener('pointerdown', press, true);
+  doc?.addEventListener('pointerup', release, true);
+  doc?.addEventListener('pointercancel', release, true);
+
+  return () => {
+    stop?.();
+    content?.removeEventListener('pointerdown', press, true);
+    doc?.removeEventListener('pointerup', release, true);
+    doc?.removeEventListener('pointercancel', release, true);
   };
 }
 
