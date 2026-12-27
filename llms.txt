@@ -4331,8 +4331,9 @@ export function Todos({ userId }: { userId: number }) {
   `actions` like in `EmptyState`. `actions` come after the button. Use
   `size="s"` in a card or a list. Leave out `onRetry` when a new try can not
   help, like when the user has no access. Screen readers read it at once,
-  and again when a new try fails. To keep the old data on the page, show an
-  `Alert` next to it instead.
+  and again when a new try fails. When a `refetch` fails, `data` still has
+  the old result. To keep it on the page, show a small `LoadError` above it,
+  like the `Inbox` example does.
 - `useMutation(fn)` gives `mutate`, `isPending`, `error` and `reset`.
   `mutate` and `reset` keep the same identity across renders, so they are
   safe in dependency arrays. `mutate` always calls the latest `fn`.
@@ -4550,17 +4551,17 @@ export function Inbox() {
         onRefresh={messages.refetch}
         refreshing={messages.loading && messages.data != null}
       >
-        {messages.lastError ? (
+        {messages.lastError && (
           <LoadError
+            size="s"
             title="Could not load the messages"
             onRetry={messages.refetch}
             isPending={messages.loading}
           />
-        ) : (
-          messages.data?.map((message) => (
-            <p key={message.id}>{message.text}</p>
-          ))
         )}
+        {messages.data?.map((message) => (
+          <p key={message.id}>{message.text}</p>
+        ))}
       </PullToRefresh>
     </Stack>
   );
