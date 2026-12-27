@@ -97,6 +97,182 @@ test('is closed on a server and without a visual viewport', () => {
   expect(result.current.open).toBe(false);
 });
 
+// What WebKit says for a web view of 768px that fills the screen, when a
+// keyboard of 300px is open and a field has focus.
+describe('in iOS', () => {
+  function setPage(innerHeight: number, clientHeight: number) {
+    vi.stubGlobal('innerHeight', innerHeight);
+    vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(
+      clientHeight,
+    );
+  }
+
+  function focusField() {
+    const field = document.body.appendChild(document.createElement('input'));
+    act(() => field.focus());
+    return field;
+  }
+
+  beforeEach(() => {
+    vi.stubGlobal('outerHeight', 768);
+    vi.stubGlobal(
+      'navigator',
+      Object.create(navigator, { maxTouchPoints: { value: 5 } }),
+    );
+    setPage(768, 768);
+  });
+
+  afterEach(() => {
+    document.querySelectorAll('body > input').forEach((el) => el.remove());
+  });
+
+  test('the keyboard is as tall when iOS moves the page, which cuts innerHeight', () => {
+    const { result } = renderHook(() => useKeyboard());
+    setViewport({ height: 468 });
+
+    // `innerHeight` ends where the document ends.
+    for (const offsetTop of [100, 290.6, 300]) {
+      setPage(Math.round(768 - offsetTop), 768);
+      setViewport({ offsetTop }, 'scroll');
+
+      expect(result.current).toEqual({ open: true, height: 300 });
+    }
+
+    // In a long page there is more under the window, so nothing is cut.
+    setPage(768, 768);
+    setViewport({ offsetTop: 200 }, 'scroll');
+
+    expect(result.current).toEqual({ open: true, height: 300 });
+
+    setViewport({ height: 768, offsetTop: 0 });
+
+    expect(result.current.open).toBe(false);
+  });
+
+  test('the stack stays over the keyboard when iOS has moved the page', () => {
+    render(renderStack());
+    const stack = screen.getByTestId('stack');
+    placeStack(stack, { top: 0, height: 768 });
+    act(() => screen.getByRole('textbox').focus());
+    setViewport({ height: 468 });
+    const letGo = vi.spyOn(stack, 'removeAttribute');
+
+    for (const offsetTop of [100, 290.6, 300]) {
+      setPage(Math.round(768 - offsetTop), 768);
+      setViewport({ offsetTop }, 'scroll');
+
+      expect(fitOf(stack)).toEqual({
+        height: '468px',
+        shift: `${offsetTop}px`,
+      });
+    }
+
+    // Its full height for a moment would move what is scrolled to the end.
+    expect(letGo).not.toHaveBeenCalled();
+    expect(scrollIntoView).toHaveBeenCalledOnce();
+
+    setPage(768, 768);
+    setViewport({ height: 768, offsetTop: 0 });
+
+    expect(fitOf(stack)).toBeNull();
+  });
+
+  test('the stack has no home indicator when the keyboard makes the page lower', () => {
+    render(renderStack());
+    const stack = screen.getByTestId('stack');
+    placeStack(stack, { top: 0, height: 768 });
+    act(() => screen.getByRole('textbox').focus());
+
+    // `interactive-widget=resizes-content`, with a stack of 100dvh.
+    placeStack(stack, { top: 0, height: 468 });
+    setPage(468, 468);
+    setViewport({ height: 468 });
+
+    expect(fitOf(stack)).toEqual({ height: '468px', shift: '0px' });
+
+    // From emojis back to letters.
+    placeStack(stack, { top: 0, height: 500 });
+    setPage(500, 500);
+    setViewport({ height: 500 });
+
+    expect(fitOf(stack)).toEqual({ height: '500px', shift: '0px' });
+
+    placeStack(stack, { top: 0, height: 768 });
+    setPage(768, 768);
+    setViewport({ height: 768 });
+
+    expect(fitOf(stack)).toBeNull();
+  });
+
+  test('a lower page is only a keyboard with focus in a field, on a touch screen', () => {
+    const { result } = renderHook(() => useKeyboard());
+    const lower = (height: number) => {
+      setPage(height, height);
+      setViewport({ height });
+    };
+
+    lower(468);
+
+    expect(result.current.open).toBe(false);
+
+    const field = focusField();
+    lower(468);
+
+    expect(result.current).toEqual({ open: true, height: 300 });
+
+    // The bars of a browser.
+    lower(668);
+
+    expect(result.current.open).toBe(false);
+
+    // Developer tools beside the page on a computer.
+    vi.stubGlobal(
+      'navigator',
+      Object.create(navigator, { maxTouchPoints: { value: 0 } }),
+    );
+    lower(468);
+
+    expect(result.current.open).toBe(false);
+
+    field.remove();
+  });
+
+  test('finds a field in a web component', () => {
+    const { result } = renderHook(() => useKeyboard());
+    const host = document.body.appendChild(document.createElement('div'));
+    const field = document.createElement('textarea');
+    host.attachShadow({ mode: 'open' }).append(field);
+    act(() => field.focus());
+
+    setPage(468, 468);
+    setViewport({ height: 468 });
+
+    expect(result.current.open).toBe(true);
+
+    host.remove();
+  });
+
+  test('knows the full height when the phone is turned with the keyboard open', () => {
+    const { result } = renderHook(() => useKeyboard());
+    focusField();
+    setPage(468, 468);
+    setViewport({ height: 468 });
+
+    vi.stubGlobal('innerWidth', 768);
+    vi.stubGlobal('outerHeight', 402);
+    setPage(180, 180);
+    setViewport({ height: 180 });
+
+    expect(result.current).toEqual({ open: true, height: 222 });
+
+    // An app or a window that is really lower.
+    vi.stubGlobal('outerHeight', 180);
+    setViewport({ height: 180 });
+
+    expect(result.current.open).toBe(false);
+  });
+});
+
 /** The stack, as if it was laid out at this place without a keyboard. */
 function placeStack(
   stack: HTMLElement,

@@ -1,9 +1,13 @@
 import { type RefObject, useRef } from 'react';
 
-import { getVisibleArea, OVER_KEYBOARD, watchVisibleArea } from './keyboard';
+import {
+  FIELD,
+  getVisibleArea,
+  OVER_KEYBOARD,
+  watchVisibleArea,
+} from './keyboard';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 
-const FIELD = ':is(input, textarea, select, [contenteditable])';
 // Room for the focus ring under a field, in px.
 const FOCUS_RING = 4;
 
@@ -74,9 +78,11 @@ function fitOverKeyboard(element: HTMLElement) {
       return;
     }
 
-    // Measure again only when the window has another size. Going back to the
-    // full height would move what is scrolled to the end.
-    const { innerWidth: winWidth, innerHeight: winHeight } = win;
+    // Measure again only when the window has another size, and not when iOS
+    // moves the page. Going back to the full height would move what is
+    // scrolled to the end.
+    const { innerWidth: winWidth } = win;
+    const { windowHeight: winHeight } = area;
     if (own?.winWidth !== winWidth || own.winHeight !== winHeight) {
       // A turned phone lays out the page again, so show the field again. The
       // bars of the browser only change the height.

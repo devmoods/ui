@@ -466,6 +466,44 @@ describe('the keyboard', () => {
     expect(page()).not.toHaveAttribute('data-keyboard');
   });
 
+  test('ends at the keyboard when iOS has moved the page, which cuts innerHeight', () => {
+    render(<MobilePage data-testid="page" title="Trips" toolbar="Tools" />);
+    vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(
+      800,
+    );
+
+    vi.stubGlobal('innerHeight', 700);
+    show({ height: 500, offsetTop: 100 });
+    expect(keyboard()).toBe('200px');
+    expect(page()).toHaveAttribute('data-keyboard');
+
+    // Moved by all of the keyboard. The home indicator is still behind it.
+    vi.stubGlobal('innerHeight', 500);
+    show({ offsetTop: 300 });
+    expect(keyboard()).toBe('0px');
+    expect(page()).toHaveAttribute('data-keyboard');
+
+    vi.stubGlobal('innerHeight', 800);
+    show({ height: 800, offsetTop: 0 });
+    expect(page()).not.toHaveAttribute('data-keyboard');
+  });
+
+  test('has no home indicator when the keyboard makes the window lower', () => {
+    vi.stubGlobal('outerHeight', 800);
+    vi.stubGlobal(
+      'navigator',
+      Object.create(navigator, { maxTouchPoints: { value: 5 } }),
+    );
+    render(<MobilePage data-testid="page" title="Chat" toolbar={<input />} />);
+    screen.getByRole('textbox').focus();
+
+    vi.stubGlobal('innerHeight', 500);
+    show({ height: 500 });
+
+    expect(keyboard()).toBe('0px');
+    expect(page()).toHaveAttribute('data-keyboard');
+  });
+
   test('lets go when the keyboard closed while the page was hidden', () => {
     render(<MobilePage data-testid="page" title="Trips" toolbar="Tools" />);
     show({ height: 500 });

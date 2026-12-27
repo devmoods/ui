@@ -698,6 +698,38 @@ test.describe('in a stack that makes room for the keyboard', () => {
     });
   }
 
+  // What WebKit says in a web view that fills the screen. `innerHeight` ends
+  // where the document ends, and the page can be moved by all of the keyboard.
+  test('the bar and the toolbar show when iOS has moved the page to its end', async ({
+    page,
+  }) => {
+    await page.addStyleTag({
+      content: ':root { --safe-area-bottom: 34px; }',
+    });
+    await page.getByRole('button', { name: 'Chat' }).tap();
+    const log = page.getByRole('log');
+    const field = page.getByRole('textbox', { name: 'Message' });
+    await expect.poll(async () => (await rectOf(log)).left).toBe(0);
+    const bar = page.locator('header').last();
+    const gapUnderField = async (end: number) =>
+      end - (await rectOf(field)).bottom;
+    const closedGap = await gapUnderField(844);
+    await field.focus();
+
+    await openKeyboard(page, 336);
+    await page.evaluate(() => {
+      Object.defineProperty(window, 'innerHeight', {
+        configurable: true,
+        value: 844 - 336,
+      });
+    });
+    await openKeyboard(page, 336, 1, 336);
+    await waitForFrames(page);
+
+    expect((await rectOf(bar)).top).toBeCloseTo(336, 0);
+    expect(await gapUnderField(844)).toBeCloseTo(closedGap - 34, 0);
+  });
+
   test('content that scrolls itself ends at the toolbar over the keyboard', async ({
     page,
   }) => {

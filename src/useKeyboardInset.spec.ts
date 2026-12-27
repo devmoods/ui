@@ -128,3 +128,50 @@ test('gives the top of the visible area, which follows a pan', () => {
 
   expect(result.current.style).toMatchObject({ '--sheet-top': '0px' });
 });
+
+test.each([
+  // iOS has moved the page, and `innerHeight` ends where the document ends.
+  { innerHeight: 500, clientHeight: 700, offsetTop: 200, bottom: 100 },
+  { innerHeight: 400, clientHeight: 700, offsetTop: 300, bottom: 0 },
+  // `interactive-widget=resizes-content` makes the page lower.
+  { innerHeight: 400, clientHeight: 400, offsetTop: 0, bottom: 0 },
+])(
+  'a sheet ends at the keyboard in iOS, with no home indicator: %o',
+  ({ innerHeight, clientHeight, offsetTop, bottom }) => {
+    const viewport = Object.assign(new EventTarget(), {
+      height: 700,
+      offsetTop: 0,
+      scale: 1,
+    });
+    vi.stubGlobal('visualViewport', viewport);
+    vi.stubGlobal('innerHeight', 700);
+    vi.stubGlobal('outerHeight', 700);
+    vi.stubGlobal(
+      'navigator',
+      Object.create(navigator, { maxTouchPoints: { value: 5 } }),
+    );
+    const field = document.body.appendChild(document.createElement('input'));
+    const { result } = renderHook(() => useKeyboardInset(true, true));
+    act(() => result.current.ref!(document.createElement('div')));
+
+    expect(result.current.bottom).toBeUndefined();
+
+    field.focus();
+    vi.stubGlobal('innerHeight', innerHeight);
+    vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(
+      clientHeight,
+    );
+    act(() => {
+      Object.assign(viewport, { height: 400, offsetTop });
+      viewport.dispatchEvent(new Event('resize'));
+    });
+
+    expect(result.current.style).toMatchObject({
+      '--sheet-height': '400px',
+      '--sheet-inset': `${bottom}px`,
+      '--sheet-safe-area': '0px',
+    });
+
+    field.remove();
+  },
+);
