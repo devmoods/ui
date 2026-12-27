@@ -27,9 +27,10 @@ export const nativeLook = {
   },
   fields: { padding: '11px', radius: '14px', shadow: 'none' },
   segmentedControl: {
-    // On the page and not on a card, so a tint of what is behind it.
+    // On the page and not on a card, so a tint of what is behind it. A weak
+    // one, as the counts with an intent must be readable on it.
     background:
-      'color-mix(in srgb, var(--colors-primary-text) 7%, transparent)',
+      'color-mix(in srgb, var(--colors-primary-text) 4%, transparent)',
     shadow: 'none',
     radius: '15px',
     height: { s: '44px' },

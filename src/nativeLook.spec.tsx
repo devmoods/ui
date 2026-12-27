@@ -1,5 +1,5 @@
 import { nativeLook } from './nativeLook';
-import { createTheme } from './theme';
+import { RGBAToHex, createTheme } from './theme';
 import { getThemeVariables } from './themeVariables';
 
 const colors = { primary: '#305eb6', base: '#f1f3f6', surface: '#ffffff' };
@@ -55,5 +55,70 @@ test('a theme without the new tokens resets them, so a nested one keeps the defa
     'button-text-decoration': 'initial',
     'mobile-page-background': 'initial',
     'mobile-page-muted': 'initial',
+  });
+});
+
+describe('counts with an intent in a SegmentedControl on the page', () => {
+  type RGB = number[];
+
+  const toRGB = (color: string): RGB =>
+    [1, 3, 5].map((i) => parseInt(RGBAToHex(color).slice(i, i + 2), 16));
+
+  const luminance = (color: RGB) => {
+    const [r, g, b] = color.map((value) => {
+      const part = value / 255;
+      return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+
+  const contrast = (a: RGB, b: RGB) => {
+    const [dark, light] = [luminance(a), luminance(b)].sort((x, y) => x - y);
+    return (light + 0.05) / (dark + 0.05);
+  };
+
+  // The colors of the example in llms.txt.
+  test.each([
+    {
+      name: 'light',
+      colors: {
+        primary: '#305eb6',
+        base: '#f1f3f6',
+        surface: '#ffffff',
+        primaryText: '#171a22',
+      },
+    },
+    {
+      name: 'dark',
+      colors: {
+        primary: '#91bbff',
+        base: '#101216',
+        surface: '#1b1e24',
+        primaryText: '#f5f6f9',
+      },
+    },
+  ])('can be read, $name', ({ colors: palette }) => {
+    const tokens = createTheme({ ...nativeLook, colors: palette }).tokens
+      .colors;
+    const tint =
+      Number(/ (\d+)%/.exec(nativeLook.segmentedControl.background)![1]) / 100;
+    const text = toRGB(palette.primaryText);
+    const track = toRGB(palette.base).map(
+      (value, i) => text[i] * tint + value * (1 - tint),
+    );
+
+    const onTrack = [
+      tokens.warningText,
+      tokens.dangerText,
+      tokens.successText,
+    ].map((color) => contrast(toRGB(color), track));
+    const onFill = [
+      [tokens.onWarning, tokens.warning],
+      [tokens.onDanger, tokens.danger],
+      [tokens.onSuccess, tokens.success],
+    ].map(([color, fill]) => contrast(toRGB(color), toRGB(fill)));
+
+    expect(Math.min(...onTrack)).toBeGreaterThanOrEqual(4.5);
+    expect(Math.min(...onFill)).toBeGreaterThanOrEqual(4.5);
   });
 });
