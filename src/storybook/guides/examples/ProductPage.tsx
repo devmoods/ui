@@ -30,7 +30,7 @@ function useProduct(id: string, getProduct: GetProduct) {
   const { data, ...query } = useQuery(
     (signal) => getProduct(id, signal),
     [id],
-    // Without this, `data` can be another product for a moment.
+    // Never save the answer for one product under another id.
     { keepData: false },
   );
 
@@ -43,23 +43,25 @@ function useProduct(id: string, getProduct: GetProduct) {
   return { ...query, data: data ?? lastProducts.get(id) ?? null };
 }
 
-export function ProductDetails({
-  id,
-  getProduct,
-}: {
+interface ProductPageProps {
   id: string;
   getProduct: GetProduct;
-}) {
+}
+
+export function ProductPage({ id, getProduct }: ProductPageProps) {
+  // The `key` starts again for each product, so nothing is left from before.
+  return <ProductDetails key={id} id={id} getProduct={getProduct} />;
+}
+
+function ProductDetails({ id, getProduct }: ProductPageProps) {
   const product = useProduct(id, getProduct);
 
   // `error` goes away while a new try runs. Keep the message until the answer
-  // is here, so the button keeps focus. Another product starts without it.
-  const [failedId, setFailedId] = useState<string | null>(null);
-  const hasFailed =
-    product.error != null || (product.loading && failedId === id);
-  const nextFailedId = hasFailed ? id : null;
-  if (failedId !== nextFailedId) {
-    setFailedId(nextFailedId);
+  // is here, so the button keeps focus.
+  const [failedBefore, setFailedBefore] = useState(false);
+  const hasFailed = product.error != null || (product.loading && failedBefore);
+  if (failedBefore !== hasFailed) {
+    setFailedBefore(hasFailed);
   }
 
   return (

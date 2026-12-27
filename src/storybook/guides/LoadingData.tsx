@@ -3,8 +3,8 @@ import { Link } from 'react-router';
 
 import { Orders, type Order } from './examples/Orders';
 import ordersSource from './examples/Orders.tsx?raw';
-import { ProductDetails } from './examples/ProductDetails';
-import productDetailsSource from './examples/ProductDetails.tsx?raw';
+import { ProductPage } from './examples/ProductPage';
+import productPageSource from './examples/ProductPage.tsx?raw';
 import { wait } from './fakeServer';
 import { ComponentLink, Example, Points, Prose, Section } from './Guide';
 
@@ -76,9 +76,8 @@ function ProductDemo() {
           { value: 'lamp', label: productNames.lamp },
         ]}
       />
-      <Example file="ProductDetails.tsx" source={productDetailsSource}>
-        {/* A new instance, like when a router opens another page. */}
-        <ProductDetails key={id} id={id} getProduct={getProduct} />
+      <Example file="ProductPage.tsx" source={productPageSource}>
+        <ProductPage id={id} getProduct={getProduct} />
       </Example>
     </>
   );
@@ -161,6 +160,11 @@ export function Content() {
           <li>
             Delete an answer when you change it on another page, or the old one
             shows for a moment.
+          </li>
+          <li>
+            Give the component a <code>key</code> with the id, as{' '}
+            <code>ProductPage</code> does. Without it, a deleted answer can be
+            saved again when the user goes back to it.
           </li>
           <li>
             Use <a href="https://tanstack.com/query/latest">TanStack Query</a>{' '}

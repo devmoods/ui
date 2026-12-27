@@ -8,9 +8,9 @@ import { InviteForm } from './examples/InviteForm';
 import { Orders, type Order } from './examples/Orders';
 import {
   clearProducts,
-  ProductDetails,
+  ProductPage,
   type Product,
-} from './examples/ProductDetails';
+} from './examples/ProductPage';
 import { ProjectActions } from './examples/ProjectActions';
 import { GuidePage } from './GuidePage';
 
@@ -260,7 +260,7 @@ describe('the product', () => {
   // Opens the page and closes it again, so its answer is the last one.
   async function visit() {
     const { unmount } = render(
-      <ProductDetails id="cup" getProduct={() => Promise.resolve(cup)} />,
+      <ProductPage id="cup" getProduct={() => Promise.resolve(cup)} />,
     );
     await screen.findByText('12 in stock');
     unmount();
@@ -278,7 +278,7 @@ describe('the product', () => {
         answer = resolve;
       });
 
-    render(<ProductDetails id="cup" getProduct={getProduct} />);
+    render(<ProductPage id="cup" getProduct={getProduct} />);
 
     expect(screen.getByText('12 in stock')).toBeVisible();
 
@@ -292,7 +292,7 @@ describe('the product', () => {
     await visit();
 
     render(
-      <ProductDetails
+      <ProductPage
         id="cup"
         getProduct={() => Promise.reject(new Error('Down'))}
       />,
@@ -309,16 +309,16 @@ describe('the product', () => {
     const getProduct = (id: string) =>
       id === 'cup' ? Promise.resolve(cup) : pending();
     const { rerender, unmount } = render(
-      <ProductDetails id="cup" getProduct={getProduct} />,
+      <ProductPage id="cup" getProduct={getProduct} />,
     );
     await screen.findByText('Coffee cup');
 
-    rerender(<ProductDetails id="lamp" getProduct={getProduct} />);
+    rerender(<ProductPage id="lamp" getProduct={getProduct} />);
 
     expect(screen.queryByText('Coffee cup')).toBeNull();
 
     unmount();
-    render(<ProductDetails id="lamp" getProduct={pending} />);
+    render(<ProductPage id="lamp" getProduct={pending} />);
 
     expect(screen.queryByText('Coffee cup')).toBeNull();
   });
@@ -337,7 +337,7 @@ describe('the product', () => {
             fail = reject;
           }),
       );
-    render(<ProductDetails id="cup" getProduct={getProduct} />);
+    render(<ProductPage id="cup" getProduct={getProduct} />);
     const button = await screen.findByRole('button', { name: 'Try again' });
 
     await user.click(button);
@@ -362,22 +362,39 @@ describe('the product', () => {
         ? Promise.reject(new Error('Down'))
         : new Promise<Product>(() => {});
     const { rerender } = render(
-      <ProductDetails id="cup" getProduct={getProduct} />,
+      <ProductPage id="cup" getProduct={getProduct} />,
     );
     await screen.findByRole('alert');
 
-    rerender(<ProductDetails id="lamp" getProduct={getProduct} />);
+    rerender(<ProductPage id="lamp" getProduct={getProduct} />);
 
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  test('does not save a deleted answer again when the user goes back to it', async () => {
+    const pending = () => new Promise<Product>(() => {});
+    const { rerender, unmount } = render(
+      <ProductPage id="cup" getProduct={() => Promise.resolve(cup)} />,
+    );
+    await screen.findByText('Coffee cup');
+
+    rerender(<ProductPage id="lamp" getProduct={pending} />);
+    clearProducts();
+    rerender(<ProductPage id="cup" getProduct={pending} />);
+
+    expect(screen.queryByText('Coffee cup')).toBeNull();
+
+    unmount();
+    render(<ProductPage id="cup" getProduct={pending} />);
+
+    expect(screen.queryByText('Coffee cup')).toBeNull();
   });
 
   test('shows nothing old after a logout', async () => {
     await visit();
     clearProducts();
 
-    render(
-      <ProductDetails id="cup" getProduct={() => new Promise(() => {})} />,
-    );
+    render(<ProductPage id="cup" getProduct={() => new Promise(() => {})} />);
 
     expect(screen.queryByText('Coffee cup')).toBeNull();
   });
@@ -385,7 +402,7 @@ describe('the product', () => {
   test('a request that ends after the logout saves nothing', async () => {
     let answer!: (product: Product) => void;
     const { unmount } = render(
-      <ProductDetails
+      <ProductPage
         id="cup"
         getProduct={() =>
           new Promise((resolve) => {
@@ -399,9 +416,7 @@ describe('the product', () => {
     clearProducts();
     await act(async () => answer(cup));
 
-    render(
-      <ProductDetails id="cup" getProduct={() => new Promise(() => {})} />,
-    );
+    render(<ProductPage id="cup" getProduct={() => new Promise(() => {})} />);
 
     expect(screen.queryByText('Coffee cup')).toBeNull();
   });

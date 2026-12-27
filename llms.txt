@@ -4470,14 +4470,16 @@ export function clearProducts() {
 function useProduct(id: string) {
   const { data, ...query } = useQuery(
     async (signal) => {
-      const response = await fetch(`/api/products/${id}`, { signal });
+      const response = await fetch(`/api/products/${encodeURIComponent(id)}`, {
+        signal,
+      });
       if (!response.ok) {
         throw new Error(`Loading failed: ${response.status}`);
       }
       return (await response.json()) as Product;
     },
     [id],
-    // Without this, `data` can be another product for a moment.
+    // Never save the answer for one product under another id.
     { keepData: false },
   );
 
@@ -4490,7 +4492,12 @@ function useProduct(id: string) {
   return { ...query, data: data ?? lastProducts.get(id) ?? null };
 }
 
-export function ProductDetails({ id }: { id: string }) {
+export function ProductPage({ id }: { id: string }) {
+  // The `key` starts again for each product, so nothing is left from before.
+  return <ProductDetails key={id} id={id} />;
+}
+
+function ProductDetails({ id }: { id: string }) {
   const product = useProduct(id);
 
   return (
@@ -4521,8 +4528,11 @@ export function ProductDetails({ id }: { id: string }) {
 
 - `loading` is true also while the old answer shows. Show the spinner only
   when there is no `data`.
-- Always pass `{ keepData: false }` here. Without it, the answer for the old
-  `id` is saved under the new one.
+- Always give the component a `key` with the `id`, as `ProductPage` does.
+  `useQuery` remembers its last result. Without the `key`, a product that you
+  deleted from the `Map` can be saved again when the user goes back to it.
+- Always pass `{ keepData: false }` too. If the `key` is forgotten, the answer
+  for the old `id` is still not saved under the new one.
 - The key of the `Map` must hold all of `deps`. When it is not just one
   string, use `hashKey([shopId, filter])` from this library. It makes the key
   that `useQuery` uses for the same `deps`. `JSON.stringify` gives the same
