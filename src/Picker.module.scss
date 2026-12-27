@@ -1,5 +1,7 @@
 @use 'press' as *;
 
+$list-padding: 4px;
+
 .root {
   width: 100%;
   min-width: 100px;
@@ -242,7 +244,7 @@
   min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
-  padding: 4px 0;
+  padding: $list-padding 0;
   outline: none;
 }
 
@@ -255,9 +257,10 @@
 }
 
 .groupLabel {
-  // Stays at the top while its options scroll by.
+  // Stays at the top while its options scroll by. Sticky counts from inside
+  // the padding of the list, where options would show above the heading.
   position: sticky;
-  top: 0;
+  top: -$list-padding;
   z-index: 1;
   background: var(--colors-surface);
   padding: 8px 12px 4px;

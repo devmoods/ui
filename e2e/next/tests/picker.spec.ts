@@ -313,6 +313,71 @@ test('Enter right after typing waits for the result from a server', async ({
   await expect(sheet).toBeHidden();
 });
 
+// The heading stuck 4px under the top of the list, and the options that
+// scrolled out showed in the gap over it.
+for (const { name, isPhone } of [
+  { name: 'in the sheet on a phone', isPhone: true },
+  { name: 'in the popup on desktop', isPhone: false },
+]) {
+  test.describe(`group headings ${name}`, () => {
+    test.use(
+      isPhone
+        ? {}
+        : {
+            viewport: { width: 1280, height: 800 },
+            isMobile: false,
+            hasTouch: false,
+          },
+    );
+
+    test('no option shows above the heading while the list scrolls', async ({
+      page,
+    }) => {
+      await expectCleanHydration(page, '/picker');
+      await page.getByRole('combobox', { name: 'In groups' }).click();
+      const popup = page.getByRole('dialog', { name: 'In groups' });
+      const list = popup.getByRole('listbox');
+
+      await expect(list).toBeVisible();
+      await expect(popup).toHaveAttribute('data-enter');
+      await popup.evaluate((element) =>
+        Promise.all(
+          element.getAnimations().map((animation) => animation.finished),
+        ),
+      );
+
+      const result = await list.evaluate((element) => {
+        const heading = element.querySelector('[role="group"] > *')!;
+        const { top, left, width } = element.getBoundingClientRect();
+        const headingTop = () => heading.getBoundingClientRect().top - top;
+
+        element.scrollTop = 0;
+        const atStart = headingTop();
+        element.scrollTop = 100;
+        const scrolled = headingTop();
+
+        const optionsAtTop: string[] = [];
+        const end = element.scrollHeight - element.clientHeight;
+        for (let scrollTop = 0; scrollTop <= end; scrollTop += 5) {
+          element.scrollTop = scrollTop;
+          const option = document
+            .elementFromPoint(left + width / 2, top + 2)
+            ?.closest('[role="option"]');
+          if (option) {
+            optionsAtTop.push(`${option.textContent} at ${scrollTop}`);
+          }
+        }
+        return { atStart, scrolled, end, optionsAtTop };
+      });
+
+      expect(result.end).toBeGreaterThan(1000);
+      expect(result.atStart).toBeCloseTo(4, 0);
+      expect(result.scrolled).toBeCloseTo(0, 0);
+      expect(result.optionsAtTop).toEqual([]);
+    });
+  });
+}
+
 test('TimePicker follows a viewport resize with the field focused', async ({
   page,
 }) => {
