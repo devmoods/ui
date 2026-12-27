@@ -638,12 +638,13 @@ describe('to the top', () => {
   });
 
   test('is instant with reduced motion', () => {
-    vi.spyOn(window, 'matchMedia').mockReturnValue({
-      matches: true,
-    } as MediaQueryList);
     render(<MobilePage title="Trips" />);
 
-    scrollPageToTop();
+    // Only here, as `restoreAllMocks` does not undo it.
+    vi.mocked(window.matchMedia).withImplementation(
+      () => ({ matches: true }) as MediaQueryList,
+      () => scrollPageToTop(),
+    );
 
     expect(scrollWindow).toHaveBeenCalledWith({ top: 0, behavior: 'instant' });
   });
