@@ -497,13 +497,16 @@ export function convertToDarkTheme(theme: ThemeWithOptionalSelection): Theme {
     JSON.stringify(theme.tokens.colors),
     convert(true),
   );
-  // The SegmentedControl tokens are colors too, or words like `auto` and
-  // `none` that are no color names.
-  const segmentedControl = (theme.tokens as { segmentedControl?: unknown })
-    .segmentedControl;
-  if (segmentedControl != null) {
-    (darkTheme.tokens as { segmentedControl?: unknown }).segmentedControl =
-      JSON.parse(JSON.stringify(segmentedControl), convert(true));
+  // The tokens of these are colors too, or words like `auto` and `none` that
+  // are no color names.
+  for (const name of ['segmentedControl', 'dropdownMenu']) {
+    const group = (theme.tokens as Record<string, unknown>)[name];
+    if (group != null) {
+      (darkTheme.tokens as Record<string, unknown>)[name] = JSON.parse(
+        JSON.stringify(group),
+        convert(true),
+      );
+    }
   }
   const colors: Record<string, any> = darkTheme.tokens.colors;
   const lightColors: Record<string, any> = theme.tokens.colors;

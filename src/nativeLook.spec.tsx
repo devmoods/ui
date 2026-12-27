@@ -1,5 +1,5 @@
 import { nativeLook } from './nativeLook';
-import { RGBAToHex, createTheme } from './theme';
+import { RGBAToHex, convertToDarkTheme, createTheme } from './theme';
 import { getThemeVariables } from './themeVariables';
 
 const colors = { primary: '#305eb6', base: '#f1f3f6', surface: '#ffffff' };
@@ -103,6 +103,32 @@ test('only CSS values in fields change the form tokens', () => {
     formsBorderRadius: '10px',
   });
   expect(theme.tokens.fields.radius).toBe(8);
+});
+
+test('automatic dark mode changes the colors of a menu, and nothing else', () => {
+  const menu = { radius: '20px', item: { fontSize: '1em' } };
+  const dark = (background: string) =>
+    getThemeVariables(
+      convertToDarkTheme(
+        createTheme({
+          dropdownMenu: {
+            ...menu,
+            item: { ...menu.item, active: { background } },
+          },
+        }),
+      ),
+    );
+
+  const byName = dark('white');
+
+  expect(byName).toMatchObject({
+    'dropdown-menu-radius': '20px',
+    'dropdown-menu-item-font-size': '1em',
+  });
+  expect(byName['dropdown-menu-item-active-background']).not.toBe('white');
+  expect(byName['dropdown-menu-item-active-background']).toBe(
+    dark('#ffffff')['dropdown-menu-item-active-background'],
+  );
 });
 
 test('a theme without the new tokens resets them, so a nested one keeps the default look', () => {

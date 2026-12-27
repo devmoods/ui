@@ -442,6 +442,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await expect
       .poll(() => background(page, 'html'))
       .toBe(colors[colorScheme].base);
+
     const look = (element: Locator) =>
       element.evaluate((el) => {
         const { borderRadius, fontSize, fontWeight } = getComputedStyle(el);
@@ -462,6 +463,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     expect(borderRadius).toBe('20px');
     expect((await look(menu)).borderRadius).toBe(borderRadius);
     expect((await look(item)).fontSize).toBe((await look(name)).fontSize);
+
     if (isMobile) {
       expect((await item.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     }
