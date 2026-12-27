@@ -384,7 +384,29 @@ test('a short sheet without a keyboard keeps its buttons above the home indicato
   await expect(sheet).toBeHidden();
 });
 
-test('a sheet keeps the focused field clear of the footer when the keyboard resizes both viewports', async ({
+// Like iOS with `interactive-widget=resizes-content`. The web view keeps its
+// size, and only the page in it gets lower.
+test('a sheet ends at the keyboard when that makes the page lower', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'outerHeight', { value: 844 });
+  });
+  const { sheet } = await focusNotes(page);
+  const top = (await sheet.boundingBox())!.y;
+
+  await page.setViewportSize({ width: 390, height: 500 });
+  await checkSheet(sheet, 32, 500);
+
+  await expect(sheet).toHaveCSS('padding-bottom', '0px');
+
+  await page.setViewportSize({ width: 390, height: 844 });
+
+  await expect(sheet).toHaveCSS('padding-bottom', '34px');
+  await expect.poll(async () => (await sheet.boundingBox())!.y).toBe(top);
+});
+
+test('a sheet keeps the focused field clear of the footer when the window gets another size', async ({
   page,
 }) => {
   const { sheet } = await focusNotes(page);

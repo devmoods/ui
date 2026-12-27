@@ -74,56 +74,75 @@ function getWindowHeight(win: Window, top: number) {
   );
 }
 
-interface FullSize {
-  width: number;
-  outerHeight: number;
-  /** The tallest the page has been at this size. */
-  height: number;
-  /** What the bars of the browser take. Measured with the keyboard closed. */
+interface KnownHeights {
+  /** The last height without a keyboard, for each size of the web view. */
+  heights: Map<string, number>;
+  size: string;
+  /** The lowest since it got this size. */
+  lowest: number;
+  /** What the bars of the browser took the last time it was measured. */
   bars: number;
   /** The keyboard has made the page lower. */
   isLower: boolean;
-  /** Turned with the keyboard open, so `height` is not measured yet. */
-  isGuess: boolean;
 }
 
-const fullSizes = new WeakMap<Window, FullSize>();
+const known = new WeakMap<Window, KnownHeights>();
 
 /** The height without a keyboard, also when that makes the page lower. */
 function getFullHeight(win: Window, windowHeight: number) {
+  // On a computer the developer tools can take as much as a keyboard.
+  if (!(win.navigator.maxTouchPoints > 0)) {
+    return windowHeight;
+  }
+
   // In iOS `outerHeight` is the height of the whole web view, also under the
   // keyboard. It changes when the phone is turned.
-  const { innerWidth: width, outerHeight } = win;
-  let full = fullSizes.get(win);
-  if (full?.width !== width || full.outerHeight !== outerHeight) {
-    const bars = full?.bars ?? 0;
-    const isLower = full?.isLower ?? false;
-    full = {
-      width,
-      outerHeight,
-      height: isLower ? outerHeight - bars : 0,
-      bars,
-      isLower,
-      isGuess: isLower,
+  const size = `${win.innerWidth} ${win.outerHeight}`;
+  let state = known.get(win);
+  if (!state) {
+    state = {
+      heights: new Map(),
+      size: '',
+      lowest: 0,
+      bars: 0,
+      isLower: false,
     };
-    fullSizes.set(win, full);
+    known.set(win, state);
   }
-  full.height = Math.max(full.height, windowHeight);
+  if (state.size !== size) {
+    state.size = size;
+    state.lowest = windowHeight;
+  }
+  state.lowest = Math.min(state.lowest, windowHeight);
 
-  // The bars of a browser take less than a keyboard. The developer tools can
-  // take more, but not on a phone. When it is open it stays so until the
-  // height is back, as focus leaves the field before the keyboard is gone.
-  if (full.height - windowHeight <= MIN_KEYBOARD) {
-    if (full.isGuess) {
-      full.height = windowHeight;
-    }
-    full.bars = outerHeight - full.height;
-    full.isLower = false;
-    full.isGuess = false;
-  } else if (win.navigator.maxTouchPoints > 0 && isInField(win.document)) {
-    full.isLower = true;
+  // Turned to a new size with the keyboard open, it is only a guess.
+  const inField = isInField(win.document);
+  const measured = state.heights.get(size);
+  const isGuess = measured === undefined && state.isLower;
+  const full =
+    measured ?? (isGuess ? win.outerHeight - state.bars : windowHeight);
+
+  // The bars of a browser take less than a keyboard. A guess can be more
+  // wrong than that, so then the page getting taller tells that it closed.
+  const isClosed =
+    full - windowHeight <= MIN_KEYBOARD ||
+    (isGuess && !inField && windowHeight - state.lowest > MIN_KEYBOARD);
+  if (!isClosed) {
+    // It stays open until the height is back, as focus leaves the field
+    // before the keyboard is gone.
+    state.isLower ||= inField;
+    return state.isLower ? full : windowHeight;
   }
-  return full.isLower ? full.height : windowHeight;
+
+  // With focus in a field it can be on its way up, so do not go lower. And
+  // while the phone turns, the height can still be the one from before.
+  if (!isGuess || !inField) {
+    const height = inField ? Math.max(full, windowHeight) : windowHeight;
+    state.heights.set(size, height);
+    state.bars = win.outerHeight - height;
+    state.isLower = false;
+  }
+  return windowHeight;
 }
 
 function isInField({ activeElement }: Document) {
@@ -141,14 +160,15 @@ export function watchVisibleArea(win: Window, onChange: () => void) {
   win.addEventListener('resize', onChange);
   // The keyboard can close while the page is hidden, with no event for it.
   win.document.addEventListener('visibilitychange', onChange);
-  // A page that is lower is only a keyboard with focus in a field.
-  win.document.addEventListener('focusin', onChange);
+  // A page that is lower is only a keyboard with focus in a field. In the
+  // capture phase, as the app can stop the event.
+  win.document.addEventListener('focusin', onChange, true);
 
   return () => {
     viewport?.removeEventListener('resize', onChange);
     viewport?.removeEventListener('scroll', onChange);
     win.removeEventListener('resize', onChange);
     win.document.removeEventListener('visibilitychange', onChange);
-    win.document.removeEventListener('focusin', onChange);
+    win.document.removeEventListener('focusin', onChange, true);
   };
 }

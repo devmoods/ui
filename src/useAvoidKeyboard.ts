@@ -128,19 +128,23 @@ function fitOverKeyboard(element: HTMLElement) {
   };
 
   // Like the arrows over the keyboard, that go to the next field.
-  const onFocusIn = ({ target }: FocusEvent) => {
-    if (own && (target as HTMLElement).matches(FIELD)) {
-      const end = element.getBoundingClientRect().bottom;
-      revealField(target as HTMLElement, end);
+  const onFocusIn = (event: FocusEvent) => {
+    // The field itself, also when the stack is in a web component.
+    const field = event.composedPath()[0] as HTMLElement;
+    if (own && element.contains(field) && field.matches(FIELD)) {
+      revealField(field, element.getBoundingClientRect().bottom);
     }
   };
 
   fit();
+  // Before `fit` hears about the same focus, as that also shows the field when
+  // it finds a keyboard then.
+  const doc = element.ownerDocument;
+  doc.addEventListener('focusin', onFocusIn, true);
   const stop = watchVisibleArea(win, fit);
-  element.addEventListener('focusin', onFocusIn);
   return () => {
     stop();
-    element.removeEventListener('focusin', onFocusIn);
+    doc.removeEventListener('focusin', onFocusIn, true);
     clear();
   };
 }

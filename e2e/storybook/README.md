@@ -92,7 +92,8 @@ runs the tests. Arguments go to `playwright test`, like
   viewport to check the focused field and sticky footer in Modal, the
   placement of Dialog and Picker sheets, and the return to normal padding
   after the keyboard closes. They check a 34px bottom safe area in a short
-  window without a keyboard and when both viewports shrink together.
+  window without a keyboard and when the window gets another size. There is
+  none when the keyboard makes the page lower in a web view of the same size.
   Saving in Modal and swiping down in Picker keep the sheet's
   layout and slide it off screen even if the keyboard closes mid-slide.
   Scrolling the sidebar with a finger downloads no story, and a tap opens
