@@ -336,6 +336,19 @@ test('stays where the user reads when the text is replaced in one go', async () 
   expect(reading()).toBe(true);
 });
 
+test('follows again when the new text is so short that the place is its end', async () => {
+  const { rerender } = render(<Log>Hello</Log>);
+  scrollTo(300);
+
+  contentHeight = 400;
+  rerender(<Log>Hi</Log>);
+  await act(async () => {});
+  expect(reading()).toBe(false);
+
+  resize(600);
+  expect(area().scrollTop).toBe(500);
+});
+
 test('remembers what it did while it was hidden', () => {
   render(<Log>Hello</Log>);
 
