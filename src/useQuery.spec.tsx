@@ -651,6 +651,26 @@ test('useQuery returns the new object when it can hide a change', async () => {
   });
   const plainWithValue = (done: boolean) => ({ done, valueOf: () => 1 });
 
+  // The built-in part is equal each time. Only the private field differs.
+  const extendBuiltIn = (
+    BuiltIn: new (...args: any[]) => object,
+    ...args: unknown[]
+  ) => {
+    class Extended extends BuiltIn {
+      #done: boolean;
+
+      constructor(done: boolean) {
+        super(...args);
+        this.#done = done;
+      }
+
+      get done() {
+        return this.#done;
+      }
+    }
+    return (done: boolean) => new Extended(done);
+  };
+
   for (const create of [
     (done: boolean) => new PublicField(done),
     (done: boolean) => new PrivateField(done),
@@ -658,6 +678,13 @@ test('useQuery returns the new object when it can hide a change', async () => {
     (done: boolean) => new DateField(done),
     plainWithText,
     plainWithValue,
+    ...[Array, Map, Set, RegExp, Uint8Array].map((type) => extendBuiltIn(type)),
+    extendBuiltIn(Date, 0),
+    (done: boolean) => Object.assign([1], { done }),
+    (done: boolean) => Object.assign([1], done ? { done } : null),
+    (done: boolean) => Object.assign([], { done }),
+    (done: boolean) => Object.assign(new Map(), { done }),
+    (done: boolean) => Object.assign(new Map(), done ? { done } : null),
   ]) {
     let done = false;
     const { result } = renderHook(() =>
@@ -669,8 +696,22 @@ test('useQuery returns the new object when it can hide a change', async () => {
     act(() => result.current.refetch());
     await waitFor(() => expect(result.current.resolvedCount).toBe(2));
 
-    expect(result.current.data?.jobs[0].done).toBe(true);
+    const job = result.current.data?.jobs[0] as { done?: boolean };
+
+    expect(job.done, create.toString()).toBe(true);
   }
+});
+
+test('useQuery returns the new array when an extra property is gone', async () => {
+  let list = Object.assign([1], { more: true });
+  const { result } = renderHook(() => useQuery(async () => list, []));
+  await waitFor(() => expect(result.current.data).toBe(list));
+
+  list = [1] as typeof list;
+  act(() => result.current.refetch());
+  await waitFor(() => expect(result.current.resolvedCount).toBe(2));
+
+  expect(result.current.data).toBe(list);
 });
 
 test('useQuery keeps the same object for values that can be compared', async () => {

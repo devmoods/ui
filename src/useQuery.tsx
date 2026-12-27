@@ -11,6 +11,14 @@ import { useAbortablePromise } from 'use-abortable-promise';
 
 import { isDeepEqual } from './utils';
 
+// Finds a property that was added to an array, a Map or another built-in
+// type. The indexes of an array come first in its keys.
+function hasExtraKey(value: object) {
+  const lastIndex =
+    Array.isArray(value) && value.length ? `${value.length - 1}` : undefined;
+  return Object.keys(value).at(-1) !== lastIndex;
+}
+
 // Finds what the equality check can not see. An object made from a class can
 // have private fields, and one with its own toString or valueOf is only
 // compared by that. Downloads like a Blob or an ImageBitmap are such objects
@@ -33,53 +41,19 @@ function canHideChange(
     return false;
   }
   seen.set(value, previous);
+
+  // The equality check compared all there is in the built-in types, but not
+  // the fields of a class that extends one.
+  const prototype = Object.getPrototypeOf(value);
   if (ArrayBuffer.isView(value)) {
-    // The equality check already compared the bytes.
-    return false;
+    return (
+      prototype !== DataView.prototype &&
+      Object.getPrototypeOf(prototype) !==
+        Object.getPrototypeOf(Uint8Array.prototype)
+    );
   }
-  if (Symbol.toStringTag in value) {
-    // Built-in types have a data property on their prototype. Calling
-    // Object.prototype.toString would also run an app's lazy tag getter.
-    let owner = value;
-    while (owner && !Object.hasOwn(owner, Symbol.toStringTag)) {
-      owner = Object.getPrototypeOf(owner);
-    }
-    const tag =
-      owner &&
-      Object.getOwnPropertyDescriptor(owner, Symbol.toStringTag)?.value;
-    if (typeof tag !== 'string') {
-      return true;
-    }
-    if (tag === 'Map') {
-      // Use the native methods so this pass does not read custom accessors.
-      try {
-        for (const [key, item] of Map.prototype.entries.call(value)) {
-          if (
-            canHideChange(item, Map.prototype.get.call(previous, key), seen)
-          ) {
-            return true;
-          }
-        }
-        return false;
-      } catch {
-        // A custom tag can claim to be a Map.
-        return true;
-      }
-    }
-  }
-
-  // The equality check compared all there is in these. Reading the type is
-  // safe here, as a lazy type tag was handled first.
-  if (
-    /^\[object (Date|RegExp|Set)\]$/.test(Object.prototype.toString.call(value))
-  ) {
-    return false;
-  }
-
-  if (!Array.isArray(value)) {
-    const prototype = Object.getPrototypeOf(value);
+  if (prototype === null || prototype === Object.prototype) {
     if (
-      (prototype !== null && prototype !== Object.prototype) ||
       (typeof value.toString === 'function' &&
         value.toString !== Object.prototype.toString) ||
       (typeof value.valueOf === 'function' &&
@@ -87,6 +61,20 @@ function canHideChange(
     ) {
       return true;
     }
+  } else if (
+    ![Array, Map, Set, Date, RegExp].some(
+      (type) => type.prototype === prototype,
+    ) ||
+    hasExtraKey(value) ||
+    hasExtraKey(previous)
+  ) {
+    return true;
+  }
+
+  if (prototype === Map.prototype) {
+    return [...(value as Map<unknown, unknown>)].some(([key, item]) =>
+      canHideChange(item, (previous as Map<unknown, unknown>).get(key), seen),
+    );
   }
 
   // Use the fresh result for accessors, as reading them can start work.
