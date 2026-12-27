@@ -161,12 +161,16 @@ function HomePage({
   onDelete,
   onAdd,
   onReset,
+  hasNumbers,
+  onNumbers,
 }: {
   jobs: Job[];
   onUpdate: Update;
   onDelete: (job: Job) => void;
   onAdd: (job: Pick<Job, 'title' | 'building' | 'text' | 'isUrgent'>) => void;
   onReset: () => void;
+  hasNumbers: boolean;
+  onNumbers: (hasNumbers: boolean) => void;
 }) {
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState<Status | 'all'>('all');
@@ -211,6 +215,11 @@ function HomePage({
       actions: [
         { id: 'look', label: darkMode ? 'Light mode' : 'Dark mode' },
         {
+          id: 'numbers',
+          label: hasNumbers ? 'Hide screen size' : 'Show screen size',
+          description: 'Over the message field, to test the keyboard',
+        },
+        {
           id: 'reset',
           label: 'Start again',
           description: 'Puts back the jobs from the start',
@@ -219,6 +228,8 @@ function HomePage({
     });
     if (id === 'look') {
       setDarkMode(!darkMode);
+    } else if (id === 'numbers') {
+      onNumbers(!hasNumbers);
     } else if (id === 'reset') {
       onReset();
     }
@@ -683,7 +694,39 @@ function MaterialsPage({ job, onUpdate }: { job: Job; onUpdate: Update }) {
   );
 }
 
-function ChatPage({ job, onUpdate }: { job: Job; onUpdate: Update }) {
+/**
+ * What the browser says about its size, to send a picture of from a phone.
+ * Over the message field, as that is in view also when the page is not right.
+ */
+function ScreenNumbers() {
+  const [text, setText] = useState('');
+
+  useEffect(() => {
+    // Not each change has an event.
+    const timer = setInterval(() => {
+      const { innerHeight, outerHeight, visualViewport: visual } = window;
+      const { clientHeight } = document.documentElement;
+      const height = Math.round(visual?.height ?? 0);
+      const top = Math.round(visual?.offsetTop ?? 0);
+      setText(
+        `inner ${innerHeight}, client ${clientHeight}, outer ${outerHeight}, visual ${height} from ${top}`,
+      );
+    }, 250);
+    return () => clearInterval(timer);
+  }, []);
+
+  return <div className={styles.numbers}>{text}</div>;
+}
+
+function ChatPage({
+  job,
+  hasNumbers,
+  onUpdate,
+}: {
+  job: Job;
+  hasNumbers: boolean;
+  onUpdate: Update;
+}) {
   const listRef = useRef<HTMLDivElement>(null);
   const { atEnd, scrollToEnd } = useStickToEnd(listRef);
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
@@ -713,11 +756,14 @@ function ChatPage({ job, onUpdate }: { job: Job; onUpdate: Update }) {
       onBack={pages.back}
       scroll="content"
       toolbar={
-        <MessageInput
-          aria-label="Message"
-          placeholder="Write a message"
-          onSubmit={send}
-        />
+        <>
+          {hasNumbers && <ScreenNumbers />}
+          <MessageInput
+            aria-label="Message"
+            placeholder="Write a message"
+            onSubmit={send}
+          />
+        </>
       }
     >
       <div className={styles.thread}>
@@ -745,6 +791,7 @@ function ChatPage({ job, onUpdate }: { job: Job; onUpdate: Update }) {
 function Pages() {
   const { path, entries, animate, swipeBack } = useStackHistory(pages);
   const [jobs, setJobs] = useState(firstJobs);
+  const [hasNumbers, setHasNumbers] = useState(false);
   const confirm = useConfirm();
   const toast = useToast();
 
@@ -788,6 +835,8 @@ function Pages() {
             ])
           }
           onReset={() => setJobs(firstJobs)}
+          hasNumbers={hasNumbers}
+          onNumbers={setHasNumbers}
         />
       ),
     },
@@ -805,7 +854,7 @@ function Pages() {
       key: entry.key,
       content:
         page === 'chat' ? (
-          <ChatPage job={job} onUpdate={update} />
+          <ChatPage job={job} hasNumbers={hasNumbers} onUpdate={update} />
         ) : page === 'materials' ? (
           <MaterialsPage job={job} onUpdate={update} />
         ) : (
