@@ -157,6 +157,64 @@ export function swallowClick(doc: Document) {
   }
 }
 
+/**
+ * The finger that opened the menu is still down. What is around the list must
+ * not follow it: a sheet or a drawer, which use pointer events, and
+ * PullToRefresh and the scroll of the browser, which use touch events. It ends
+ * with that touch, or with the next one.
+ */
+function keepMoves(row: HTMLElement, pointerId: number) {
+  const doc = row.ownerDocument;
+  const listeners = new AbortController();
+  const { signal } = listeners;
+  const options = { capture: true, signal };
+  const stop = () => listeners.abort();
+
+  doc.addEventListener(
+    'pointermove',
+    (event) => {
+      if (event.pointerId === pointerId) {
+        event.stopPropagation();
+      }
+    },
+    options,
+  );
+  doc.addEventListener(
+    'pointerup',
+    (event) => {
+      if (event.pointerId === pointerId) {
+        stop();
+      }
+    },
+    options,
+  );
+  // The browser only lets us stop a scroll when something around the row
+  // already asked for that when the touch started, like a sheet does.
+  row.addEventListener(
+    'touchmove',
+    (event) => {
+      if (event.cancelable) {
+        event.preventDefault();
+      }
+    },
+    { passive: false, signal },
+  );
+  // Not `pointercancel`: a long press can cancel the pointer while the finger
+  // is still down.
+  row.addEventListener('touchend', stop, { signal });
+  row.addEventListener('touchcancel', stop, { signal });
+  // In case the end never came, like when the row was removed.
+  doc.addEventListener(
+    'pointerdown',
+    (event) => {
+      if (event.isPrimary) {
+        stop();
+      }
+    },
+    options,
+  );
+}
+
 /** `row` moves, and holds the buttons next to its end. */
 export function createRowSwipe(row: HTMLElement, options: RowSwipeOptions) {
   const doc = row.ownerDocument;
@@ -521,6 +579,9 @@ export function createRowSwipe(row: HTMLElement, options: RowSwipeOptions) {
   };
 
   const hold = (point: { x: number; y: number }) => {
+    if (gesture) {
+      keepMoves(row, gesture.pointerId);
+    }
     endGesture();
     options.onMenu(point, true);
     swallowClick(doc);
@@ -587,6 +648,9 @@ export function createRowSwipe(row: HTMLElement, options: RowSwipeOptions) {
         gesture !== null || (event as PointerEvent).pointerType === 'touch';
       if (gesture?.dragging) {
         return;
+      }
+      if (gesture) {
+        keepMoves(row, gesture.pointerId);
       }
       endGesture();
       options.onMenu(point, byTouch);

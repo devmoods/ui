@@ -217,6 +217,9 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   into the page.
 - `tests/popup-styles.spec.ts`: a `Tooltip` in a `ThemeScope` keeps its
   own colors and size, whatever the order of the CSS rules.
+- `tests/prompt.spec.ts`: on a phone in Chromium and WebKit, `usePrompt`
+  focuses its field in the same tap, from a button and from a menu item,
+  and the sheet follows `--safe-area-bottom`.
 - `tests/global-css.spec.ts`: after the Next.js build, app CSS without a
   layer still wins over the defaults in `global.css`, the page background
   does not repeat on a long page (also in the phone layout), and `html`,
@@ -306,8 +309,10 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   focus goes back to its button. A narrow row has a More button for what it
   has no room for, link rows in a card line up, a footer that shows keeps
   what is typed, and focus never goes to a part that is swiped away. When the
-  menu can not load, the buttons of a swipe are all there. Touch and keys, in
-  Chromium.
+  menu can not load, the buttons of a swipe are all there. In a `Modal` with
+  `sizes`, a swipe moves only the row, a drag up or down only the sheet, and
+  the finger that opened the menu moves neither. In a `PullToRefresh` that
+  finger does not refresh. Touch and keys, in Chromium.
 - `tests/floating.spec.ts`: `FloatingBar` and `FloatingButton` stay on one
   line at the bottom, when the window, a view of `MobileNavigationStack` or an
   element with a fixed height scrolls, on a page with padding, also when it

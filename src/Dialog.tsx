@@ -47,6 +47,10 @@ export interface DialogProps {
    * centered from tablets up.
    */
   sheet?: ModalProps['sheet'];
+  /** The look as a sheet, like `appearance` on `Modal`. */
+  appearance?: ModalProps['appearance'];
+  /** What gets focus when it opens, like a field. Default: Cancel. */
+  initialFocusRef?: ModalProps['initialFocusRef'];
 }
 
 export function Dialog({
@@ -60,6 +64,8 @@ export function Dialog({
   cancelLabel,
   children,
   sheet = false,
+  appearance,
+  initialFocusRef,
   'aria-label': ariaLabel,
   'aria-labelledby': ariaLabelledBy,
 }: DialogProps) {
@@ -94,17 +100,19 @@ export function Dialog({
 
   return (
     <Modal
-      initialFocusRef={cancelRef}
+      initialFocusRef={initialFocusRef ?? cancelRef}
       title={title}
       description={description}
       aria-label={ariaLabel}
       aria-labelledby={ariaLabelledBy}
       className={isSheet ? undefined : 'tx-fade-in'}
       sheet={sheet}
+      appearance={appearance}
       isOpen={isOpen}
+      onDismiss={onCancel}
       // While onConfirm runs, the dialog can not be cancelled: Escape, a
-      // click outside, a swipe and Cancel do nothing.
-      onDismiss={isPending ? undefined : onCancel}
+      // click outside and Cancel do nothing, and a swipe springs back.
+      dismissDisabled={isPending}
       hideCloseButton
     >
       {children}

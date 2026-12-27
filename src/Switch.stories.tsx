@@ -4,7 +4,7 @@ import { useState } from 'react';
 
 import { Button } from './Button';
 import { Card } from './Card';
-import { HapticsProvider } from './haptics';
+import { HapticsProvider, useHaptic } from './haptics';
 import { Stack } from './Layout';
 import { ListGroup, ListGroupItem } from './ListGroup';
 import {
@@ -275,5 +275,31 @@ export function NativeHaptics() {
         </p>
       </Card>
     </HapticsProvider>
+  );
+}
+
+/**
+ * The four kinds of haptics, from `useHaptic`. Try it on a phone. Your app
+ * calls `success` when work is done and `error` when it failed. An iPhone
+ * ticks twice for a success and three times for an error.
+ */
+export function HapticKinds() {
+  const haptic = useHaptic();
+
+  return (
+    <Stack horizontal spacing="s" style={{ flexWrap: 'wrap' }}>
+      <Button variant="outlined" onClick={() => haptic('selection')}>
+        Selection
+      </Button>
+      <Button variant="outlined" onClick={() => haptic('impact')}>
+        Impact
+      </Button>
+      <Button variant="outlined" onClick={() => haptic('success')}>
+        Success
+      </Button>
+      <Button variant="outlined" onClick={() => haptic('error')}>
+        Error
+      </Button>
+    </Stack>
   );
 }
