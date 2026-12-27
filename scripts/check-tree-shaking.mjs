@@ -129,10 +129,10 @@ const cases = [
     without: ['dist/theme.js', '@ariakit'],
     // The menu of the row actions, with Ariakit. About 50 KB.
     later: 'dist/ListGroupMenu.js',
-    // About 7 KB is the swipe, the long press and the buttons, which must be
-    // there for the first touch. It is ~9.7 KB on Node 26, and Node 24 in CI
-    // can give a little more.
-    maxGzip: 9.9,
+    // About 7.5 KB is the swipe, the long press, the buttons and the scroll to
+    // them with Tab, which must be there for the first touch. It is ~10.2 KB on
+    // Node 26, and Node 24 in CI can give a little more.
+    maxGzip: 10.4,
   },
   // The parts at the bottom of a phone page. The limits are 0.2 to 0.3 KB over
   // the size on Node 26, as Node 24 in CI can give a little more.
@@ -166,9 +166,9 @@ const cases = [
   // the options Picker loads from a server, the row actions of ListGroup,
   // createStackHistory, MobilePage, FloatingBar, MessageInput and
   // ScrollToEndButton, the sizes of a sheet and usePrompt (2.2 KB), and
-  // nativeLook, the full library gzips to ~213.5 KB on Node 26. Node 24 in CI
+  // nativeLook, the full library gzips to ~213.9 KB on Node 26. Node 24 in CI
   // gives about 0.7 KB more.
-  { code: "export * from '@devmoods/ui';", maxGzip: 214.6 },
+  { code: "export * from '@devmoods/ui';", maxGzip: 215 },
 ];
 
 // Dependencies are bundled, like in an app, so the check also sees a

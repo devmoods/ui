@@ -634,6 +634,37 @@ describe('in a form', () => {
       expect(onSend.mock.calls).toEqual([['2026-10-20T17:00']]);
     });
 
+    // Like pasted text and a shortcut that waited while the page was busy.
+    // Without `act`, which would run the later tasks of React first.
+    test('sends a new time right after it was typed', () => {
+      const onSend = vi.fn();
+      render(<Form start={new Date(2026, 9, 20, 14, 30)} onSend={onSend} />);
+      const form = screen.getByTestId<HTMLFormElement>('form');
+      const setValue = Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        'value',
+      )!.set!;
+      // Not `vi.stubGlobal`: its cleanup also removes the mocks of setupTests.
+      const actKey = 'IS_REACT_ACT_ENVIRONMENT';
+      const isActEnvironment: unknown = Reflect.get(globalThis, actKey);
+      Reflect.set(globalThis, actKey, false);
+
+      try {
+        for (const time of ['17:00', '18:00']) {
+          setValue.call(timeField(), time);
+          timeField().dispatchEvent(new Event('input', { bubbles: true }));
+          form.requestSubmit();
+        }
+      } finally {
+        Reflect.set(globalThis, actKey, isActEnvironment);
+      }
+
+      expect(onSend.mock.calls).toEqual([
+        ['2026-10-20T17:00'],
+        ['2026-10-20T18:00'],
+      ]);
+    });
+
     test('sends the last part of a new moment', async () => {
       const user = userEvent.setup();
       const onSend = vi.fn();

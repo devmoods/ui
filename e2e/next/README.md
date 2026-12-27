@@ -308,7 +308,9 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   press opens the menu and not the link. After `useConfirm` from the menu,
   focus goes back to its button. A narrow row has a More button for what it
   has no room for, link rows in a card line up, a footer that shows keeps
-  what is typed, and focus never goes to a part that is swiped away. When the
+  what is typed, and focus never goes to a part that is swiped away. An open
+  row stays open when Tab scrolls the page to one of its buttons, but not for
+  a scroll after that. When the
   menu can not load, the buttons of a swipe are all there. In a `Modal` with
   `sizes`, a swipe moves only the row, a drag up or down only the sheet, and
   the finger that opened the menu moves neither. In a `PullToRefresh` that
