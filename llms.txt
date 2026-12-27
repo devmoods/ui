@@ -936,7 +936,8 @@ or in a column beside another page.
   a large title.
 - `onBack` shows the Back button and is called when it is pressed.
   `backIcon="close"` makes it a Close button, for a page beside another.
-- `start` and `end` put more in the bar, before the title and at the end.
+- `start` and `end` put more in the bar, before the title and at the end. A
+  component there that renders nothing takes no room.
 - `barAppearance="solid"` stops the content from shining through the bars,
   for E Ink. It is always so for a user who asked for less transparency, in
   browsers that tell. iOS can blur the status bar of an app on the home
@@ -1036,9 +1037,11 @@ export function Recipes() {
 
 A tap on the title scrolls the page to the top. `scrollPageToTop()` does the
 same from anywhere. Call it when the user taps the status bar, if your app
-runs in a native shell that tells. It never scrolls a page that another view,
-a `Modal` or a modal `<dialog>` covers. With pages side by side it takes the
-one with focus, or else the last one.
+runs in a native shell that tells. Both scroll smoothly, but not with reduced
+motion. Set `scrollToTopBehavior="instant"` on the page to never scroll
+smoothly, like on E Ink. `scrollPageToTop()` never scrolls a page that
+another view, a `Modal` or a modal `<dialog>` covers. With pages side by side
+it takes the one with focus, or else the last one.
 
 ### A chat, a log or a terminal
 
@@ -1062,6 +1065,13 @@ like `DropdownMenu` does, so the hook does not wait for it. `ref` is the element
 - `scrollToEnd()`: goes to the end and follows again. It scrolls smoothly, but
   not with reduced motion. Use `useStickToEnd(ref, { behavior: 'instant' })`
   to never scroll smoothly.
+
+An area that gets empty, or so short that nothing scrolls, is at its end. So
+when you clear the text and set it again a moment later, like when a stream
+connects again, a user who had scrolled up is moved to the end. Keep the old
+text until you have the new one, and replace it in one go. Then they stay
+where they read, as long as the new text goes on below that place. If you only
+load the last lines again, load at least as many as the user had.
 
 ```tsx
 'use client';
@@ -5528,6 +5538,16 @@ export const theme = createTheme({
 - `mobilePage.background` is the color of every `MobilePage`, of what shows
   around a view in `MobileNavigationStack`, and of the page itself, which
   Safari shows behind the notch. It is `colors.surface` without it.
+- `dropdownMenu` sets the look of every `DropdownMenu`, and of the menu of a
+  `ListGroupItem` with `actions`: `radius`, `shadow`, `item.padding`,
+  `item.fontSize`, and `item.active.background` and `item.active.fontWeight`
+  for the row that is pressed, has focus or is under the mouse.
+  `item.focusShadow` is a `box-shadow` for the row with focus from the
+  keyboard. Set it to a ring when the active background is weak.
+  `item.active.dangerText` is the text of a `danger` action in that row, for
+  when `colors.dangerText` is hard to read on the background. Each value is
+  CSS, but not a CSS-wide keyword like `inherit`. A token you leave out
+  keeps the default look.
 - `listGroup.appearance` sets the look of every `ListGroup`, `default` or
   `grouped`, and `listGroup.radius` the corners of a grouped one. See "Lists
   like in iOS".
@@ -5626,13 +5646,14 @@ export const theme = createTheme({
 });
 ```
 
-- `nativeLook` is the look of a native app on a phone: the font of the
-  system, round corners, soft shadows, buttons that shrink a little when
-  pressed, lists in cards, sheets like in iOS and a page with the color
-  `base`. It has all the tokens except the colors, so use it for the light
-  and the dark theme. Give `base` and `surface` different colors, as cards
-  are `surface` on a page that is `base`. To change one token in a group, like
-  `button`, spread that group too. See "An app that feels native on a phone":
+- `nativeLook` is the look of a native app on a phone: the font of the system,
+  round corners, soft shadows, buttons that shrink a little when pressed,
+  lists in cards, menus with the same corners, sheets like in iOS and a page
+  with the color `base`. It has all the tokens except the colors, so use it
+  for the light and the dark theme. Give `base` and `surface` different
+  colors, as cards are `surface` on a page that is `base`. To change one token
+  in a group, like `button`, spread that group too. See "An app that feels
+  native on a phone":
 
 ```tsx
 import { createTheme, nativeLook } from '@devmoods/ui';

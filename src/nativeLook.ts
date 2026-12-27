@@ -58,6 +58,28 @@ export const nativeLook = {
   sheet: { appearance: 'native' },
   listGroup: { appearance: 'grouped', radius: '20px' },
   actionSheet: { appearance: 'list' },
+  // It is over a list, and has the same corners, text and pressed color. The
+  // menu has a border, so the shadow has no edge like level 2.
+  dropdownMenu: {
+    radius: '20px',
+    shadow: '0 1px 3px #080c1920, 0 7px 26px #080c191f',
+    item: {
+      padding: '12px 16px',
+      fontSize: '1em',
+      // The gray is too weak to show focus by itself. The theme makes the
+      // ring and the danger text readable on the surface, but the gray takes
+      // some of the contrast. Some of the text color gives it back.
+      focusShadow:
+        'inset 0 0 0 var(--focus-ring-width) color-mix(in srgb, var(--focus-ring-color) 75%, var(--colors-primary-text))',
+      active: {
+        background:
+          'color-mix(in srgb, var(--colors-primary-text) 7%, var(--colors-surface))',
+        fontWeight: 400,
+        dangerText:
+          'color-mix(in srgb, var(--colors-danger-text) 70%, var(--colors-primary-text))',
+      },
+    },
+  },
   mobilePage: { background: 'var(--colors-base)' },
   theme: { bodyBackground: 'var(--colors-base)' },
 } satisfies ThemeDefinition;

@@ -74,6 +74,7 @@ export function Playground() {
   const [toolbar, setToolbar] = useState(true);
   const [button, setButton] = useState<'none' | 'back' | 'close'>('back');
   const [appearance, setAppearance] = useState<'blur' | 'solid'>('blur');
+  const [behavior, setBehavior] = useState<'smooth' | 'instant'>('smooth');
 
   const code = jsx(
     'MobilePage',
@@ -84,6 +85,7 @@ export function Playground() {
       button !== 'none' && 'onBack={back}',
       button === 'close' && 'backIcon="close"',
       appearance === 'solid' && 'barAppearance="solid"',
+      behavior === 'instant' && 'scrollToTopBehavior="instant"',
       toolbar && 'toolbar={<Button>Plan a trip</Button>}',
       'onRefresh={refresh}',
     ],
@@ -145,6 +147,17 @@ export function Playground() {
                 ]}
               />
             </Control>
+            <Control label="scrollToTopBehavior">
+              <Toggles
+                name="behavior"
+                value={behavior}
+                onChange={setBehavior}
+                options={[
+                  ['smooth', 'Smooth'],
+                  ['instant', 'Instant'],
+                ]}
+              />
+            </Control>
           </>
         }
       >
@@ -156,6 +169,7 @@ export function Playground() {
             onBack={button === 'none' ? undefined : () => setButton('none')}
             backIcon={button === 'close' ? 'close' : 'back'}
             barAppearance={appearance}
+            scrollToTopBehavior={behavior}
             toolbar={
               toolbar && <Button style={{ width: '100%' }}>Plan a trip</Button>
             }

@@ -62,6 +62,12 @@ export interface MobilePageProps {
    */
   barAppearance?: 'blur' | 'solid';
   /**
+   * How a tap on the title and `scrollPageToTop` move the page. `'smooth'` is
+   * still instant for a user who asked for reduced motion. Use `'instant'` for
+   * E Ink. Default: `'smooth'`.
+   */
+  scrollToTopBehavior?: 'smooth' | 'instant';
+  /**
    * Stays at the bottom, over the keyboard and the home indicator. The end
    * of the content is never hidden behind it.
    */
@@ -106,6 +112,7 @@ export const MobilePage = withAs<MobilePageProps, 'section'>(
     start,
     end,
     barAppearance = 'blur',
+    scrollToTopBehavior = 'smooth',
     toolbar,
     onRefresh,
     scroll = 'page',
@@ -140,9 +147,9 @@ export const MobilePage = withAs<MobilePageProps, 'section'>(
         // is not at once with `scroll-behavior: smooth`.
         area.scrollBy({ top: -4, behavior: 'instant' });
       }
-      const instant = window.matchMedia?.(
-        '(prefers-reduced-motion: reduce)',
-      ).matches;
+      const instant =
+        scrollToTopBehavior === 'instant' ||
+        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
       area?.scrollTo({ top: 0, behavior: instant ? 'instant' : 'smooth' });
     };
     usePage(root, scrollToTop);
@@ -190,6 +197,7 @@ export const MobilePage = withAs<MobilePageProps, 'section'>(
             <button
               type="button"
               className={styles.back}
+              data-icon={backIcon}
               aria-label={text(
                 backIcon === 'close' ? 'close' : 'mobilePage.back',
               )}
@@ -254,7 +262,7 @@ export const MobilePage = withAs<MobilePageProps, 'section'>(
  * bar in iOS. With `scroll="content"` it scrolls the largest scroll area in
  * the page. With pages side by side it takes the one with focus, or else the
  * last one. A page that another view, a sheet or a dialog covers is left
- * alone.
+ * alone. The page says how it moves, with `scrollToTopBehavior`.
  */
 export function scrollPageToTop() {
   const shown = [...pages]

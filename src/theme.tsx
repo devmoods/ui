@@ -56,6 +56,37 @@ interface MobilePageTokens {
   background?: string;
 }
 
+interface DropdownMenuTokens {
+  /** The corners of the menu. Default: `4px`. */
+  radius?: string;
+  /**
+   * A CSS `box-shadow`. The menu also has a border. Default:
+   * `shadows.elevation1`.
+   */
+  shadow?: string;
+  /** The rows. On touch screens they are at least 44px high. */
+  item?: {
+    /** Default: `12px`. */
+    padding?: string;
+    /** Default: `90%` of the text around. */
+    fontSize?: string;
+    /**
+     * A CSS `box-shadow` for the row that has focus from the keyboard, like
+     * a ring. Default: none.
+     */
+    focusShadow?: string;
+    /** The row that is pressed, has focus or is under the mouse. */
+    active?: {
+      /** Default: `colors.gray[10]`. */
+      background?: string;
+      /** Default: `600`. */
+      fontWeight?: string | number;
+      /** The text of an action with `danger`. Default: `colors.dangerText`. */
+      dangerText?: string;
+    };
+  };
+}
+
 // An app can have tokens of its own under a name from before it had a
 // meaning here. They can be anything, also an interface or one value.
 type OwnTokens = {} | null;
@@ -216,6 +247,11 @@ export interface ThemeDefinition {
    */
   fields?: FieldTokens | OwnTokens;
   mobilePage?: MobilePageTokens | OwnTokens;
+  /**
+   * The look of a `DropdownMenu`, and of the menu of a `ListGroupItem` with
+   * `actions`.
+   */
+  dropdownMenu?: DropdownMenuTokens | OwnTokens;
   actionSheet?: {
     /**
      * The look of `useActionSheet`. `list` is the default. `grouped` is the
@@ -421,7 +457,13 @@ function darkenLayerColor(token: string, textColors?: readonly string[]) {
   return textColors && rgba[3] === 1 ? readableOn(dark, textColors) : dark;
 }
 
-function convertDarkModeValue(value: string, colorNames: boolean) {
+// With `namesInside`, also color names inside a longer value, like in
+// `0 0 3px white` or `var(--hover, white)`.
+function convertDarkModeValue(
+  value: string,
+  colorNames: boolean,
+  namesInside?: true,
+) {
   // A plain word outside the palette can be a font, id or custom token.
   if (!colorNames && /^\s*[a-z]+\s*$/i.test(value)) {
     return value;
@@ -438,8 +480,81 @@ function convertDarkModeValue(value: string, colorNames: boolean) {
     });
   }
 
-  return replaceColors(value, (color) => darkenLayerColor(color));
+  return replaceColors(value, (color) => darkenLayerColor(color), namesInside);
 }
+
+/**
+ * Converts the colors in `dropdownMenu`, on the final dark `colors`. Only its
+ * own tokens: an app can have words of its own in this group, like a variant
+ * with the name of a color.
+ */
+function darkenMenu(
+  light: { tokens: Record<string, any> },
+  dark: { tokens: Record<string, any> },
+  surface: string,
+) {
+  const { dropdownMenu: menu } = light.tokens;
+  const { dropdownMenu: darkMenu, colors } = dark.tokens;
+  const surfaceRgba = parseCssColor(surface);
+  const convert = (value: string) => convertDarkModeValue(value, true, true);
+
+  if (typeof menu?.shadow === 'string') {
+    darkMenu.shadow = convert(menu.shadow);
+  }
+
+  // The background is under text, so a strong color gets dark too. In a
+  // `color-mix()` it is most often a weak tint, and must stay bright. A
+  // see-through color is a tint too, and black must turn white to be seen,
+  // but not so white that it hides the text.
+  const active = menu?.item?.active;
+  const darkActive = darkMenu?.item?.active;
+  if (typeof active?.background === 'string') {
+    const texts = [colors.primaryText, colors.dangerText].filter(isString);
+    const darkenRow = (color: string) => {
+      const rgba = parseCssColor(color);
+      if (rgba == null || rgba[3] === 1) {
+        return darkenLayerColor(color, texts);
+      }
+      const tint = invertColor(rgba);
+      const seen = visibleFieldColors(surfaceRgba, [tint]);
+      return readableOn(colors.primaryText, seen) === colors.primaryText
+        ? tint
+        : darkenLayerColor(color);
+    };
+    darkActive.background = active.background.startsWith('color-mix(')
+      ? convert(active.background)
+      : replaceColors(active.background, darkenRow, true);
+  }
+
+  // The row as it is seen. A see-through one shows the surface.
+  const row = darkActive?.background ?? colors.gray?.[10];
+  const behind = [surface, ...visibleFieldColors(surfaceRgba, [row])];
+  const dangerText =
+    typeof active?.dangerText === 'string'
+      ? convert(active.dangerText)
+      : active?.background && colors.dangerText;
+  if (typeof dangerText === 'string') {
+    darkActive.dangerText = replaceColors(dangerText, (color) =>
+      readableOn(color, behind),
+    );
+  }
+
+  // The ring must be seen, so it does not stay dark like a shadow. It needs
+  // 3:1, and gets more, as a row with `var()` can not be measured. What is
+  // see-through is a soft shadow around the ring.
+  if (typeof menu?.item?.focusShadow === 'string') {
+    darkMenu.item.focusShadow = replaceColors(
+      menu.item.focusShadow,
+      (color) =>
+        parseCssColor(color)?.[3] === 1
+          ? readableOn(color, behind)
+          : darkenLayerColor(color),
+      true,
+    );
+  }
+}
+
+const isString = (value: unknown) => typeof value === 'string';
 
 type ThemeWithOptionalSelection<T extends Theme = Theme> = Omit<T, 'tokens'> & {
   tokens: Omit<T['tokens'], 'colors'> & {
@@ -684,6 +799,7 @@ export function convertToDarkTheme(theme: ThemeWithOptionalSelection): Theme {
   if (focusRing != null && typeof focusRing.color === 'string') {
     focusRing.color = contrastOnSurface(focusRing.color, surface, 3);
   }
+  darkenMenu(theme, darkTheme, surface);
 
   return darkTheme;
 }

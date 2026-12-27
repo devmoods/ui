@@ -40,6 +40,23 @@ test('the button in the navigation story scrolls that page, and no other', async
   expect(after).toEqual(before);
 });
 
+test('the Close cross looks as big as the Back arrow', async ({ page }) => {
+  await page.goto('/components/MobilePage');
+  // What is drawn, and not the box of the icon.
+  const drawn = async (name: string) => {
+    await page.getByText(name, { exact: true }).first().click();
+    const button = page.locator('header').getByRole('button', { name });
+    const box = await button.first().locator('path').boundingBox();
+    return Math.max(box!.width, box!.height);
+  };
+
+  const arrow = await drawn('Back');
+  const cross = await drawn('Close');
+
+  expect(cross / arrow).toBeGreaterThan(0.75);
+  expect(cross / arrow).toBeLessThan(1.1);
+});
+
 for (const theme of canaryThemes) {
   test(`the subtitle in the bar is readable over any content in ${theme.name}`, async ({
     page,

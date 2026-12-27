@@ -40,9 +40,11 @@ runs the tests. Arguments go to `playwright test`, like
 - `tests/nativeApp.spec.ts` uses the made-up app at `/native-app` with touch.
   It fakes the home screen of an iPhone, where the app has the swipe back:
   swipes back from a row, a filter that scrolls and the chat, sheets over a
-  page, and the colors and corners of `nativeLook`, light and dark.
+  page, and the colors and corners of `nativeLook`, also in the menu of a
+  row, light and dark.
 - `tests/mobilePage.spec.ts` checks that the button in the navigation story
-  scrolls only that page, and that the subtitle in the see-through bar has
+  scrolls only that page, that the Close cross looks as big as the Back
+  arrow, and that the subtitle in the see-through bar has
   4.5:1 contrast over black and white content.
 - `tests/segmentedControl.spec.ts` checks the `segmentedControl` theme
   tokens in the browser: the look they set, and that a control without

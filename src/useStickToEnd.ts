@@ -40,7 +40,8 @@ const idsOf = (event: TouchEvent) =>
  * Keeps a scroll area at its end while content comes in, like a chat, a
  * terminal or a log, until the user scrolls up. `ref` is the element that
  * scrolls. It also follows when a picture in it loads and when the area
- * changes size, like when the keyboard opens.
+ * changes size, like when the keyboard opens. An area that is empty for a
+ * moment is at its end, so replace old text in one go.
  *
  * ```tsx
  * const log = useRef<HTMLDivElement>(null);
