@@ -266,3 +266,36 @@ test('NotificationBadge dot uses its default, explicit, and isolated offsets', a
   expect(await dotOffset('dot-explicit')).toEqual({ top: '6px', right: '6px' });
   expect(await dotOffset('dot-nested')).toEqual({ top: '4px', right: '2px' });
 });
+
+test('an EmptyState in a small LoadError keeps its own look', async ({
+  page,
+}) => {
+  // The icon, the title and the actions.
+  const partLooks = (id: string) =>
+    page.locator(`#${id}`).evaluate((root) =>
+      [...root.children]
+        .filter((child) => !child.id)
+        .map((child) => {
+          const css = getComputedStyle(child);
+          return {
+            color: css.color,
+            background: css.backgroundColor,
+            fontSize: css.fontSize,
+            lineHeight: css.lineHeight,
+            margin: css.margin,
+            iconSize: child.ariaHidden ? `${css.width} ${css.height}` : null,
+          };
+        }),
+    );
+  const empty = await partLooks('empty');
+  const error = await partLooks('load-error');
+
+  expect(empty).toHaveLength(3);
+  expect(await partLooks('empty-in-error')).toEqual(empty);
+
+  // The LoadError around it has another look in each part.
+  expect(error).toHaveLength(3);
+  for (const [index, part] of error.entries()) {
+    expect(part).not.toEqual(empty[index]);
+  }
+});

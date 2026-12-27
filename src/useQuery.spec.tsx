@@ -814,6 +814,159 @@ test('useQuery is loading from the first render, on the server too', async () =>
   act(() => root.unmount());
 });
 
+test('useQuery keeps lastError while refetch loads, until the answer is here', async () => {
+  const requests: ReturnType<typeof deferred<string>>[] = [];
+  const down = new Error('Down');
+  const stillDown = new Error('Still down');
+  const { result } = renderHook(() =>
+    useQuery(() => {
+      const request = deferred<string>();
+      requests.push(request);
+      return request.promise;
+    }, []),
+  );
+
+  expect(result.current).toMatchObject({
+    loading: true,
+    error: null,
+    lastError: null,
+  });
+
+  await act(async () => requests[0].reject(down));
+
+  expect(result.current).toMatchObject({
+    loading: false,
+    error: down,
+    lastError: down,
+  });
+
+  act(() => result.current.refetch());
+
+  expect(result.current).toMatchObject({
+    loading: true,
+    error: null,
+    lastError: down,
+  });
+
+  await act(async () => requests[1].reject(stillDown));
+
+  expect(result.current).toMatchObject({
+    loading: false,
+    error: stillDown,
+    lastError: stillDown,
+  });
+
+  act(() => result.current.refetch());
+  await act(async () => requests[2].resolve('first'));
+
+  expect(result.current).toMatchObject({
+    loading: false,
+    data: 'first',
+    error: null,
+    lastError: null,
+  });
+
+  act(() => result.current.refetch());
+
+  expect(result.current).toMatchObject({
+    loading: true,
+    data: 'first',
+    error: null,
+    lastError: null,
+  });
+});
+
+test('useQuery forgets lastError when the inputs change, also when they change back', async () => {
+  const requests: ReturnType<typeof deferred<string>>[] = [];
+  const { result, rerender } = renderHook(
+    ({ id }) =>
+      useQuery(() => {
+        const request = deferred<string>();
+        requests.push(request);
+        return request.promise;
+      }, [id]),
+    { initialProps: { id: 1 } },
+  );
+  await act(async () => requests[0].reject(new Error('Down')));
+
+  rerender({ id: 2 });
+
+  expect(result.current).toMatchObject({ loading: true, lastError: null });
+
+  // Back before the second request is done.
+  rerender({ id: 1 });
+
+  expect(result.current).toMatchObject({ loading: true, lastError: null });
+
+  const stillDown = new Error('Still down');
+  await act(async () => requests[2].reject(stillDown));
+
+  expect(result.current).toMatchObject({
+    loading: false,
+    lastError: stillDown,
+  });
+});
+
+test.each([
+  [NaN, 'The request failed'],
+  [undefined, 'The request failed'],
+  [null, 'The request failed'],
+  [0, 'The request failed'],
+  [false, 'The request failed'],
+  ['', 'The request failed'],
+  ['Down', 'Down'],
+  [503, 'The request failed'],
+  [{ status: 500 }, 'The request failed'],
+])(
+  'useQuery has a lastError when get rejects with %j',
+  async (reason, message) => {
+    const answers = [
+      () => Promise.reject(reason),
+      () => Promise.reject(reason),
+      // Data can be empty too, and that is no error.
+      () => Promise.resolve(null),
+    ];
+    const { result } = renderHook(() => useQuery(() => answers.shift()!(), []));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    const { lastError } = result.current;
+
+    expect(lastError).toBeInstanceOf(Error);
+    expect(lastError).toMatchObject({ message, cause: reason });
+    expect(result.current.error).toBe(reason);
+
+    act(() => result.current.refetch());
+
+    expect(result.current).toMatchObject({ loading: true, error: null });
+    expect(result.current.lastError).toBe(lastError);
+
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    expect(result.current.lastError).toBeInstanceOf(Error);
+
+    act(() => result.current.refetch());
+    await waitFor(() => expect(result.current.resolvedCount).toBe(1));
+
+    expect(result.current).toMatchObject({
+      loading: false,
+      data: null,
+      error: null,
+      lastError: null,
+    });
+  },
+);
+
+test('useQuery keeps an error from another window as lastError', async () => {
+  const foreign = runInNewContext("new Error('Down')");
+  const { result } = renderHook(() =>
+    useQuery(() => Promise.reject(foreign), []),
+  );
+
+  await waitFor(() => expect(result.current.loading).toBe(false));
+
+  expect(foreign).not.toBeInstanceOf(Error);
+  expect(result.current.lastError).toBe(foreign);
+});
+
 test('useQuery is not loading after an error or an abort', async () => {
   const { result } = renderHook(() =>
     useQuery(() => Promise.reject(new Error('Down')), []),
@@ -1344,6 +1497,31 @@ describe('refetchInterval', () => {
       'idle second undefined',
     ]);
   });
+
+  test.each([[NaN], ['Down'], [{ status: 500 }]])(
+    'keeps the errors from %j during a background request',
+    async (reason) => {
+      const answers = [
+        () => Promise.reject(reason),
+        () => new Promise<string>(() => {}),
+      ];
+      const { result } = renderHook(() =>
+        useQuery(() => answers.shift()!(), [], { refetchInterval: 1000 }),
+      );
+      await pass(0);
+      const { lastError } = result.current;
+
+      expect(result.current.error).toBe(reason);
+      expect(lastError).toBeInstanceOf(Error);
+
+      // The second request runs, and never ends.
+      await pass(1000);
+
+      expect(answers).toHaveLength(0);
+      expect(result.current.error).toBe(reason);
+      expect(result.current.lastError).toBe(lastError);
+    },
+  );
 
   test('refetch while it loads in the background shows loading', async () => {
     const requests: ReturnType<typeof deferred<string>>[] = [];

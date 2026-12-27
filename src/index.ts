@@ -37,6 +37,7 @@ export * from './Layout';
 export * from './LinkOverlay';
 export * from './ListGroup';
 export * from './LocaleProvider';
+export * from './LoadError';
 export * from './Loader';
 export * from './Logo';
 export * from './MessageInput';

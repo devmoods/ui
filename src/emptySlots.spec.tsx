@@ -10,6 +10,7 @@ import { DropdownMenu } from './DropdownMenu';
 import { EmptyState } from './EmptyState';
 import { ImageLightbox } from './ImageLightbox';
 import { ListGroup, ListGroupItem } from './ListGroup';
+import { LoadError } from './LoadError';
 import { Picker } from './Picker';
 import { SegmentedControl } from './SegmentedControl';
 import { Stat } from './Stat';
@@ -57,6 +58,11 @@ const cases: Record<string, Case> = {
   EmptyState: {
     render: (slot) => (
       <EmptyState title="Empty" icon={slot} description={slot} actions={slot} />
+    ),
+  },
+  LoadError: {
+    render: (slot) => (
+      <LoadError title="Failed" description={slot} actions={slot} />
     ),
   },
   ListGroupItem: {

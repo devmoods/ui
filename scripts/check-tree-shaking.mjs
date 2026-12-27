@@ -68,7 +68,7 @@ const cases = [
   // `name`: the fixed format in a form, and saving typed text first. About
   // 0.4 KB is for Tab out of the calendar, focus and presses on a phone, and
   // a new time zone. It has the English texts of all components, so new
-  // texts make it bigger. It is ~51.2 KB on Node 26, and Node 24 in CI gives
+  // texts make it bigger. It is ~51.4 KB on Node 26, and Node 24 in CI gives
   // 0.2 KB more.
   {
     code: "export { DatePicker } from '@devmoods/ui';",
@@ -92,10 +92,10 @@ const cases = [
     // Not free of side effects, so bundlers keep it once it is imported.
     without: ['node_modules/classnames/'],
     // Comparing nested downloads without reading lazy properties, knowing
-    // which inputs the data came from (`keepData`), and loading again by
-    // itself (`refetchInterval`, about 0.35 KB) bring the import to about
-    // 3.2 KB gzip on Node 26.
-    maxGzip: 3.3,
+    // which inputs the data came from (`keepData`), loading again by itself
+    // (`refetchInterval`, about 0.35 KB) and keeping the error during a new
+    // try (`lastError`) bring the import to about 3.3 KB gzip on Node 26.
+    maxGzip: 3.4,
   },
   {
     code: "export { useIsStandalone } from '@devmoods/ui';",
@@ -166,9 +166,9 @@ const cases = [
   // With DateTimePicker, UploadList, the limits and messages of FileInput,
   // the options Picker loads from a server, the row actions of ListGroup,
   // createStackHistory, MobilePage, FloatingBar, MessageInput and
-  // ScrollToEndButton, the sizes of a sheet and usePrompt (2.2 KB), and
-  // nativeLook, the full library gzips to ~215.5 KB on Node 26. Node 24 in CI
-  // gives about 0.7 KB more.
+  // ScrollToEndButton, the sizes of a sheet and usePrompt (2.2 KB),
+  // nativeLook and LoadError, the full library gzips to ~215.9 KB on Node 26.
+  // Node 24 in CI gives about 0.7 KB more.
   { code: "export * from '@devmoods/ui';", maxGzip: 217 },
 ];
 

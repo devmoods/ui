@@ -9,21 +9,22 @@
   color: var(--colors-primary-text);
 }
 
+// Only its own parts, not those of an EmptyState in it.
 .emptyState[data-size='s'] {
   padding: var(--spacing-l) var(--spacing-m);
 
-  .actions {
+  > .actions {
     margin-top: var(--spacing-s);
   }
 
-  .icon {
+  > .icon {
     margin-bottom: var(--spacing-xs);
     width: 40px;
     height: 40px;
     font-size: 20px;
   }
 
-  .title {
+  > .title {
     font-size: calc(16px * var(--typography-scale, 1));
     line-height: calc(21px * var(--typography-scale, 1));
   }
@@ -49,6 +50,16 @@
     width: 1em;
     height: 1em;
   }
+}
+
+// The icon of a LoadError, but not of an EmptyState in it.
+.failed > .icon {
+  color: var(--colors-danger-text);
+  background: color-mix(
+    in srgb,
+    var(--colors-danger) 12%,
+    var(--colors-surface)
+  );
 }
 
 .title {

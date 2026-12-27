@@ -164,7 +164,8 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
 - `tests/toggle-group.spec.ts` checks wrapping on phones and the contrast of
   a pressed option in automatic dark mode.
 - `tests/tables.spec.ts`: the `Orders` example in `llms.txt` with data and
-  with an API error, sorted tables hydrate in the server's order, a
+  with an API error, where "Try again" keeps its place and focus until the
+  orders are here, sorted tables hydrate in the server's order, a
   `SmartTable` with a search from the start finds the same rows in a
   Turkish browser as on the server, and sort buttons in forced colors and
   in a plain table.
@@ -198,7 +199,8 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
 - `tests/error-styles.spec.ts`: styles that win by the order of their CSS
   rules: range days from another month (#191), and the error look of a
   checked `Switch` and a `Label` (#181). A `Select`, `Picker` and
-  `OtpInput` keep the error look while focused or open.
+  `OtpInput` keep the error look while focused or open. An `EmptyState` in
+  a small `LoadError` keeps its own colors and sizes.
 - `tests/touch-sizes.spec.ts`: on a phone with touch, buttons, fields in a
   dense theme and the `TimePicker` buttons have 44px tap areas, stacked
   buttons do not take each other's taps, and fields in a row keep one
