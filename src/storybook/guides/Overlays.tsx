@@ -28,6 +28,11 @@ export function Content() {
               why: 'Dialog can wait for the server.',
             },
             {
+              need: 'One line of text, like a new name',
+              use: ['Prompt'],
+              why: 'It takes the place of window.prompt().',
+            },
+            {
               need: 'A list of actions',
               use: ['DropdownMenu', 'ActionSheet'],
               why: 'ActionSheet has room for descriptions and search.',
@@ -82,8 +87,9 @@ export function Content() {
       <Section title="What to remember">
         <Points>
           <li>
-            <code>useConfirm</code>, <code>useToast</code> and{' '}
-            <code>useActionSheet</code> need <code>ConfirmProvider</code>,{' '}
+            <code>useConfirm</code>, <code>usePrompt</code>,{' '}
+            <code>useToast</code> and <code>useActionSheet</code> need{' '}
+            <code>ConfirmProvider</code>, <code>PromptProvider</code>,{' '}
             <code>ToastProvider</code> and <code>ActionSheetProvider</code> at
             the root of the app.
           </li>

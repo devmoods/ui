@@ -17,7 +17,7 @@ import { Input } from './Input';
 import { Stack } from './Layout';
 import { LinkOverlay } from './LinkOverlay';
 import { ListGroup, ListGroupItem } from './ListGroup';
-import { Modal, useModal, useModalState } from './Modal';
+import { Modal, type SheetAppearance, useModal, useModalState } from './Modal';
 import { Money } from './Money';
 import { Radio, RadioGroup, useRadioGroupState } from './RadioGroup';
 import { SegmentedControl } from './SegmentedControl';
@@ -602,6 +602,118 @@ export function BottomSheet() {
         <Modal.Footer>
           <Button onClick={modalProps.onDismiss}>Show 24 results</Button>
         </Modal.Footer>
+      </Modal>
+    </Stack>
+  );
+}
+
+const STOPS = [
+  'Nationaltheatret',
+  'Stortinget',
+  'Jernbanetorget',
+  'Grønland',
+  'Tøyen',
+  'Ensjø',
+  'Helsfyr',
+  'Brynseng',
+  'Høyenhall',
+  'Manglerud',
+  'Ryen',
+  'Brattlikollen',
+  'Karlsrud',
+  'Lambertseter',
+  'Munkelia',
+  'Bergkrystallen',
+];
+
+/**
+ * `sizes={['medium', 'large']}` opens the sheet at half the screen. Drag it up
+ * to see more, and down to make it smaller and then close it. The list only
+ * scrolls when the sheet is at its largest. The handle is a button too: press
+ * it, or use the up and down arrows.
+ *
+ * `appearance="native"` is the look of an iOS app. Set it for the whole app
+ * with `createTheme({ sheet: { appearance: 'native' } })`.
+ */
+export function SheetSizes() {
+  const modal = useModal();
+  const [appearance, setAppearance] = useState<SheetAppearance>('native');
+  const [search, setSearch] = useState('');
+  const stops = STOPS.filter((stop) =>
+    stop.toLowerCase().includes(search.trim().toLowerCase()),
+  );
+
+  return (
+    <Stack spacing="l" alignItems="flex-start">
+      <SegmentedControl
+        className={playgroundStyles.segments}
+        aria-label="Appearance"
+        value={appearance}
+        onChange={setAppearance}
+        options={[
+          { value: 'native', label: 'Native' },
+          { value: 'default', label: 'Default' },
+        ]}
+      />
+      <Button onClick={modal.open}>Show stops</Button>
+      <Modal
+        title="Line 4 to Bergkrystallen"
+        description="Every 15 minutes until midnight."
+        sheet
+        sizes={['medium', 'large']}
+        appearance={appearance}
+        isOpen={modal.isOpen}
+        onDismiss={modal.dismiss}
+      >
+        <Stack spacing="m">
+          <Input
+            label="Find a stop"
+            value={search}
+            onChange={(e) => setSearch(e.currentTarget.value)}
+          />
+          <ListGroup flush aria-label="Stops">
+            {stops.map((stop) => (
+              <ListGroupItem key={stop} title={stop} />
+            ))}
+          </ListGroup>
+        </Stack>
+      </Modal>
+    </Stack>
+  );
+}
+
+/**
+ * `dismissDisabled` keeps the sheet open while it saves. A swipe gives a little
+ * and springs back, and Escape, a tap outside and the close button do nothing.
+ */
+export function SaveInSheet() {
+  const modal = useModal();
+  const [saving, setSaving] = useState(false);
+
+  async function save() {
+    setSaving(true);
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+    setSaving(false);
+    modal.dismiss();
+  }
+
+  return (
+    <Stack horizontal>
+      <Button onClick={modal.open}>Write a note</Button>
+      <Modal
+        title="New note"
+        sheet
+        appearance="native"
+        isOpen={modal.isOpen}
+        onDismiss={modal.dismiss}
+        dismissDisabled={saving}
+      >
+        <Stack spacing="m">
+          <Input label="Note" multiline rows={3} disabled={saving} />
+          <Button onClick={save} isPending={saving}>
+            Save
+          </Button>
+        </Stack>
       </Modal>
     </Stack>
   );

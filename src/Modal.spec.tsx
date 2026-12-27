@@ -18,7 +18,7 @@ import { Modal, useModal, useModalState, type ModalProps } from './Modal';
 import { ReviewOrder, WhatsNew } from './Modal.stories';
 import { watchDialogEscape } from './testDialogEscape';
 import { nbTexts } from './texts';
-import { createTheme } from './theme';
+import { ThemeProvider, createTheme } from './theme';
 import { ThemeScope } from './ThemeScope';
 
 const defaultProps: ModalProps = {};
@@ -1205,19 +1205,25 @@ describe('Modal stories', () => {
   });
 });
 
-test('a modal without onDismiss protects its native dialog on every Escape', async () => {
-  const user = userEvent.setup();
-  render(
-    <dialog open data-testid="native">
-      <Modal title="Saving" />
-    </dialog>,
-  );
-  const native = watchDialogEscape(screen.getByTestId('native'));
-  await screen.findByRole('dialog', { name: 'Saving' });
-  await user.keyboard('{Escape}{Escape}');
+test.each([
+  ['without onDismiss', {}],
+  ['with dismissDisabled', { onDismiss: () => {}, dismissDisabled: true }],
+])(
+  'a modal %s protects its native dialog on every Escape',
+  async (_, props) => {
+    const user = userEvent.setup();
+    render(
+      <dialog open data-testid="native">
+        <Modal title="Saving" {...props} />
+      </dialog>,
+    );
+    const native = watchDialogEscape(screen.getByTestId('native'));
+    await screen.findByRole('dialog', { name: 'Saving' });
+    await user.keyboard('{Escape}{Escape}');
 
-  expect(native.closed).toEqual([false, false]);
-});
+    expect(native.closed).toEqual([false, false]);
+  },
+);
 
 test('a fixed modal leaves the final Escape of IME composition alone', async () => {
   render(
@@ -1230,4 +1236,526 @@ test('a fixed modal leaves the final Escape of IME composition alone', async () 
   const inside = await screen.findByText('Inside');
 
   expect(fireEvent.keyDown(inside, { key: 'Escape', keyCode: 229 })).toBe(true);
+});
+
+// Ariakit updates its state in the next frame.
+const nextFrame = () => act(() => new Promise(requestAnimationFrame));
+
+describe('sizes of a sheet', () => {
+  let now = 0;
+
+  beforeEach(() => {
+    now = 0;
+    vi.spyOn(performance, 'now').mockImplementation(() => now);
+    // jsdom has no layout. The sheet has the height of its size, or the one
+    // a drag gives it.
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(
+      function height(this: HTMLElement) {
+        const inline = this.style.height;
+        const size = inline || `var(--sheet-${this.dataset.dmkSheetSize})`;
+        return size === 'var(--sheet-medium)'
+          ? 400
+          : size === 'var(--sheet-large)'
+            ? 800
+            : Number.parseFloat(size) || 0;
+      },
+    );
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  const openSheet = async (props: Partial<ModalProps> = {}) => {
+    const onDismiss = vi.fn();
+    const sheet = (more: Partial<ModalProps> = {}) => (
+      <Modal
+        title="Stops"
+        sheet
+        sizes={['medium', 'large']}
+        onDismiss={onDismiss}
+        {...props}
+        {...more}
+      >
+        <p>Content</p>
+      </Modal>
+    );
+    const { rerender } = render(sheet());
+    const dialog = await screen.findByRole('dialog');
+    return {
+      dialog,
+      onDismiss,
+      update: (more: Partial<ModalProps>) => rerender(sheet(more)),
+    };
+  };
+
+  const finger = { pointerId: 1, isPrimary: true, pointerType: 'touch' };
+
+  /** Moves a finger on the content, by default slowly. */
+  const drag = (distance: number, { ms = 1000, element = 'Content' } = {}) => {
+    const target = screen.getByText(element);
+    fireEvent.pointerDown(target, { ...finger, clientX: 100, clientY: 500 });
+    for (const part of [0.5, 1]) {
+      now += ms / 2;
+      fireEvent.pointerMove(target, {
+        ...finger,
+        clientX: 100,
+        clientY: 500 + distance * part,
+      });
+    }
+    return {
+      release: () => {
+        // A slow drag stops before the finger lifts.
+        now += ms >= 500 ? 200 : 0;
+        fireEvent.pointerUp(target, finger);
+      },
+    };
+  };
+
+  const settle = () => act(() => new Promise((done) => setTimeout(done, 550)));
+
+  test('opens in the first size, and a drag up in the content makes it larger', async () => {
+    const { dialog, onDismiss } = await openSheet();
+
+    expect(dialog).toHaveAttribute('data-dmk-sheet-size', 'medium');
+
+    const { release } = drag(-250);
+
+    // It gets taller under the finger, and its content has not scrolled.
+    expect(dialog.style.height).toBe('650px');
+    expect(dialog.style.transform).toBe('translateY(0px)');
+
+    release();
+
+    expect(dialog).toHaveAttribute('data-dmk-sheet-size', 'large');
+    expect(dialog.style.height).toBe('var(--sheet-large)');
+    expect(dialog.style.transition).toContain('height');
+
+    await settle();
+
+    // The CSS has the same height, so nothing is left behind.
+    expect(dialog.style.height).toBe('');
+    expect(dialog.style.transform).toBe('');
+    expect(onDismiss).not.toHaveBeenCalled();
+  });
+
+  test('a slow drag goes to the nearest size', async () => {
+    const { dialog } = await openSheet();
+    drag(-150).release();
+
+    expect(dialog).toHaveAttribute('data-dmk-sheet-size', 'medium');
+
+    await settle();
+    drag(-210).release();
+
+    expect(dialog).toHaveAttribute('data-dmk-sheet-size', 'large');
+  });
+
+  test('a flick goes to the next size, and closes only from the smallest', async () => {
+    const { dialog, onDismiss } = await openSheet();
+    drag(-60, { ms: 60 }).release();
+
+    expect(dialog).toHaveAttribute('data-dmk-sheet-size', 'large');
+
+    await settle();
+    drag(60, { ms: 60 }).release();
+
+    expect(dialog).toHaveAttribute('data-dmk-sheet-size', 'medium');
+    expect(onDismiss).not.toHaveBeenCalled();
+
+    await settle();
+    drag(60, { ms: 60 }).release();
+
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    expect(dialog.style.transform).toBe('translateY(100%)');
+  });
+
+  test('closes when dragged well below the smallest size, also from the largest', async () => {
+    const { dialog, onDismiss } = await openSheet({
+      sizes: ['large', 'medium'],
+    });
+
+    expect(dialog).toHaveAttribute('data-dmk-sheet-size', 'large');
+
+    const { release } = drag(500);
+
+    // As tall as the smallest size, and 100px of that is below the screen.
+    expect(dialog.style.height).toBe('400px');
+    expect(dialog.style.transform).toBe('translateY(100px)');
+
+    release();
+
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    expect(dialog.style.height).toBe('400px');
+
+    // The app keeps it open: it comes back in the smallest size.
+    await settle();
+
+    expect(dialog).toHaveAttribute('data-dmk-sheet-size', 'medium');
+    expect(dialog.style.transform).toBe('');
+  });
+
+  test('a short drag below the smallest size springs back', async () => {
+    const { dialog, onDismiss } = await openSheet();
+    drag(60).release();
+
+    expect(onDismiss).not.toHaveBeenCalled();
+    expect(dialog.style.transform).toBe('translateY(0px)');
+  });
+
+  test('gives only a little above the largest size', async () => {
+    const { dialog } = await openSheet({ sizes: ['large'] });
+    drag(-200);
+
+    expect(dialog.style.height).toBe('800px');
+    expect(dialog.style.transform).toMatch(/^translateY\(-3\d\.\d+px\)$/);
+  });
+
+  test('at the largest size, the content scrolls first', async () => {
+    render(
+      <Modal
+        title="Stops"
+        sheet
+        sizes={['medium', 'large']}
+        onDismiss={vi.fn()}
+      >
+        <div data-testid="list" style={{ overflowY: 'auto' }}>
+          <p>Content</p>
+        </div>
+      </Modal>,
+    );
+    const dialog = await screen.findByRole('dialog');
+    const list = screen.getByTestId('list');
+    Object.defineProperties(list, {
+      scrollHeight: { value: 2000 },
+      clientHeight: { value: 300 },
+    });
+
+    // At medium the list can scroll up too, but the sheet grows.
+    drag(-250).release();
+
+    expect(dialog).toHaveAttribute('data-dmk-sheet-size', 'large');
+
+    await settle();
+    drag(-100).release();
+
+    expect(dialog.style.transform).toBe('');
+
+    // Down scrolls back to the top, and then moves the sheet.
+    list.scrollTop = 80;
+    drag(250).release();
+
+    expect(dialog).toHaveAttribute('data-dmk-sheet-size', 'large');
+
+    list.scrollTop = 0;
+    drag(250).release();
+
+    expect(dialog).toHaveAttribute('data-dmk-sheet-size', 'medium');
+  });
+
+  test('the handle is a button for the keyboard and screen readers', async () => {
+    const user = userEvent.setup();
+    const { dialog } = await openSheet();
+    const handle = screen.getByRole('button', { name: 'Full height' });
+
+    expect(handle).toHaveAttribute('aria-pressed', 'false');
+
+    await user.click(handle);
+
+    expect(handle).toHaveAttribute('aria-pressed', 'true');
+    // It slides from the old height.
+    expect(dialog.style.transition).toContain('height');
+    expect(dialog.style.height).toBe('var(--sheet-large)');
+
+    await user.keyboard('{ArrowDown}');
+
+    expect(dialog).toHaveAttribute('data-dmk-sheet-size', 'medium');
+
+    await user.keyboard('{ArrowUp}{ArrowUp}');
+
+    expect(dialog).toHaveAttribute('data-dmk-sheet-size', 'large');
+
+    await user.keyboard('{Enter}');
+
+    expect(dialog).toHaveAttribute('data-dmk-sheet-size', 'medium');
+  });
+
+  test('has no button for one size, and no size when it is not a sheet', async () => {
+    const { dialog, update } = await openSheet({ sizes: ['large'] });
+
+    expect(dialog).toHaveAttribute('data-dmk-sheet-size', 'large');
+    expect(screen.queryByRole('button', { name: 'Full height' })).toBeNull();
+
+    update({ sizes: [] });
+
+    expect(dialog).not.toHaveAttribute('data-dmk-sheet-size');
+
+    update({ sizes: ['medium', 'large'], sheet: false });
+
+    expect(dialog).not.toHaveAttribute('data-dmk-sheet-size');
+    expect(screen.queryByRole('button', { name: 'Full height' })).toBeNull();
+
+    await nextFrame();
+  });
+
+  test('opens in the first size again', async () => {
+    const user = userEvent.setup();
+    const { dialog, update } = await openSheet();
+    await user.click(screen.getByRole('button', { name: 'Full height' }));
+    update({ isOpen: false });
+
+    // It keeps its height while it slides out, and slides at once.
+    expect(dialog.style.height).toBe('800px');
+    expect(dialog.style.transform).toBe('');
+    expect(dialog).toHaveAttribute('data-dmk-sheet-size', 'large');
+
+    update({ isOpen: true });
+
+    expect(dialog).toHaveAttribute('data-dmk-sheet-size', 'medium');
+    expect(dialog.style.height).toBe('');
+
+    await nextFrame();
+  });
+
+  test('without onDismiss it changes size but does not close', async () => {
+    const { dialog } = await openSheet({ onDismiss: undefined });
+
+    expect(screen.getByRole('button', { name: 'Full height' })).toBeVisible();
+
+    drag(-250).release();
+
+    expect(dialog).toHaveAttribute('data-dmk-sheet-size', 'large');
+
+    await settle();
+    drag(700).release();
+
+    expect(dialog).toHaveAttribute('data-dmk-sheet-size', 'medium');
+    expect(dialog.style.transform).toBe('translateY(0px)');
+  });
+
+  test('a size that goes away during a drag ends the drag', async () => {
+    const { dialog, update } = await openSheet();
+    const { release } = drag(-250);
+    update({ sizes: ['medium'] });
+
+    // It springs back to a size it still has.
+    expect(dialog.style.height).toBe('var(--sheet-medium)');
+
+    release();
+    await settle();
+
+    expect(dialog).toHaveAttribute('data-dmk-sheet-size', 'medium');
+    expect(dialog.style.height).toBe('');
+
+    // The next drag uses the new sizes.
+    drag(-250);
+
+    expect(dialog.style.height).toBe('400px');
+  });
+
+  test('keeps no height when it becomes a centered modal', async () => {
+    const user = userEvent.setup();
+    const { dialog, update } = await openSheet();
+    await user.click(screen.getByRole('button', { name: 'Full height' }));
+
+    expect(dialog.style.height).toBe('var(--sheet-large)');
+
+    update({ sheet: false });
+
+    expect(dialog.style.height).toBe('');
+    expect(dialog.style.transition).toBe('');
+
+    // Also when it was closed as a sheet, and opens as a centered modal.
+    update({ sheet: true });
+    await user.click(screen.getByRole('button', { name: 'Full height' }));
+    update({ isOpen: false });
+
+    expect(dialog.style.height).not.toBe('');
+
+    update({ isOpen: true, sheet: false });
+
+    expect(dialog.style.height).toBe('');
+
+    await nextFrame();
+  });
+
+  test('leaves the data-size of the app alone', async () => {
+    const user = userEvent.setup();
+    const size = { 'data-size': 'compact' } as Partial<ModalProps>;
+    const { dialog, update } = await openSheet(size);
+    await user.click(screen.getByRole('button', { name: 'Full height' }));
+
+    expect(dialog).toHaveAttribute('data-size', 'compact');
+
+    update({ sheet: false });
+
+    expect(dialog).toHaveAttribute('data-size', 'compact');
+
+    await nextFrame();
+  });
+
+  test('a drag can catch the sheet while it changes size', async () => {
+    const user = userEvent.setup();
+    const { dialog } = await openSheet();
+    await user.click(screen.getByRole('button', { name: 'Full height' }));
+    // In the middle of the slide.
+    dialog.style.height = '600px';
+    drag(-20);
+
+    expect(dialog.style.height).toBe('610px');
+  });
+});
+
+describe('dismissDisabled', () => {
+  test('Escape, a click outside and the close button do nothing', async () => {
+    const user = userEvent.setup();
+    const onDismiss = vi.fn();
+    const modal = (dismissDisabled: boolean) => (
+      <Modal
+        title="New note"
+        sheet
+        onDismiss={onDismiss}
+        dismissDisabled={dismissDisabled}
+      >
+        <input aria-label="Note" />
+      </Modal>
+    );
+    const { rerender } = render(modal(false));
+    await screen.findByRole('dialog');
+    const close = screen.getByRole('button', { name: 'Close' });
+    act(() => close.focus());
+    rerender(modal(true));
+
+    expect(close).toHaveAttribute('aria-disabled', 'true');
+    // Focus stays in the modal.
+    expect(close).toHaveFocus();
+
+    await user.click(close);
+    await user.keyboard('{Enter}{Escape}');
+    await user.click(document.querySelector('[data-backdrop]')!);
+
+    expect(onDismiss).not.toHaveBeenCalled();
+
+    rerender(modal(false));
+    await user.click(close);
+
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+
+  test('a swipe gives a little and springs back, also when it is set during a swipe', async () => {
+    const onDismiss = vi.fn();
+    const modal = (dismissDisabled: boolean) => (
+      <Modal
+        title="New note"
+        sheet
+        onDismiss={onDismiss}
+        dismissDisabled={dismissDisabled}
+      >
+        Content
+      </Modal>
+    );
+    const { rerender } = render(modal(true));
+    const dialog = await screen.findByRole('dialog');
+    const header = screen.getByText('New note').closest('header')!;
+    const pointer = { pointerId: 1, isPrimary: true };
+
+    fireEvent.pointerDown(header, { ...pointer, clientX: 100, clientY: 100 });
+    fireEvent.pointerMove(header, { ...pointer, clientX: 100, clientY: 300 });
+
+    // 200px of the finger is less than 40px.
+    expect(dialog.style.transform).toMatch(/^translateY\(3\d\.\d+px\)$/);
+
+    fireEvent.pointerUp(header, pointer);
+
+    expect(dialog.style.transform).toBe('translateY(0px)');
+    expect(onDismiss).not.toHaveBeenCalled();
+
+    // Caught where it is, on its way back.
+    rerender(modal(false));
+    fireEvent.pointerDown(header, { ...pointer, clientX: 100, clientY: 100 });
+    fireEvent.pointerMove(header, { ...pointer, clientX: 100, clientY: 120 });
+    fireEvent.pointerMove(header, { ...pointer, clientX: 100, clientY: 300 });
+
+    expect(dialog.style.transform).toBe('translateY(180px)');
+
+    rerender(modal(true));
+
+    expect(dialog.style.transform).toBe('translateY(0px)');
+
+    fireEvent.pointerUp(header, pointer);
+
+    expect(onDismiss).not.toHaveBeenCalled();
+  });
+});
+
+describe('the look of a sheet', () => {
+  const nativeTheme = createTheme({ sheet: { appearance: 'native' } });
+
+  test('comes from the theme, and the prop wins', async () => {
+    const app = (props: Partial<ModalProps>) => (
+      <ThemeProvider theme={nativeTheme} injectCssCustomProperties={false}>
+        <Modal title="Filters" sheet {...props} />
+      </ThemeProvider>
+    );
+    const { rerender } = render(app({}));
+    const dialog = await screen.findByRole('dialog');
+
+    expect(dialog).toHaveClass(styles.native);
+
+    rerender(app({ appearance: 'default' }));
+
+    expect(dialog).not.toHaveClass(styles.native);
+
+    // Only a sheet has it.
+    rerender(app({ sheet: false }));
+
+    expect(dialog).not.toHaveClass(styles.native);
+
+    await nextFrame();
+  });
+
+  test('a theme from before the token has the default look', async () => {
+    const theme = createTheme({});
+
+    expect(theme.tokens).not.toHaveProperty('sheet');
+
+    const app = (props: Partial<ModalProps>) => (
+      <ThemeProvider theme={theme} injectCssCustomProperties={false}>
+        <Modal title="Filters" sheet {...props} />
+      </ThemeProvider>
+    );
+    const { rerender } = render(app({}));
+    const dialog = await screen.findByRole('dialog');
+
+    expect(dialog).not.toHaveClass(styles.native);
+
+    rerender(app({ appearance: 'native' }));
+
+    expect(dialog).toHaveClass(styles.native);
+  });
+
+  test('a Dialog has it too, and can focus a field', async () => {
+    const field = { current: null as HTMLInputElement | null };
+    vi.spyOn(Element.prototype, 'getClientRects').mockReturnValue([
+      {},
+    ] as unknown as DOMRectList);
+    onTestFinished(() => {
+      vi.restoreAllMocks();
+    });
+    render(
+      <Dialog
+        title="Name"
+        isOpen
+        sheet
+        appearance="native"
+        initialFocusRef={field}
+      >
+        <input aria-label="Name" ref={field} />
+      </Dialog>,
+    );
+
+    expect(await screen.findByRole('dialog')).toHaveClass(styles.native);
+
+    await waitFor(() => expect(field.current).toHaveFocus());
+  });
 });

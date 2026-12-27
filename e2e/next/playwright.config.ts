@@ -51,6 +51,8 @@ export default defineConfig({
     // with focus is removed, so the UploadList test runs in all three.
     // Focus on a button and `inert` differ between browsers, so the modal
     // stack tests run in all three.
+    // Safari opens the keyboard only for a field that gets focus in the tap,
+    // so the prompt tests run in WebKit too.
     // Safari scrolls sticky bars and reports the end of a scroll area in its
     // own way, so the MobilePage tests run in WebKit too.
     // Sticky elements and focus after a tap differ between browsers, so the
@@ -114,6 +116,7 @@ export default defineConfig({
         'stack-history.spec.ts',
         'navigation-stack-focus.spec.ts',
         'date-time.spec.ts',
+        'prompt.spec.ts',
         'mobile-page.spec.ts',
       ],
       use: { ...devices['Desktop Safari'] },

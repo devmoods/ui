@@ -111,9 +111,11 @@ export function Default() {
         Put <code>ActionSheetProvider</code> at the root of the app, then call{' '}
         <code>useActionSheet</code> to offer a choice. Try More and pick an
         action to see its ID. Leave Theme selected to follow the app’s theme.
-        The iOS theme groups the actions. The <code>message</code> under the
-        title says what the choice is about. Delete opens a separate question
-        with <code>useConfirm</code>. On a phone, swipe down to cancel.
+        The iOS theme groups the actions. It also has the native look for sheets
+        (<code>sheet.appearance</code>), so pick List there on a phone to see
+        it. The <code>message</code> under the title says what the choice is
+        about. Delete opens a separate question with <code>useConfirm</code>. On
+        a phone, swipe down to cancel.
       </Intro>
       <ConfirmProvider>
         <ActionSheetProvider>

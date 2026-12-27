@@ -52,6 +52,7 @@ export * from './Panel';
 export * from './Picker';
 export * from './Popover';
 export * from './ProgressBar';
+export * from './Prompt';
 export {
   type HapticHandler,
   type HapticKind,

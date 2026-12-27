@@ -369,8 +369,16 @@ describe('<Dialog />', () => {
     const touch = { pointerId: 1, isPrimary: true, pointerType: 'touch' };
     fireEvent.pointerDown(header, { ...touch, clientX: 100, clientY: 100 });
     fireEvent.pointerMove(header, { ...touch, clientX: 100, clientY: 400 });
+
+    // The handle still shows, and the sheet gives a little.
+    expect(header.querySelector(`.${modalStyles.handle}`)).toBeInTheDocument();
+    expect(screen.getByRole('dialog').style.transform).toMatch(
+      /^translateY\(\d\d(\.\d+)?px\)$/,
+    );
+
     fireEvent.pointerUp(header, { ...touch, clientX: 100, clientY: 400 });
 
+    expect(screen.getByRole('dialog').style.transform).toBe('translateY(0px)');
     expect(onCancel).not.toHaveBeenCalled();
   });
 
