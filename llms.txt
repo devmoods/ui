@@ -1026,9 +1026,11 @@ export function Recipes() {
 
 A tap on the title scrolls the page to the top. `scrollPageToTop()` does the
 same from anywhere. Call it when the user taps the status bar, if your app
-runs in a native shell that tells. It never scrolls a page that another view,
-a `Modal` or a modal `<dialog>` covers. With pages side by side it takes the
-one with focus, or else the last one.
+runs in a native shell that tells. Both scroll smoothly, but not with reduced
+motion. Set `scrollToTopBehavior="instant"` on the page to never scroll
+smoothly, like on E Ink. `scrollPageToTop()` never scrolls a page that
+another view, a `Modal` or a modal `<dialog>` covers. With pages side by side
+it takes the one with focus, or else the last one.
 
 ### A chat, a log or a terminal
 
