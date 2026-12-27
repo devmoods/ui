@@ -907,9 +907,19 @@ test('useQuery forgets lastError when the inputs change, also when they change b
   });
 });
 
-test.each([[NaN], [undefined], [null], [0], [false], ['']])(
+test.each([
+  [NaN, 'The request failed'],
+  [undefined, 'The request failed'],
+  [null, 'The request failed'],
+  [0, 'The request failed'],
+  [false, 'The request failed'],
+  ['', 'The request failed'],
+  ['Down', 'Down'],
+  [503, 'The request failed'],
+  [{ status: 500 }, 'The request failed'],
+])(
   'useQuery has a lastError when get rejects with %j',
-  async (reason) => {
+  async (reason, message) => {
     const answers = [
       () => Promise.reject(reason),
       () => Promise.reject(reason),
@@ -921,6 +931,7 @@ test.each([[NaN], [undefined], [null], [0], [false], ['']])(
     const { lastError } = result.current;
 
     expect(lastError).toBeInstanceOf(Error);
+    expect(lastError).toMatchObject({ message, cause: reason });
     expect(result.current.error).toBe(reason);
 
     act(() => result.current.refetch());
@@ -943,6 +954,18 @@ test.each([[NaN], [undefined], [null], [0], [false], ['']])(
     });
   },
 );
+
+test('useQuery keeps an error from another window as lastError', async () => {
+  const foreign = runInNewContext("new Error('Down')");
+  const { result } = renderHook(() =>
+    useQuery(() => Promise.reject(foreign), []),
+  );
+
+  await waitFor(() => expect(result.current.loading).toBe(false));
+
+  expect(foreign).not.toBeInstanceOf(Error);
+  expect(result.current.lastError).toBe(foreign);
+});
 
 test('useQuery is not loading after an error or an abort', async () => {
   const { result } = renderHook(() =>
@@ -1475,32 +1498,30 @@ describe('refetchInterval', () => {
     ]);
   });
 
-  test('keeps an error that is not an Error during a background request', async () => {
-    const answers = [
-      () => Promise.reject('Down'),
-      () => Promise.reject(NaN),
-      () => new Promise<string>(() => {}),
-    ];
-    const { result } = renderHook(() =>
-      useQuery(() => answers.shift()!(), [], { refetchInterval: 1000 }),
-    );
-    await pass(0);
+  test.each([[NaN], ['Down'], [{ status: 500 }]])(
+    'keeps the errors from %j during a background request',
+    async (reason) => {
+      const answers = [
+        () => Promise.reject(reason),
+        () => new Promise<string>(() => {}),
+      ];
+      const { result } = renderHook(() =>
+        useQuery(() => answers.shift()!(), [], { refetchInterval: 1000 }),
+      );
+      await pass(0);
+      const { lastError } = result.current;
 
-    expect(result.current).toMatchObject({ error: 'Down', lastError: 'Down' });
+      expect(result.current.error).toBe(reason);
+      expect(lastError).toBeInstanceOf(Error);
 
-    await pass(1000);
-    const { lastError } = result.current;
+      // The second request runs, and never ends.
+      await pass(1000);
 
-    expect(result.current.error).toBeNaN();
-    expect(lastError).toBeInstanceOf(Error);
-
-    // The third request runs, and never ends.
-    await pass(1000);
-
-    expect(answers).toHaveLength(0);
-    expect(result.current.error).toBeNaN();
-    expect(result.current.lastError).toBe(lastError);
-  });
+      expect(answers).toHaveLength(0);
+      expect(result.current.error).toBe(reason);
+      expect(result.current.lastError).toBe(lastError);
+    },
+  );
 
   test('refetch while it loads in the background shows loading', async () => {
     const requests: ReturnType<typeof deferred<string>>[] = [];

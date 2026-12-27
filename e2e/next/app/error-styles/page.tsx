@@ -137,9 +137,25 @@ export default function Page() {
       </Label>
       <NumberInput id="number-valid" label="Valid number" defaultValue="10" />
       <NumberInput id="number-invalid" label="Invalid number" />
-      <EmptyState id="empty" title="Empty" icon="i" />
-      <LoadError id="load-error" title="Failed" icon="i">
-        <EmptyState id="empty-in-error" title="Empty in an error" icon="i" />
+      <EmptyState
+        id="empty"
+        title="Empty"
+        icon="i"
+        actions={<button>Add</button>}
+      />
+      <LoadError
+        id="load-error"
+        size="s"
+        title="Failed"
+        icon="i"
+        onRetry={noop}
+      >
+        <EmptyState
+          id="empty-in-error"
+          title="Empty in an error"
+          icon="i"
+          actions={<button>Add</button>}
+        />
       </LoadError>
       <NotificationBadge id="dot-default" count={1} dot>
         <span>Default dot</span>

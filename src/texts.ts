@@ -130,6 +130,8 @@ export interface ComponentTexts {
   /** The title of a `LoadError` without one, and its button. */
   'loadError.title'?: string;
   'loadError.tryAgain'?: string;
+  /** Read by screen readers when a new try in `LoadError` fails. */
+  'loadError.failedAgain'?: string;
 
   // Added after 2.29, so optional (see the zoom texts of ImageLightbox).
   /** The name of the send button in `MessageInput`. */
@@ -368,6 +370,7 @@ export const enTexts: Required<ComponentTexts> = {
 
   'loadError.title': 'Could not load the content',
   'loadError.tryAgain': 'Try again',
+  'loadError.failedAgain': 'It failed again',
 
   'messageInput.send': 'Send',
 
@@ -532,6 +535,7 @@ export const nbTexts: Required<ComponentTexts> = {
 
   'loadError.title': 'Kunne ikke laste innholdet',
   'loadError.tryAgain': 'Prøv igjen',
+  'loadError.failedAgain': 'Det feilet igjen',
 
   'messageInput.send': 'Send',
 
@@ -696,6 +700,7 @@ export const nnTexts: Required<ComponentTexts> = {
 
   'loadError.title': 'Kunne ikkje laste innhaldet',
   'loadError.tryAgain': 'Prøv igjen',
+  'loadError.failedAgain': 'Det feila igjen',
 
   'messageInput.send': 'Send',
 

@@ -200,7 +200,7 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   rules: range days from another month (#191), and the error look of a
   checked `Switch` and a `Label` (#181). A `Select`, `Picker` and
   `OtpInput` keep the error look while focused or open. An `EmptyState` in
-  a `LoadError` keeps its own icon colors.
+  a small `LoadError` keeps its own colors and sizes.
 - `tests/touch-sizes.spec.ts`: on a phone with touch, buttons, fields in a
   dense theme and the `TimePicker` buttons have 44px tap areas, stacked
   buttons do not take each other's taps, and fields in a row keep one

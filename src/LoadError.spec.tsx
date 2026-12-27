@@ -71,21 +71,42 @@ test.each([
   expect(screen.getByRole('button', { name: button })).toBeInTheDocument();
 });
 
-test('<LoadError /> makes the text anew when a new try fails, so it is read again', () => {
+test('<LoadError /> tells screen readers each time a new try fails', () => {
   const props: LoadErrorProps = { title: 'Failed', onRetry: () => {} };
   const { rerender } = render(<LoadError {...props} />);
-  const text = screen.getByRole('heading').firstChild;
-  const button = screen.getByRole('button');
+  const message = screen.getByRole('alert');
 
+  expect(message).not.toHaveTextContent('It failed again');
+
+  for (let tries = 0; tries < 2; tries++) {
+    rerender(<LoadError {...props} isPending />);
+
+    expect(message).not.toHaveTextContent('It failed again');
+
+    rerender(<LoadError {...props} />);
+
+    expect(message).toHaveTextContent('It failed again');
+  }
+});
+
+test('<LoadError /> keeps focus on a link in the title when a new try fails', async () => {
+  const user = userEvent.setup();
+  const props: LoadErrorProps = {
+    title: <a href="/orders">The orders</a>,
+    onRetry: () => {},
+  };
+  const { rerender } = render(<LoadError {...props} />);
+  const link = screen.getByRole('link');
+
+  await user.click(screen.getByRole('button'));
   rerender(<LoadError {...props} isPending />);
+  await user.tab({ shift: true });
 
-  expect(screen.getByRole('heading').firstChild).toBe(text);
+  expect(link).toHaveFocus();
 
   rerender(<LoadError {...props} />);
 
-  expect(screen.getByRole('heading').firstChild).not.toBe(text);
-  expect(screen.getByRole('heading')).toHaveTextContent('Failed');
-  expect(screen.getByRole('button')).toBe(button);
+  expect(link).toHaveFocus();
 });
 
 test('<LoadError /> keeps its button and focus while useQuery tries again', async () => {

@@ -4323,7 +4323,8 @@ export function Todos({ userId }: { userId: number }) {
   new request is done, so use it to show a message with a button that tries
   again. With `error` the message goes away and comes back, and the button
   loses focus. `lastError` is `null` when the request succeeds, and as soon
-  as `deps` change.
+  as `deps` change. It always has a `message`: a thrown string or other
+  value without one is the `cause` of a new error.
 - `LoadError` is that message. Show it in place of what did not load. Props:
   `title` (what failed, or general words without it), `description` (what to
   do), `onRetry` (shows the "Try again" button), `isPending` (the button

@@ -91,6 +91,18 @@ function canHideChange(
   });
 }
 
+// Any value can be thrown. One with a message is kept as it is, as an error
+// from another window is not an `instanceof Error` here.
+function toError(reason: unknown): Error {
+  if (typeof (reason as Error | undefined)?.message === 'string') {
+    return reason as Error;
+  }
+  return new Error(
+    typeof reason === 'string' && reason ? reason : 'The request failed',
+    { cause: reason },
+  );
+}
+
 // The longest delay setTimeout takes. A longer one fires at once.
 const MAX_DELAY = 2 ** 31 - 1;
 
@@ -180,7 +192,7 @@ export function useQuery<T>(
   ) {
     setKept({
       error,
-      lastError: failed ? error || new Error('The request failed') : null,
+      lastError: failed ? toError(error) : null,
       inputsKey,
     });
   }
@@ -286,7 +298,8 @@ export function useQuery<T>(
      * The error of the last request that was done. Unlike `error`, it stays
      * while `refetch` loads again, so a `LoadError` with a "Try again" button
      * can stay too. It is `null` when the inputs change, and when a request
-     * succeeds. When `get` rejects with no reason, it is still an error.
+     * succeeds. A reason with no `message`, like a string or `undefined`, is
+     * the `cause` of a new error.
      */
     lastError: kept.lastError,
     loading: busy && !inBackground,

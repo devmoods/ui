@@ -1,6 +1,6 @@
 import styles from './EmptyState.module.scss';
 
-import { Fragment, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { IoIosAlert } from 'react-icons/io';
 
 import { Button } from './Button';
@@ -8,6 +8,7 @@ import { EmptyState, type EmptyStateProps } from './EmptyState';
 import { isEmptyNode } from './isEmptyNode';
 import { useText } from './useText';
 import { cx, withAs } from './utils';
+import { VisuallyHidden } from './VisuallyHidden';
 
 export interface LoadErrorProps extends Omit<EmptyStateProps, 'title'> {
   /** What did not load. Without it, the text says so in general words. */
@@ -35,14 +36,11 @@ export const LoadError = withAs<LoadErrorProps, 'div'>(function LoadError({
 }) {
   const t = useText();
 
-  // The message is still here after a new try, so it failed again. Then the
-  // text is made anew, or a screen reader says nothing.
-  const [attempt, setAttempt] = useState({ count: 0, isPending });
-  if (attempt.isPending !== isPending) {
-    setAttempt({
-      count: isPending ? attempt.count : attempt.count + 1,
-      isPending,
-    });
+  // The message is still here after a new try, so it failed again. Then a
+  // hidden text comes, or a screen reader says nothing.
+  const [hasRetried, setHasRetried] = useState(isPending);
+  if (isPending && !hasRetried) {
+    setHasRetried(true);
   }
 
   return (
@@ -51,14 +49,13 @@ export const LoadError = withAs<LoadErrorProps, 'div'>(function LoadError({
       {...props}
       className={cx(styles.failed, className)}
       icon={icon}
-      title={
-        <Fragment key={attempt.count}>
-          {isEmptyNode(title) ? t('loadError.title') : title}
-        </Fragment>
-      }
+      title={isEmptyNode(title) ? t('loadError.title') : title}
       actions={
         onRetry ? (
           <>
+            {hasRetried && !isPending && (
+              <VisuallyHidden>{t('loadError.failedAgain')}</VisuallyHidden>
+            )}
             <Button
               variant="outlined"
               isPending={isPending}
