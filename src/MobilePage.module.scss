@@ -4,7 +4,7 @@
 // color of the page and its bars. A class in the app wins with `:where`.
 :where(.root) {
   --MobilePage-gutter: var(--spacing-m);
-  --MobilePage-background: var(--colors-surface);
+  --MobilePage-background: var(--mobile-page-background, var(--colors-surface));
 }
 
 .root {
@@ -20,6 +20,14 @@
   --MobilePage-safeBottom: var(
     --safe-area-bottom,
     env(safe-area-inset-bottom, 0px)
+  );
+
+  // Gray text right on the page, which can be darker than a card. EmptyState
+  // uses it too. gray-50 is hard to read there.
+  --mobile-page-muted: color-mix(
+    in srgb,
+    var(--colors-gray-60) 80%,
+    var(--colors-primary-text)
   );
 
   // Set in the component. Reset here, so a page in a page does not get them.
@@ -226,7 +234,7 @@
 
 .subtitle {
   overflow: hidden;
-  color: var(--colors-gray-50);
+  color: var(--mobile-page-muted);
   font-size: calc(12px * var(--typography-scale, 1));
   line-height: 1.35;
   text-overflow: ellipsis;
@@ -301,6 +309,9 @@
     var(--MobilePage-safeLeft);
   overflow: clip;
 
+  // It ends over the toolbar, so a FloatingBar in it is not lifted.
+  --MobilePage-toolbar: 0px;
+
   // The room is made, so what is in here must not make it again.
   > * {
     --safe-area-top: 0px;
@@ -313,6 +324,9 @@
 // The toolbar has the room for the home indicator.
 .withToolbar.pageScrolls > .content {
   padding-bottom: var(--MobilePage-gutter);
+  // The toolbar is over the home indicator, so a FloatingBar needs no room
+  // for it.
+  --safe-area-bottom: 0px;
 }
 
 .withToolbar.contentScrolls > .content {

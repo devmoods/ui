@@ -63,7 +63,8 @@
 
 .description {
   max-width: 40ch;
-  color: var(--colors-gray-50);
+  // Set by a MobilePage around it.
+  color: var(--mobile-page-muted, var(--colors-gray-50));
   // A URL or an id has no spaces. Wrap it, or it sticks out on a phone.
   overflow-wrap: anywhere;
 }

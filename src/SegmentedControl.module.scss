@@ -260,9 +260,23 @@
   }
 }
 
+// A count without a background of its own is right on the tint of the segment,
+// which takes some of the contrast.
+@mixin count-on-tint {
+  &[data-intent] .count {
+    color: color-mix(
+      in srgb,
+      var(--SegmentedControl-intent-text) 55%,
+      var(--colors-primary-text)
+    );
+  }
+}
+
 @media (hover: hover) {
   .segment:hover:not([data-checked='true'], [data-disabled='true']) {
     background: color-mix(in srgb, var(--colors-primary-text) 8%, transparent);
+
+    @include count-on-tint;
   }
 }
 
@@ -271,6 +285,8 @@
     [data-disabled='true']
   ) {
   background: color-mix(in srgb, var(--colors-primary-text) 14%, transparent);
+
+  @include count-on-tint;
 }
 
 .segment[data-checked='true']:active:not(#{$dragged}):not(

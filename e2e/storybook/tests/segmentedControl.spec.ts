@@ -1,6 +1,10 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
 
 import { storybookTheme } from './helpers';
+import {
+  expectReadableUnderMouse,
+  intentCountContrasts,
+} from './intentCountContrasts';
 
 // The rendered look of a SegmentedControl: the track (its ::before), and
 // each segment with its count, after its transitions have ended.
@@ -143,86 +147,6 @@ test('a SegmentedControl outside the themed scopes keeps the default look', asyn
   expect(segments.working.count!.background).not.toBe('rgba(0, 0, 0, 0)');
 });
 
-// The contrast of each count with an intent, over what is seen behind it:
-// the page, the track, the segment and the count's own background.
-function intentCountContrasts(group: Locator) {
-  return group.evaluate(async (node) => {
-    await Promise.allSettled(
-      node
-        .getAnimations({ subtree: true })
-        .map((animation) => animation.finished),
-    );
-    const context = document.createElement('canvas').getContext('2d', {
-      willReadFrequently: true,
-    })!;
-    const paint = (...layers: string[]) => {
-      context.clearRect(0, 0, 1, 1);
-      for (const layer of layers) {
-        context.fillStyle = layer;
-        context.fillRect(0, 0, 1, 1);
-      }
-      return [...context.getImageData(0, 0, 1, 1).data.slice(0, 3)];
-    };
-
-    const luminance = (rgb: number[]) => {
-      const [r, g, b] = rgb.map((channel) => {
-        const c = channel / 255;
-        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-      });
-      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-    };
-
-    const contrast = (a: number[], b: number[]) => {
-      const [x, y] = [luminance(a), luminance(b)];
-      return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
-    };
-
-    const alpha = (color: string) => {
-      context.clearRect(0, 0, 1, 1);
-      context.fillStyle = color;
-      context.fillRect(0, 0, 1, 1);
-      return context.getImageData(0, 0, 1, 1).data[3];
-    };
-    // The first background around the control that can be seen.
-    let page = 'white';
-
-    for (
-      let parent = node.parentElement;
-      parent;
-      parent = parent.parentElement
-    ) {
-      const color = getComputedStyle(parent).backgroundColor;
-      if (alpha(color) > 0) {
-        page = color;
-        break;
-      }
-    }
-    const track = getComputedStyle(node, '::before').backgroundColor;
-    // The color and the one-color gradient over it, like the intent fill.
-    const fill = (style: CSSStyleDeclaration) => [
-      style.backgroundColor,
-      ...(style.backgroundImage
-        .match(/^linear-gradient\((rgba?\([^)]*\)|[^,()]+)/)
-        ?.slice(1) ?? []),
-    ];
-    return Object.fromEntries(
-      [...node.querySelectorAll('label[data-intent]')].map((label) => {
-        const segment = getComputedStyle(label);
-        const count = getComputedStyle(label.querySelector('span + span')!);
-        const under = ['white', page, track, ...fill(segment)];
-        const behind = [...under, count.backgroundColor];
-        return [
-          label.getAttribute('data-intent')!,
-          {
-            count: contrast(paint(...behind), paint(...behind, count.color)),
-            label: contrast(paint(...under), paint(...under, segment.color)),
-          },
-        ] as const;
-      }),
-    );
-  });
-}
-
 // In iOS the count sits directly on the track, without its own tint.
 for (const theme of ['default', 'ios']) {
   for (const scheme of ['light', 'dark'] as const) {
@@ -246,6 +170,20 @@ for (const theme of ['default', 'ios']) {
           );
         }
       }
+    });
+
+    test(`counts with an intent are readable under a mouse, in ${theme} ${scheme}`, async ({
+      page,
+      isMobile,
+    }) => {
+      test.skip(isMobile, 'A phone has no hover.');
+      await storybookTheme(theme, scheme)(page);
+      await settle(page);
+      const group = page.getByRole('radiogroup', { name: 'Builds' });
+      await group.scrollIntoViewIfNeeded();
+      await pick(group, 'All 19');
+
+      await expectReadableUnderMouse(page, group, 3);
     });
   }
 }

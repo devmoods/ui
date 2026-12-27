@@ -1,46 +1,13 @@
+import { nativeLook } from '../../nativeLook';
 import { createTheme } from '../../theme';
 
-// Like the Hagos phone app, keep cards a layer above the page and let
-// the selected segment carry the shadow. Reserve amber for warnings.
-const shared = {
-  fonts: { base: 'system-ui' },
-  borderRadius: { s: '10px', m: '20px' },
-  theme: { bodyBackground: 'var(--colors-base)' },
-  actionSheet: { appearance: 'grouped' as const },
-  sheet: { appearance: 'native' as const },
-  button: {
-    fontSize: '16px',
-    letterSpacing: '-0.015em',
-    height: { s: '34px', m: '46px', l: '52px' },
-    containedShadow: 'inset 0 1px 0 #ffffff26, 0 1px 2px #00000012',
-    containedActiveShadow: 'inset 0 1px 2px #0000001a',
-  },
-};
-
-const fields = {
-  formsPadding: '11px',
-  formsBorderRadius: '14px',
-  formsShadow: 'none',
-};
-
-const segments = {
-  radius: '15px',
-  height: { s: '44px' },
-  fontSize: { s: '13px', m: '15px' },
-  letterSpacing: '-0.01em',
-  paddingInline: '7px',
-  count: {
-    background: 'transparent',
-    fontSize: '12px',
-    fontWeight: 500,
-    padding: '0',
-    minWidth: '0',
-  },
-};
+// The native look from the package. Cards are a layer above the page, and
+// the selected segment has the shadow. Amber is only for warnings.
+const { segmentedControl } = nativeLook;
 
 export const ios = createTheme({
   id: 'storybook-ios',
-  ...shared,
+  ...nativeLook,
   colors: {
     base: '#f2f2f7',
     surface: '#ffffff',
@@ -78,7 +45,6 @@ export const ios = createTheme({
     tooltipBorder: '#2c2c2e',
     tooltipText: '#ffffff',
     selection: { background: '#cbe4ff', text: '#17171a' },
-    ...fields,
     formsBorder: '#85858e',
     formsBorderHover: '#63636b',
     formsBorderFocus: '#0062ce',
@@ -90,24 +56,19 @@ export const ios = createTheme({
     formsError: '#c42b25',
   },
   segmentedControl: {
-    ...segments,
+    ...segmentedControl,
     background: '#e5e5ea',
     text: '#484850',
     checked: {
+      ...segmentedControl.checked,
       background: '#ffffff',
-      fontWeight: 600,
-      shadow: '0 1px 3px #16192b1f, 0 1px 1px #16192b0f',
     },
-  },
-  shadows: {
-    elevation1: '0 1px 2px #10162708, 0 4px 14px #10162704',
-    elevation2: '0 1px 3px #080c1920, 0 7px 26px #080c191f',
   },
 });
 
 export const iosDark = createTheme({
   id: 'storybook-ios-dark',
-  ...shared,
+  ...nativeLook,
   colors: {
     base: '#000000',
     surface: '#1c1c1e',
@@ -148,7 +109,6 @@ export const iosDark = createTheme({
     tooltipBorder: '#f2f2f7',
     tooltipText: '#1c1c1e',
     selection: { background: '#174d88', text: '#ffffff' },
-    ...fields,
     formsBorder: '#82828b',
     formsBorderHover: '#aeaeb2',
     formsBorderFocus: '#64aeff',
@@ -161,12 +121,12 @@ export const iosDark = createTheme({
     formsError: '#ff7168',
   },
   segmentedControl: {
-    ...segments,
+    ...segmentedControl,
     background: '#2c2c2e',
     text: '#d1d1d6',
     checked: {
+      ...segmentedControl.checked,
       background: '#55555a',
-      fontWeight: 600,
       shadow: '0 1px 3px #0000004d, inset 0 0.5px 0 #ffffff26',
     },
   },

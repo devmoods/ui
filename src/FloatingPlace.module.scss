@@ -27,6 +27,10 @@
   --FloatingPlace-padding: 0px;
   // The same when it is the page itself that scrolls, or else 0.
   --FloatingPlace-scrollPadding: 0px;
+  // The height of the toolbar of a MobilePage, which it is lifted over. The
+  // page sets it to 0 when its content scrolls, as the toolbar does not cover
+  // that.
+  --FloatingPlace-toolbar: var(--MobilePage-toolbar, 0px);
   // From the bottom of the screen to where the room starts. More than the
   // room when the page has a lot of padding.
   --FloatingPlace-end: max(
@@ -53,10 +57,11 @@
   // push the bar under them.
   top: calc(
     min(100% + var(--FloatingPlace-scrollPadding), 100svh) -
-      var(--FloatingPlace-end)
+      var(--FloatingPlace-end) - var(--FloatingPlace-toolbar)
   );
   bottom: calc(
-    var(--FloatingPlace-padding) - var(--FloatingPlace-scrollPadding)
+    var(--FloatingPlace-padding) - var(--FloatingPlace-scrollPadding) +
+      var(--FloatingPlace-toolbar)
   );
   // Over the content, and under the bars of the page.
   z-index: var(--z-index-5);
@@ -112,7 +117,7 @@
 // What gets focus from the keyboard must not end up behind the bar. Not for
 // the bar itself, as the page would scroll when a button in it gets focus.
 :has(> .place) :focus-visible:not(.place *) {
-  scroll-margin-bottom: 104px;
+  scroll-margin-bottom: calc(104px + var(--MobilePage-toolbar, 0px));
 }
 
 // Away while the user types, as the keyboard takes most of the screen.

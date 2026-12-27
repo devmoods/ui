@@ -444,14 +444,13 @@ test('only an enabled touch from the leading edge requests Back, once', () => {
   expect(target).toBeInTheDocument();
 });
 
-test('leaves gestures to fields, horizontal scrolling and dialogs including portals', () => {
+test('leaves gestures to fields and dialogs including portals', () => {
   const onBack = vi.fn();
   const controls = {
     key: 'controls',
     content: (
       <>
         <input aria-label="Volume" type="range" />
-        <div style={{ overflowX: 'auto' }}>Carousel</div>
         <dialog>Dialog</dialog>
         {createPortal(<button type="button">Portal</button>, document.body)}
       </>
@@ -464,11 +463,8 @@ test('leaves gestures to fields, horizontal scrolling and dialogs including port
       swipeBack
     />,
   );
-  const carousel = screen.getByText('Carousel');
-  Object.defineProperty(carousel, 'scrollWidth', { value: 500 });
   for (const target of [
     screen.getByRole('slider'),
-    carousel,
     screen.getByText('Portal'),
   ]) {
     drag(target);
@@ -479,6 +475,78 @@ test('leaves gestures to fields, horizontal scrolling and dialogs including port
 
   expect(onBack).not.toHaveBeenCalled();
 });
+
+test('a carousel keeps its drags, but a swipe back from the edge goes over it', () => {
+  const onBack = vi.fn();
+  const photos = {
+    key: 'photos',
+    content: <div style={{ overflowX: 'auto' }}>Carousel</div>,
+  };
+  render(
+    <MobileNavigationStack
+      views={[list, photos]}
+      onBack={onBack}
+      swipeBack
+      swipeArea="screen"
+    />,
+  );
+  const carousel = screen.getByText('Carousel');
+  Object.defineProperty(carousel, 'scrollWidth', { value: 500 });
+  // It can scroll both ways.
+  carousel.scrollLeft = 100;
+
+  drag(carousel, 120, 310);
+  // Up from the edge, and to the left, is not a swipe back.
+  drag(carousel, 5, 8, 400);
+  drag(carousel, 25, 5, 0);
+
+  expect(onBack).not.toHaveBeenCalled();
+
+  drag(carousel);
+
+  expect(onBack).toHaveBeenCalledTimes(1);
+});
+
+test.each(['edge', 'screen'] as const)(
+  'a scroll up can start at the edge over a carousel, with swipeArea %s',
+  (swipeArea) => {
+    const photos = {
+      key: 'photos',
+      content: <div style={{ overflowX: 'auto' }}>Carousel</div>,
+    };
+    render(
+      <MobileNavigationStack
+        views={[list, photos]}
+        onBack={vi.fn()}
+        swipeBack
+        swipeArea={swipeArea}
+      />,
+    );
+    const carousel = screen.getByText('Carousel');
+    Object.defineProperty(carousel, 'scrollWidth', { value: 500 });
+    const at = (x: number, y: number) => ({
+      ...pointer,
+      clientX: x,
+      clientY: y,
+    });
+    // Says if the browser can scroll.
+    const moveTo = (x: number, y: number) => {
+      fireEvent.pointerMove(carousel, at(x, y));
+      return fireEvent.touchMove(carousel, { cancelable: true });
+    };
+
+    fireEvent.pointerDown(carousel, at(5, 200));
+
+    // A bit to the side first, and then up.
+    expect(moveTo(6, 200)).toBe(true);
+    expect(moveTo(8, 180)).toBe(true);
+
+    fireEvent.pointerUp(carousel, at(8, 180));
+    fireEvent.pointerDown(carousel, at(5, 200));
+
+    expect(moveTo(10, 200)).toBe(false);
+  },
+);
 
 test('a cancelled drag does not swallow the next ordinary tap', async () => {
   const user = userEvent.setup();

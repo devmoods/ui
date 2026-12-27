@@ -1,0 +1,72 @@
+// Only what the parts of the library do not have: bubbles, and a filter that
+// scrolls sideways.
+.filters {
+  // From edge to edge of the page.
+  margin-inline: calc(-1 * var(--MobilePage-gutter));
+  padding-inline: var(--MobilePage-gutter);
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  > * {
+    min-width: 100%;
+    width: max-content;
+    max-width: none;
+  }
+}
+
+.thread {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.messages {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  overflow: auto;
+  padding: 14px var(--spacing-m);
+  overscroll-behavior: contain;
+}
+
+.bubble {
+  flex: none;
+  max-width: min(84%, 560px);
+  padding: 8px 13px;
+  border: 1px solid var(--colors-border);
+  border-radius: 18px;
+  border-end-start-radius: 6px;
+  background: var(--colors-surface);
+  overflow-wrap: anywhere;
+}
+
+.you {
+  align-self: flex-end;
+  border-color: transparent;
+  border-end-start-radius: 18px;
+  border-end-end-radius: 6px;
+  background: var(--colors-primary);
+  color: var(--colors-on-primary);
+}
+
+.them {
+  align-self: flex-start;
+}
+
+.add {
+  display: flex;
+  gap: var(--spacing-s);
+
+  > :first-child {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.done {
+  color: var(--colors-gray-50);
+  text-decoration: line-through;
+}

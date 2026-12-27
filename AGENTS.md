@@ -43,6 +43,8 @@ worktree's own port. Components are at `/components/<Name>`, for example
 - `src/storybook/`: the Storybook and demo app. Not published.
 - `src/storybook/themes.tsx`: the example themes (about 30).
 - `src/storybook/guides/`: the guides in the sidebar. See "Guides".
+- `src/storybook/nativeApp/`: the made-up app in the "NativeApp" story. It is
+  also at `/native-app`, without the storybook, to try on a phone.
 - `public/`: the icons of the Storybook. `favicon.svg` is the source. When
   you change it, make the others again from it: `favicon.ico` (16 and 32px)
   and `apple-touch-icon.png` (180px, square corners and no transparency, as

@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 import { canaryThemes, storybookTheme } from './helpers';
 
-test('choosing iOS in the gallery groups actions unless the caller chooses a list', async ({
+test('choosing iOS in the gallery gives the native look unless the caller groups the actions', async ({
   page,
   isMobile,
 }) => {
@@ -23,8 +23,10 @@ test('choosing iOS in the gallery groups actions unless the caller chooses a lis
   const cancel = sheet.getByRole('button', { name: 'Cancel' });
   await more.click();
 
-  await expect(action).toHaveCSS('text-align', 'center');
-  await expect(cancel).toHaveCount(isMobile ? 1 : 0);
+  await expect(action).toHaveCSS('text-align', 'start');
+  // The native sheet on a phone has a close button at the top.
+  await expect(cancel).toHaveCount(isMobile ? 0 : 1);
+  await expect(sheet).toHaveCSS('border-top-left-radius', '28px');
 
   await page.keyboard.press('Escape');
 
@@ -33,11 +35,11 @@ test('choosing iOS in the gallery groups actions unless the caller chooses a lis
   const appearance = page
     .getByRole('radiogroup', { name: 'Appearance' })
     .first();
-  await appearance.getByText('List').click();
+  await appearance.getByText('Grouped').click();
   await more.click();
 
-  await expect(action).toHaveCSS('text-align', 'start');
-  await expect(cancel).toBeVisible();
+  await expect(action).toHaveCSS('text-align', 'center');
+  await expect(cancel).toHaveCount(isMobile ? 1 : 0);
 });
 
 // A logo that is too long ends with "…", and the font differs by theme.

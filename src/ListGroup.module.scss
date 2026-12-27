@@ -332,7 +332,8 @@ $muted: color-mix(
 @supports not selector(:has(a)) {
   .listGroupItem
     :is(a, button, input, select, textarea, label, [tabindex]):not(
-      [data-link-overlay]
+      [data-link-overlay],
+      :global(.dmk-visually-hidden)
     ):not(.listGroupItem td *):not(.listGroupItem th *) {
     position: relative;
     z-index: 1;
@@ -351,7 +352,8 @@ $muted: color-mix(
   )
 ) {
   :is(a, button, input, select, textarea, label, [tabindex]):not(
-    [data-link-overlay]
+    [data-link-overlay],
+    :global(.dmk-visually-hidden)
   ) {
     position: relative;
     z-index: 1;

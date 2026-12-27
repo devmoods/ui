@@ -31,6 +31,28 @@ test('the dev app router provides context to react-router consumers', async () =
   }
 });
 
+test.each(['/native-app', '/native-app/'])(
+  '%s is the app alone, without the storybook around it',
+  async (path) => {
+    window.history.replaceState(null, '', path);
+    try {
+      render(<Root />);
+
+      expect(
+        // The first one waits for the app to load.
+        await screen.findByRole(
+          'heading',
+          { level: 1, name: /Jobs/ },
+          { timeout: 10_000 },
+        ),
+      ).toBeInTheDocument();
+      expect(screen.queryByTestId('location')).not.toBeInTheDocument();
+    } finally {
+      window.history.replaceState(null, '', '/');
+    }
+  },
+);
+
 test.each(['"toString"', '["github"]', '{"toString":null}'])(
   'a stored theme %s that is not a theme does not break the app',
   async (stored) => {

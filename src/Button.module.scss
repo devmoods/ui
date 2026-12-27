@@ -67,7 +67,7 @@ a.root:not(.text) {
 }
 
 .root:not(:disabled, [aria-disabled='true']):active:not(#{$dragged}) {
-  transform: scale(0.98);
+  transform: scale(var(--button-pressed-scale, 0.98));
 }
 
 .contained:not(:disabled, [aria-disabled='true']):active:not(#{$dragged}) {
@@ -158,7 +158,7 @@ a.root:not(.text) {
 
 .text {
   background: transparent;
-  text-decoration: underline;
+  text-decoration: var(--button-text-decoration, underline);
   color: var(--color-text, var(--color));
   font-weight: 400;
 }

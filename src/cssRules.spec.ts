@@ -776,9 +776,10 @@ test.each([
     }
   });
 
-  // Not the fields of a table inside: its rows hold their own links.
+  // Not the fields of a table inside: its rows hold their own links. And not
+  // a hidden input, like the one in Checkbox, as lifting it shows it.
   expect(lifted).toEqual([
-    `${root} :is(a, button, input, select, textarea, label, [tabindex]):not([data-link-overlay]):not(${root} td *):not(${root} th *)`,
+    `${root} :is(a, button, input, select, textarea, label, [tabindex]):not([data-link-overlay], :global(.dmk-visually-hidden)):not(${root} td *):not(${root} th *)`,
   ]);
 });
 
