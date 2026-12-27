@@ -264,6 +264,8 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   not blur the search field first, and a hardware keyboard right after a
   tap types in the search field (also a capital letter after Shift, and
   Backspace), and Enter toggles the tapped option.
+  While a list with groups scrolls, no option shows above the group
+  heading, in the sheet and in the popup on desktop.
   With a function in `options`, the sheet keeps its height while it loads
   and when it fails, "Try again" has a 44px tap area, and Enter right after
   typing does not choose an older option.
