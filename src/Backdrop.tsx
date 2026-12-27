@@ -56,9 +56,21 @@ function matchPopupLayer(backdrop: HTMLElement) {
   }
 
   const { zIndex } = getComputedStyle(popup);
-  // `dimSafariBars` looks again after each write.
-  if (backdrop.style.zIndex !== zIndex) {
-    backdrop.style.zIndex = zIndex;
+  setLayer(backdrop, zIndex);
+
+  // Ariakit puts the sheet of a Picker in a fixed element next to the backdrop,
+  // and copies the z-index to it only when the sheet opens. The sheet can not
+  // get out of the layer of that element.
+  const wrapper = popup.parentElement;
+  if (wrapper && wrapper !== backdrop.parentElement) {
+    setLayer(wrapper, zIndex);
+  }
+}
+
+function setLayer(element: HTMLElement, zIndex: string) {
+  // `dimSafariBars` looks again after each write to the backdrop.
+  if (element.style.zIndex !== zIndex) {
+    element.style.zIndex = zIndex;
   }
 }
 

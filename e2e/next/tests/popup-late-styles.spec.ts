@@ -127,21 +127,48 @@ test('a modal with `z-index: auto` is not under its own backdrop', async ({
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 
-  test('an option in a Picker that is open before its CSS loads can be tapped', async ({
+  // An app can have a layer of its own for every dialog, and the sheet is one.
+  const APP_LAYER = 'body [role="dialog"] { z-index: 1200 }';
+
+  const getField = (page: Page) =>
+    page.getByRole('combobox', { name: 'City', exact: true });
+
+  async function expectBergenCanBeTapped(page: Page) {
+    await expect.poll(() => isHeaderOnTop(page)).toBe(false);
+
+    await page.getByRole('option', { name: 'Bergen' }).tap();
+
+    await expect(getField(page)).toContainText('Bergen');
+  }
+
+  for (const [layer, css] of [
+    ['its own layer', ''],
+    ['the layer of the app', APP_LAYER],
+  ]) {
+    test(`an option in a Picker that is open before its CSS loads can be tapped, on ${layer}`, async ({
+      page,
+    }) => {
+      await openWithoutStyles(page);
+      await getField(page).tap();
+      await expect(page.getByRole('option', { name: 'Bergen' })).toBeVisible();
+      // Ariakit copies the z-index again two frames after it opens.
+      await page.waitForTimeout(500);
+
+      await loadStyles(page, css);
+
+      await expectBergenCanBeTapped(page);
+    });
+  }
+
+  test('an option in a Picker can be tapped when the app sets the layer of dialogs', async ({
     page,
   }) => {
-    await openWithoutStyles(page);
-    const field = page.getByRole('combobox', { name: 'City', exact: true });
-    await field.tap();
-    const option = page.getByRole('option', { name: 'Bergen' });
-    await expect(option).toBeVisible();
-    // Ariakit copies the z-index again two frames after it opens.
-    await page.waitForTimeout(500);
+    await page.goto('/popup-bars');
+    await waitForHydration(page);
+    await page.addStyleTag({ content: APP_LAYER });
 
-    await loadStyles(page);
+    await getField(page).tap();
 
-    await expect.poll(() => isHeaderOnTop(page)).toBe(false);
-    await option.tap();
-    await expect(field).toContainText('Bergen');
+    await expectBergenCanBeTapped(page);
   });
 });
