@@ -1,0 +1,18 @@
+.place {
+  position: relative;
+  max-width: 480px;
+}
+
+.log {
+  height: 320px;
+  margin: 0;
+  padding: 12px var(--spacing-m);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--border-radius-m);
+  background: var(--colors-gray-05);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}

@@ -1,0 +1,113 @@
+@use 'press' as *;
+
+.root {
+  width: 100%;
+}
+
+.row {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+// As tall as a box with one line, so its buttons are in the middle of that
+// line, and stay at the bottom when the text grows.
+.start {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+}
+
+.box {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.field {
+  // One line of text, the padding and the border are 44px.
+  --input-padding: max(
+    4px,
+    (44px - 22px * var(--typography-scale, 1)) / 2 -
+      var(--colors-forms-border-width)
+  );
+  --colors-forms-border-radius: 22px;
+
+  // Stronger than the padding of a multiline Input on a touch screen.
+  .text[rows] {
+    padding: var(--input-padding) 14px;
+    // One line, also with a low `maxHeight`, or the send button would lie over
+    // what is above the box.
+    min-height: max(
+      22px * var(--typography-scale, 1) + 2 * var(--input-padding),
+      min(var(--Input-max-height), var(--Input-min-height))
+    );
+  }
+}
+
+// Under the send button there is no text. An element and not padding, so it is
+// at the end of the line in both directions. Input gives it padding.
+.room {
+  display: block;
+  width: calc(30px - var(--input-padding));
+}
+
+.send {
+  position: absolute;
+  // 5px from the end of the line: from left to right the browser uses only
+  // `left`, and from right to left only `right`.
+  right: calc(100% - 39px);
+  left: calc(100% - 39px);
+  bottom: 5px;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  appearance: none;
+  background: var(--colors-primary);
+  color: var(--colors-on-primary);
+  cursor: var(--cursor-pointer);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 0.17s,
+    scale 0.2s cubic-bezier(0.32, 0.72, 0, 1);
+  --CircularProgress-color: currentColor;
+  --CircularProgress-trackColor: transparent;
+
+  // Taps count in 44px.
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -5px;
+  }
+
+  &:focus-visible {
+    outline: var(--focus-ring-width) solid var(--focus-ring-color);
+    outline-offset: 2px;
+  }
+
+  &:not(:disabled, [aria-disabled='true']):active:not(#{$dragged}) {
+    scale: 0.92;
+  }
+
+  &:is(:disabled, [aria-disabled='true']) {
+    cursor: default;
+  }
+
+  &:is(:disabled, [aria-disabled='true']):not([data-state='pending']) {
+    background: var(--colors-gray-20);
+    color: var(--colors-gray-50);
+  }
+
+  > svg {
+    width: 20px;
+    height: 20px;
+  }
+}

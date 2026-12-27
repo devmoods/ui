@@ -25,6 +25,7 @@ import { DateRangePicker } from './DateRangePicker';
 import { DateTimePicker } from './DateTimePicker';
 import { FileInput } from './FileInput';
 import { Input } from './Input';
+import { MessageInput } from './MessageInput';
 import { NumberInput } from './NumberInput';
 import { OtpInput } from './OtpInput';
 import { Picker } from './Picker';
@@ -225,6 +226,23 @@ const controls: FormControl[] = [
       await blur(user, field);
     },
     prevented: { prop: 'onKeyDown', action: armedText('{Escape}') },
+    error: 'text',
+    notApplicable: {},
+  },
+  {
+    name: 'MessageInput',
+    render: (props) => <MessageInput onSubmit={() => {}} {...props} />,
+    shown: inputValue,
+    controlled: { value: 'abc', onChange: () => {} },
+    uncontrolled: { defaultValue: 'abc' },
+    change: typeText('x'),
+    tries: async (user, field) => {
+      // Sending empties a field that keeps its own text.
+      await typeText('x{Backspace}{Shift>}{Enter}{/Shift}{Enter}')(user, field);
+      await clickIfThere(user, screen.getByRole('button', { name: 'Send' }));
+      await blur(user, field);
+    },
+    prevented: { prop: 'onKeyDown', action: armedText('x{Enter}') },
     error: 'text',
     notApplicable: {},
   },
@@ -957,6 +975,7 @@ test('every form field is checked', () => {
     'Input multiline',
     'NumberInput',
     'SearchInput',
+    'MessageInput',
     'OtpInput',
     'FileInput',
     'Counter',
