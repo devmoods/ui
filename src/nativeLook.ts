@@ -66,6 +66,9 @@ export const nativeLook = {
     item: {
       padding: '12px 16px',
       fontSize: '1em',
+      // The gray is too weak to show focus by itself.
+      focusShadow:
+        'inset 0 0 0 var(--focus-ring-width) var(--focus-ring-color)',
       active: {
         background:
           'color-mix(in srgb, var(--colors-primary-text) 7%, var(--colors-surface))',

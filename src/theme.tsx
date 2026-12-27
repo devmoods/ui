@@ -70,6 +70,11 @@ interface DropdownMenuTokens {
     padding?: string;
     /** Default: `90%` of the text around. */
     fontSize?: string;
+    /**
+     * A CSS `box-shadow` for the row that has focus from the keyboard, like
+     * a ring. Default: none.
+     */
+    focusShadow?: string;
     /** The row that is pressed, has focus or is under the mouse. */
     active?: {
       /** Default: `colors.gray[10]`. */
@@ -450,7 +455,13 @@ function darkenLayerColor(token: string, textColors?: readonly string[]) {
   return textColors && rgba[3] === 1 ? readableOn(dark, textColors) : dark;
 }
 
-function convertDarkModeValue(value: string, colorNames: boolean) {
+// With `namesInside`, also color names inside a longer value, like in
+// `0 0 3px white` or `var(--hover, white)`.
+function convertDarkModeValue(
+  value: string,
+  colorNames: boolean,
+  namesInside?: true,
+) {
   // A plain word outside the palette can be a font, id or custom token.
   if (!colorNames && /^\s*[a-z]+\s*$/i.test(value)) {
     return value;
@@ -467,7 +478,27 @@ function convertDarkModeValue(value: string, colorNames: boolean) {
     });
   }
 
-  return replaceColors(value, (color) => darkenLayerColor(color));
+  return replaceColors(value, (color) => darkenLayerColor(color), namesInside);
+}
+
+// Only the tokens that are colors. An app can have words of its own in this
+// group, like a variant with the name of a color.
+function darkenMenu(
+  light: { tokens: Record<string, any> },
+  dark: { tokens: Record<string, any> },
+) {
+  const menu = light.tokens.dropdownMenu;
+  const darkMenu = dark.tokens.dropdownMenu;
+
+  for (const [from, to, key] of [
+    [menu, darkMenu, 'shadow'],
+    [menu?.item, darkMenu?.item, 'focusShadow'],
+    [menu?.item?.active, darkMenu?.item?.active, 'background'],
+  ]) {
+    if (typeof from?.[key] === 'string') {
+      to[key] = convertDarkModeValue(from[key], true, true);
+    }
+  }
 }
 
 type ThemeWithOptionalSelection<T extends Theme = Theme> = Omit<T, 'tokens'> & {
@@ -497,17 +528,15 @@ export function convertToDarkTheme(theme: ThemeWithOptionalSelection): Theme {
     JSON.stringify(theme.tokens.colors),
     convert(true),
   );
-  // The tokens of these are colors too, or words like `auto` and `none` that
-  // are no color names.
-  for (const name of ['segmentedControl', 'dropdownMenu']) {
-    const group = (theme.tokens as Record<string, unknown>)[name];
-    if (group != null) {
-      (darkTheme.tokens as Record<string, unknown>)[name] = JSON.parse(
-        JSON.stringify(group),
-        convert(true),
-      );
-    }
+  // The SegmentedControl tokens are colors too, or words like `auto` and
+  // `none` that are no color names.
+  const segmentedControl = (theme.tokens as { segmentedControl?: unknown })
+    .segmentedControl;
+  if (segmentedControl != null) {
+    (darkTheme.tokens as { segmentedControl?: unknown }).segmentedControl =
+      JSON.parse(JSON.stringify(segmentedControl), convert(true));
   }
+  darkenMenu(theme, darkTheme);
   const colors: Record<string, any> = darkTheme.tokens.colors;
   const lightColors: Record<string, any> = theme.tokens.colors;
   darkenNeutrals(colors, lightColors);

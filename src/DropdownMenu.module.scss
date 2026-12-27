@@ -18,6 +18,11 @@
   box-shadow: var(--dropdown-menu-shadow, var(--shadows-elevation1));
   border: var(--borders-width) var(--borders-style) var(--colors-border);
   border-radius: var(--dropdown-menu-radius, 4px);
+  // Inside the border.
+  --DropdownMenu-corner: max(
+    0px,
+    var(--dropdown-menu-radius, 0px) - var(--borders-width)
+  );
   // A long menu, or one on a phone held sideways, scrolls. The page under it
   // does not. Overflow also keeps the rounded corners.
   overflow-x: hidden;
@@ -64,6 +69,23 @@
 
 .listItem:last-child {
   border: 0;
+}
+
+// Follows the round corners of the menu, or they cut the focus ring.
+.listItem:first-child {
+  border-top-left-radius: var(--DropdownMenu-corner);
+  border-top-right-radius: var(--DropdownMenu-corner);
+}
+
+.listItem:last-child {
+  border-bottom-left-radius: var(--DropdownMenu-corner);
+  border-bottom-right-radius: var(--DropdownMenu-corner);
+}
+
+// Ariakit sets it when focus comes from the keyboard, and not from the mouse.
+.listItem[data-focus-visible] {
+  box-shadow: var(--dropdown-menu-item-focus-shadow, none);
+  outline: var(--focus-ring-width) solid transparent;
 }
 
 .listItem[data-intent='danger'] {

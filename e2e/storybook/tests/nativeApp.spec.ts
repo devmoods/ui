@@ -432,6 +432,48 @@ for (const colorScheme of ['light', 'dark'] as const) {
   });
 }
 
+const styleOf = (element: Locator) =>
+  element.evaluate((el) => {
+    const { borderRadius, fontSize, boxShadow } = getComputedStyle(el);
+    return { borderRadius, fontSize, boxShadow };
+  });
+
+/** The background of a row in the list while it is pressed. */
+const pressedColor = (list: Locator) =>
+  list.evaluate((el) => {
+    const probe = document.createElement('div');
+    probe.style.background = 'var(--list-group-pressed)';
+    el.append(probe);
+    const { backgroundColor } = getComputedStyle(probe);
+    probe.remove();
+    return backgroundColor;
+  });
+
+/** The contrast of the first color in `a` with the one in `b`. */
+const contrast = (page: Page, a: string, b: string) =>
+  page.evaluate(
+    (values) => {
+      const context = document.createElement('canvas').getContext('2d')!;
+      const [dark, light] = values
+        .map((value) => {
+          context.fillStyle = /(?:rgb|color)\([^)]*\)/.exec(value)![0];
+          context.fillRect(0, 0, 1, 1);
+          const [red, green, blue] = [
+            ...context.getImageData(0, 0, 1, 1).data,
+          ].map((channel) => {
+            const part = channel / 255;
+            return part <= 0.04045
+              ? part / 12.92
+              : ((part + 0.055) / 1.055) ** 2.4;
+          });
+          return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+        })
+        .sort((x, y) => x - y);
+      return (light + 0.05) / (dark + 0.05);
+    },
+    [a, b],
+  );
+
 for (const colorScheme of ['light', 'dark'] as const) {
   test(`the menu of a row looks like the list it is over, ${colorScheme}`, async ({
     page,
@@ -443,43 +485,49 @@ for (const colorScheme of ['light', 'dark'] as const) {
       .poll(() => background(page, 'html'))
       .toBe(colors[colorScheme].base);
 
-    const look = (element: Locator) =>
-      element.evaluate((el) => {
-        const { borderRadius, fontSize, fontWeight } = getComputedStyle(el);
-        return { borderRadius, fontSize, fontWeight };
-      });
     const list = page.getByRole('list').first();
     const name = page.getByRole('button', {
       name: 'Tap drips in the kitchen',
       exact: true,
     });
+    const menu = page.getByRole('menu');
+    const remove = menu.getByRole('menuitem', { name: 'Delete' });
+    const done = menu.getByRole('menuitem', { name: 'Done' });
 
     await name.click({ button: 'right' });
-    const menu = page.getByRole('menu');
-    const item = menu.getByRole('menuitem', { name: 'Delete' });
-    await expect(item).toBeVisible();
+    await expect(remove).toBeVisible();
 
-    const { borderRadius } = await look(list);
-    expect(borderRadius).toBe('20px');
-    expect((await look(menu)).borderRadius).toBe(borderRadius);
-    expect((await look(item)).fontSize).toBe((await look(name)).fontSize);
-
+    expect((await styleOf(list)).borderRadius).toBe('20px');
+    expect((await styleOf(menu)).borderRadius).toBe('20px');
+    expect((await styleOf(remove)).fontSize).toBe(
+      (await styleOf(name)).fontSize,
+    );
     if (isMobile) {
-      expect((await item.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      expect((await remove.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     }
 
-    // The same gray as a pressed row, and the text does not get bold.
-    await item.focus();
-    expect((await look(item)).fontWeight).toBe('400');
-    const pressedRow = await list.evaluate((el) => {
-      const probe = document.createElement('div');
-      probe.style.background = 'var(--list-group-pressed)';
-      el.append(probe);
-      const color = getComputedStyle(probe).backgroundColor;
-      probe.remove();
-      return color;
-    });
-    await expect(item).toHaveCSS('background-color', pressedRow);
+    // The keys move the gray of a pressed row, and a ring that can be seen.
+    const gray = await pressedColor(list);
+    for (const [key, focused, other] of [
+      ['ArrowDown', remove, done],
+      ['ArrowDown', done, remove],
+      ['ArrowUp', remove, done],
+    ] as const) {
+      await page.keyboard.press(key);
+      await expect(focused).toBeFocused();
+
+      // They fade in and out.
+      await expect(focused).toHaveCSS('background-color', gray);
+      await expect(focused).toHaveCSS('font-weight', '400');
+      await expect(other).toHaveCSS('box-shadow', 'none');
+      for (const behind of [gray, colors[colorScheme].surface]) {
+        await expect
+          .poll(async () =>
+            contrast(page, (await styleOf(focused)).boxShadow, behind),
+          )
+          .toBeGreaterThanOrEqual(3);
+      }
+    }
 
     const { violations } = await new AxeBuilder({ page })
       .include('[role="menu"]')

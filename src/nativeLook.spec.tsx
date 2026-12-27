@@ -105,30 +105,49 @@ test('only CSS values in fields change the form tokens', () => {
   expect(theme.tokens.fields.radius).toBe(8);
 });
 
-test('automatic dark mode changes the colors of a menu, and nothing else', () => {
-  const menu = { radius: '20px', item: { fontSize: '1em' } };
-  const dark = (background: string) =>
+describe('a menu in automatic dark mode', () => {
+  const dark = (dropdownMenu: unknown) =>
     getThemeVariables(
-      convertToDarkTheme(
-        createTheme({
-          dropdownMenu: {
-            ...menu,
-            item: { ...menu.item, active: { background } },
-          },
-        }),
-      ),
+      convertToDarkTheme(createTheme({ dropdownMenu: dropdownMenu as {} })),
     );
 
-  const byName = dark('white');
+  test.each([
+    ['white', '#ffffff'],
+    ['var(--hover, white)', 'var(--hover, #ffffff)'],
+  ])('turns the background %s dark, like %s', (byName, byHex) => {
+    const name = 'dropdown-menu-item-active-background';
+    const menu = (background: string) => ({ item: { active: { background } } });
 
-  expect(byName).toMatchObject({
-    'dropdown-menu-radius': '20px',
-    'dropdown-menu-item-font-size': '1em',
+    expect(dark(menu(byName))[name]).toBe(dark(menu(byHex))[name]);
+    expect(dark(menu(byName))[name]).not.toMatch(/white|#fff/);
   });
-  expect(byName['dropdown-menu-item-active-background']).not.toBe('white');
-  expect(byName['dropdown-menu-item-active-background']).toBe(
-    dark('#ffffff')['dropdown-menu-item-active-background'],
-  );
+
+  test('turns a color name in the shadows dark, like a hex color', () => {
+    const shadows = (color: string) => {
+      const variables = dark({
+        shadow: `0 0 3px ${color}`,
+        item: { focusShadow: `inset 0 0 0 2px ${color}` },
+      });
+      return [
+        variables['dropdown-menu-shadow'],
+        variables['dropdown-menu-item-focus-shadow'],
+      ];
+    };
+
+    expect(shadows('white')).toEqual(shadows('#ffffff'));
+    expect(shadows('white').join()).not.toContain('white');
+  });
+
+  test('keeps the other tokens, and what is the own of an app', () => {
+    expect(
+      dark({ radius: '20px', variant: 'tan', item: { fontSize: '1em' } }),
+    ).toMatchObject({
+      'dropdown-menu-radius': '20px',
+      'dropdown-menu-variant': 'tan',
+      'dropdown-menu-item-font-size': '1em',
+    });
+    expect(dark('white')).toMatchObject({ 'dropdown-menu': 'white' });
+  });
 });
 
 test('a theme without the new tokens resets them, so a nested one keeps the default look', () => {
@@ -141,6 +160,7 @@ test('a theme without the new tokens resets them, so a nested one keeps the defa
     'dropdown-menu-shadow': 'initial',
     'dropdown-menu-item-padding': 'initial',
     'dropdown-menu-item-font-size': 'initial',
+    'dropdown-menu-item-focus-shadow': 'initial',
     'dropdown-menu-item-active-background': 'initial',
     'dropdown-menu-item-active-font-weight': 'initial',
   });
