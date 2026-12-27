@@ -842,12 +842,22 @@ Your app owns navigation. Give each detail view a Back button. A Back
 button or Escape handler can pop a view by updating `views`. Changing
 `views` never calls `onBack`.
 
-Only turn on `swipeBack` in a host where you know there is no native back
-gesture. A browser tab has one. iOS can have one in an app on the home
-screen (`useIsStandalone`) too when the app has pages in the browser's
-history, so try it on a real iPhone first. Dragging from the leading edge
-reveals the previous view. Let go past half the width, or
-flick, to go back. With `swipeArea="screen"` the drag can start anywhere on
+Only turn on `swipeBack` where the browser or web view has no swipe back of
+its own. Else both move at the same time. There are two such places:
+
+- An app on the home screen of an iPhone or iPad that keeps all its pages in
+  one entry of the browser's history. Use `singleEntry` of
+  `createStackHistory`, and give the stack `swipeBack` from
+  `useStackHistory` (see "Pages of a phone app in the URL").
+- Your own native shell, where the web view has
+  `allowsBackForwardNavigationGestures = false`.
+
+A browser tab has a swipe of its own. An app on the home screen has one too
+when the browser has an entry to go back to, so `useIsStandalone` alone is
+not enough.
+
+Dragging from the leading edge reveals the previous view. Let go past half
+the width, or flick, to go back. With `swipeArea="screen"` the drag can start anywhere on
 the page, like in iOS 26. The default is `"edge"`. Text fields, sliders,
 charts, horizontal scrollers and nested swipe-enabled stacks keep their own
 drags. A swipe from the edge goes back over a horizontal scroller too. Set
@@ -1132,13 +1142,14 @@ reload and links work. Make one for the app, outside the components.
   and the pages below stay.
   `{ reset: true }` starts a new trail, for a pick in a list that stays
   beside the pages on a tablet. The browser's Back still goes to the pages
-  before it. Opening the path that shows does nothing.
+  before it, but not while `singleEntry` keeps all pages in one entry.
+  Opening the path that shows does nothing.
 - `history.back()` goes back one page. Give it to `onBack`: its promise is
   done when the URL has changed, or after 1.5 seconds if the browser never
   does it. Two fast calls go back once.
-- `useStackHistory(history)` gives `{ path, entries, animate }`. `entries`
-  has a `{ key, path }` for each page, from the first one over the root to
-  the one that shows. Make a view of each, and put the root first yourself.
+- `useStackHistory(history)` gives `{ path, entries, animate, swipeBack }`.
+  `entries` has a `{ key, path }` for each page, from the first one over the
+  root to the one that shows. Make a view of each, and put the root first yourself.
   It has all paths in the URL, so leave out the ones you do not know.
   When `path` is one of them, go to a page you know in an effect, with
   `history.open(known, { replace: true, reset: true })`. A
@@ -1152,6 +1163,25 @@ reload and links work. Make one for the app, outside the components.
 - `parent(path)` says which page is under one that a link opened. That page
   is in `entries` too, so it shows during a swipe. Without a parent, Back
   goes to the root.
+- `singleEntry: isIosHomeScreen()` and `swipeBack` from `useStackHistory` give
+  a swipe back from anywhere on the page in an app on the home screen of an
+  iPhone or iPad. `isIosHomeScreen()` is true only there.
+  - Without `singleEntry`, each page has its own entry in the browser's
+    history. iOS then has a swipe back from the edge, which can not be turned
+    off. With `singleEntry` all pages are in one entry, so iOS has nothing to
+    go back to. Reload, links and `back` work the same. Only
+    `{ reset: true }` is different: the pages before it are gone.
+  - Do not set it to `true` for all. In a tab and on Android, the browser's
+    Back would leave the app.
+  - `swipeBack` is true only while the browser has no entry before this one.
+    A plain `<a href="#…">`, a page load like a login, and a link in an
+    iframe make one. iOS has its own swipe then, so `swipeBack` is false and
+    new pages get an entry each, as in a tab. `swipeBack` is true again
+    only when the browser can tell that no entry is before this one. It often
+    can not after a login on another site or a link in an iframe, or in an
+    older iOS. Then it stays false until the app is closed and opened again.
+    To avoid it, open pages with `open`, and go to and from a login with
+    `location.replace(url)`.
 
 Outside React, `history.getState()` gives the same as the hook, and
 `history.subscribe(fn)` calls a function on each change. `getState` only
@@ -1193,9 +1223,9 @@ import {
   Button,
   createStackHistory,
   Input,
+  isIosHomeScreen,
   MobileNavigationStack,
   Stack,
-  useIsStandalone,
   useKeyboard,
   useStackHistory,
 } from '@devmoods/ui';
@@ -1203,6 +1233,8 @@ import {
 // '#note/12/comments' is over '#note/12'.
 const pages = createStackHistory({
   parent: (path) => path.match(/^(#note\/\d+)\/comments$/)?.[1],
+  // iOS has no swipe back of its own then, so the stack can have it.
+  singleEntry: isIosHomeScreen(),
 });
 
 function NotePage({ id }: { id: string }) {
@@ -1229,9 +1261,7 @@ function CommentsPage({ id }: { id: string }) {
 }
 
 export function NotesApp() {
-  const { entries, animate } = useStackHistory(pages);
-  // A browser tab has its own swipe back.
-  const isStandalone = useIsStandalone();
+  const { entries, animate, swipeBack } = useStackHistory(pages);
 
   const views = [
     {
@@ -1259,8 +1289,7 @@ export function NotesApp() {
       views={views}
       onBack={pages.back}
       animate={animate}
-      // Try this on a real iPhone. iOS can have its own swipe back here too.
-      swipeBack={isStandalone}
+      swipeBack={swipeBack}
       swipeArea="screen"
       avoidKeyboard
     />
@@ -1435,9 +1464,10 @@ These parts are made to be used together. This is how they fit:
   different. See "Theming".
 - **The pages** are in one `MobileNavigationStack` around the whole app, with
   `avoidKeyboard`. `createStackHistory` keeps them in the URL, and `animate`
-  from `useStackHistory` goes to the stack. Turn on `swipeBack` with
-  `swipeArea="screen"` only in an app on the home screen
-  (`useIsStandalone`), as a browser tab has a swipe of its own.
+  and `swipeBack` from `useStackHistory` go to the stack. With
+  `singleEntry: isIosHomeScreen()` and `swipeArea="screen"`, an app on the
+  home screen of an iPhone has a swipe back from anywhere on the page. A
+  browser tab has a swipe of its own.
 - **Each page** is a `MobilePage`. The first has `largeTitle`, and the ones
   over it `onBack`. What the user does most goes in `toolbar`. A chat has
   `scroll="content"`, `MessageInput` in the toolbar and `useStickToEnd`.
@@ -1468,6 +1498,7 @@ import {
   createTheme,
   FloatingButton,
   Input,
+  isIosHomeScreen,
   LinkOverlay,
   ListGroup,
   ListGroupItem,
@@ -1479,7 +1510,6 @@ import {
   ThemeProvider,
   useActionSheet,
   useConfirm,
-  useIsStandalone,
   usePrompt,
   useStackHistory,
 } from '@devmoods/ui';
@@ -1502,7 +1532,7 @@ const dark = createTheme({
   },
 });
 
-const pages = createStackHistory();
+const pages = createStackHistory({ singleEntry: isIosHomeScreen() });
 
 // Not only spaces.
 const hasText = '.*\\S.*';
@@ -1670,8 +1700,7 @@ function TripPage({
 }
 
 function TripPages() {
-  const { path, entries, animate } = useStackHistory(pages);
-  const isStandalone = useIsStandalone();
+  const { path, entries, animate, swipeBack } = useStackHistory(pages);
   const [trips, setTrips] = useState<Trip[]>([
     { id: 1, name: 'Lofoten', isBooked: false },
     { id: 2, name: 'Bergen', isBooked: true },
@@ -1737,7 +1766,7 @@ function TripPages() {
       views={views}
       onBack={pages.back}
       animate={animate}
-      swipeBack={isStandalone}
+      swipeBack={swipeBack}
       swipeArea="screen"
       avoidKeyboard
     />
@@ -3877,7 +3906,13 @@ export function InviteFooter() {
   or `navigator.standalone === true` for a home screen app on iOS. It follows
   changes to the display mode. The hook ignores `fullscreen` and `minimal-ui`.
   An installed app can still return `false`, for example in a browser tab.
-  The server and the first render during hydration use `false`.
+  The server and the first render during hydration use `false`. Use it for
+  pull to refresh, but not for `swipeBack` of `MobileNavigationStack`.
+- `isIosHomeScreen()` is a function, and not a hook. It gives `true` in an app
+  on the home screen of an iPhone or iPad, and `false` everywhere else, also
+  in installed apps on Android and computers and on the server. It is for
+  `singleEntry` of `createStackHistory`. For what you render, use
+  `useIsStandalone`, so the server and the browser start with the same.
 - `useCopyableText(text)` gives `onCopy`, which copies the text, and
   `isCopied`, which is `true` for a second after a successful copy. Changing
   the text clears it. Across copy buttons in a document, only the latest

@@ -32,6 +32,7 @@ import {
   FloatingBar,
   FloatingButton,
   Input,
+  isIosHomeScreen,
   LinkOverlay,
   ListGroup,
   ListGroupItem,
@@ -62,6 +63,8 @@ import {
 // '#job/1/chat' and '#job/1/materials' are over '#job/1'.
 const pages = createStackHistory({
   parent: (path) => path.match(/^(#job\/\w+)\/\w+$/)?.[1],
+  // iOS has no swipe back of its own then, so the app can have it.
+  singleEntry: isIosHomeScreen(),
 });
 
 type Update = (id: string, change: (job: Job) => Partial<Job>) => void;
@@ -786,7 +789,7 @@ function ChatPage({
 }
 
 function Pages() {
-  const { path, entries, animate } = useStackHistory(pages);
+  const { path, entries, animate, swipeBack } = useStackHistory(pages);
   const [jobs, setJobs] = useState(firstJobs);
   const [hasNumbers, setHasNumbers] = useState(false);
   const confirm = useConfirm();
@@ -878,9 +881,7 @@ function Pages() {
       views={views}
       onBack={pages.back}
       animate={animate}
-      // Always on, to try it. A browser tab has a swipe back of its own, so
-      // your app should ask `useIsStandalone` first.
-      swipeBack
+      swipeBack={swipeBack}
       swipeArea="screen"
       avoidKeyboard
     />

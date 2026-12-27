@@ -34,10 +34,10 @@ export function JobsApp() {
   return (
     <Stack spacing="l">
       <Intro>
-        Swipe a row for its actions, or hold it. Pull the page down. Open a job
-        and swipe back from anywhere on the page. The pages are in the URL, so
-        reload and Back work. On an iPhone, add the page to the home screen: a
-        tab in Safari has a swipe back of its own.
+        Swipe a row for its actions, or hold it. Pull the page down. The pages
+        are in the URL, so reload and Back work. On an iPhone, add the page to
+        the home screen. Then you can swipe back from anywhere on a page. A
+        browser tab has a swipe back of its own.
       </Intro>
       <div>
         <Button

@@ -28,6 +28,12 @@ export interface StackHistoryState {
   entries: readonly StackHistoryEntry[];
   /** False when the browser has already moved the page, like with a swipe. */
   animate: boolean;
+  /**
+   * For `swipeBack` of `MobileNavigationStack`. True with `singleEntry` while
+   * the browser has nothing to go back to, so it has no swipe of its own.
+   * Optional, so a state that an app makes itself does not need it.
+   */
+  swipeBack?: boolean;
 }
 
 export interface StackHistoryOptions {
@@ -36,6 +42,13 @@ export interface StackHistoryOptions {
    * Without it, Back goes to the root.
    */
   parent?: (path: string) => string | undefined;
+  /**
+   * Keep all pages in one entry of the browser's history. Then iOS has no
+   * swipe back of its own, and the stack can have it. Use `isIosHomeScreen()`:
+   * in a tab and on Android, the browser's Back would leave the app. Does
+   * nothing while the browser has an entry before this one. Defaults to false.
+   */
+  singleEntry?: boolean;
 }
 
 export interface StackHistoryOpenOptions {
@@ -43,7 +56,7 @@ export interface StackHistoryOpenOptions {
   replace?: boolean;
   /**
    * Start a new trail, for a pick in a list that stays beside the pages. The
-   * browser's Back still goes to the pages before.
+   * browser's Back still goes to the pages before, but not with `singleEntry`.
    */
   reset?: boolean;
 }
@@ -70,18 +83,25 @@ export interface StackHistory {
 interface Step {
   id: string;
   pages: readonly StackHistoryEntry[];
+  /**
+   * The app opened the first page over the root, in this same entry. Without
+   * it, the first page is from a link.
+   */
+  overRoot?: boolean;
 }
 
 /**
  * What is in `history.state`. The last step is the browser's entry itself, and
  * those before it are the ones right before it in the browser, so `back` can
- * go to them. A page that a link opened has its parents in its own step.
+ * go to them. A page that a link opened has its parents in its own step, and
+ * with `singleEntry` all pages are in one step.
  */
 type Trail = readonly Step[];
 
 /** The pages a step has now. The browser's entries after it have a copy. */
 interface Change {
   pages: readonly StackHistoryEntry[];
+  overRoot?: boolean;
   /** The steps before it are not under it any more. */
   alone: boolean;
 }
@@ -90,6 +110,7 @@ const serverState: StackHistoryState = {
   path: '',
   entries: [],
   animate: false,
+  swipeBack: false,
 };
 
 // `crypto.randomUUID` is missing on http, like a phone that opens the app
@@ -123,11 +144,49 @@ function isStep(value: unknown): value is Step {
 
 const pagesOf = (trail: Trail) => trail.flatMap((step) => step.pages);
 
+/** All the pages in the browser's entry that shows. */
+function inOneStep(
+  trail: Trail,
+  pages: readonly StackHistoryEntry[],
+): readonly [Step] {
+  const [first] = trail;
+  const { id } = trail[trail.length - 1];
+  return [{ id, pages, overRoot: first.overRoot || !first.pages.length }];
+}
+
 // Says if two trails have the same page of the same entry on top.
 const markOf = (trail: Trail | null) => {
   const top = trail?.at(-1);
   return top && `${top.id} ${top.pages.at(-1)?.key}`;
 };
+
+/** What the Navigation API says, or nothing in a browser without it. */
+function readNavigation() {
+  try {
+    // Without the API, this can be an element or a frame with that name. One
+    // from another site throws on each read.
+    const { navigation } = window;
+    const { length } = navigation.entries();
+    const canGoBack: unknown = navigation.canGoBack;
+    return typeof canGoBack === 'boolean' ? { length, canGoBack } : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+// Whether the browser has something to go back to, and so a swipe back in iOS.
+// True too when we can not know.
+function hasEntryBefore() {
+  const { length } = window.history;
+  if (length === 1) {
+    return false;
+  }
+
+  // The API leaves out the entries of other sites, like a page to log in, and
+  // those of an iframe. They can be before this one.
+  const known = readNavigation();
+  return known?.length !== length || known.canGoBack;
+}
 
 // Anything can be in `history.state`, also from an older version of the app.
 function readTrail(): Trail | null {
@@ -174,6 +233,7 @@ function writeTrail(trail: Trail, url?: string) {
  */
 export function createStackHistory({
   parent,
+  singleEntry = false,
 }: StackHistoryOptions = {}): StackHistory {
   let trail: Trail = [{ id: '', pages: [] }];
   let state = serverState;
@@ -201,9 +261,18 @@ export function createStackHistory({
     return paths.map(createEntry);
   }
 
+  // Only then can the pages be in this entry alone. With an entry before it,
+  // iOS has a swipe back anyway, which must go to the page under this one.
+  const isSingle = () => singleEntry && !hasEntryBefore();
+
   function set(next: Trail, animate: boolean) {
     trail = next;
-    state = { path: window.location.hash, entries: pagesOf(next), animate };
+    state = {
+      path: window.location.hash,
+      entries: pagesOf(next),
+      animate,
+      swipeBack: isSingle(),
+    };
     seen = markOf(readTrail());
   }
 
@@ -215,8 +284,8 @@ export function createStackHistory({
   function write(next: Trail, url?: string) {
     writeTrail(next, url);
 
-    const { id, pages } = next[next.length - 1];
-    const change = { pages, alone: next.length === 1 };
+    const { id, ...step } = next[next.length - 1];
+    const change = { ...step, alone: next.length === 1 };
     const others = Object.entries(allChanges()).filter(
       ([other]) => other !== id,
     );
@@ -243,7 +312,8 @@ export function createStackHistory({
       if (change?.alone) {
         below = [];
       }
-      below.push(change ? { id: step.id, pages: change.pages } : step);
+      const { pages, overRoot } = change ?? step;
+      below.push({ id: step.id, pages, overRoot });
     }
     return [...below, saved[saved.length - 1]];
   }
@@ -270,6 +340,11 @@ export function createStackHistory({
       hash === state.path &&
       (!saved || markOf(saved) === seen)
     ) {
+      // An iframe or other code can make an entry and keep our URL.
+      const swipeBack = isSingle();
+      if (swipeBack !== state.swipeBack) {
+        state = { ...state, swipeBack };
+      }
       return;
     }
 
@@ -282,11 +357,11 @@ export function createStackHistory({
     }
 
     // Other code can change the hash of this entry and keep the state.
-    const id = top?.id ?? createKey();
     if (saved && top && page && hash) {
       const pages = [...top.pages.slice(0, -1), createEntry(hash)];
-      set(update([...saved.slice(0, -1), { id, pages }]), animate);
+      set(update([...saved.slice(0, -1), { ...top, pages }]), animate);
     } else {
+      const id = top?.id ?? createKey();
       set([{ id, pages: linkTo(hash) }], animate);
     }
   }
@@ -308,12 +383,24 @@ export function createStackHistory({
     }
   }
 
-  function onNavigate() {
-    read();
-    save();
+  function notifyChange() {
     if (state !== toldState) {
       notify();
     }
+  }
+
+  function onNavigate() {
+    read();
+    save();
+    notifyChange();
+  }
+
+  // No event tells that an iframe made an entry, so look when a touch starts.
+  // Does not save, as the browser can refuse that, and then the stack would
+  // keep its swipe.
+  function onPointerDown() {
+    read();
+    notifyChange();
   }
 
   function subscribe(onChange: () => void) {
@@ -324,6 +411,11 @@ export function createStackHistory({
       toldState = state;
       window.addEventListener('popstate', onNavigate);
       window.addEventListener('hashchange', onNavigate);
+      if (singleEntry) {
+        // In the capture phase, so React has rendered the new `swipeBack`
+        // before the stack gets the touch.
+        window.addEventListener('pointerdown', onPointerDown, true);
+      }
     }
     listeners.add(onChange);
 
@@ -332,6 +424,7 @@ export function createStackHistory({
       if (!listeners.size) {
         window.removeEventListener('popstate', onNavigate);
         window.removeEventListener('hashchange', onNavigate);
+        window.removeEventListener('pointerdown', onPointerDown, true);
       }
     };
   }
@@ -363,21 +456,25 @@ export function createStackHistory({
 
     const { replace = false, reset = false } = options;
     const top = trail[trail.length - 1];
-    const id = replace ? top.id : createKey();
+    const stays = replace || isSingle();
+    const id = stays ? top.id : createKey();
     // With nothing to keep below it, the page is like one from a link.
-    const isAlone = trail.length === 1 && top.pages.length < 2;
+    const isAlone =
+      trail.length === 1 && top.pages.length < (top.overRoot ? 1 : 2);
     let next: Trail;
     if (!hash || reset || (replace && isAlone)) {
       next = [{ id, pages: linkTo(hash) }];
     } else if (replace) {
       const pages = [...top.pages.slice(0, -1), createEntry(hash)];
-      next = [...trail.slice(0, -1), { id, pages }];
+      next = [...trail.slice(0, -1), { ...top, pages }];
+    } else if (stays) {
+      next = inOneStep(trail, [...pagesOf(trail), createEntry(hash)]);
     } else {
       next = [...trail, { id, pages: [createEntry(hash)] }];
     }
 
     const url = withoutHash() + hash;
-    if (replace) {
+    if (stays) {
       write(next, url);
     } else {
       save();
@@ -388,13 +485,13 @@ export function createStackHistory({
   }
 
   async function goBack() {
-    // The browser's entry before a page that a link opened is not ours. And
-    // the browser drops its oldest entries when there are many. A browser that
-    // is too old to say so stays on the page.
-    if (trail.length === 1 || window.navigation?.canGoBack === false) {
-      const { id } = trail[trail.length - 1];
+    // The browser's entry before a page that a link opened is not ours, and
+    // with `singleEntry` there is none. And the browser drops its oldest
+    // entries when there are many. A browser that is too old to say so stays
+    // on the page.
+    if (trail.length === 1 || readNavigation()?.canGoBack === false) {
       const pages = pagesOf(trail).slice(0, -1);
-      const next = [{ id, pages }];
+      const next = inOneStep(trail, pages);
       write(next, withoutHash() + (pages.at(-1)?.path ?? ''));
       set(next, true);
       notify();
