@@ -602,39 +602,99 @@ test('useQuery does not call a lazy type tag to check for downloads', async () =
   expect(read).not.toHaveBeenCalled();
 });
 
-test('useQuery returns the new record when only its text is the same', async () => {
-  class Account {
-    balance?: number;
+test('useQuery returns the new object when it can hide a change', async () => {
+  class PublicField {
+    constructor(readonly done: boolean) {}
 
-    constructor(fields: { balance?: number }) {
-      Object.assign(this, fields);
+    toString() {
+      return 'Import';
+    }
+  }
+
+  class PrivateField {
+    #done: boolean;
+
+    constructor(done: boolean) {
+      this.#done = done;
+    }
+
+    get done() {
+      return this.#done;
+    }
+  }
+
+  class PrivateFieldWithText extends PrivateField {
+    toString() {
+      return 'Import';
+    }
+  }
+
+  class DateField {
+    readonly doneAt: Date;
+
+    constructor(done: boolean) {
+      this.doneAt = new Date(done ? 1 : 0);
+    }
+
+    get done() {
+      return this.doneAt.getTime() > 0;
     }
 
     toString() {
-      return 'Checking';
+      return 'Import';
     }
   }
-  const answers = [{ balance: 1 }, { balance: 2 }, {}, { balance: NaN }];
-  let index = 0;
-  const { result } = renderHook(() =>
-    useQuery(async () => ({ account: new Account(answers[index]) }), []),
-  );
-  await waitFor(() => expect(result.current.data?.account.balance).toBe(1));
 
-  for (index = 1; index < answers.length; index++) {
+  const plainWithText = (done: boolean) => ({
+    done,
+    toString: () => 'Import',
+  });
+  const plainWithValue = (done: boolean) => ({ done, valueOf: () => 1 });
+
+  for (const create of [
+    (done: boolean) => new PublicField(done),
+    (done: boolean) => new PrivateField(done),
+    (done: boolean) => new PrivateFieldWithText(done),
+    (done: boolean) => new DateField(done),
+    plainWithText,
+    plainWithValue,
+  ]) {
+    let done = false;
+    const { result } = renderHook(() =>
+      useQuery(async () => ({ jobs: [create(done)] }), []),
+    );
+    await waitFor(() => expect(result.current.resolvedCount).toBe(1));
+
+    done = true;
     act(() => result.current.refetch());
-    await waitFor(() => expect(result.current.loading).toBe(false));
+    await waitFor(() => expect(result.current.resolvedCount).toBe(2));
 
-    expect(result.current.data?.account.balance).toBe(answers[index].balance);
+    expect(result.current.data?.jobs[0].done).toBe(true);
   }
+});
 
-  // The same fields still give the same object, also with NaN.
-  const last = result.current.data;
-  index = answers.length - 1;
+test('useQuery keeps the same object for values that can be compared', async () => {
+  const { result } = renderHook(() =>
+    useQuery(
+      async () => ({
+        list: [{ id: 1, name: null, toString: 'text' }],
+        date: new Date(1),
+        pattern: /a/g,
+        set: new Set([1]),
+        map: new Map([['a', { id: 1 }]]),
+        bytes: new Uint8Array([1]),
+        bare: Object.assign(Object.create(null), { id: 1 }),
+      }),
+      [],
+    ),
+  );
+  await waitFor(() => expect(result.current.resolvedCount).toBe(1));
+  const first = result.current.data;
+
   act(() => result.current.refetch());
-  await waitFor(() => expect(result.current.loading).toBe(false));
+  await waitFor(() => expect(result.current.resolvedCount).toBe(2));
 
-  expect(result.current.data).toBe(last);
+  expect(result.current.data).toBe(first);
 });
 
 test('useQuery keeps the same object when the data is equal', async () => {
@@ -865,6 +925,7 @@ describe('refetchInterval', () => {
       const get = vi.fn(async () => 1);
       renderHook(() => useQuery(get, [], { refetchInterval }));
       await pass(0);
+
       await pass(60_000);
       await comeOnline();
 
@@ -876,6 +937,7 @@ describe('refetchInterval', () => {
     const get = vi.fn(async () => 1);
     renderHook(() => useQuery(get, [], { refetchInterval: 2 ** 32 }));
     await pass(0);
+
     await pass(2 ** 32 - 1);
 
     expect(get).toHaveBeenCalledTimes(1);
@@ -1015,6 +1077,7 @@ describe('refetchInterval', () => {
     const get = vi.fn(async () => 1);
     renderHook(() => useQuery(get, [], { refetchInterval: 60_000 }));
     await pass(0);
+
     await comeOnline();
 
     expect(get).toHaveBeenCalledTimes(2);
@@ -1029,106 +1092,143 @@ describe('refetchInterval', () => {
     expect(get).toHaveBeenCalledTimes(3);
   });
 
-  test.each([
-    ['fails', 3],
-    ['is fine', 2],
-  ])(
-    'the network comes back during a request that %s',
-    async (outcome, expected) => {
+  describe('when the network comes back during a request', () => {
+    // Each request waits until the test answers it.
+    function renderPolling() {
       const requests: ReturnType<typeof deferred<string>>[] = [];
-      const { result } = renderHook(() =>
-        useQuery(
-          () => {
-            const request = deferred<string>();
-            requests.push(request);
-            return request.promise;
-          },
-          [],
-          { refetchInterval: 60_000 },
-        ),
+      const get = () => {
+        const request = deferred<string>();
+        requests.push(request);
+        return request.promise;
+      };
+      const hook = renderHook(
+        ({ id, interval }: { id: number; interval: number | false }) =>
+          useQuery(get, [id], { refetchInterval: interval }),
+        { initialProps: { id: 1, interval: 60_000 as number | false } },
       );
-      await act(async () => requests[0].resolve('first'));
-      await pass(60_000);
+      const fail = async (index: number) => {
+        await act(async () => requests[index].reject(new Error('Down')));
+        await pass(0);
+      };
+      return { ...hook, requests, fail };
+    }
+
+    test('it tries again at once if that one fails, but only once', async () => {
+      const { requests, fail } = renderPolling();
 
       // It does not stop the running request, or start one next to it.
       await comeOnline();
 
+      expect(requests).toHaveLength(1);
+
+      await fail(0);
+
       expect(requests).toHaveLength(2);
 
-      await act(async () =>
-        outcome === 'fails'
-          ? requests[1].reject(new Error('Down'))
-          : requests[1].resolve('second'),
-      );
-      await pass(0);
+      // The next failure waits the whole interval.
+      await fail(1);
+      await pass(59_999);
 
-      expect(requests).toHaveLength(expected);
+      expect(requests).toHaveLength(2);
 
-      // Only once: the next failure waits the whole interval.
-      await act(async () => requests.at(-1)!.reject(new Error('Down')));
-      await pass(1000);
+      await pass(1);
 
-      expect(requests).toHaveLength(expected);
-      expect(result.current.loading).toBe(false);
-    },
-  );
+      expect(requests).toHaveLength(3);
+    });
 
-  test('a network that came back during a request waits for a visible page', async () => {
-    const requests: ReturnType<typeof deferred<string>>[] = [];
-    renderHook(() =>
-      useQuery(
-        () => {
-          const request = deferred<string>();
-          requests.push(request);
-          return request.promise;
-        },
-        [],
-        { refetchInterval: 60_000 },
-      ),
-    );
-    await comeOnline();
-    await show('hidden');
-    await act(async () => requests[0].reject(new Error('Down')));
-    await pass(0);
+    test('it waits as normal if that one is fine, also after a later failure', async () => {
+      const { result, requests, fail } = renderPolling();
 
-    expect(requests).toHaveLength(1);
+      await comeOnline();
+      await act(async () => requests[0].resolve('first'));
+      await pass(59_999);
 
-    await show('visible');
+      expect(requests).toHaveLength(1);
 
-    expect(requests).toHaveLength(2);
+      await pass(1);
+
+      expect(requests).toHaveLength(2);
+
+      await fail(1);
+
+      expect(result.current.error?.message).toBe('Down');
+
+      await pass(59_999);
+
+      expect(requests).toHaveLength(2);
+
+      await pass(1);
+
+      expect(requests).toHaveLength(3);
+    });
+
+    test('it waits for a visible page', async () => {
+      const { requests, fail } = renderPolling();
+
+      await comeOnline();
+      await show('hidden');
+
+      await fail(0);
+
+      expect(requests).toHaveLength(1);
+
+      await show('visible');
+
+      expect(requests).toHaveLength(2);
+    });
+
+    test('new inputs forget it', async () => {
+      const { requests, fail, rerender } = renderPolling();
+
+      await comeOnline();
+      rerender({ id: 2, interval: 60_000 });
+
+      await fail(1);
+      await pass(59_999);
+
+      expect(requests).toHaveLength(2);
+
+      await pass(1);
+
+      expect(requests).toHaveLength(3);
+    });
+
+    test('turning it off forgets it', async () => {
+      const { requests, fail, rerender } = renderPolling();
+
+      await comeOnline();
+      rerender({ id: 1, interval: false });
+
+      await fail(0);
+
+      rerender({ id: 1, interval: 60_000 });
+      await pass(59_999);
+
+      expect(requests).toHaveLength(1);
+
+      await pass(1);
+
+      expect(requests).toHaveLength(2);
+    });
   });
 
-  test('new inputs forget that the network came back', async () => {
-    const requests: ReturnType<typeof deferred<string>>[] = [];
-    const { rerender } = renderHook(
-      ({ id }) =>
-        useQuery(
-          () => {
-            const request = deferred<string>();
-            requests.push(request);
-            return request.promise;
-          },
-          [id],
-          { refetchInterval: 60_000 },
-        ),
-      { initialProps: { id: 1 } },
-    );
-    await comeOnline();
-    rerender({ id: 2 });
-    await act(async () => requests[1].reject(new Error('Down')));
-    await pass(1000);
-
-    expect(requests).toHaveLength(2);
-  });
-
-  test('a function sees the new job when both have the same text', async () => {
+  test('a function sees the new job when both look the same', async () => {
     class Job {
-      constructor(readonly done: boolean) {}
+      #done: boolean;
+
+      constructor(done: boolean) {
+        this.#done = done;
+      }
+
+      get done() {
+        return this.#done;
+      }
 
       toString() {
         return 'Import';
       }
     }
+
     let done = true;
     const get = vi.fn(async () => new Job(done));
     const { result, rerender } = renderHook(
@@ -1140,12 +1240,14 @@ describe('refetchInterval', () => {
     );
     await pass(0);
 
+    // From a finished job to a running one.
     done = false;
     rerender({ id: 2 });
     await pass(0);
 
     expect(result.current.data?.done).toBe(false);
 
+    // The running job finishes.
     done = true;
     await pass(1000);
 
@@ -1165,6 +1267,7 @@ describe('refetchInterval', () => {
     await show('hidden');
     vi.setSystemTime(Date.now() - 3_600_000);
     await show('visible');
+
     await pass(1000);
 
     expect(get).toHaveBeenCalledTimes(2);

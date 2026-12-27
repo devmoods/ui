@@ -11,29 +11,25 @@ import { useAbortablePromise } from 'use-abortable-promise';
 
 import { isDeepEqual } from './utils';
 
-// Finds what the equality check can not see. Downloads keep their contents
-// outside enumerable properties, and even files of the same size and type can
-// differ. Objects with their own toString or valueOf are only compared by
-// that, so compare their fields. Check inside response objects too, but only
-// when a comparison would reuse one.
-function hasHiddenChange(
+// Finds what the equality check can not see. An object made from a class can
+// have private fields, and one with its own toString or valueOf is only
+// compared by that. Downloads like a Blob or an ImageBitmap are such objects
+// too: files of the same size and type can differ. Check inside response
+// objects, but only when a comparison would reuse one.
+function canHideChange(
   value: unknown,
   previous: unknown,
   seen = new WeakMap<object, object>(),
 ): boolean {
   // Skip shared branches before reading their keys or any lazy getters.
-  if (value === previous) {
-    return false;
-  }
   if (
+    value === previous ||
     !value ||
     typeof value !== 'object' ||
     !previous ||
-    typeof previous !== 'object'
+    typeof previous !== 'object' ||
+    seen.get(value) === previous
   ) {
-    return !Object.is(value, previous);
-  }
-  if (seen.get(value) === previous) {
     return false;
   }
   seen.set(value, previous);
@@ -42,7 +38,7 @@ function hasHiddenChange(
     return false;
   }
   if (Symbol.toStringTag in value) {
-    // Native downloads have a data property on their prototype. Calling
+    // Built-in types have a data property on their prototype. Calling
     // Object.prototype.toString would also run an app's lazy tag getter.
     let owner = value;
     while (owner && !Object.hasOwn(owner, Symbol.toStringTag)) {
@@ -51,12 +47,7 @@ function hasHiddenChange(
     const tag =
       owner &&
       Object.getOwnPropertyDescriptor(owner, Symbol.toStringTag)?.value;
-    if (
-      typeof tag !== 'string' ||
-      /^(ArrayBuffer|SharedArrayBuffer|AudioBuffer|Blob|File|FormData|Headers|ImageBitmap|Request|Response|ReadableStream)$/.test(
-        tag,
-      )
-    ) {
+    if (typeof tag !== 'string') {
       return true;
     }
     if (tag === 'Map') {
@@ -64,7 +55,7 @@ function hasHiddenChange(
       try {
         for (const [key, item] of Map.prototype.entries.call(value)) {
           if (
-            hasHiddenChange(item, Map.prototype.get.call(previous, key), seen)
+            canHideChange(item, Map.prototype.get.call(previous, key), seen)
           ) {
             return true;
           }
@@ -77,13 +68,29 @@ function hasHiddenChange(
     }
   }
 
-  // The equality check can use toString or valueOf without reading fields.
-  // Use the fresh result for accessors it skipped.
-  const keys = Object.keys(value);
-  if (keys.length !== Object.keys(previous).length) {
-    return true;
+  // The equality check compared all there is in these. Reading the type is
+  // safe here, as a lazy type tag was handled first.
+  if (
+    /^\[object (Date|RegExp|Set)\]$/.test(Object.prototype.toString.call(value))
+  ) {
+    return false;
   }
-  return keys.some((key) => {
+
+  if (!Array.isArray(value)) {
+    const prototype = Object.getPrototypeOf(value);
+    if (
+      (prototype !== null && prototype !== Object.prototype) ||
+      (typeof value.toString === 'function' &&
+        value.toString !== Object.prototype.toString) ||
+      (typeof value.valueOf === 'function' &&
+        value.valueOf !== Object.prototype.valueOf)
+    ) {
+      return true;
+    }
+  }
+
+  // Use the fresh result for accessors, as reading them can start work.
+  return Object.keys(value).some((key) => {
     const next = Object.getOwnPropertyDescriptor(value, key);
     const old = Object.getOwnPropertyDescriptor(previous, key);
     return (
@@ -91,7 +98,7 @@ function hasHiddenChange(
       !old ||
       !('value' in next) ||
       !('value' in old) ||
-      hasHiddenChange(next.value, old.value, seen)
+      canHideChange(next.value, old.value, seen)
     );
   });
 }
@@ -173,9 +180,7 @@ export function useQuery<T>(
   // Keep the last data while a new request loads. It is taken from `result`,
   // which only holds data from the latest request, so a slow old request
   // can never overwrite newer data. Keep equal JSON results stable for
-  // dependency arrays. A cache hit needs no further inspection. Without
-  // `keepData`, never reuse data from other inputs: two records can look equal,
-  // like class instances with private fields and the same `toString()`.
+  // dependency arrays. A cache hit needs no further inspection.
   const [last, setLast] = useState<{
     data: T | null;
     inputsKey: string | null;
@@ -192,9 +197,8 @@ export function useQuery<T>(
       inputsKey: answer.inputsKey,
       data:
         answer.data === last.data ||
-        ((keepData || answer.inputsKey === last.inputsKey) &&
-          isDeepEqual(answer.data, last.data) &&
-          !hasHiddenChange(answer.data, last.data))
+        (isDeepEqual(answer.data, last.data) &&
+          !canHideChange(answer.data, last.data))
           ? last.data
           : answer.data,
     });
@@ -208,6 +212,10 @@ export function useQuery<T>(
       : refetchInterval) || 0;
   const cameOnline = useRef(false);
   useEffect(() => {
+    // Read once, so it is forgotten with new inputs and when this is off.
+    const retry = cameOnline.current && error;
+    cameOnline.current = false;
+
     if (delay <= 0 || delay === Infinity) {
       return;
     }
@@ -218,14 +226,12 @@ export function useQuery<T>(
       const remember = () => {
         cameOnline.current = true;
       };
-      cameOnline.current = false;
       window.addEventListener('online', remember);
       return () => window.removeEventListener('online', remember);
     }
 
     // By the clock, as timers stand still while a phone or a laptop sleeps.
-    let dueAt = error && cameOnline.current ? 0 : Date.now() + delay;
-    cameOnline.current = false;
+    let dueAt = retry ? 0 : Date.now() + delay;
     let timer: ReturnType<typeof setTimeout> | undefined;
 
     function load() {

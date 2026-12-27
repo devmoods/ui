@@ -3894,7 +3894,10 @@ export function Todos({ userId }: { userId: number }) {
   next point). Equal JSON results keep the same
   reference. Reusing the same cached file inside an otherwise equal result
   keeps that reference too. A fresh `Blob`, `ArrayBuffer`, `AudioBuffer` or
-  `ImageBitmap` replaces the old one even if the sizes match. The download
+  `ImageBitmap` replaces the old one even if the sizes match. So does an
+  object made from a class, like `new Job()`, or one with its own `toString`,
+  as it can hide what changed. Plain objects, arrays, `Date`, `RegExp`, `Map`
+  and `Set` keep the reference when they are equal. The
   check uses the new record if comparing a field would require calling a getter.
   `useQuery` also gives `loading`, `error` and `refetch`. `loading` is true
   from the first render until the request is done, also in the server HTML,
