@@ -1,4 +1,5 @@
 import styles from './NativeApp.stories.module.scss';
+import styleSource from './storybook/nativeApp/NativeApp.module.scss?raw';
 
 import { useState } from 'react';
 import { HiOutlineDevicePhoneMobile } from 'react-icons/hi2';
@@ -18,6 +19,7 @@ const files = {
   'NativeApp.tsx': appSource,
   'themes.ts': themesSource,
   'data.ts': dataSource,
+  'NativeApp.module.scss': styleSource,
 };
 
 type File = keyof typeof files;
@@ -62,7 +64,11 @@ export function JobsApp() {
             label: name,
           }))}
         />
-        <CopyableCode title={file} code={toAppSource(files[file])} />
+        <CopyableCode
+          title={file}
+          code={toAppSource(files[file])}
+          language={file.endsWith('.scss') ? 'text' : undefined}
+        />
       </Stack>
     </Stack>
   );
