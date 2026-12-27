@@ -568,6 +568,8 @@ One list of `actions` gives all the ways to reach them:
 - On a touch screen, a swipe to the left shows them as buttons at the end of
   the row. A long swipe runs the action with `fullSwipe`. One row is open at
   a time. A tap elsewhere, a scroll, a swipe to the right or Escape closes it.
+  It stays open when Tab goes to one of its buttons and the page scrolls to
+  show it.
 - A long press or a right click on the row opens a menu with them. A field
   or another link in the row keeps the browser's own menu.
 - With the keyboard, Tab goes from the content of the row to a button that

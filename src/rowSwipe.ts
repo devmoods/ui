@@ -7,6 +7,7 @@
 // `touch-action: pan-y`, so the browser leaves sideways moves to us.
 
 import { isAtBackEdge } from './backEdge';
+import { createFocusScroll } from './focusScroll';
 
 // How far the finger must move before we decide between swipe and scroll.
 // The same as in touchDrag.ts, which then takes the pressed look away.
@@ -367,10 +368,15 @@ export function createRowSwipe(row: HTMLElement, options: RowSwipeOptions) {
   function listenWhileOpen() {
     whileOpen = new AbortController();
     const listen = { capture: true, signal: whileOpen.signal };
+    // The browser scrolls to a button that gets focus with Tab, when it is
+    // behind the edge of the screen. The row must stay open for that scroll.
+    const focusScroll = createFocusScroll(row);
+    whileOpen.signal.addEventListener('abort', focusScroll.end);
 
     doc.addEventListener(
       'pointerdown',
       (event) => {
+        focusScroll.end();
         const target = event.composedPath()[0] as Element;
         if (
           panel?.contains(target) ||
@@ -392,24 +398,42 @@ export function createRowSwipe(row: HTMLElement, options: RowSwipeOptions) {
     doc.addEventListener(
       'focusin',
       (event) => {
-        if (!panel?.contains(event.composedPath()[0] as Element)) {
+        const target = event.composedPath()[0] as Element;
+        if (panel?.contains(target)) {
+          focusScroll.focus(target);
+        } else {
           close();
         }
       },
       listen,
     );
+    doc.addEventListener('wheel', focusScroll.end, {
+      ...listen,
+      passive: true,
+    });
     doc.addEventListener(
       'scroll',
       (event) => {
-        if ((event.target as Node).contains(row)) {
+        if (
+          (event.target as Node).contains(row) &&
+          !focusScroll.isStep(event)
+        ) {
           close();
         }
       },
       { ...listen, passive: true },
     );
+    doc.addEventListener('scrollend', focusScroll.endOne, listen);
     doc.defaultView!.addEventListener(
       'keydown',
       (event) => {
+        // Other keys can scroll, like Page Down. Shift comes before Shift+Tab.
+        if (event.key === 'Tab') {
+          focusScroll.pressTab();
+        } else if (event.key !== 'Shift') {
+          focusScroll.end();
+        }
+
         if (event.key === 'Escape') {
           // Not also the dialog around the list.
           event.preventDefault();

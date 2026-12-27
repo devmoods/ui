@@ -399,6 +399,131 @@ describe('an open row', () => {
     expect(isOpen('Kari')).toBe(false);
   });
 
+  // The browser scrolls to a button that is behind the edge of the screen.
+  describe('with Tab to one of its buttons', () => {
+    const SCREEN = 600;
+    const deleteButton = () => screen.getByRole('button', { name: 'Delete' });
+    const passFrames = (count: number) => {
+      for (let i = 0; i < count; i++) {
+        vi.advanceTimersToNextFrame();
+      }
+    };
+
+    /** `bottom` is where the buttons end. */
+    async function tabToDelete(bottom: number) {
+      const user = userEvent.setup();
+      render(
+        <div data-testid="scroller" style={{ overflowY: 'auto' }}>
+          <Messages onSelect={() => {}} />
+        </div>,
+      );
+      openKari();
+      act(() => screen.getByRole('button', { name: 'Pin' }).focus());
+
+      const scroller = screen.getByTestId('scroller');
+      for (const element of [document.documentElement, scroller]) {
+        vi.spyOn(element, 'clientHeight', 'get').mockReturnValue(SCREEN);
+      }
+      vi.spyOn(deleteButton(), 'getBoundingClientRect').mockReturnValue(
+        new DOMRect(ROW_WIDTH - 80, bottom - 44, 80, 44),
+      );
+      vi.useFakeTimers({
+        toFake: ['requestAnimationFrame', 'cancelAnimationFrame'],
+      });
+
+      await user.tab();
+
+      expect(deleteButton()).toHaveFocus();
+      return { user, scroller };
+    }
+
+    test('stays open for each step of the scroll to it', async () => {
+      const { user, scroller } = await tabToDelete(SCREEN + 20);
+
+      for (let step = 0; step < 5; step++) {
+        passFrames(6);
+        fireEvent.scroll(scroller);
+        fireEvent.scroll(document);
+      }
+
+      expect(isOpen('Kari')).toBe(true);
+
+      // The page can still scroll when Shift+Tab starts.
+      await user.keyboard('{Shift>}');
+      fireEvent.scroll(document);
+
+      expect(isOpen('Kari')).toBe(true);
+    });
+
+    // Chrome can do it before it tells that the button has focus.
+    test('stays open when the page has scrolled to it already', async () => {
+      const scrollTop = vi
+        .spyOn(document.documentElement, 'scrollTop', 'get')
+        .mockReturnValue(0);
+      const onKeyDown = () => scrollTop.mockReturnValue(20);
+      // After the row has seen the key, and before focus moves.
+      window.addEventListener('keydown', onKeyDown, { once: true });
+
+      await tabToDelete(SCREEN);
+      fireEvent.scroll(document);
+
+      expect(scrollTop).toHaveReturnedWith(20);
+      expect(isOpen('Kari')).toBe(true);
+    });
+
+    test('closes with any scroll when it was in view already', async () => {
+      await tabToDelete(SCREEN);
+
+      fireEvent.scroll(document);
+
+      expect(isOpen('Kari')).toBe(false);
+    });
+
+    test('closes with the next scroll after the one to it', async () => {
+      const { scroller } = await tabToDelete(SCREEN + 20);
+      fireEvent.scroll(scroller);
+      fireEvent(scroller, new Event('scrollend'));
+
+      expect(isOpen('Kari')).toBe(true);
+
+      fireEvent.scroll(scroller);
+
+      expect(isOpen('Kari')).toBe(false);
+    });
+
+    // Safari before 26.2 has no `scrollend`.
+    test('closes with a scroll some frames after the one to it', async () => {
+      await tabToDelete(SCREEN + 20);
+      fireEvent.scroll(document);
+      passFrames(10);
+
+      expect(isOpen('Kari')).toBe(true);
+
+      fireEvent.scroll(document);
+
+      expect(isOpen('Kari')).toBe(false);
+    });
+
+    test.each([
+      ['the wheel', () => fireEvent.wheel(deleteButton())],
+      ['a finger', () => fireEvent.pointerDown(deleteButton(), pointer())],
+      [
+        'Page Down',
+        () => fireEvent.keyDown(deleteButton(), { key: 'PageDown' }),
+      ],
+    ])('closes at once when the user scrolls with %s', async (_, start) => {
+      await tabToDelete(SCREEN + 20);
+
+      start();
+
+      expect(isOpen('Kari')).toBe(true);
+
+      fireEvent.scroll(document);
+
+      expect(isOpen('Kari')).toBe(false);
+    });
+  });
+
   test('closes with Escape, and only that', () => {
     const onKeyDown = vi.fn();
     render(

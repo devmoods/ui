@@ -33,6 +33,23 @@ async function openMenu(page: Page) {
   await expect(page.getByRole('dialog', { name: 'Menu' })).toBeVisible();
 }
 
+// Waits until the menu has slid in, and the bars have its color. The progress
+// is rounded, so it is 100% a little before the end. A menu that closes then
+// has a shorter way back, and CSS makes its transition shorter too.
+const waitForOpened = (page: Page) =>
+  expect
+    .poll(() =>
+      bars(page)
+        .first()
+        .evaluate((bar) => ({
+          progress: bar.style.getPropertyValue('--safari-bar-progress'),
+          animations: [
+            ...document.querySelectorAll('aside, div[data-open]'),
+          ].flatMap((element) => element.getAnimations()).length,
+        })),
+    )
+    .toEqual({ progress: '100%', animations: 0 });
+
 // The computed value of a CSS color, to compare with.
 const reference = (page: Page, color: string) =>
   page.evaluate((value) => {
@@ -250,16 +267,7 @@ test.describe('in WebKit', () => {
         (header as HTMLElement).style.backgroundColor = 'rgb(0, 0, 128)';
       });
     await openMenu(page);
-
-    await expect
-      .poll(() =>
-        bars(page)
-          .first()
-          .evaluate((bar) =>
-            bar.style.getPropertyValue('--safari-bar-progress'),
-          ),
-      )
-      .toBe('100%');
+    await waitForOpened(page);
 
     const { steps, end } = await page.evaluate(async () => {
       const [top, bottom] =
