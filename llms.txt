@@ -1046,6 +1046,160 @@ export function NotesApp() {
 }
 ```
 
+### Bars and buttons over a page on a phone
+
+`FloatingBar` is a round bar at the bottom of a page, over the content. It
+holds text and buttons. `FloatingButton` is the round button for the main
+action of the page, at the bottom end. Use one of them, or both: then they
+are on one line.
+
+- Put them last on the page, right in the element that scrolls, or in an
+  element that is at least as tall as it (`minHeight: '100dvh'` when the
+  window scrolls). An `overflow` of `hidden` or `auto` on an element between
+  them and what scrolls stops them from staying in place.
+- They stay while the page scrolls, in a view of `MobileNavigationStack` and
+  when the window scrolls, and keep over the home indicator. They make room
+  for themselves at the end of the page, so give the page no extra padding
+  for them.
+- They slide away while a text field on the page has focus, and can not get
+  focus then. A field in the `FloatingBar` does not hide the bar, and a field
+  in a `Modal` does not hide what is on the page under it.
+- Do not use them in `ResponsiveSidebarAppLayout` or
+  `ResponsiveMobileAppLayout`. These have empty room of their own under the
+  content, so the bar would be too high at the end of the page.
+- `FloatingButton` needs `icon` and `aria-label`. `indicator` shows a small
+  dot, like for a draft. Screen readers do not read the dot, so say it in
+  `aria-label` too. `isPending` and `disabled` work like on `Button`, and
+  `as` makes it a link.
+- The text in the bar is on one line. Put it in a plain `<span>`: a long one
+  is then cut with "…". Text in another element, or with a class of its own,
+  needs `overflow: hidden` and `text-overflow: ellipsis`. The text in a long
+  `Button` is cut too, so keep it short.
+
+```tsx
+'use client';
+
+import {
+  Button,
+  FloatingBar,
+  FloatingButton,
+  ListGroup,
+  ListGroupItem,
+} from '@devmoods/ui';
+import { useState } from 'react';
+import { HiOutlineArrowPath, HiOutlinePencil } from 'react-icons/hi2';
+
+export function NotesPage() {
+  const [notes, setNotes] = useState(['Packing list', 'Waffle recipe']);
+
+  return (
+    <main style={{ minHeight: '100dvh' }}>
+      <ListGroup flush aria-label="Notes">
+        {notes.map((note) => (
+          <ListGroupItem key={note} title={note} />
+        ))}
+      </ListGroup>
+      <FloatingBar>
+        <span>{notes.length} notes</span>
+        <Button
+          intent="neutral"
+          icon={<HiOutlineArrowPath />}
+          aria-label="Start again"
+          onClick={() => setNotes([])}
+        />
+      </FloatingBar>
+      <FloatingButton
+        icon={<HiOutlinePencil />}
+        aria-label="New note"
+        onClick={() => setNotes([...notes, `Note ${notes.length + 1}`])}
+      />
+    </main>
+  );
+}
+```
+
+### Writing and reading messages
+
+`MessageInput` is the field where the user writes a message, with a round
+send button in it. It grows with the text up to `maxHeight`, and then the
+text scrolls. It is never lower than one line.
+
+- `onSubmit(text)` gets the text as it was typed. Enter calls it, and
+  Shift+Enter gives a new line. The keyboard of a phone stays open.
+- Without `value` the field keeps its own text, and empties itself when it is
+  sent. When `onSubmit` returns a promise, the send button shows a spinner
+  until it is done. The text stays when the promise fails, and when the user
+  has changed it. The error is not caught, so your error reports get it.
+- With `value`, use `onChange` like on `Input`, and empty the text yourself
+  when it is sent. `isPending` shows the spinner. Use this to show an error:
+  catch it in `onSubmit`, show it with `error`, and keep the text.
+- There must be text to send. `canSubmit` decides it instead: `true` for a
+  picture without text, `false` while a picture uploads.
+- `start` is for buttons before the field, like one for pictures.
+- Give it a `label`, or an `aria-label`. `hint`, `error`, `disabled`,
+  `readOnly`, `name`, `ref`, `onPaste` and other props of a textarea work
+  like on `Input`. It never sends a form around it.
+
+`ScrollToEndButton` is the "Latest" button over a chat or a log. It fades in
+and out with `isVisible`, and is at the bottom of the nearest parent with a
+`position`. Put it next to what scrolls and not in it, or it scrolls away.
+Your app knows where the user is, and scrolls. Children replace the text.
+
+```tsx
+'use client';
+
+import { MessageInput, ScrollToEndButton } from '@devmoods/ui';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
+
+export function MessageThread() {
+  const listRef = useRef<HTMLDivElement>(null);
+  const [atEnd, setAtEnd] = useState(true);
+  const [messages, setMessages] = useState<{ id: number; text: string }[]>([]);
+
+  const scrollToEnd = () =>
+    listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
+
+  // Follow new messages, but not when the user has scrolled up to read.
+  const followMessages = useEffectEvent(() => {
+    if (atEnd) {
+      scrollToEnd();
+    }
+  });
+  useEffect(() => followMessages(), [messages]);
+
+  return (
+    <div>
+      <div style={{ position: 'relative' }}>
+        <div
+          ref={listRef}
+          role="log"
+          aria-label="Messages"
+          tabIndex={0}
+          style={{ height: 320, overflow: 'auto' }}
+          onScroll={({ currentTarget: list }) =>
+            setAtEnd(
+              list.scrollHeight - list.scrollTop - list.clientHeight < 40,
+            )
+          }
+        >
+          {messages.map(({ id, text }) => (
+            <p key={id}>{text}</p>
+          ))}
+        </div>
+        <ScrollToEndButton isVisible={!atEnd} onClick={scrollToEnd} />
+      </div>
+      <MessageInput
+        aria-label="Message"
+        placeholder="Write a message"
+        onSubmit={(text) =>
+          setMessages((current) => [...current, { id: current.length, text }])
+        }
+      />
+    </div>
+  );
+}
+```
+
 ### Front pages
 
 - `Hero`: the top of a front page. `title` (an `h1`),
@@ -2656,7 +2810,11 @@ export function Commands({ navigate }: { navigate: (path: string) => void }) {
   the page and change its text.
 - `Badge`: `intent` `danger`, `warning`, `success`, `none`; `pill` for
   round ends. The text shows in capitals; `uppercase={false}` keeps the
-  case you wrote. In a `Button` it is smaller, with a bit of room before
+  case you wrote. `variant="tinted"` is a small quiet tag, for a list where
+  a row can have more than one: text in the color of the intent on a light
+  tint of it. It keeps the case you wrote, has room for an icon before the
+  text, and a long text wraps. A `color` in `style` changes both the text
+  and the tint; check that it is readable. In a `Button` it is smaller, with a bit of room before
   it, for a count after the text:
   `<Button startIcon={<HiOutlineAdjustmentsHorizontal />}>Filters<Badge pill>2</Badge></Button>`.
   `NotificationBadge` puts a `count` on its child, with `max` (shows `99+`

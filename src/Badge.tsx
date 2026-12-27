@@ -9,11 +9,21 @@ import { cx, withAs } from './utils';
 
 export type BadgeIntent = 'danger' | 'warning' | 'success' | 'none';
 
+export type BadgeVariant = 'solid' | 'tinted';
+
 export interface BadgeProps {
   intent?: BadgeIntent;
+  /**
+   * `'tinted'` is a small tag: text in the color of the intent on a light
+   * tint of it, with room for an icon. Default: `'solid'`.
+   */
+  variant?: BadgeVariant;
   children: ReactNode;
   pill?: boolean;
-  /** Show the text in capitals. Default `true`. */
+  /**
+   * Show the text in capitals. Default: `true`, and `false` for a tinted
+   * badge.
+   */
   uppercase?: boolean;
 }
 
@@ -21,8 +31,9 @@ export const Badge = withAs<BadgeProps, 'span'>(
   ({
     as: Component = 'span',
     intent = 'none',
+    variant = 'solid',
     pill = false,
-    uppercase = true,
+    uppercase = variant === 'solid',
     className,
     ref,
     ...props
@@ -34,6 +45,7 @@ export const Badge = withAs<BadgeProps, 'span'>(
         className={cx(
           styles.badge,
           styles[`badge-${intent}`],
+          variant === 'tinted' && styles['badge-tinted'],
           pill && styles['badge-pill'],
           !uppercase && styles['badge-keepCase'],
           className,

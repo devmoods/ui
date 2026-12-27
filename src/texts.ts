@@ -122,6 +122,10 @@ export interface ComponentTexts {
    */
   'listGroup.more'?: string;
 
+  // Added after 2.29, so optional (see the zoom texts of ImageLightbox).
+  /** The name of the send button in `MessageInput`. */
+  'messageInput.send'?: string;
+
   'pagination.page': string;
   /** The rows that are shown. Takes `{from}`, `{to}` and `{total}`. */
   'pagination.range': string;
@@ -149,6 +153,10 @@ export interface ComponentTexts {
   'rating.none': string;
   /** Takes `{count}`. */
   'rating.stars': string | PluralText;
+
+  // Added after 2.29, so optional (see the zoom texts of ImageLightbox).
+  /** The text of `ScrollToEndButton`. */
+  'scrollToEndButton.latest'?: string;
 
   'searchInput.clear': string;
 
@@ -347,6 +355,8 @@ export const enTexts: Required<ComponentTexts> = {
   'listGroup.actions': 'Actions',
   'listGroup.more': 'More',
 
+  'messageInput.send': 'Send',
+
   'pagination.page': 'Page',
   'pagination.range': '{from} to {to} of {total}',
   'pagination.perPage': '{count} per page',
@@ -362,6 +372,8 @@ export const enTexts: Required<ComponentTexts> = {
   'picker.tryAgain': 'Try again',
   'rating.none': 'No rating',
   'rating.stars': { one: '{count} star', other: '{count} stars' },
+
+  'scrollToEndButton.latest': 'Latest',
 
   'searchInput.clear': 'Clear search',
 
@@ -502,6 +514,8 @@ export const nbTexts: Required<ComponentTexts> = {
   'listGroup.actions': 'Handlinger',
   'listGroup.more': 'Mer',
 
+  'messageInput.send': 'Send',
+
   'pagination.page': 'Side',
   'pagination.range': '{from} til {to} av {total}',
   'pagination.perPage': '{count} per side',
@@ -517,6 +531,8 @@ export const nbTexts: Required<ComponentTexts> = {
   'picker.tryAgain': 'Prøv igjen',
   'rating.none': 'Ingen vurdering',
   'rating.stars': { one: '{count} stjerne', other: '{count} stjerner' },
+
+  'scrollToEndButton.latest': 'Nyeste',
 
   'searchInput.clear': 'Tøm søket',
 
@@ -657,6 +673,8 @@ export const nnTexts: Required<ComponentTexts> = {
   'listGroup.actions': 'Handlingar',
   'listGroup.more': 'Meir',
 
+  'messageInput.send': 'Send',
+
   'pagination.page': 'Side',
   'pagination.range': '{from} til {to} av {total}',
   'pagination.perPage': '{count} per side',
@@ -672,6 +690,8 @@ export const nnTexts: Required<ComponentTexts> = {
   'picker.tryAgain': 'Prøv igjen',
   'rating.none': 'Inga vurdering',
   'rating.stars': { one: '{count} stjerne', other: '{count} stjerner' },
+
+  'scrollToEndButton.latest': 'Nyaste',
 
   'searchInput.clear': 'Tøm søket',
 

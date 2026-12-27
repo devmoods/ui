@@ -297,6 +297,27 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   what is typed, and focus never goes to a part that is swiped away. When the
   menu can not load, the buttons of a swipe are all there. Touch and keys, in
   Chromium.
+- `tests/floating.spec.ts`: `FloatingBar` and `FloatingButton` stay on one
+  line at the bottom, when the window, a view of `MobileNavigationStack` or an
+  element with a fixed height scrolls, on a page with padding, also when it
+  changes, at its end and on a short page. They keep over a 34px home
+  indicator, follow the direction of the part of the page they are in, and do
+  not cover the last row or a link with focus. A long text does not make the
+  page scroll sideways, and a long button does not push another one under
+  `FloatingButton`. They are away while a text field in the same view has
+  focus, and Tab does not reach them while they fade, but not for a checkbox or
+  a field in the bar, and come back when the keyboard has closed. Focus goes
+  back to them from a field in a sheet, a modal and a drawer. A bar and a field
+  only count together in the same page, view or dialog. The bar is
+  solid for a user who asked for less transparency (Chromium).
+- `tests/message-input.spec.ts`: `MessageInput` grows to its limit and shrinks
+  when the text is sent, and a low limit has room for one line. Its buttons
+  keep focus in the field, also with a tap at the edge of the send button,
+  which is at the end of the line in both directions. Enter that is held down
+  on that button sends once. A promise that fails
+  keeps the text, and the app sees the error. `ScrollToEndButton` can only be
+  reached while it shows, a tinted `Badge` keeps the case, and the chat in the
+  guide follows new messages.
 - `tests/slider.spec.ts`: the colored track of a `Slider` without a `value`
   follows the value when new limits or a new step move it.
 - `tests/modal-stack.spec.ts`: a `Dialog` or `CommandPalette` beside an

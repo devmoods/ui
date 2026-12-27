@@ -134,11 +134,40 @@ const cases = [
     // can give a little more.
     maxGzip: 9.7,
   },
+  // The parts at the bottom of a phone page. The limits are 0.2 to 0.3 KB over
+  // the size on Node 26, as Node 24 in CI can give a little more.
+  {
+    code: "export { FloatingBar } from '@devmoods/ui';",
+    uses: 'dist/FloatingBar.js',
+    without: ['dist/theme.js', 'dist/Button.js', '@ariakit'],
+    maxGzip: 1.7,
+  },
+  {
+    code: "export { FloatingButton } from '@devmoods/ui';",
+    uses: 'dist/FloatingButton.js',
+    without: ['dist/theme.js', '@ariakit'],
+    maxGzip: 6,
+  },
+  // The field, its spinner and the English texts of all components.
+  {
+    code: "export { MessageInput } from '@devmoods/ui';",
+    uses: 'dist/MessageInput.js',
+    without: ['dist/theme.js', 'dist/Button.js', '@ariakit'],
+    maxGzip: 6.9,
+  },
+  // Most of it is the English texts of all components.
+  {
+    code: "export { ScrollToEndButton } from '@devmoods/ui';",
+    uses: 'dist/ScrollToEndButton.js',
+    without: ['dist/theme.js', 'dist/Button.js', '@ariakit'],
+    maxGzip: 3.4,
+  },
   // With DateTimePicker, UploadList, the limits and messages of FileInput,
-  // the options Picker loads from a server, the row actions of ListGroup and
-  // createStackHistory, the full library gzips to ~205.7 KB on Node 26. Node 24
-  // in CI gives about 0.7 KB more.
-  { code: "export * from '@devmoods/ui';", maxGzip: 207 },
+  // the options Picker loads from a server, the row actions of ListGroup,
+  // createStackHistory, and FloatingBar, MessageInput and ScrollToEndButton,
+  // the full library gzips to ~207.4 KB on Node 26. Node 24 in CI gives about
+  // 0.7 KB more.
+  { code: "export * from '@devmoods/ui';", maxGzip: 208.5 },
 ];
 
 // Dependencies are bundled, like in an app, so the check also sees a
