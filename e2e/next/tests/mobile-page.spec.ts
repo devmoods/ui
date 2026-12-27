@@ -747,6 +747,14 @@ test.describe('in a stack that makes room for the keyboard', () => {
 test.describe('with a FloatingBar and a FloatingButton', () => {
   const bar = (page: Page) => page.getByTestId('bar');
   const button = (page: Page) => page.getByRole('button', { name: 'New note' });
+  // Polls, as the page can scroll smoothly, with the bar in place all the way.
+  const expectOverBar = (page: Page) =>
+    expect
+      .poll(async () => {
+        const last = await rectOf(page.getByRole('link', { name: 'Note 40' }));
+        return (await rectOf(bar(page))).top - last.bottom;
+      })
+      .toBeGreaterThan(0);
 
   test.beforeEach(async ({ page }) => {
     await expectCleanHydration(page, '/mobile-page/floating');
@@ -772,9 +780,7 @@ test.describe('with a FloatingBar and a FloatingButton', () => {
     await expectInPlace();
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await expectInPlace();
-    expect((await rectOf(last)).bottom).toBeLessThan(
-      (await rectOf(bar(page))).top,
-    );
+    await expectOverBar(page);
 
     await page.getByRole('button', { name: 'Shorter' }).tap();
     await expect(last).toHaveCount(0);
@@ -813,9 +819,7 @@ test.describe('with a FloatingBar and a FloatingButton', () => {
 
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     await expectInPlace();
-    expect((await rectOf(last)).bottom).toBeLessThan(
-      (await rectOf(bar(page))).top,
-    );
+    await expectOverBar(page);
 
     await page.getByRole('button', { name: 'Shorter' }).tap();
     await expect(last).toHaveCount(0);
