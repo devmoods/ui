@@ -321,17 +321,25 @@ function NewJobSheet({
   const [text, setText] = useState('');
   const [building, setBuilding] = useState(buildings[0]);
   const [isUrgent, setIsUrgent] = useState(false);
-  const [isSaving, setIsSaving] = useState(false);
+  const [status, setStatus] = useState<'editing' | 'saving' | 'saved'>(
+    'editing',
+  );
+  const isEditing = status === 'editing';
   const formId = useId();
 
-  const save = async () => {
-    setIsSaving(true);
-    await wait(900);
-    onAdd({ title: title.trim(), text, building, isUrgent });
-    setIsSaving(false);
+  // Not when it is saved, as the sheet still shows while it slides away.
+  if (isOpen && status === 'saved') {
+    setStatus('editing');
     setTitle('');
     setText('');
     setIsUrgent(false);
+  }
+
+  const save = async () => {
+    setStatus('saving');
+    await wait(900);
+    onAdd({ title: title.trim(), text, building, isUrgent });
+    setStatus('saved');
     onDraft(false);
     onDismiss();
   };
@@ -343,7 +351,7 @@ function NewJobSheet({
       sizes={['medium', 'large']}
       isOpen={isOpen}
       onDismiss={onDismiss}
-      dismissDisabled={isSaving}
+      dismissDisabled={status === 'saving'}
     >
       <Stack
         as="form"
@@ -351,7 +359,7 @@ function NewJobSheet({
         spacing="m"
         onSubmit={(event) => {
           event.preventDefault();
-          if (!isSaving) {
+          if (isEditing) {
             void save();
           }
         }}
@@ -360,7 +368,7 @@ function NewJobSheet({
           label="What is wrong?"
           required
           pattern={hasText}
-          disabled={isSaving}
+          disabled={!isEditing}
           value={title}
           onChange={(event) => {
             setTitle(event.currentTarget.value);
@@ -369,7 +377,7 @@ function NewJobSheet({
         />
         <Select
           label="Building"
-          disabled={isSaving}
+          disabled={!isEditing}
           value={building}
           onChange={(event) => setBuilding(event.currentTarget.value)}
         >
@@ -381,7 +389,7 @@ function NewJobSheet({
           label="More about it"
           multiline
           rows={4}
-          disabled={isSaving}
+          disabled={!isEditing}
           value={text}
           onChange={(event) => {
             setText(event.currentTarget.value);
@@ -390,14 +398,14 @@ function NewJobSheet({
         />
         <Switch
           checked={isUrgent}
-          disabled={isSaving}
+          disabled={!isEditing}
           onChange={(event) => setIsUrgent(event.currentTarget.checked)}
         >
           Urgent
         </Switch>
       </Stack>
       <Modal.Footer>
-        <Button type="submit" form={formId} isPending={isSaving}>
+        <Button type="submit" form={formId} isPending={status === 'saving'}>
           Add job
         </Button>
       </Modal.Footer>

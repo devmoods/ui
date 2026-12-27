@@ -3,6 +3,7 @@ import { BrowserRouter as Router } from 'react-router';
 
 import { App } from './App';
 import { AuthProvider } from './auth';
+import { dark as nativeDark, light as nativeLight } from './nativeApp/themes';
 import {
   DefaultThemeStore,
   GroupByCategoryStore,
@@ -12,6 +13,7 @@ import {
 import { useThemeFonts } from './themeFonts';
 import { getDarkTheme, themes, toThemeKey } from './themes';
 
+import { CircularProgress } from '../CircularProgress';
 import { ErrorBoundary } from '../ErrorBoundary';
 import { LocaleProvider } from '../LocaleProvider';
 import { ThemeProvider } from '../theme';
@@ -21,6 +23,20 @@ const NativeApp = lazy(() =>
   import('./nativeApp/NativeApp').then((module) => ({
     default: module.NativeApp,
   })),
+);
+
+// With the theme, so the page is not white in dark mode while the app loads.
+const nativeAppLoading = (
+  <ThemeProvider
+    theme={nativeLight}
+    darkTheme={nativeDark}
+    allowDarkMode
+    respectDefaultDarkMode
+  >
+    <div style={{ display: 'grid', placeItems: 'center', minHeight: '100svh' }}>
+      <CircularProgress color="var(--colors-primary)" />
+    </div>
+  </ThemeProvider>
 );
 
 function Inner() {
@@ -57,7 +73,7 @@ export function Root() {
   if (/^\/native-app\/?$/.test(window.location.pathname)) {
     return (
       <ErrorBoundary>
-        <Suspense>
+        <Suspense fallback={nativeAppLoading}>
           <NativeApp />
         </Suspense>
       </ErrorBoundary>

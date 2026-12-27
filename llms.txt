@@ -1507,6 +1507,16 @@ function TripsPage({
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const [name, setName] = useState('');
+  const [isAdded, setIsAdded] = useState(false);
+
+  const openForm = () => {
+    // Not when it is added, as the sheet still shows while it slides away.
+    if (isAdded) {
+      setName('');
+      setIsAdded(false);
+    }
+    setIsOpen(true);
+  };
 
   return (
     <MobilePage title="Trips" largeTitle>
@@ -1539,7 +1549,7 @@ function TripsPage({
       <FloatingButton
         icon="+"
         aria-label="New trip"
-        onClick={() => setIsOpen(true)}
+        onClick={openForm}
       />
       <Modal
         title="New trip"
@@ -1551,9 +1561,11 @@ function TripsPage({
           id="new-trip"
           onSubmit={(event) => {
             event.preventDefault();
-            onAdd(name.trim());
-            setName('');
-            setIsOpen(false);
+            if (!isAdded) {
+              onAdd(name.trim());
+              setIsAdded(true);
+              setIsOpen(false);
+            }
           }}
         >
           <Input

@@ -1,6 +1,8 @@
 import { AxeBuilder } from '@axe-core/playwright';
 import { type CDPSession, expect, type Page, test } from '@playwright/test';
 
+import { expectReadableUnderMouse } from './intentCountContrasts';
+
 const row = (page: Page, name: string) =>
   page.locator('[data-dmk-navigation-view]').last().getByText(name).first();
 
@@ -151,27 +153,54 @@ test.describe('on a phone', () => {
   });
 });
 
-test('a job needs a name, also when it is renamed', async ({ page }) => {
+/** Saving waits until the test calls the function this gives. */
+async function holdSaving(page: Page) {
+  await page.addInitScript(() => {
+    const { setTimeout } = window;
+    const held: (() => void)[] = [];
+    // The app takes 900ms to save.
+    const holding = (run: () => void, ms?: number, ...rest: unknown[]) =>
+      ms === 900 ? held.push(run) : setTimeout(run, ms, ...rest);
+    Object.assign(window, {
+      setTimeout: holding,
+      finishSaving: () => held.splice(0).forEach((run) => run()),
+    });
+  });
+
+  return () =>
+    page.evaluate(() =>
+      (window as unknown as { finishSaving: () => void }).finishSaving(),
+    );
+}
+
+test('a new job needs a name, and is saved once with what the form shows', async ({
+  page,
+}) => {
+  const finishSaving = await holdSaving(page);
   await page.goto('/native-app');
   await page.getByRole('button', { name: 'New job' }).click();
   const sheet = page.getByRole('dialog', { name: 'New job' });
   const title = sheet.getByLabel('What is wrong?');
+  const add = sheet.getByRole('button', { name: 'Add job' });
+
   await title.fill('   ');
-  await sheet.getByRole('button', { name: 'Add job' }).click();
+  await add.click();
 
   expect(
     await title.evaluate((el: HTMLInputElement) => el.validity.valid),
   ).toBe(false);
-  await expect(sheet).toBeVisible();
 
   await title.fill(' The gate is stuck ');
   await sheet.getByText('Urgent').click();
-  await expect(sheet.getByLabel('Urgent')).toBeChecked();
-  await sheet.getByRole('button', { name: 'Add job' }).click();
+  await add.click();
 
-  // What is saved can not be changed on the way.
+  // It can not be changed on the way.
   await expect(title).toBeDisabled();
+  await expect(sheet.getByLabel('Building')).toBeDisabled();
+  await expect(sheet.getByLabel('More about it')).toBeDisabled();
   await expect(sheet.getByLabel('Urgent')).toBeDisabled();
+
+  await finishSaving();
   await expect(sheet).toBeHidden();
 
   const added = page
@@ -179,25 +208,154 @@ test('a job needs a name, also when it is renamed', async ({ page }) => {
     .filter({ has: page.getByRole('button', { name: 'The gate is stuck' }) });
   await expect(added).toHaveCount(1);
   await expect(added.getByText('Urgent')).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: 'The gate is stuck', exact: true }),
+  ).toBeVisible();
+});
 
-  await page
-    .getByRole('button', { name: 'The gate is stuck', exact: true })
-    .click();
+test('the new job form is not empty while it closes, but the next time', async ({
+  page,
+}) => {
+  const finishSaving = await holdSaving(page);
+  await page.goto('/native-app');
+  await page.getByRole('button', { name: 'New job' }).click();
+  const sheet = page.getByRole('dialog', { name: 'New job' });
+  const title = sheet.getByLabel('What is wrong?');
+
+  // A draft is kept.
+  await title.fill('The gate is stuck');
+  await sheet.getByRole('button', { name: 'Close' }).click();
+  await expect(sheet).toBeHidden();
+  await page.getByRole('button', { name: 'New job, you have a draft' }).click();
+
+  await expect(title).toHaveValue('The gate is stuck');
+
+  // What the field shows when the closing animation starts.
+  await sheet.evaluate((dialog) => {
+    const field = dialog.querySelector('input')!;
+    new MutationObserver(() => {
+      if (!dialog.hasAttribute('data-enter')) {
+        document.body.dataset.shownWhileClosing ??= field.value;
+      }
+    }).observe(dialog, { attributeFilter: ['data-enter'] });
+  });
+  await sheet.getByRole('button', { name: 'Add job' }).click();
+  await expect(title).toBeDisabled();
+  await finishSaving();
+  await expect(sheet).toBeHidden();
+
+  await expect(page.locator('body')).toHaveAttribute(
+    'data-shown-while-closing',
+    'The gate is stuck',
+  );
+
+  await page.getByRole('button', { name: 'New job', exact: true }).click();
+
+  await expect(title).toHaveValue('');
+  await expect(title).toBeEnabled();
+});
+
+test('a job keeps its name when the new one is only spaces', async ({
+  page,
+}) => {
+  await page.goto('/native-app#job/1');
   await page.getByRole('button', { name: 'More', exact: true }).last().click();
   await page.getByRole('button', { name: 'Rename' }).click();
   const prompt = page.getByRole('dialog', { name: 'Name of the job' });
-  await prompt.getByRole('textbox').fill('  ');
+  const name = prompt.getByRole('textbox');
+
+  await name.fill('  ');
   await prompt.getByRole('button', { name: 'Rename' }).click();
 
+  expect(await name.evaluate((el: HTMLInputElement) => el.validity.valid)).toBe(
+    false,
+  );
   await expect(prompt).toBeVisible();
 
-  await prompt.getByRole('textbox').fill('The gate is open');
+  await name.fill(' The gate is open ');
   await prompt.getByRole('button', { name: 'Rename' }).click();
 
   await expect(
-    page.getByRole('heading', { name: 'The gate is open' }).first(),
+    page
+      .getByRole('heading', { name: 'The gate is open', exact: true })
+      .first(),
   ).toBeVisible();
 });
+
+test('a field that gets focus in a low window is not behind the footer', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto('/native-app');
+  await page.getByRole('button', { name: 'New job' }).click();
+  const sheet = page.getByRole('dialog', { name: 'New job' });
+  const field = sheet.getByLabel('More about it');
+  await sheet.getByLabel('Building').focus();
+
+  await page.keyboard.press('Tab');
+
+  await expect(field).toBeFocused();
+  // The room around it, with 3px for the focus ring.
+  const room = () =>
+    sheet.evaluate((dialog) => {
+      const rect = dialog.querySelector('textarea')!.getBoundingClientRect();
+      const footer = dialog
+        .querySelector('button[type="submit"]')!
+        .parentElement!.getBoundingClientRect();
+      const header = dialog.querySelector('header')!.getBoundingClientRect();
+      return Math.min(rect.top - header.bottom, footer.top - rect.bottom) - 3;
+    });
+  await expect.poll(room).toBeGreaterThanOrEqual(0);
+});
+
+test('the page is dark while the app loads', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(/\/NativeApp-[^/]*\.js$/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  const themeColor = () =>
+    page.locator('meta[name="theme-color"]').first().getAttribute('content');
+
+  await page.goto('/native-app', { waitUntil: 'commit' });
+
+  await expect(page.getByRole('progressbar')).toBeVisible();
+  expect(await background(page, 'html')).toBe(colors.dark.base);
+  const loadingColor = await themeColor();
+  expect(loadingColor).not.toBe('#ffffff');
+
+  release();
+  await expect(
+    page.getByRole('heading', { name: 'Jobs' }).first(),
+  ).toBeVisible();
+
+  await expect.poll(() => background(page, 'html')).toBe(colors.dark.base);
+  expect(await themeColor()).toBe(loadingColor);
+});
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`a count that needs you is readable under a mouse, ${colorScheme}`, async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, 'A phone has no hover.');
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+    await page.goto('/native-app');
+    await expect
+      .poll(() => background(page, 'html'))
+      .toBe(colors[colorScheme].base);
+
+    await expectReadableUnderMouse(
+      page,
+      page.getByRole('radiogroup', { name: 'Filter' }).first(),
+      1,
+    );
+  });
+}
 
 test('the note to the shop stays with its job', async ({ page }) => {
   await page.goto('/native-app#job/1/materials');
