@@ -259,8 +259,11 @@ test('an app on the home screen of an iPhone has all pages in one entry', async 
   expect(await entriesInBrowser()).toBe(1);
   await expect(swipeBack).toHaveAttribute('data-swipe-back', 'true');
 
-  // The browser makes an entry for this one, so iOS has its swipe again.
-  await app.getByRole('link', { name: 'Plain link' }).click();
+  // The browser makes an entry for this one, as for a plain link. So iOS has
+  // its swipe again.
+  await app.evaluate(() => {
+    window.location.hash = '#item/link';
+  });
   await expectPages(app, '#item/link');
   await expect(swipeBack).toHaveAttribute('data-swipe-back', 'false');
 
@@ -268,9 +271,10 @@ test('an app on the home screen of an iPhone has all pages in one entry', async 
   await expectPages(app, '#item/link', '#item/e');
   expect(await entriesInBrowser()).toBe(3);
 
-  await app.goBack();
+  // Not `goBack`: Firefox skips the entries that no click made.
+  await app.evaluate(() => window.history.back());
   await expectPages(app, '#item/link');
 
-  await app.goBack();
+  await app.evaluate(() => window.history.back());
   await expectPages(app, '#item/b', '#item/b/c');
 });

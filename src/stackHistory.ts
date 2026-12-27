@@ -155,9 +155,9 @@ function hasEntryBefore() {
     return false;
   }
 
-  // It does not have the entries of other sites, like a page to log in, or
-  // those of an iframe. Then we can not know where they are. An older browser
-  // does not have it at all.
+  // `navigation` leaves out the entries of other sites, like a page to log in,
+  // and those of an iframe. Then we can not know if they are before this one.
+  // An older browser does not have `navigation` at all.
   const hasAll = navigation?.entries().length === history.length;
   return !hasAll || navigation.canGoBack;
 }
@@ -313,6 +313,11 @@ export function createStackHistory({
       hash === state.path &&
       (!saved || markOf(saved) === seen)
     ) {
+      // An iframe, or other code, can have made an entry for the same URL.
+      const swipeBack = isSingle();
+      if (swipeBack !== state.swipeBack) {
+        state = { ...state, swipeBack };
+      }
       return;
     }
 

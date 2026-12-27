@@ -133,7 +133,6 @@ export default function Page() {
       <button type="button" hidden onClick={() => router.refresh()}>
         Refresh
       </button>
-      <a href="#item/link">Plain link</a>
       <output hidden data-swipe-back={swipeBack}>
         {JSON.stringify({ path, entries: entries.map((entry) => entry.path) })}
       </output>

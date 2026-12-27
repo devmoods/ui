@@ -923,6 +923,39 @@ describe('singleEntry', () => {
     },
   );
 
+  test('the swipe goes away when an iframe makes an entry', () => {
+    stubEntries();
+    const history = create();
+    history.open('#a');
+    const { entries } = history.getState();
+
+    stubEntries({ unseen: 1 });
+    const state = history.getState();
+
+    expect(state).toMatchObject({ path: '#a', swipeBack: false });
+    expect(state.entries).toBe(entries);
+    expect(history.getState()).toBe(state);
+  });
+
+  test('a page is not opened when the browser refuses, and can be tried again', () => {
+    stubEntries();
+    const history = create();
+    history.open('#a');
+    const state = history.getState();
+    // Safari does this after 100 calls in 10 seconds.
+    const error = new DOMException('Too many calls', 'SecurityError');
+    vi.spyOn(window.history, 'replaceState').mockImplementationOnce(() => {
+      throw error;
+    });
+
+    expect(() => history.open('#b')).toThrow(error);
+    expect(history.getState()).toBe(state);
+
+    history.open('#b');
+
+    expect(paths(history)).toEqual(['#a', '#b']);
+  });
+
   test('the swipe is back when the user goes back from a plain link', async () => {
     stubEntries();
     const history = create();
