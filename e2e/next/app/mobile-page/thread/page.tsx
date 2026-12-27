@@ -9,6 +9,11 @@ import {
 } from '@devmoods/ui';
 import { useRef, useState } from 'react';
 
+// Has nothing to show now, but React can not tell that to the page.
+function Status() {
+  return null;
+}
+
 // ScrollToEndButton over the messages, with what useStickToEnd knows.
 export default function Page() {
   const [messages, setMessages] = useState(() =>
@@ -22,6 +27,7 @@ export default function Page() {
     <MobilePage
       title="Ingrid Moe"
       scroll="content"
+      start={<Status />}
       end={<Button onClick={add}>Get one</Button>}
       toolbar={<MessageInput aria-label="Message" onSubmit={add} />}
     >

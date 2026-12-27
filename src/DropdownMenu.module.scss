@@ -15,9 +15,14 @@
   min-width: 200px;
   background: var(--colors-surface);
   color: var(--colors-primary-text);
-  box-shadow: var(--shadows-elevation1);
+  box-shadow: var(--dropdown-menu-shadow, var(--shadows-elevation1));
   border: var(--borders-width) var(--borders-style) var(--colors-border);
-  border-radius: 4px;
+  border-radius: var(--dropdown-menu-radius, 4px);
+  // Inside the border.
+  --DropdownMenu-corner: max(
+    0px,
+    var(--dropdown-menu-radius, 0px) - var(--borders-width)
+  );
   // A long menu, or one on a phone held sideways, scrolls. The page under it
   // does not. Overflow also keeps the rounded corners.
   overflow-x: hidden;
@@ -30,7 +35,7 @@
 }
 
 .listItem {
-  padding: 12px;
+  padding: var(--dropdown-menu-item-padding, 12px);
   // Like the menu items in global.scss, also without global.css: no zoom
   // on a fast tap, and no text selection on a long press.
   touch-action: manipulation;
@@ -40,7 +45,7 @@
   overflow-wrap: anywhere;
   position: relative;
   cursor: var(--cursor-pointer);
-  font-size: 90%;
+  font-size: var(--dropdown-menu-item-font-size, 90%);
   background: var(--colors-surface);
   color: var(--colors-primary-text);
   border: 0;
@@ -66,8 +71,26 @@
   border: 0;
 }
 
+// Follows the round corners of the menu, or they cut the focus ring.
+.listItem:first-child {
+  border-top-left-radius: var(--DropdownMenu-corner);
+  border-top-right-radius: var(--DropdownMenu-corner);
+}
+
+.listItem:last-child {
+  border-bottom-left-radius: var(--DropdownMenu-corner);
+  border-bottom-right-radius: var(--DropdownMenu-corner);
+}
+
+// Ariakit sets it when focus comes from the keyboard, and not from the mouse.
+.listItem[data-focus-visible] {
+  box-shadow: var(--dropdown-menu-item-focus-shadow, none);
+  outline: var(--focus-ring-width) solid transparent;
+}
+
 .listItem[data-intent='danger'] {
-  color: var(--colors-danger-text);
+  // Set while the row is active.
+  color: var(--DropdownMenu-danger, var(--colors-danger-text));
 }
 
 .listItem[aria-disabled='true'] {
@@ -86,16 +109,24 @@
 .listItem:focus,
 .listItem:focus-visible,
 .listItem:not([aria-disabled='true']):active:not(#{$dragged}) {
-  background: var(--colors-gray-10);
-  font-weight: 600;
+  background: var(
+    --dropdown-menu-item-active-background,
+    var(--colors-gray-10)
+  );
+  font-weight: var(--dropdown-menu-item-active-font-weight, 600);
+  --DropdownMenu-danger: var(--dropdown-menu-item-active-danger-text);
   border-color: transparent;
 }
 
 // Only with a mouse, or the style stays after a tap.
 @media (hover: hover) {
   .listItem:not([aria-disabled='true']):hover {
-    background: var(--colors-gray-10);
-    font-weight: 600;
+    background: var(
+      --dropdown-menu-item-active-background,
+      var(--colors-gray-10)
+    );
+    font-weight: var(--dropdown-menu-item-active-font-weight, 600);
+    --DropdownMenu-danger: var(--dropdown-menu-item-active-danger-text);
     border-color: transparent;
   }
 }

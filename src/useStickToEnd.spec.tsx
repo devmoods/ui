@@ -324,6 +324,31 @@ test('follows again when it was cleared, and fills up', () => {
   expect(area().scrollTop).toBe(500);
 });
 
+test('stays where the user reads when the text is replaced in one go', async () => {
+  const { rerender } = render(<Log>Hello</Log>);
+  scrollTo(300);
+
+  contentHeight = 600;
+  rerender(<Log>Hello again</Log>);
+  await act(async () => {});
+
+  expect(area().scrollTop).toBe(300);
+  expect(reading()).toBe(true);
+});
+
+test('follows again when the new text is so short that the place is its end', async () => {
+  const { rerender } = render(<Log>Hello</Log>);
+  scrollTo(300);
+
+  contentHeight = 400;
+  rerender(<Log>Hi</Log>);
+  await act(async () => {});
+  expect(reading()).toBe(false);
+
+  resize(600);
+  expect(area().scrollTop).toBe(500);
+});
+
 test('remembers what it did while it was hidden', () => {
   render(<Log>Hello</Log>);
 

@@ -163,6 +163,11 @@
   flex: none;
   align-items: center;
   max-width: 60%;
+
+  // What the app put there can render nothing, and must not leave a gap.
+  &:empty {
+    display: none;
+  }
 }
 
 .back {
@@ -188,6 +193,13 @@
   svg {
     width: 27px;
     height: 27px;
+  }
+
+  // The cross fills less of its icon than the arrow, and its lines are
+  // thinner. This makes it look as big.
+  &[data-icon='close'] svg {
+    width: 40px;
+    height: 40px;
   }
 
   &:dir(rtl) svg {
