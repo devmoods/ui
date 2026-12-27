@@ -132,16 +132,17 @@ export function useQuery<T>(
     [key],
   );
 
-  // The request starts in an effect, so `result.loading` is false in the
-  // render before it: on the server, in the first browser render and when
-  // the inputs change. A key with no request started yet is loading too.
-  // Set in the same effect pass as the start, so it adds no render.
-  const [startedKey, setStartedKey] = useState<string | null>(null);
   // The request that `refetchInterval` started, and the error from before it.
   const [background, setBackground] = useState<{
     key: string;
     error: Error | null;
   } | null>(null);
+
+  // The request starts in an effect, so `result.loading` is false in the
+  // render before it: on the server, in the first browser render and when
+  // the inputs change. A key with no request started yet is loading too.
+  // Set in the same effect pass as the start, so it adds no render.
+  const [startedKey, setStartedKey] = useState<string | null>(null);
   useEffect(() => {
     setStartedKey(key);
     return () => {

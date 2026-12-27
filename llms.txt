@@ -3761,6 +3761,8 @@ export function MessageList({ onSave }: { onSave: () => void }) {
   value, and after the last one, back to the first.
 - `useInterval(callback, delay)` and `useTimeout(callback, delay)` call
   the latest `callback`. A `delay` of `null` stops them.
+  To load data again, use `refetchInterval` instead. See "Keep data
+  fresh".
 - `useThrottle(value, ms)` gives `value`, changed at most once every `ms`.
   Use it for things that change all the time, like the scroll position.
 - `useDebounce(value, ms)` gives `value` once it has stayed the same for
