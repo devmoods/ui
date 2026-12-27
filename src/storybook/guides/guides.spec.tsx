@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 
@@ -6,6 +6,11 @@ import { guides } from '.';
 
 import { InviteForm } from './examples/InviteForm';
 import { Orders, type Order } from './examples/Orders';
+import {
+  clearProducts,
+  ProductDetails,
+  type Product,
+} from './examples/ProductDetails';
 import { ProjectActions } from './examples/ProjectActions';
 import { GuidePage } from './GuidePage';
 
@@ -246,6 +251,87 @@ describe('the orders', () => {
     render(<Orders shopId="1" getOrders={() => Promise.resolve([])} />);
 
     expect(await screen.findByText('No orders yet')).toBeVisible();
+  });
+});
+
+describe('the product', () => {
+  const cup: Product = { id: 'cup', name: 'Coffee cup', stock: 12 };
+
+  // Opens the page and closes it again, so its answer is the last one.
+  async function visit() {
+    const { unmount } = render(
+      <ProductDetails id="cup" getProduct={() => Promise.resolve(cup)} />,
+    );
+    await screen.findByText('12 in stock');
+    unmount();
+  }
+
+  afterEach(() => {
+    clearProducts();
+  });
+
+  test('shows the last answer when it opens again, and then the new one', async () => {
+    await visit();
+    let answer!: (product: Product) => void;
+    const getProduct = () =>
+      new Promise<Product>((resolve) => {
+        answer = resolve;
+      });
+
+    render(<ProductDetails id="cup" getProduct={getProduct} />);
+
+    expect(screen.getByText('12 in stock')).toBeVisible();
+
+    await act(async () => answer({ ...cup, stock: 11 }));
+
+    expect(screen.getByText('11 in stock')).toBeVisible();
+    expect(screen.queryByText('12 in stock')).toBeNull();
+  });
+
+  test('keeps the last answer when the new request fails', async () => {
+    await visit();
+
+    render(
+      <ProductDetails
+        id="cup"
+        getProduct={() => Promise.reject(new Error('Down'))}
+      />,
+    );
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Could not load the product',
+    );
+    expect(screen.getByText('12 in stock')).toBeVisible();
+  });
+
+  test('never saves an answer under another id', async () => {
+    const pending = () => new Promise<Product>(() => {});
+    const getProduct = (id: string) =>
+      id === 'cup' ? Promise.resolve(cup) : pending();
+    const { rerender, unmount } = render(
+      <ProductDetails id="cup" getProduct={getProduct} />,
+    );
+    await screen.findByText('Coffee cup');
+
+    rerender(<ProductDetails id="lamp" getProduct={getProduct} />);
+
+    expect(screen.queryByText('Coffee cup')).toBeNull();
+
+    unmount();
+    render(<ProductDetails id="lamp" getProduct={pending} />);
+
+    expect(screen.queryByText('Coffee cup')).toBeNull();
+  });
+
+  test('shows nothing old after a logout', async () => {
+    await visit();
+    clearProducts();
+
+    render(
+      <ProductDetails id="cup" getProduct={() => new Promise(() => {})} />,
+    );
+
+    expect(screen.queryByText('Coffee cup')).toBeNull();
   });
 });
 

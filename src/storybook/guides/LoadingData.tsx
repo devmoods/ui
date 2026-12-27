@@ -3,6 +3,8 @@ import { Link } from 'react-router';
 
 import { Orders, type Order } from './examples/Orders';
 import ordersSource from './examples/Orders.tsx?raw';
+import { ProductDetails } from './examples/ProductDetails';
+import productDetailsSource from './examples/ProductDetails.tsx?raw';
 import { wait } from './fakeServer';
 import { ComponentLink, Example, Points, Prose, Section } from './Guide';
 
@@ -42,6 +44,41 @@ function OrdersDemo() {
       <Example file="Orders.tsx" source={ordersSource}>
         {/* A new instance, so it starts without the orders from before. */}
         <Orders key={answer} shopId={answer} getOrders={getOrders} />
+      </Example>
+    </>
+  );
+}
+
+const productNames = { cup: 'Coffee cup', lamp: 'Desk lamp' };
+
+type ProductId = keyof typeof productNames;
+
+let stock = 240;
+
+// One is sold between each answer, so the new answer can be seen.
+async function getProduct(id: string) {
+  await wait(1200);
+  stock--;
+  return { id, name: productNames[id as ProductId], stock };
+}
+
+function ProductDemo() {
+  const [id, setId] = useState<ProductId>('cup');
+
+  return (
+    <>
+      <SegmentedControl
+        aria-label="Product"
+        value={id}
+        onChange={setId}
+        options={[
+          { value: 'cup', label: productNames.cup },
+          { value: 'lamp', label: productNames.lamp },
+        ]}
+      />
+      <Example file="ProductDetails.tsx" source={productDetailsSource}>
+        {/* A new instance, like when a router opens another page. */}
+        <ProductDetails key={id} id={id} getProduct={getProduct} />
       </Example>
     </>
   );
@@ -103,6 +140,31 @@ export function Content() {
             after each answer, pauses while the page is hidden, and does not set{' '}
             <code>loading</code>. Show an <code>error</code> next to the data
             then, so one failed request does not hide the list.
+          </li>
+        </Points>
+      </Section>
+
+      <Section title="Show the last answer when a page opens again">
+        <Prose>
+          <code>useQuery</code> forgets its data when the page closes. To show
+          something at once the next time, keep the last answers in a{' '}
+          <code>Map</code>. Open both products, and then the first one again.
+          The old number shows at once, and the new one comes after.
+        </Prose>
+        <ProductDemo />
+        <Points>
+          <li>
+            Empty the <code>Map</code> when the user logs out, or the next user
+            can see the data.
+          </li>
+          <li>
+            Delete an answer when you change it on another page, or the old one
+            shows for a moment.
+          </li>
+          <li>
+            Use <a href="https://tanstack.com/query/latest">TanStack Query</a>{' '}
+            instead when components share requests, when a change must show in
+            many places, or when there are too many answers to keep them all.
           </li>
         </Points>
       </Section>

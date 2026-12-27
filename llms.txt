@@ -339,7 +339,9 @@ export function LinkButton({
    `useRadioGroupState`, `useCheckboxGroupState`, `useCounterState`,
    `useSliderState`, `useRatingState`, `useModal`.
 9. Use `useQuery` for loading data and `useMutation` for changing it. Keep
-   the function you give `useQuery` free of side effects.
+   the function you give `useQuery` free of side effects. When the app needs
+   a shared cache, use TanStack Query (see "Show the last answer when a page
+   opens again").
 10. Before shipping, check the app in dark mode and at phone width (390px).
 
 ## Layout
@@ -4432,6 +4434,115 @@ export function ImportStatus({ id }: { id: string }) {
   stop for good, change `refetchInterval` to `false`.
 - A new time starts the wait again. Keep it the same between renders, or
   change it only when the data does.
+
+### Show the last answer when a page opens again
+
+`useQuery` keeps its data in the component, so a page that opens again
+starts empty and shows a spinner. To show something at once, keep the last
+answers in a `Map` outside the component. The old answer shows in the first
+render, and the new one replaces it when it comes.
+
+```tsx
+import {
+  Card,
+  CircularProgress,
+  LoadError,
+  Loader,
+  Stack,
+  useQuery,
+} from '@devmoods/ui';
+import { useEffect } from 'react';
+
+interface Product {
+  id: string;
+  name: string;
+  stock: number;
+}
+
+// One Map for each kind of data, so two kinds never mix.
+const lastProducts = new Map<string, Product>();
+
+/** Call this when the user logs out. */
+export function clearProducts() {
+  lastProducts.clear();
+}
+
+function useProduct(id: string) {
+  const { data, ...query } = useQuery(
+    async (signal) => {
+      const response = await fetch(`/api/products/${id}`, { signal });
+      if (!response.ok) {
+        throw new Error(`Loading failed: ${response.status}`);
+      }
+      return (await response.json()) as Product;
+    },
+    [id],
+    // Without this, `data` can be another product for a moment.
+    { keepData: false },
+  );
+
+  useEffect(() => {
+    if (data != null) {
+      lastProducts.set(id, data);
+    }
+  }, [id, data]);
+
+  return { ...query, data: data ?? lastProducts.get(id) ?? null };
+}
+
+export function ProductDetails({ id }: { id: string }) {
+  const product = useProduct(id);
+
+  return (
+    <Stack spacing="m">
+      {product.lastError && (
+        <LoadError
+          size="s"
+          title="Could not load the product"
+          onRetry={product.refetch}
+          isPending={product.loading}
+        />
+      )}
+      {product.data && (
+        <Card
+          title={product.data.name}
+          description={`${product.data.stock} in stock`}
+        />
+      )}
+      {product.loading && !product.data && !product.lastError && (
+        <Loader delay={300}>
+          <CircularProgress />
+        </Loader>
+      )}
+    </Stack>
+  );
+}
+```
+
+- `loading` is true also while the old answer shows. Show the spinner only
+  when there is no `data`.
+- Always pass `{ keepData: false }` here. Without it, the answer for the old
+  `id` is saved under the new one.
+- The key of the `Map` must hold all of `deps`. With more than one, use
+  `JSON.stringify([shopId, page])`.
+- Empty the `Map` on logout, after the pages that use it have closed. If
+  not, the next user can see the data. A full reload of the page empties it
+  too.
+- When another page changes the product, delete it from the `Map` there, or
+  the old answer shows for a moment.
+- When the new request fails, the old answer stays. Show the error above it,
+  as here.
+- Do not use it where an old answer can do harm, like a price the user is
+  about to pay.
+- Save in an effect, as here, and not while rendering. Effects do not run
+  on the server, so users never share answers there.
+
+This is enough for a few pages. The `Map` keeps every answer until the page
+is reloaded, and two components that ask for the same thing send two
+requests. Use [TanStack Query](https://tanstack.com/query/latest) in place
+of `useQuery` when components share requests, when a change must show in
+many places at once, or when there are too many answers to keep them all.
+The components in this library work with any way to load data.
 
 ### Search as the user types
 
