@@ -37,6 +37,9 @@ runs the tests. Arguments go to `playwright test`, like
   load, so a chunk that comes after load is not searched.
 - `tests/sparkline.spec.ts` checks that a narrow Sparkline fits all its bars,
   and shows the day under the pointer or finger.
+- `tests/nativeApp.spec.ts` uses the made-up app at `/native-app` with touch:
+  swipes back from a row, a filter that scrolls and the chat, sheets over a
+  page, and the colors and corners of `nativeLook`, light and dark.
 - `tests/mobilePage.spec.ts` checks that the button in the navigation story
   scrolls only that page, and that the subtitle in the see-through bar has
   4.5:1 contrast over black and white content.

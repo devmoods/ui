@@ -1,0 +1,11 @@
+.phone {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 392px;
+  height: 780px;
+  max-height: 85vh;
+  max-height: 85svh;
+  border: 1px solid var(--colors-border);
+  border-radius: 28px;
+}

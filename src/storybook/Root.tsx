@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter as Router } from 'react-router';
 
 import { App } from './App';
@@ -15,6 +16,12 @@ import { ErrorBoundary } from '../ErrorBoundary';
 import { LocaleProvider } from '../LocaleProvider';
 import { ThemeProvider } from '../theme';
 import { ToastProvider } from '../Toast';
+
+const NativeApp = lazy(() =>
+  import('./nativeApp/NativeApp').then((module) => ({
+    default: module.NativeApp,
+  })),
+);
 
 function Inner() {
   const themeKey = toThemeKey(DefaultThemeStore.useValue());
@@ -45,6 +52,18 @@ function Inner() {
 }
 
 export function Root() {
+  // The demo of a phone app has the whole page, and a theme of its own. The
+  // NativeApp story shows it in a frame.
+  if (/^\/native-app\/?$/.test(window.location.pathname)) {
+    return (
+      <ErrorBoundary>
+        <Suspense>
+          <NativeApp />
+        </Suspense>
+      </ErrorBoundary>
+    );
+  }
+
   return (
     <ErrorBoundary>
       <DefaultThemeStore.Provider>
