@@ -770,7 +770,8 @@ export function useSwipeToClose({
       const isEarly =
         current.winsOverScroll &&
         Math.max(Math.abs(dx), Math.abs(dy)) >= EARLY_START_DISTANCE;
-      if (waitForSwipe && !isSure && !isEarly) {
+      const waits = waitForSwipe || current.winsOverScroll;
+      if (waits && !isSure && !isEarly) {
         return;
       }
       // A panel that can grow does that before its content scrolls.

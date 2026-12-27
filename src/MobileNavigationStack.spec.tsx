@@ -507,6 +507,47 @@ test('a carousel keeps its drags, but a swipe back from the edge goes over it', 
   expect(onBack).toHaveBeenCalledTimes(1);
 });
 
+test.each(['edge', 'screen'] as const)(
+  'a scroll up can start at the edge over a carousel, with swipeArea %s',
+  (swipeArea) => {
+    const photos = {
+      key: 'photos',
+      content: <div style={{ overflowX: 'auto' }}>Carousel</div>,
+    };
+    render(
+      <MobileNavigationStack
+        views={[list, photos]}
+        onBack={vi.fn()}
+        swipeBack
+        swipeArea={swipeArea}
+      />,
+    );
+    const carousel = screen.getByText('Carousel');
+    Object.defineProperty(carousel, 'scrollWidth', { value: 500 });
+    const at = (x: number, y: number) => ({
+      ...pointer,
+      clientX: x,
+      clientY: y,
+    });
+    // Says if the browser can scroll.
+    const moveTo = (x: number, y: number) => {
+      fireEvent.pointerMove(carousel, at(x, y));
+      return fireEvent.touchMove(carousel, { cancelable: true });
+    };
+
+    fireEvent.pointerDown(carousel, at(5, 200));
+
+    // A bit to the side first, and then up.
+    expect(moveTo(6, 200)).toBe(true);
+    expect(moveTo(8, 180)).toBe(true);
+
+    fireEvent.pointerUp(carousel, at(8, 180));
+    fireEvent.pointerDown(carousel, at(5, 200));
+
+    expect(moveTo(10, 200)).toBe(false);
+  },
+);
+
 test('a cancelled drag does not swallow the next ordinary tap', async () => {
   const user = userEvent.setup();
   const onBack = vi.fn();

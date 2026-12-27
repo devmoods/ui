@@ -1535,25 +1535,34 @@ test('a swipe can leave the other way and small moves to the content', () => {
   expect(capture).toHaveBeenCalledOnce();
 });
 
-test('a drag that goes before a scroll is taken early, but not at the first pixel', () => {
-  render(<Page onClose={vi.fn()} waitForSwipe winsOverScroll={() => true} />);
-  const panel = screen.getByTestId('panel');
-  const canScroll = () => fireEvent.touchMove(panel, { cancelable: true });
-  setWidth(panel, 400);
+test.each([{ waitForSwipe: true }, { waitForSwipe: false }])(
+  'a drag that goes before a scroll is taken early, but not at the first pixel, $waitForSwipe',
+  ({ waitForSwipe }) => {
+    render(
+      <Page
+        onClose={vi.fn()}
+        waitForSwipe={waitForSwipe}
+        winsOverScroll={() => true}
+      />,
+    );
+    const panel = screen.getByTestId('panel');
+    const canScroll = () => fireEvent.touchMove(panel, { cancelable: true });
+    setWidth(panel, 400);
 
-  // A finger that lands a bit to the side, and then scrolls down.
-  down(panel);
-  move(panel, 202, 201);
+    // A finger that lands a bit to the side, and then scrolls down.
+    down(panel);
+    move(panel, 202, 201);
 
-  expect(canScroll()).toBe(true);
+    expect(canScroll()).toBe(true);
 
-  move(panel, 203, 215);
+    move(panel, 203, 215);
 
-  expect(canScroll()).toBe(true);
+    expect(canScroll()).toBe(true);
 
-  up(panel);
-  down(panel);
-  move(panel, 205);
+    up(panel);
+    down(panel);
+    move(panel, 205);
 
-  expect(canScroll()).toBe(false);
-});
+    expect(canScroll()).toBe(false);
+  },
+);
