@@ -28,8 +28,8 @@
   // The same when it is the page itself that scrolls, or else 0.
   --FloatingPlace-scrollPadding: 0px;
   // The height of the toolbar of a MobilePage, which it is lifted over. The
-  // component sets it to 0 when something in the page scrolls, and not the
-  // page, as the toolbar does not cover that.
+  // page sets it to 0 when its content scrolls, as the toolbar does not cover
+  // that.
   --FloatingPlace-toolbar: var(--MobilePage-toolbar, 0px);
   // From the bottom of the screen to where the room starts. More than the
   // room when the page has a lot of padding.

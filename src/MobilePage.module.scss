@@ -309,6 +309,9 @@
     var(--MobilePage-safeLeft);
   overflow: clip;
 
+  // It ends over the toolbar, so a FloatingBar in it is not lifted.
+  --MobilePage-toolbar: 0px;
+
   // The room is made, so what is in here must not make it again.
   > * {
     --safe-area-top: 0px;

@@ -845,6 +845,32 @@ test.describe('with a FloatingBar and a FloatingButton', () => {
   }
 });
 
+test('a FloatingBar in a list over the toolbar is at the bottom of the list', async ({
+  page,
+}) => {
+  await expectCleanHydration(page, '/mobile-page/floating-list');
+  const list = page.getByTestId('list');
+
+  for (const top of [0, 300, 10_000]) {
+    await list.evaluate(
+      (el, y) => el.scrollTo({ top: y, behavior: 'instant' }),
+      top,
+    );
+
+    await expect
+      .poll(
+        async () =>
+          (await rectOf(list)).bottom -
+          (await rectOf(page.getByTestId('bar'))).bottom,
+      )
+      .toBeCloseTo(16, 0);
+  }
+
+  // At the end, where the last row is clear of it.
+  const last = await rectOf(page.getByText('Note 40'));
+  expect(last.bottom).toBeLessThan((await rectOf(page.getByTestId('bar'))).top);
+});
+
 test('the Latest button shows when the user has scrolled up, and goes to the end', async ({
   page,
 }) => {
