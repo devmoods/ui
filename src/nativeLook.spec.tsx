@@ -50,6 +50,50 @@ test('an app can still have tokens of its own in the new groups', () => {
   });
 });
 
+test('the new groups take what an app had there before', () => {
+  interface AppFields {
+    labelGap: string;
+  }
+  interface AppPage {
+    headerGap: string;
+  }
+  const ownFields: AppFields = { labelGap: '4px' };
+  const ownPage: AppPage = { headerGap: '8px' };
+  const theme = createTheme({ fields: ownFields, mobilePage: ownPage });
+  // Also a test that they compile without a cast.
+  const labelGap: string = theme.tokens.fields.labelGap;
+  const headerGap: string = theme.tokens.mobilePage.headerGap;
+
+  expect([labelGap, headerGap]).toEqual(['4px', '8px']);
+  expect(getThemeVariables(theme)).toMatchObject({
+    'fields-label-gap': '4px',
+    'mobile-page-header-gap': '8px',
+  });
+});
+
+test.each([0, false, 'wide'])(
+  'one value and not a group is kept too: %s',
+  (value) => {
+    const theme = createTheme({ fields: value, mobilePage: value });
+
+    expect(getThemeVariables(theme)).toMatchObject({
+      fields: value,
+      'mobile-page': value,
+      'colors-forms-padding': '10px',
+    });
+  },
+);
+
+test('only CSS values in fields change the form tokens', () => {
+  const theme = createTheme({ fields: { padding: 0, radius: 8, shadow: {} } });
+
+  expect(theme.tokens.colors).toMatchObject({
+    formsPadding: '0px',
+    formsBorderRadius: '10px',
+  });
+  expect(theme.tokens.fields.radius).toBe(8);
+});
+
 test('a theme without the new tokens resets them, so a nested one keeps the default look', () => {
   expect(getThemeVariables(createTheme({}))).toMatchObject({
     'button-pressed-scale': 'initial',

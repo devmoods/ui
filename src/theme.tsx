@@ -38,6 +38,28 @@ export interface ThemeTokenGroup {
   [key: string]: ThemeTokenPrimitive | ThemeTokenGroup | undefined;
 }
 
+interface FieldTokens {
+  /** Default: `10px`. */
+  padding?: string;
+  /** Default: `10px`. */
+  radius?: string;
+  /** A CSS `box-shadow`. Default: a small shadow. */
+  shadow?: string;
+}
+
+interface MobilePageTokens {
+  /**
+   * The color of a `MobilePage` and its bars, of what shows around a view
+   * in `MobileNavigationStack`, and of the page itself, which Safari shows
+   * behind the notch. Default: `colors.surface`.
+   */
+  background?: string;
+}
+
+// An app can have tokens of its own under a name from before it had a
+// meaning here. They can be anything, also an interface or one value.
+type OwnTokens = {} | null;
+
 export interface ThemeColorScale {
   '05'?: string;
   10?: string;
@@ -192,26 +214,8 @@ export interface ThemeDefinition {
    * `formsPadding`, `formsBorderRadius` and `formsShadow` in `colors`, which
    * win when both are set.
    */
-  fields?: {
-    /** Default: `10px`. */
-    padding?: string;
-    /** Default: `10px`. */
-    radius?: string;
-    /** A CSS `box-shadow`. Default: a small shadow. */
-    shadow?: string;
-    /** Tokens of the app itself, from before this group had a meaning. */
-    [token: string]: unknown;
-  };
-  mobilePage?: {
-    /**
-     * The color of a `MobilePage` and its bars, of what shows around a view
-     * in `MobileNavigationStack`, and of the page itself, which Safari shows
-     * behind the notch. Default: `colors.surface`.
-     */
-    background?: string;
-    /** Tokens of the app itself, from before this group had a meaning. */
-    [token: string]: unknown;
-  };
+  fields?: FieldTokens | OwnTokens;
+  mobilePage?: MobilePageTokens | OwnTokens;
   actionSheet?: {
     /**
      * The look of `useActionSheet`. `list` is the default. `grouped` is the
@@ -1026,6 +1030,25 @@ function withZeroUnitKeys<T extends object | undefined>(
   return result as T;
 }
 
+// Only what is CSS, as the group can also have tokens of the app itself.
+function getFieldTokens(group: unknown): FieldTokens {
+  if (typeof group !== 'object' || group == null) {
+    return {};
+  }
+  const tokens = withZeroUnitKeys(group as Record<string, unknown>, [
+    'padding',
+    'radius',
+  ]);
+  const css = (value: unknown) =>
+    typeof value === 'string' ? value : undefined;
+
+  return {
+    padding: css(tokens.padding),
+    radius: css(tokens.radius),
+    shadow: css(tokens.shadow),
+  };
+}
+
 // The color of the edge of a raised box. Dark text gives a dark edge, light
 // text in dark mode a light one, where a shadow can not be seen. A CSS
 // variable, so `convertToDarkTheme` keeps it. Without the variable, as in a
@@ -1065,12 +1088,11 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
     borders,
     typography,
     button,
-    fields: fieldsOverrides,
     segmentedControl,
     ...customTokens
   } = theme;
-  // A key can be there without a value, like `radius: undefined`.
-  const fields = withZeroUnitKeys(fieldsOverrides, ['padding', 'radius']);
+  // They stay in `customTokens` too, as an app can have its own under this name.
+  const fields = getFieldTokens(theme.fields);
 
   const {
     primary: primaryOverride,
@@ -1162,8 +1184,6 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
     id,
     tokens: {
       ...customTokens,
-      // Kept, as an app can have tokens of its own in a group with this name.
-      ...(fieldsOverrides && { fields: fieldsOverrides }),
       ...(segmentedControl != null && {
         segmentedControl: normalizeSegmentedControl(
           segmentedControl as SegmentedControlTokens,
@@ -1282,8 +1302,8 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
         formsBorderDisabled: darkSurface ? adjustColor(surface, 25) : gray[20],
         formsBorderError: red[60],
         formsBorderWidth: '1px',
-        formsBorderRadius: fields?.radius ?? '10px',
-        formsPadding: fields?.padding ?? '10px',
+        formsBorderRadius: fields.radius ?? '10px',
+        formsPadding: fields.padding ?? '10px',
         formsBackground,
         formsBackgroundHover,
         formsBackgroundFocus: formsBackgroundHover,
@@ -1298,7 +1318,7 @@ function _createTheme<Definition extends ThemeDefinition>(theme: Definition) {
         formsTextError: darkSurface ? '#f9fafb' : gray[90],
         formsTextPlaceholder,
         formsError: red[60],
-        formsShadow: fields?.shadow ?? '0 1px 2px rgba(15, 23, 42, 0.06)',
+        formsShadow: fields.shadow ?? '0 1px 2px rgba(15, 23, 42, 0.06)',
         selection,
         ...withZeroUnitKeys(restColors, [
           'formsBorderWidth',
