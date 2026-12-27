@@ -11,10 +11,20 @@ import { useAbortablePromise } from 'use-abortable-promise';
 
 import { isDeepEqual } from './utils';
 
-// These results keep their contents outside enumerable properties. Even
-// files of the same size and type can hold different downloads. Check
-// inside response objects too, but only when a comparison would reuse one.
-function hasNewDownload(
+// Finds a property that was added to an array, a Map or another built-in
+// type. The indexes of an array come first in its keys.
+function hasExtraKey(value: object) {
+  const lastIndex =
+    Array.isArray(value) && value.length ? `${value.length - 1}` : undefined;
+  return Object.keys(value).at(-1) !== lastIndex;
+}
+
+// Finds what the equality check can not see. An object made from a class can
+// have private fields, and one with its own toString or valueOf is only
+// compared by that. Downloads like a Blob or an ImageBitmap are such objects
+// too: files of the same size and type can differ. Check inside response
+// objects, but only when a comparison would reuse one.
+function canHideChange(
   value: unknown,
   previous: unknown,
   seen = new WeakMap<object, object>(),
@@ -31,48 +41,43 @@ function hasNewDownload(
     return false;
   }
   seen.set(value, previous);
+
+  // The equality check compared all there is in the built-in types, but not
+  // the fields of a class that extends one.
+  const prototype = Object.getPrototypeOf(value);
   if (ArrayBuffer.isView(value)) {
-    // The equality check already compared the bytes.
-    return false;
+    return (
+      prototype !== DataView.prototype &&
+      Object.getPrototypeOf(prototype) !==
+        Object.getPrototypeOf(Uint8Array.prototype)
+    );
   }
-  if (Symbol.toStringTag in value) {
-    // Native downloads have a data property on their prototype. Calling
-    // Object.prototype.toString would also run an app's lazy tag getter.
-    let owner = value;
-    while (owner && !Object.hasOwn(owner, Symbol.toStringTag)) {
-      owner = Object.getPrototypeOf(owner);
-    }
-    const tag =
-      owner &&
-      Object.getOwnPropertyDescriptor(owner, Symbol.toStringTag)?.value;
+  if (prototype === null || prototype === Object.prototype) {
     if (
-      typeof tag !== 'string' ||
-      /^(ArrayBuffer|SharedArrayBuffer|AudioBuffer|Blob|File|FormData|Headers|ImageBitmap|Request|Response|ReadableStream)$/.test(
-        tag,
-      )
+      (typeof value.toString === 'function' &&
+        value.toString !== Object.prototype.toString) ||
+      (typeof value.valueOf === 'function' &&
+        value.valueOf !== Object.prototype.valueOf)
     ) {
       return true;
     }
-    if (tag === 'Map') {
-      // Use the native methods so this pass does not read custom accessors.
-      try {
-        for (const [key, item] of Map.prototype.entries.call(value)) {
-          if (
-            hasNewDownload(item, Map.prototype.get.call(previous, key), seen)
-          ) {
-            return true;
-          }
-        }
-        return false;
-      } catch {
-        // A custom tag can claim to be a Map.
-        return true;
-      }
-    }
+  } else if (
+    ![Array, Map, Set, Date, RegExp].some(
+      (type) => type.prototype === prototype,
+    ) ||
+    hasExtraKey(value) ||
+    hasExtraKey(previous)
+  ) {
+    return true;
   }
 
-  // The equality check can use toString or valueOf without reading fields.
-  // Use the fresh result for accessors it skipped.
+  if (prototype === Map.prototype) {
+    return [...(value as Map<unknown, unknown>)].some(([key, item]) =>
+      canHideChange(item, (previous as Map<unknown, unknown>).get(key), seen),
+    );
+  }
+
+  // Use the fresh result for accessors, as reading them can start work.
   return Object.keys(value).some((key) => {
     const next = Object.getOwnPropertyDescriptor(value, key);
     const old = Object.getOwnPropertyDescriptor(previous, key);
@@ -81,12 +86,15 @@ function hasNewDownload(
       !old ||
       !('value' in next) ||
       !('value' in old) ||
-      hasNewDownload(next.value, old.value, seen)
+      canHideChange(next.value, old.value, seen)
     );
   });
 }
 
-export interface UseQueryOptions {
+// The longest delay setTimeout takes. A longer one fires at once.
+const MAX_DELAY = 2 ** 31 - 1;
+
+export interface UseQueryOptions<T = unknown> {
   /**
    * Keep showing the last data while a request for new inputs loads, and if
    * it fails. Use `false` when the inputs pick another record, like a
@@ -95,12 +103,25 @@ export interface UseQueryOptions {
    * @default true
    */
   keepData?: boolean;
+  /**
+   * Load again by itself, this many milliseconds after the last request was
+   * done. `false` or 0 turns it off. A function gets the data for the current
+   * inputs, or `null` before they have loaded, so it can stop when a job is
+   * done.
+   *
+   * It pauses while the page is hidden. When the user comes back it loads at
+   * once if the time has passed, and also when the network is back. `loading`
+   * stays false, and `error` stays as it was until the request is done.
+   * `abort` only stops the running request. Use `false` to stop for good.
+   * @default false
+   */
+  refetchInterval?: number | false | ((data: T | null) => number | false);
 }
 
 export function useQuery<T>(
   get: (signal: AbortSignal | undefined) => Promise<T>,
   inputs: DependencyList,
-  { keepData = true }: UseQueryOptions = {},
+  { keepData = true, refetchInterval = false }: UseQueryOptions<T> = {},
 ) {
   const [counter, refetch] = useReducer((count: number) => count + 1, 0);
   // A copy, so a `toJSON` on the list itself can not hide its values.
@@ -117,6 +138,12 @@ export function useQuery<T>(
     [key],
   );
 
+  // The request that `refetchInterval` started, and the error from before it.
+  const [background, setBackground] = useState<{
+    key: string;
+    error: Error | null;
+  } | null>(null);
+
   // The request starts in an effect, so `result.loading` is false in the
   // render before it: on the server, in the first browser render and when
   // the inputs change. A key with no request started yet is loading too.
@@ -124,16 +151,24 @@ export function useQuery<T>(
   const [startedKey, setStartedKey] = useState<string | null>(null);
   useEffect(() => {
     setStartedKey(key);
-    return () => setStartedKey(null);
+    return () => {
+      setStartedKey(null);
+      // The same key can come back, when the inputs change and change back.
+      // That request is not in the background. Keep the one that starts now.
+      setBackground((current) => (current?.key === key ? null : current));
+    };
   }, [key]);
   const started = startedKey === key;
+  const busy = result.loading || !started;
+  // An <Activity> that hides the component cancels the request. That is no
+  // error for the user: it starts again when the component is shown.
+  const error: Error | null = started ? result.error : null;
+  const inBackground = busy && background?.key === key;
 
   // Keep the last data while a new request loads. It is taken from `result`,
   // which only holds data from the latest request, so a slow old request
   // can never overwrite newer data. Keep equal JSON results stable for
-  // dependency arrays. A cache hit needs no further inspection. Without
-  // `keepData`, never reuse data from other inputs: two records can be equal
-  // to the check, like class instances with the same `toString()`.
+  // dependency arrays. A cache hit needs no further inspection.
   const [last, setLast] = useState<{
     data: T | null;
     inputsKey: string | null;
@@ -150,24 +185,84 @@ export function useQuery<T>(
       inputsKey: answer.inputsKey,
       data:
         answer.data === last.data ||
-        ((keepData || answer.inputsKey === last.inputsKey) &&
-          isDeepEqual(answer.data, last.data) &&
-          !hasNewDownload(answer.data, last.data))
+        (isDeepEqual(answer.data, last.data) &&
+          !canHideChange(answer.data, last.data))
           ? last.data
           : answer.data,
     });
   }
 
+  const currentData = last.inputsKey === inputsKey ? last.data : null;
+
+  const delay =
+    (typeof refetchInterval === 'function'
+      ? refetchInterval(currentData)
+      : refetchInterval) || 0;
+  const cameOnline = useRef(false);
+  useEffect(() => {
+    // Read once, so it is forgotten with new inputs and when this is off.
+    const retry = cameOnline.current && error;
+    cameOnline.current = false;
+
+    if (delay <= 0 || delay === Infinity) {
+      return;
+    }
+
+    if (busy) {
+      // Wait for the running request, so a slow one is never stopped by the
+      // next. It can still fail from when the network was gone.
+      const remember = () => {
+        cameOnline.current = true;
+      };
+      window.addEventListener('online', remember);
+      return () => window.removeEventListener('online', remember);
+    }
+
+    // By the clock, as timers stand still while a phone or a laptop sleeps.
+    let dueAt = retry ? 0 : Date.now() + delay;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    function load() {
+      setBackground({ key: `${counter + 1}:${inputsKey}`, error });
+      refetch();
+    }
+
+    function schedule() {
+      clearTimeout(timer);
+      if (document.visibilityState !== 'hidden') {
+        // Never longer than `delay`, also when the clock is set back.
+        const wait = Math.max(Math.min(dueAt - Date.now(), delay), 0);
+        timer =
+          wait > MAX_DELAY
+            ? setTimeout(schedule, MAX_DELAY)
+            : setTimeout(load, wait);
+      }
+    }
+
+    function onOnline() {
+      dueAt = 0;
+      schedule();
+    }
+
+    schedule();
+    document.addEventListener('visibilitychange', schedule);
+    window.addEventListener('online', onOnline);
+
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', schedule);
+      window.removeEventListener('online', onOnline);
+    };
+  }, [busy, delay, counter, inputsKey, error]);
+
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { data: _, ...rest } = result;
 
   return {
-    data: keepData || last.inputsKey === inputsKey ? last.data : null,
+    data: keepData ? last.data : currentData,
     ...rest,
-    // An <Activity> that hides the component cancels the request. That is no
-    // error for the user: it starts again when the component is shown.
-    error: started ? result.error : null,
-    loading: result.loading || !started,
+    error: inBackground ? background.error : error,
+    loading: busy && !inBackground,
     abort,
     refetch,
   };

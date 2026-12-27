@@ -18,7 +18,12 @@ import {
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 
-import { hashKey, useMutation, useQuery } from './useQuery';
+import {
+  hashKey,
+  useMutation,
+  useQuery,
+  type UseQueryOptions,
+} from './useQuery';
 
 test('hashKey', () => {
   expect(hashKey([3, 2, 1])).not.toEqual(hashKey([1, 2, 3]));
@@ -308,9 +313,17 @@ test('useQuery with keepData false has no data from other inputs', async () => {
 });
 
 test('useQuery with keepData false takes the new record when both look equal', async () => {
-  // The equality check compares these by their text, not by their id.
+  // Only the text can be compared, as the id is private.
   class Account {
-    constructor(readonly id: number) {}
+    #id: number;
+
+    constructor(id: number) {
+      this.#id = id;
+    }
+
+    get id() {
+      return this.#id;
+    }
 
     toString() {
       return 'Checking';
@@ -589,6 +602,142 @@ test('useQuery does not call a lazy type tag to check for downloads', async () =
   expect(read).not.toHaveBeenCalled();
 });
 
+test('useQuery returns the new object when it can hide a change', async () => {
+  class PublicField {
+    constructor(readonly done: boolean) {}
+
+    toString() {
+      return 'Import';
+    }
+  }
+
+  class PrivateField {
+    #done: boolean;
+
+    constructor(done: boolean) {
+      this.#done = done;
+    }
+
+    get done() {
+      return this.#done;
+    }
+  }
+
+  class PrivateFieldWithText extends PrivateField {
+    toString() {
+      return 'Import';
+    }
+  }
+
+  class DateField {
+    readonly doneAt: Date;
+
+    constructor(done: boolean) {
+      this.doneAt = new Date(done ? 1 : 0);
+    }
+
+    get done() {
+      return this.doneAt.getTime() > 0;
+    }
+
+    toString() {
+      return 'Import';
+    }
+  }
+
+  const plainWithText = (done: boolean) => ({
+    done,
+    toString: () => 'Import',
+  });
+  const plainWithValue = (done: boolean) => ({ done, valueOf: () => 1 });
+
+  // The built-in part is equal each time. Only the private field differs.
+  const extendBuiltIn = (
+    BuiltIn: new (...args: any[]) => object,
+    ...args: unknown[]
+  ) => {
+    class Extended extends BuiltIn {
+      #done: boolean;
+
+      constructor(done: boolean) {
+        super(...args);
+        this.#done = done;
+      }
+
+      get done() {
+        return this.#done;
+      }
+    }
+    return (done: boolean) => new Extended(done);
+  };
+
+  for (const create of [
+    (done: boolean) => new PublicField(done),
+    (done: boolean) => new PrivateField(done),
+    (done: boolean) => new PrivateFieldWithText(done),
+    (done: boolean) => new DateField(done),
+    plainWithText,
+    plainWithValue,
+    ...[Array, Map, Set, RegExp, Uint8Array].map((type) => extendBuiltIn(type)),
+    extendBuiltIn(Date, 0),
+    (done: boolean) => Object.assign([1], { done }),
+    (done: boolean) => Object.assign([1], done ? { done } : null),
+    (done: boolean) => Object.assign([], { done }),
+    (done: boolean) => Object.assign(new Map(), { done }),
+    (done: boolean) => Object.assign(new Map(), done ? { done } : null),
+  ]) {
+    let done = false;
+    const { result } = renderHook(() =>
+      useQuery(async () => ({ jobs: [create(done)] }), []),
+    );
+    await waitFor(() => expect(result.current.resolvedCount).toBe(1));
+
+    done = true;
+    act(() => result.current.refetch());
+    await waitFor(() => expect(result.current.resolvedCount).toBe(2));
+
+    const job = result.current.data?.jobs[0] as { done?: boolean };
+
+    expect(job.done, create.toString()).toBe(true);
+  }
+});
+
+test('useQuery returns the new array when an extra property is gone', async () => {
+  let list = Object.assign([1], { more: true });
+  const { result } = renderHook(() => useQuery(async () => list, []));
+  await waitFor(() => expect(result.current.data).toBe(list));
+
+  list = [1] as typeof list;
+  act(() => result.current.refetch());
+  await waitFor(() => expect(result.current.resolvedCount).toBe(2));
+
+  expect(result.current.data).toBe(list);
+});
+
+test('useQuery keeps the same object for values that can be compared', async () => {
+  const { result } = renderHook(() =>
+    useQuery(
+      async () => ({
+        list: [{ id: 1, name: null, toString: 'text' }],
+        date: new Date(1),
+        pattern: /a/g,
+        set: new Set([1]),
+        map: new Map([['a', { id: 1 }]]),
+        bytes: new Uint8Array([1]),
+        bare: Object.assign(Object.create(null), { id: 1 }),
+      }),
+      [],
+    ),
+  );
+  await waitFor(() => expect(result.current.resolvedCount).toBe(1));
+  const first = result.current.data;
+
+  act(() => result.current.refetch());
+  await waitFor(() => expect(result.current.resolvedCount).toBe(2));
+
+  expect(result.current.data).toBe(first);
+});
+
 test('useQuery keeps the same object when the data is equal', async () => {
   const { result } = renderHook(() =>
     useQuery(async () => ({ name: 'Ola' }), []),
@@ -742,6 +891,575 @@ test.each([false, true])(
     expect(new Set(states)).toEqual(new Set(['no error']));
   },
 );
+
+describe('refetchInterval', () => {
+  let visibility: DocumentVisibilityState = 'visible';
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    visibility = 'visible';
+    vi.spyOn(document, 'visibilityState', 'get').mockImplementation(
+      () => visibility,
+    );
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  const pass = (ms: number) =>
+    act(async () => {
+      await vi.advanceTimersByTimeAsync(ms);
+    });
+
+  const show = (state: DocumentVisibilityState) =>
+    act(async () => {
+      visibility = state;
+      document.dispatchEvent(new Event('visibilitychange'));
+      await vi.advanceTimersByTimeAsync(0);
+    });
+
+  const comeOnline = () =>
+    act(async () => {
+      window.dispatchEvent(new Event('online'));
+      await vi.advanceTimersByTimeAsync(0);
+    });
+
+  test('loads again after each interval, without loading', async () => {
+    let calls = 0;
+    const seen: boolean[] = [];
+    const { result, unmount } = renderHook(() => {
+      const query = useQuery(async () => ++calls, [], {
+        refetchInterval: 1000,
+      });
+      seen.push(query.loading);
+      return query;
+    });
+    await pass(0);
+
+    expect(result.current.data).toBe(1);
+
+    seen.length = 0;
+    await pass(999);
+
+    expect(calls).toBe(1);
+
+    await pass(1);
+
+    expect(result.current.data).toBe(2);
+
+    await pass(1000);
+
+    expect(result.current.data).toBe(3);
+    expect(new Set(seen)).toEqual(new Set([false]));
+
+    unmount();
+    await pass(5000);
+
+    expect(calls).toBe(3);
+  });
+
+  test.each([undefined, false, 0, -1, NaN, Infinity] as const)(
+    'is off with %s',
+    async (refetchInterval) => {
+      const get = vi.fn(async () => 1);
+      renderHook(() => useQuery(get, [], { refetchInterval }));
+      await pass(0);
+
+      await pass(60_000);
+      await comeOnline();
+
+      expect(get).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  test('an interval longer than a timer allows waits the full time', async () => {
+    const get = vi.fn(async () => 1);
+    renderHook(() => useQuery(get, [], { refetchInterval: 2 ** 32 }));
+    await pass(0);
+
+    await pass(2 ** 32 - 1);
+
+    expect(get).toHaveBeenCalledTimes(1);
+
+    await pass(1);
+
+    expect(get).toHaveBeenCalledTimes(2);
+  });
+
+  test('waits for a slow request, and counts from when it is done', async () => {
+    const requests: ReturnType<typeof deferred<string>>[] = [];
+    const signals: (AbortSignal | undefined)[] = [];
+    const { result } = renderHook(() =>
+      useQuery(
+        (signal) => {
+          const request = deferred<string>();
+          requests.push(request);
+          signals.push(signal);
+          return request.promise;
+        },
+        [],
+        { refetchInterval: 1000 },
+      ),
+    );
+    await pass(10_000);
+
+    expect(requests).toHaveLength(1);
+    expect(result.current.loading).toBe(true);
+
+    await act(async () => requests[0].resolve('first'));
+    await pass(1000);
+
+    expect(requests).toHaveLength(2);
+
+    await pass(10_000);
+
+    expect(requests).toHaveLength(2);
+    expect(signals[1]?.aborted).toBe(false);
+    expect(result.current.data).toBe('first');
+
+    await act(async () => requests[1].resolve('second'));
+    await pass(999);
+
+    expect(result.current.data).toBe('second');
+    expect(requests).toHaveLength(2);
+
+    await pass(1);
+
+    expect(requests).toHaveLength(3);
+  });
+
+  test('a function decides from the data, and can stop', async () => {
+    let calls = 0;
+    const refetchInterval = vi.fn((job: { done: boolean } | null) =>
+      job?.done ? false : 1000,
+    );
+    const { result } = renderHook(() =>
+      useQuery(async () => ({ done: ++calls === 3 }), [], { refetchInterval }),
+    );
+
+    expect(refetchInterval).toHaveBeenLastCalledWith(null);
+
+    await pass(0);
+    await pass(1000);
+
+    expect(result.current.data).toEqual({ done: false });
+
+    await pass(1000);
+
+    expect(result.current.data).toEqual({ done: true });
+
+    await pass(60_000);
+
+    expect(calls).toBe(3);
+  });
+
+  test('a function does not get the data from other inputs', async () => {
+    let broken = false;
+    const get = vi.fn(async (id: number) => {
+      if (broken) {
+        throw new Error('Down');
+      }
+      return { id, done: true };
+    });
+    const { result, rerender } = renderHook(
+      ({ id }) =>
+        useQuery(() => get(id), [id], {
+          refetchInterval: (job) => (job?.done ? false : 1000),
+        }),
+      { initialProps: { id: 1 } },
+    );
+    await pass(0);
+
+    // The first job is done, but the second has not loaded.
+    broken = true;
+    rerender({ id: 2 });
+    await pass(0);
+
+    expect(result.current.error?.message).toBe('Down');
+    expect(result.current.data).toEqual({ id: 1, done: true });
+
+    broken = false;
+    await pass(1000);
+
+    expect(result.current.error).toBeNull();
+    expect(result.current.data).toEqual({ id: 2, done: true });
+  });
+
+  test('pauses while the page is hidden, and loads when it comes back', async () => {
+    const get = vi.fn(async () => 1);
+    renderHook(() => useQuery(get, [], { refetchInterval: 1000 }));
+    await pass(0);
+
+    // Back before the time has passed: it waits for the rest.
+    await pass(400);
+    await show('hidden');
+    await pass(400);
+    await show('visible');
+
+    expect(get).toHaveBeenCalledTimes(1);
+
+    await pass(200);
+
+    expect(get).toHaveBeenCalledTimes(2);
+
+    await show('hidden');
+    await pass(60_000);
+
+    expect(get).toHaveBeenCalledTimes(2);
+
+    await show('visible');
+
+    expect(get).toHaveBeenCalledTimes(3);
+  });
+
+  test('loads when the network is back, but not while hidden', async () => {
+    const get = vi.fn(async () => 1);
+    renderHook(() => useQuery(get, [], { refetchInterval: 60_000 }));
+    await pass(0);
+
+    await comeOnline();
+
+    expect(get).toHaveBeenCalledTimes(2);
+
+    await show('hidden');
+    await comeOnline();
+
+    expect(get).toHaveBeenCalledTimes(2);
+
+    await show('visible');
+
+    expect(get).toHaveBeenCalledTimes(3);
+  });
+
+  describe('when the network comes back during a request', () => {
+    // Each request waits until the test answers it.
+    function renderPolling() {
+      const requests: ReturnType<typeof deferred<string>>[] = [];
+      const get = () => {
+        const request = deferred<string>();
+        requests.push(request);
+        return request.promise;
+      };
+      const hook = renderHook(
+        ({ id, interval }: { id: number; interval: number | false }) =>
+          useQuery(get, [id], { refetchInterval: interval }),
+        { initialProps: { id: 1, interval: 60_000 as number | false } },
+      );
+      const fail = async (index: number) => {
+        await act(async () => requests[index].reject(new Error('Down')));
+        await pass(0);
+      };
+      return { ...hook, requests, fail };
+    }
+
+    test('it tries again at once if that one fails, but only once', async () => {
+      const { requests, fail } = renderPolling();
+
+      // It does not stop the running request, or start one next to it.
+      await comeOnline();
+
+      expect(requests).toHaveLength(1);
+
+      await fail(0);
+
+      expect(requests).toHaveLength(2);
+
+      // The next failure waits the whole interval.
+      await fail(1);
+      await pass(59_999);
+
+      expect(requests).toHaveLength(2);
+
+      await pass(1);
+
+      expect(requests).toHaveLength(3);
+    });
+
+    test('it waits as normal if that one is fine, also after a later failure', async () => {
+      const { result, requests, fail } = renderPolling();
+
+      await comeOnline();
+      await act(async () => requests[0].resolve('first'));
+      await pass(59_999);
+
+      expect(requests).toHaveLength(1);
+
+      await pass(1);
+
+      expect(requests).toHaveLength(2);
+
+      await fail(1);
+
+      expect(result.current.error?.message).toBe('Down');
+
+      await pass(59_999);
+
+      expect(requests).toHaveLength(2);
+
+      await pass(1);
+
+      expect(requests).toHaveLength(3);
+    });
+
+    test('it waits for a visible page', async () => {
+      const { requests, fail } = renderPolling();
+
+      await comeOnline();
+      await show('hidden');
+
+      await fail(0);
+
+      expect(requests).toHaveLength(1);
+
+      await show('visible');
+
+      expect(requests).toHaveLength(2);
+    });
+
+    test('new inputs forget it', async () => {
+      const { requests, fail, rerender } = renderPolling();
+
+      await comeOnline();
+      rerender({ id: 2, interval: 60_000 });
+
+      await fail(1);
+      await pass(59_999);
+
+      expect(requests).toHaveLength(2);
+
+      await pass(1);
+
+      expect(requests).toHaveLength(3);
+    });
+
+    test('turning it off forgets it', async () => {
+      const { requests, fail, rerender } = renderPolling();
+
+      await comeOnline();
+      rerender({ id: 1, interval: false });
+
+      await fail(0);
+
+      rerender({ id: 1, interval: 60_000 });
+      await pass(59_999);
+
+      expect(requests).toHaveLength(1);
+
+      await pass(1);
+
+      expect(requests).toHaveLength(2);
+    });
+  });
+
+  test('a function sees the new job when both look the same', async () => {
+    class Job {
+      #done: boolean;
+
+      constructor(done: boolean) {
+        this.#done = done;
+      }
+
+      get done() {
+        return this.#done;
+      }
+
+      toString() {
+        return 'Import';
+      }
+    }
+
+    let done = true;
+    const get = vi.fn(async () => new Job(done));
+    const { result, rerender } = renderHook(
+      ({ id }) =>
+        useQuery(get, [id], {
+          refetchInterval: (job) => (job?.done ? false : 1000),
+        }),
+      { initialProps: { id: 1 } },
+    );
+    await pass(0);
+
+    // From a finished job to a running one.
+    done = false;
+    rerender({ id: 2 });
+    await pass(0);
+
+    expect(result.current.data?.done).toBe(false);
+
+    // The running job finishes.
+    done = true;
+    await pass(1000);
+
+    expect(result.current.data?.done).toBe(true);
+    expect(get).toHaveBeenCalledTimes(3);
+
+    await pass(60_000);
+
+    expect(get).toHaveBeenCalledTimes(3);
+  });
+
+  test('waits no longer than the interval when the clock is set back', async () => {
+    const get = vi.fn(async () => 1);
+    renderHook(() => useQuery(get, [], { refetchInterval: 1000 }));
+    await pass(0);
+
+    await show('hidden');
+    vi.setSystemTime(Date.now() - 3_600_000);
+    await show('visible');
+
+    await pass(1000);
+
+    expect(get).toHaveBeenCalledTimes(2);
+  });
+
+  test('keeps the data and the error until the next answer', async () => {
+    const answers = [
+      () => Promise.resolve('first'),
+      () => Promise.reject(new Error('Down')),
+      () => Promise.reject(new Error('Still down')),
+      () => Promise.resolve('second'),
+    ];
+    const seen: string[] = [];
+    renderHook(() => {
+      const { data, error, loading } = useQuery(() => answers.shift()!(), [], {
+        refetchInterval: 1000,
+      });
+      const state = `${loading ? 'loading' : 'idle'} ${data} ${error?.message}`;
+      useEffect(() => {
+        seen.push(state);
+      }, [state]);
+    });
+    await pass(0);
+    await pass(1000);
+    await pass(1000);
+    await pass(1000);
+
+    expect(seen).toEqual([
+      'loading null undefined',
+      'idle first undefined',
+      'idle first Down',
+      'idle first Still down',
+      'idle second undefined',
+    ]);
+  });
+
+  test('refetch while it loads in the background shows loading', async () => {
+    const requests: ReturnType<typeof deferred<string>>[] = [];
+    const { result } = renderHook(() =>
+      useQuery(
+        () => {
+          const request = deferred<string>();
+          requests.push(request);
+          return request.promise;
+        },
+        [],
+        { refetchInterval: 1000 },
+      ),
+    );
+    await act(async () => requests[0].resolve('first'));
+    await pass(1000);
+
+    expect(requests).toHaveLength(2);
+    expect(result.current.loading).toBe(false);
+
+    act(() => result.current.refetch());
+
+    expect(requests).toHaveLength(3);
+    expect(result.current.loading).toBe(true);
+  });
+
+  test('inputs that change and change back show loading', async () => {
+    const requests: ReturnType<typeof deferred<string>>[] = [];
+    const { result, rerender } = renderHook(
+      ({ id }) =>
+        useQuery(
+          () => {
+            const request = deferred<string>();
+            requests.push(request);
+            return request.promise;
+          },
+          [id],
+          { refetchInterval: 1000 },
+        ),
+      { initialProps: { id: 1 } },
+    );
+    await act(async () => requests[0].resolve('first'));
+    await pass(1000);
+
+    expect(result.current.loading).toBe(false);
+
+    rerender({ id: 2 });
+
+    expect(result.current.loading).toBe(true);
+
+    await act(async () => requests[2].resolve('second'));
+    rerender({ id: 1 });
+
+    expect(requests).toHaveLength(4);
+    expect(result.current.data).toBe('second');
+    expect(result.current.loading).toBe(true);
+  });
+
+  test.each([false, true])(
+    'stops while an Activity hides it (strict: %s)',
+    async (strict) => {
+      let calls = 0;
+
+      function View() {
+        const { data } = useQuery(async () => ++calls, [], {
+          refetchInterval: 1000,
+        });
+        return <p>{data}</p>;
+      }
+
+      const page = (mode: 'visible' | 'hidden') => {
+        const view = (
+          <Activity mode={mode}>
+            <View />
+          </Activity>
+        );
+        return strict ? <StrictMode>{view}</StrictMode> : view;
+      };
+
+      const { rerender } = render(page('visible'));
+      await pass(0);
+
+      // Count from when it is hidden.
+      rerender(page('hidden'));
+      await pass(0);
+      const before = calls;
+
+      await pass(10_000);
+
+      expect(calls).toBe(before);
+
+      rerender(page('visible'));
+      await pass(0);
+      const shown = calls;
+
+      expect(shown).toBeGreaterThan(before);
+
+      await pass(1000);
+
+      expect(calls).toBe(shown + 1);
+      expect(screen.getByText(String(calls))).toBeVisible();
+    },
+  );
+
+  test('options without a type still fit any query', async () => {
+    const options: UseQueryOptions = { keepData: false, refetchInterval: 1000 };
+    let calls = 0;
+    const { result } = renderHook(() =>
+      useQuery(async () => ({ calls: ++calls }), [], options),
+    );
+    await pass(0);
+    await pass(1000);
+
+    expect(result.current.data?.calls).toBe(2);
+  });
+});
 
 test('useMutation runs the mutation and can be reset', async () => {
   const save = vi.fn(async (name: string) => `saved ${name}`);

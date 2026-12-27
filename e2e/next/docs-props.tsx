@@ -88,4 +88,5 @@ export const props = {
   RenameButton: { name: 'Summer trip', onRename: noop },
   StopsSheet: { stops: ['Stortinget', 'Grønland'] },
   SaveRecipe: { save: async () => {} },
+  ImportStatus: { id: '1' },
 };

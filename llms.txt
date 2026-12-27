@@ -4104,6 +4104,8 @@ export function MessageList({ onSave }: { onSave: () => void }) {
   value, and after the last one, back to the first.
 - `useInterval(callback, delay)` and `useTimeout(callback, delay)` call
   the latest `callback`. A `delay` of `null` stops them.
+  To load data again, use `refetchInterval` instead. See "Keep data
+  fresh".
 - `useThrottle(value, ms)` gives `value`, changed at most once every `ms`.
   Use it for things that change all the time, like the scroll position.
 - `useDebounce(value, ms)` gives `value` once it has stayed the same for
@@ -4235,7 +4237,10 @@ export function Todos({ userId }: { userId: number }) {
   next point). Equal JSON results keep the same
   reference. Reusing the same cached file inside an otherwise equal result
   keeps that reference too. A fresh `Blob`, `ArrayBuffer`, `AudioBuffer` or
-  `ImageBitmap` replaces the old one even if the sizes match. The download
+  `ImageBitmap` replaces the old one even if the sizes match. So does an
+  object made from a class, like `new Job()`, or one with its own `toString`,
+  as it can hide what changed. Plain objects, arrays, `Date`, `RegExp`, `Map`
+  and `Set` keep the reference when they are equal. The
   check uses the new record if comparing a field would require calling a getter.
   `useQuery` also gives `loading`, `error` and `refetch`. `loading` is true
   from the first render until the request is done, also in the server HTML,
@@ -4268,6 +4273,90 @@ export function Todos({ userId }: { userId: number }) {
   and the saved value shows right after hydration. Values must be JSON:
   a `Date` comes back as a string, and a `BigInt` or a circular object
   throws.
+
+### Keep data fresh
+
+`useQuery` loads again by itself with `refetchInterval`. Use it for a page
+the user leaves open, like orders, a status page or a job that is running.
+This one asks every 5 seconds until the import is done.
+
+```tsx
+import {
+  Alert,
+  CircularProgress,
+  Loader,
+  ProgressBar,
+  Stack,
+  Text,
+  useQuery,
+} from '@devmoods/ui';
+
+interface ImportJob {
+  done: boolean;
+  /** From 0 to 1. */
+  progress: number;
+}
+
+export function ImportStatus({ id }: { id: string }) {
+  const job = useQuery(
+    async (signal) => {
+      const response = await fetch(`/api/imports/${id}`, { signal });
+      if (!response.ok) {
+        throw new Error(`Loading failed: ${response.status}`);
+      }
+      return (await response.json()) as ImportJob;
+    },
+    [id],
+    {
+      keepData: false,
+      refetchInterval: (data) => (data?.done ? false : 5000),
+    },
+  );
+
+  return (
+    <Stack spacing="s">
+      {job.error && (
+        <Alert intent="error" title="Could not get the status">
+          We try again in a moment.
+        </Alert>
+      )}
+      {job.data && (
+        <>
+          <Text>{job.data.done ? 'Import done' : 'Importing…'}</Text>
+          <ProgressBar aria-label="Import" value={job.data.progress} />
+        </>
+      )}
+      {job.loading && !job.data && (
+        <Loader delay={300}>
+          <CircularProgress />
+        </Loader>
+      )}
+    </Stack>
+  );
+}
+```
+
+- `refetchInterval` is the time in milliseconds from one request is done
+  to the next starts. A slow request is never stopped by the next one.
+  `false`, `0`, `NaN` or an infinite number turns it off, and off is the
+  default.
+- A function gets the data and returns the time, or `false` to stop. It
+  gets `null` until the current `deps` have loaded, also when the hook
+  still shows data from other `deps`. It runs on each render, so only
+  compute in it.
+- It pauses while the page is hidden, like in another tab. When the user
+  comes back, it loads at once if the time has passed. It also loads at
+  once when the network is back. If a request is running then, it waits for
+  it, and tries again at once if it fails.
+- `loading` stays false for these requests, so a spinner does not blink.
+  It is true for the first load, for new `deps` and for `refetch`.
+- When one fails, `error` is set, `data` stays, and it tries again after
+  the same time. The error stays until the next request is done. Show the
+  error next to the data, as here, and not in place of it.
+- `abort` only stops the running request, and the next one still comes. To
+  stop for good, change `refetchInterval` to `false`.
+- A new time starts the wait again. Keep it the same between renders, or
+  change it only when the data does.
 
 ### Search as the user types
 
