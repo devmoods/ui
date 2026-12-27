@@ -7,6 +7,9 @@ const MIN_COVERED = 20;
 // Less than this is the bar iOS shows over a hardware keyboard.
 const MIN_KEYBOARD = 120;
 
+/** On a navigation stack that has made room for the keyboard. */
+export const OVER_KEYBOARD = 'data-over-keyboard';
+
 export interface VisibleArea {
   /** From the top of the window, when the browser has moved the page. */
   top: number;

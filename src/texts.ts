@@ -113,6 +113,8 @@ export interface ComponentTexts {
   // Added after 2.29, so optional (see the zoom texts of ImageLightbox).
   /** The handle of a `Modal` with more than one size. It is on or off. */
   'modal.fullHeight'?: string;
+  /** The button in the bar of `MobilePage` that goes back. */
+  'mobilePage.back'?: string;
   /**
    * The button that opens the menu of a `ListGroupItem` with `actions`. The
    * title of the row is read after it.
@@ -355,6 +357,7 @@ export const enTexts: Required<ComponentTexts> = {
   'imageLightbox.resetZoom': 'Reset zoom ({zoom})',
 
   'modal.fullHeight': 'Full height',
+  'mobilePage.back': 'Back',
   'listGroup.actions': 'Actions',
   'listGroup.more': 'More',
 
@@ -515,6 +518,7 @@ export const nbTexts: Required<ComponentTexts> = {
   'imageLightbox.resetZoom': 'Tilbakestill zoom ({zoom})',
 
   'modal.fullHeight': 'Full høyde',
+  'mobilePage.back': 'Tilbake',
   'listGroup.actions': 'Handlinger',
   'listGroup.more': 'Mer',
 
@@ -675,6 +679,7 @@ export const nnTexts: Required<ComponentTexts> = {
   'imageLightbox.resetZoom': 'Tilbakestill zoom ({zoom})',
 
   'modal.fullHeight': 'Full høgd',
+  'mobilePage.back': 'Tilbake',
   'listGroup.actions': 'Handlingar',
   'listGroup.more': 'Meir',
 
