@@ -59,6 +59,8 @@ export default defineConfig({
     // floating bar and the message field run in all three.
     // Browsers differ in their events and state for Back and Forward, so the
     // stack history test runs in all three.
+    // Safari waits for every stylesheet before it uses any, so the test with
+    // CSS that loads late runs in WebKit too.
     // The useQuery tests use each engine's native ImageBitmap and AudioBuffer.
     // The remaining tests run in Chromium only.
     {
@@ -100,6 +102,7 @@ export default defineConfig({
         'modal-stack.spec.ts',
         'sidebar-safari-bars.spec.ts',
         'popup-safari-bars.spec.ts',
+        'popup-late-styles.spec.ts',
         'element-size.spec.ts',
         'drawer.spec.ts',
         'picker.spec.ts',

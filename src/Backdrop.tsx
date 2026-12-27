@@ -1,6 +1,6 @@
-import { type ComponentProps, useRef } from 'react';
+import { type ComponentProps, useEffect, useRef } from 'react';
 
-import { dimSafariBars } from './safariBars';
+import { dimSafariBars, getPopup } from './safariBars';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { useForkedRef } from './utils';
 
@@ -23,6 +23,28 @@ export function Backdrop({ isOpen, ref, ...props }: BackdropProps) {
     () => (isOpen ? dimSafariBars(backdropRef.current!) : undefined),
     [isOpen],
   );
+
+  // Ariakit copies the z-index of the popup to the backdrop, but only when the
+  // popup mounts. If the stylesheets have not loaded yet, that is `auto`, and
+  // the header of the page stays on top of the backdrop. So copy it again while
+  // the popup is open. No dependencies: for a popup that mounts open, Ariakit
+  // does it in a later render with the same props.
+  useEffect(() => {
+    const backdrop = backdropRef.current!;
+    // Suspense takes it out of the page while it shows its fallback.
+    const popup = isOpen && backdrop.isConnected && getPopup(backdrop);
+    if (!popup) {
+      return;
+    }
+
+    const { zIndex } = getComputedStyle(popup);
+    // Still not loaded. Then the class of the backdrop sets it.
+    const next = zIndex === 'auto' ? '' : zIndex;
+    // `dimSafariBars` looks again after each write.
+    if (backdrop.style.zIndex !== next) {
+      backdrop.style.zIndex = next;
+    }
+  });
 
   return <div {...props} ref={forkedRef} />;
 }

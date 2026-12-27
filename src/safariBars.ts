@@ -470,13 +470,18 @@ function getPageColor() {
   return color ?? 'var(--colors-surface)';
 }
 
-// The color of a popup that covers this edge, like a drawer at the top and
-// a sheet at the bottom. Transparent when it does not.
-function getPopupColor(edge: Edge, backdrop: HTMLElement) {
+/** The popup that this backdrop is for. */
+export function getPopup(backdrop: HTMLElement) {
   // Ariakit puts the id of the popup on its backdrop. Both can be in the
   // shadow root of a web component.
   const root = backdrop.getRootNode() as Document | ShadowRoot;
-  const popup = root.getElementById(backdrop.dataset.backdrop ?? '');
+  return root.getElementById(backdrop.dataset.backdrop ?? '');
+}
+
+// The color of a popup that covers this edge, like a drawer at the top and
+// a sheet at the bottom. Transparent when it does not.
+function getPopupColor(edge: Edge, backdrop: HTMLElement) {
+  const popup = getPopup(backdrop);
   if (!popup) {
     return 'transparent';
   }
