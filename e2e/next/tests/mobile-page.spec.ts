@@ -774,11 +774,64 @@ test.describe('with a FloatingBar and a FloatingButton', () => {
     ).toBe(844);
   });
 
-  test('a link that gets focus is not behind them', async ({
+  test('they are right over a toolbar, at any place on the page', async ({
     page,
-    browserName,
   }) => {
-    test.skip(browserName !== 'chromium', 'Safari does not Tab to links');
+    await page.getByRole('button', { name: 'Toolbar' }).tap();
+    const toolbar = page
+      .getByRole('button', { name: 'Send all' })
+      .locator('..');
+    const last = page.getByRole('link', { name: 'Note 40' });
+    // The bar is 16px over it. Its height is a rounded number.
+    const expectInPlace = async () => {
+      for (const part of [bar(page), button(page)]) {
+        await expect
+          .poll(async () =>
+            Math.abs(
+              (await rectOf(toolbar)).top - (await rectOf(part)).bottom - 16,
+            ),
+          )
+          .toBeLessThanOrEqual(1);
+      }
+    };
+
+    await expectInPlace();
+    await page.evaluate(() => window.scrollTo(0, 300));
+    await expectInPlace();
+    // Throws when the toolbar is over it.
+    await button(page).tap({ trial: true });
+
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await expectInPlace();
+    expect((await rectOf(last)).bottom).toBeLessThan(
+      (await rectOf(bar(page))).top,
+    );
+
+    await page.getByRole('button', { name: 'Shorter' }).tap();
+    await expect(last).toHaveCount(0);
+    await expectInPlace();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollHeight),
+    ).toBe(844);
+  });
+
+  for (const hasToolbar of [false, true]) {
+    test(`a link that gets focus is not behind them${hasToolbar ? ', with a toolbar' : ''}`, async ({
+      page,
+      browserName,
+    }) => {
+      test.skip(browserName !== 'chromium', 'Safari does not Tab to links');
+      if (hasToolbar) {
+        await page.getByRole('button', { name: 'Toolbar' }).tap();
+        await expect(
+          page.getByRole('button', { name: 'Send all' }),
+        ).toBeVisible();
+      }
+      await expectFocusAboveBar(page);
+    });
+  }
+
+  async function expectFocusAboveBar(page: Page) {
     const focused = page.locator('a:focus');
     await page.getByRole('link', { name: 'Note 1', exact: true }).focus();
 
@@ -789,5 +842,44 @@ test.describe('with a FloatingBar and a FloatingButton', () => {
         .poll(async () => (await rectOf(focused)).bottom)
         .toBeLessThanOrEqual(top);
     }
-  });
+  }
+});
+
+test('the Latest button shows when the user has scrolled up, and goes to the end', async ({
+  page,
+}) => {
+  await expectCleanHydration(page, '/mobile-page/thread');
+  const log = page.getByRole('log');
+  const latest = page.getByRole('button', { name: 'Latest' });
+  const fromEnd = () =>
+    log.evaluate((el) =>
+      Math.round(el.scrollHeight - el.scrollTop - el.clientHeight),
+    );
+
+  await expect.poll(fromEnd).toBe(0);
+  await expect(latest).toBeHidden();
+
+  await log.evaluate((el) => el.scrollTo({ top: 200, behavior: 'instant' }));
+  await expect(latest).toBeVisible();
+
+  // Over the messages, and right over the field.
+  const button = await rectOf(latest);
+  const field = await rectOf(page.getByRole('textbox', { name: 'Message' }));
+  expect(button.bottom).toBeLessThan(field.top);
+  expect(field.top - button.bottom).toBeLessThan(40);
+
+  // A new message does not move a user who reads.
+  await page.getByRole('button', { name: 'Get one' }).tap();
+  await expect(page.getByText('Message 61')).toBeAttached();
+  expect(await log.evaluate((el) => el.scrollTop)).toBe(200);
+  await expect(latest).toBeVisible();
+
+  await latest.tap();
+  await expect.poll(fromEnd).toBe(0);
+  await expect(latest).toBeHidden();
+
+  // At the end again, so it follows.
+  await page.getByRole('button', { name: 'Get one' }).tap();
+  await expect(page.getByText('Message 62')).toBeInViewport();
+  await expect.poll(fromEnd).toBe(0);
 });

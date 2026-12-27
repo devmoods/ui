@@ -45,6 +45,11 @@ export function FloatingPlace({
         '--FloatingPlace-scrollPadding',
         isScroller ? padding : '0px',
       );
+      if (isScroller) {
+        place.style.setProperty('--FloatingPlace-toolbar', '0px');
+      } else {
+        place.style.removeProperty('--FloatingPlace-toolbar');
+      }
     };
     update();
 

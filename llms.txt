@@ -1267,8 +1267,8 @@ are on one line.
 - They slide away while a text field on the page has focus, and can not get
   focus then. A field in the `FloatingBar` does not hide the bar, and a field
   in a `Modal` does not hide what is on the page under it.
-- In a `MobilePage`, put them last in its children, on a page without a
-  `toolbar`. A toolbar would cover them.
+- In a `MobilePage`, put them last in its children, and not in the `toolbar`.
+  On a page with a `toolbar` they are right over it.
 - Do not use them in `ResponsiveSidebarAppLayout` or
   `ResponsiveMobileAppLayout`. These have empty room of their own under the
   content, so the bar would be too high at the end of the page.

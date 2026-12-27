@@ -321,6 +321,9 @@
 
 .largeTitle {
   position: relative;
+  // The toolbar is over the home indicator, so a FloatingBar needs no room
+  // for it.
+  --safe-area-bottom: 0px;
   // Also when the content goes from edge to edge.
   padding: 4px max(0px, var(--spacing-m) - var(--MobilePage-gutter)) 12px;
   -webkit-user-select: none;
