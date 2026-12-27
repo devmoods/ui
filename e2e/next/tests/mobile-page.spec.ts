@@ -227,8 +227,18 @@ for (const late of ['height and overflow', 'only overflow']) {
     expect(await top()).toBe(400);
     await expect(page.getByTestId('page')).toHaveAttribute('data-title-gone');
 
+    // The position is 0 a bit before the scroll has ended, and Chrome drops a
+    // smooth scroll that starts in between.
+    await box.evaluate((el) => {
+      el.addEventListener('scrollend', () => {
+        el.toggleAttribute('data-ended-at-top', el.scrollTop === 0);
+      });
+    });
     await page.locator('header').tap();
     await expect.poll(top).toBe(0);
+    if (await page.evaluate(() => 'onscrollend' in window)) {
+      await expect(box).toHaveAttribute('data-ended-at-top');
+    }
 
     await scrollDown();
     expect(await top()).toBe(400);
