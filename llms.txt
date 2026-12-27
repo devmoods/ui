@@ -1055,6 +1055,12 @@ like `DropdownMenu` does, so the hook does not wait for it. `ref` is the element
   not with reduced motion. Use `useStickToEnd(ref, { behavior: 'instant' })`
   to never scroll smoothly.
 
+An area that gets empty, or so short that nothing scrolls, is at its end. So
+when you clear the text and set it again a moment later, like when a stream
+connects again, a user who had scrolled up is moved to the end. Keep the old
+text until you have the new one, and replace it in one go. Then they stay
+where they read.
+
 ```tsx
 'use client';
 
