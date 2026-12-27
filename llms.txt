@@ -848,8 +848,9 @@ reveals the previous view. Let go past half the width, or
 flick, to go back. With `swipeArea="screen"` the drag can start anywhere on
 the page, like in iOS 26. The default is `"edge"`. Text fields, sliders,
 charts, horizontal scrollers and nested swipe-enabled stacks keep their own
-drags. Set `touch-action: pan-y` on a custom control that handles sideways
-drags. A swipe back works on a closed `ListGroupItem` with `actions`. When its
+drags. A swipe from the edge goes back over a horizontal scroller too. Set
+`touch-action: pan-y` on a custom control that handles sideways drags. A
+swipe back works on a closed `ListGroupItem` with `actions`. When its
 actions show, a swipe back from the edge still goes back, and one that starts
 further in closes the row. For the same in a row of your own, set
 `data-swipe-row` on the element with `touch-action`, and

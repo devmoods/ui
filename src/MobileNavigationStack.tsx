@@ -369,6 +369,9 @@ function View({
     closeFraction: 0.5,
     forwardOnly: true,
     waitForSwipe: swipeArea === 'screen',
+    winsOverScroll: ({ currentTarget, target, clientX }) =>
+      isAtBackEdge(currentTarget, clientX) &&
+      isInSideScroller(target as Element, currentTarget),
     follow: (progress) => moveUnder(getUnder(), progress),
     onParkedChange: setParked,
     onClose: onBack,
@@ -519,6 +522,22 @@ function moveUnder(
   return followers;
 }
 
+/** Whether something in the view scrolls sideways under the finger. */
+function isInSideScroller(target: Element, panel: Element) {
+  for (let node: Element | null = target; node; node = node.parentElement) {
+    if (
+      /auto|scroll/.test(getComputedStyle(node).overflowX) &&
+      node.scrollWidth > node.clientWidth
+    ) {
+      return true;
+    }
+    if (node === panel) {
+      break;
+    }
+  }
+  return false;
+}
+
 function backDirection(
   event: PointerEvent<HTMLElement>,
   portals: Set<HTMLElement>,
@@ -551,20 +570,22 @@ function backDirection(
       return [];
     }
   }
-  // A chart can reserve horizontal drags without scrolling. A carousel
-  // owns both directions, even at the end of its scroll range. Keep native
-  // panning on the panel too. The hook blocks only moves it takes.
+  // A carousel owns both directions, even at the end of its scroll range, but
+  // not from the edge, as in iOS. Keep native panning on the panel too. The
+  // hook blocks only moves it takes.
+  if (!atEdge && isInSideScroller(target, panel)) {
+    return [];
+  }
+  // A chart can reserve horizontal drags without scrolling.
   for (let node: Element | null = target; node; node = node.parentElement) {
-    const style = getComputedStyle(node);
     // A row with actions reserves sideways drags too, but only the one that
     // opens it. When it is open, a swipe back closes the row, but not from the
     // edge, as in iOS.
     const row = node.getAttribute('data-swipe-row');
     if (
       (row === 'open' && !atEdge) ||
-      (row == null && /^(none|pan-y\b)/.test(style.touchAction)) ||
-      (/auto|scroll/.test(style.overflowX) &&
-        node.scrollWidth > node.clientWidth)
+      (row == null &&
+        /^(none|pan-y\b)/.test(getComputedStyle(node).touchAction))
     ) {
       return [];
     }

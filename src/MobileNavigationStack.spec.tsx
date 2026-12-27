@@ -444,14 +444,13 @@ test('only an enabled touch from the leading edge requests Back, once', () => {
   expect(target).toBeInTheDocument();
 });
 
-test('leaves gestures to fields, horizontal scrolling and dialogs including portals', () => {
+test('leaves gestures to fields and dialogs including portals', () => {
   const onBack = vi.fn();
   const controls = {
     key: 'controls',
     content: (
       <>
         <input aria-label="Volume" type="range" />
-        <div style={{ overflowX: 'auto' }}>Carousel</div>
         <dialog>Dialog</dialog>
         {createPortal(<button type="button">Portal</button>, document.body)}
       </>
@@ -464,11 +463,8 @@ test('leaves gestures to fields, horizontal scrolling and dialogs including port
       swipeBack
     />,
   );
-  const carousel = screen.getByText('Carousel');
-  Object.defineProperty(carousel, 'scrollWidth', { value: 500 });
   for (const target of [
     screen.getByRole('slider'),
-    carousel,
     screen.getByText('Portal'),
   ]) {
     drag(target);
@@ -478,6 +474,37 @@ test('leaves gestures to fields, horizontal scrolling and dialogs including port
   drag(dialog);
 
   expect(onBack).not.toHaveBeenCalled();
+});
+
+test('a carousel keeps its drags, but a swipe back from the edge goes over it', () => {
+  const onBack = vi.fn();
+  const photos = {
+    key: 'photos',
+    content: <div style={{ overflowX: 'auto' }}>Carousel</div>,
+  };
+  render(
+    <MobileNavigationStack
+      views={[list, photos]}
+      onBack={onBack}
+      swipeBack
+      swipeArea="screen"
+    />,
+  );
+  const carousel = screen.getByText('Carousel');
+  Object.defineProperty(carousel, 'scrollWidth', { value: 500 });
+  // It can scroll both ways.
+  carousel.scrollLeft = 100;
+
+  drag(carousel, 120, 310);
+  // Up from the edge, and to the left, is not a swipe back.
+  drag(carousel, 5, 8, 400);
+  drag(carousel, 25, 5, 0);
+
+  expect(onBack).not.toHaveBeenCalled();
+
+  drag(carousel);
+
+  expect(onBack).toHaveBeenCalledTimes(1);
 });
 
 test('a cancelled drag does not swallow the next ordinary tap', async () => {
