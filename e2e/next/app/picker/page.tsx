@@ -9,6 +9,12 @@ const options = Array.from({ length: 40 }, (_, index) => ({
   label: `Option ${index + 1}`,
 }));
 
+// Each group is longer than the list, so its heading sticks to the top.
+const groupedOptions = options.map((option, index) => ({
+  ...option,
+  group: index < 20 ? 'First group' : 'Second group',
+}));
+
 // A server that takes a moment, and fails the first search for "broken".
 let failed = false;
 
@@ -29,6 +35,7 @@ export default function Page() {
   const [value, setValue] = useState<string | null>('option-2');
   const [values, setValues] = useState<string[]>(['option-1']);
   const [loaded, setLoaded] = useState<string | null>('option-3');
+  const [grouped, setGrouped] = useState<string | null>(null);
   return (
     <Stack padding="m" spacing="m">
       <Picker
@@ -54,6 +61,12 @@ export default function Page() {
         onChange={setLoaded}
       />
       <output aria-label="Chosen from server">{loaded}</output>
+      <Picker
+        label="In groups"
+        options={groupedOptions}
+        value={grouped}
+        onChange={setGrouped}
+      />
     </Stack>
   );
 }
