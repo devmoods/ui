@@ -11,23 +11,29 @@ import { useAbortablePromise } from 'use-abortable-promise';
 
 import { isDeepEqual } from './utils';
 
-// These results keep their contents outside enumerable properties. Even
-// files of the same size and type can hold different downloads. Check
-// inside response objects too, but only when a comparison would reuse one.
-function hasNewDownload(
+// Finds what the equality check can not see. Downloads keep their contents
+// outside enumerable properties, and even files of the same size and type can
+// differ. Objects with their own toString or valueOf are only compared by
+// that, so compare their fields. Check inside response objects too, but only
+// when a comparison would reuse one.
+function hasHiddenChange(
   value: unknown,
   previous: unknown,
   seen = new WeakMap<object, object>(),
 ): boolean {
   // Skip shared branches before reading their keys or any lazy getters.
+  if (value === previous) {
+    return false;
+  }
   if (
-    value === previous ||
     !value ||
     typeof value !== 'object' ||
     !previous ||
-    typeof previous !== 'object' ||
-    seen.get(value) === previous
+    typeof previous !== 'object'
   ) {
+    return !Object.is(value, previous);
+  }
+  if (seen.get(value) === previous) {
     return false;
   }
   seen.set(value, previous);
@@ -58,7 +64,7 @@ function hasNewDownload(
       try {
         for (const [key, item] of Map.prototype.entries.call(value)) {
           if (
-            hasNewDownload(item, Map.prototype.get.call(previous, key), seen)
+            hasHiddenChange(item, Map.prototype.get.call(previous, key), seen)
           ) {
             return true;
           }
@@ -73,7 +79,11 @@ function hasNewDownload(
 
   // The equality check can use toString or valueOf without reading fields.
   // Use the fresh result for accessors it skipped.
-  return Object.keys(value).some((key) => {
+  const keys = Object.keys(value);
+  if (keys.length !== Object.keys(previous).length) {
+    return true;
+  }
+  return keys.some((key) => {
     const next = Object.getOwnPropertyDescriptor(value, key);
     const old = Object.getOwnPropertyDescriptor(previous, key);
     return (
@@ -81,7 +91,7 @@ function hasNewDownload(
       !old ||
       !('value' in next) ||
       !('value' in old) ||
-      hasNewDownload(next.value, old.value, seen)
+      hasHiddenChange(next.value, old.value, seen)
     );
   });
 }
@@ -107,6 +117,7 @@ export interface UseQueryOptions<T = unknown> {
    * It pauses while the page is hidden. When the user comes back it loads at
    * once if the time has passed, and also when the network is back. `loading`
    * stays false, and `error` stays as it was until the request is done.
+   * `abort` only stops the running request. Use `false` to stop for good.
    * @default false
    */
   refetchInterval?: number | false | ((data: T | null) => number | false);
@@ -163,8 +174,8 @@ export function useQuery<T>(
   // which only holds data from the latest request, so a slow old request
   // can never overwrite newer data. Keep equal JSON results stable for
   // dependency arrays. A cache hit needs no further inspection. Without
-  // `keepData`, never reuse data from other inputs: two records can be equal
-  // to the check, like class instances with the same `toString()`.
+  // `keepData`, never reuse data from other inputs: two records can look equal,
+  // like class instances with private fields and the same `toString()`.
   const [last, setLast] = useState<{
     data: T | null;
     inputsKey: string | null;
@@ -183,7 +194,7 @@ export function useQuery<T>(
         answer.data === last.data ||
         ((keepData || answer.inputsKey === last.inputsKey) &&
           isDeepEqual(answer.data, last.data) &&
-          !hasNewDownload(answer.data, last.data))
+          !hasHiddenChange(answer.data, last.data))
           ? last.data
           : answer.data,
     });
@@ -195,15 +206,26 @@ export function useQuery<T>(
     (typeof refetchInterval === 'function'
       ? refetchInterval(currentData)
       : refetchInterval) || 0;
+  const cameOnline = useRef(false);
   useEffect(() => {
-    // Wait for the running request, so a slow one is never stopped by the
-    // next.
-    if (busy || delay <= 0 || delay === Infinity) {
+    if (delay <= 0 || delay === Infinity) {
       return;
     }
 
+    if (busy) {
+      // Wait for the running request, so a slow one is never stopped by the
+      // next. It can still fail from when the network was gone.
+      const remember = () => {
+        cameOnline.current = true;
+      };
+      cameOnline.current = false;
+      window.addEventListener('online', remember);
+      return () => window.removeEventListener('online', remember);
+    }
+
     // By the clock, as timers stand still while a phone or a laptop sleeps.
-    let dueAt = Date.now() + delay;
+    let dueAt = error && cameOnline.current ? 0 : Date.now() + delay;
+    cameOnline.current = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
 
     function load() {
@@ -215,8 +237,11 @@ export function useQuery<T>(
       clearTimeout(timer);
       if (document.visibilityState !== 'hidden') {
         // Never longer than `delay`, also when the clock is set back.
-        const wait = Math.min(dueAt - Date.now(), delay, MAX_DELAY);
-        timer = setTimeout(load, Math.max(wait, 0));
+        const wait = Math.max(Math.min(dueAt - Date.now(), delay), 0);
+        timer =
+          wait > MAX_DELAY
+            ? setTimeout(schedule, MAX_DELAY)
+            : setTimeout(load, wait);
       }
     }
 

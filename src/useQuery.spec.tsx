@@ -313,9 +313,17 @@ test('useQuery with keepData false has no data from other inputs', async () => {
 });
 
 test('useQuery with keepData false takes the new record when both look equal', async () => {
-  // The equality check compares these by their text, not by their id.
+  // Only the text can be compared, as the id is private.
   class Account {
-    constructor(readonly id: number) {}
+    #id: number;
+
+    constructor(id: number) {
+      this.#id = id;
+    }
+
+    get id() {
+      return this.#id;
+    }
 
     toString() {
       return 'Checking';
@@ -594,6 +602,41 @@ test('useQuery does not call a lazy type tag to check for downloads', async () =
   expect(read).not.toHaveBeenCalled();
 });
 
+test('useQuery returns the new record when only its text is the same', async () => {
+  class Account {
+    balance?: number;
+
+    constructor(fields: { balance?: number }) {
+      Object.assign(this, fields);
+    }
+
+    toString() {
+      return 'Checking';
+    }
+  }
+  const answers = [{ balance: 1 }, { balance: 2 }, {}, { balance: NaN }];
+  let index = 0;
+  const { result } = renderHook(() =>
+    useQuery(async () => ({ account: new Account(answers[index]) }), []),
+  );
+  await waitFor(() => expect(result.current.data?.account.balance).toBe(1));
+
+  for (index = 1; index < answers.length; index++) {
+    act(() => result.current.refetch());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    expect(result.current.data?.account.balance).toBe(answers[index].balance);
+  }
+
+  // The same fields still give the same object, also with NaN.
+  const last = result.current.data;
+  index = answers.length - 1;
+  act(() => result.current.refetch());
+  await waitFor(() => expect(result.current.loading).toBe(false));
+
+  expect(result.current.data).toBe(last);
+});
+
 test('useQuery keeps the same object when the data is equal', async () => {
   const { result } = renderHook(() =>
     useQuery(async () => ({ name: 'Ola' }), []),
@@ -829,13 +872,17 @@ describe('refetchInterval', () => {
     },
   );
 
-  test('a very long interval does not fire at once', async () => {
+  test('an interval longer than a timer allows waits the full time', async () => {
     const get = vi.fn(async () => 1);
     renderHook(() => useQuery(get, [], { refetchInterval: 2 ** 32 }));
     await pass(0);
-    await pass(60_000);
+    await pass(2 ** 32 - 1);
 
     expect(get).toHaveBeenCalledTimes(1);
+
+    await pass(1);
+
+    expect(get).toHaveBeenCalledTimes(2);
   });
 
   test('waits for a slow request, and counts from when it is done', async () => {
@@ -982,6 +1029,134 @@ describe('refetchInterval', () => {
     expect(get).toHaveBeenCalledTimes(3);
   });
 
+  test.each([
+    ['fails', 3],
+    ['is fine', 2],
+  ])(
+    'the network comes back during a request that %s',
+    async (outcome, expected) => {
+      const requests: ReturnType<typeof deferred<string>>[] = [];
+      const { result } = renderHook(() =>
+        useQuery(
+          () => {
+            const request = deferred<string>();
+            requests.push(request);
+            return request.promise;
+          },
+          [],
+          { refetchInterval: 60_000 },
+        ),
+      );
+      await act(async () => requests[0].resolve('first'));
+      await pass(60_000);
+
+      // It does not stop the running request, or start one next to it.
+      await comeOnline();
+
+      expect(requests).toHaveLength(2);
+
+      await act(async () =>
+        outcome === 'fails'
+          ? requests[1].reject(new Error('Down'))
+          : requests[1].resolve('second'),
+      );
+      await pass(0);
+
+      expect(requests).toHaveLength(expected);
+
+      // Only once: the next failure waits the whole interval.
+      await act(async () => requests.at(-1)!.reject(new Error('Down')));
+      await pass(1000);
+
+      expect(requests).toHaveLength(expected);
+      expect(result.current.loading).toBe(false);
+    },
+  );
+
+  test('a network that came back during a request waits for a visible page', async () => {
+    const requests: ReturnType<typeof deferred<string>>[] = [];
+    renderHook(() =>
+      useQuery(
+        () => {
+          const request = deferred<string>();
+          requests.push(request);
+          return request.promise;
+        },
+        [],
+        { refetchInterval: 60_000 },
+      ),
+    );
+    await comeOnline();
+    await show('hidden');
+    await act(async () => requests[0].reject(new Error('Down')));
+    await pass(0);
+
+    expect(requests).toHaveLength(1);
+
+    await show('visible');
+
+    expect(requests).toHaveLength(2);
+  });
+
+  test('new inputs forget that the network came back', async () => {
+    const requests: ReturnType<typeof deferred<string>>[] = [];
+    const { rerender } = renderHook(
+      ({ id }) =>
+        useQuery(
+          () => {
+            const request = deferred<string>();
+            requests.push(request);
+            return request.promise;
+          },
+          [id],
+          { refetchInterval: 60_000 },
+        ),
+      { initialProps: { id: 1 } },
+    );
+    await comeOnline();
+    rerender({ id: 2 });
+    await act(async () => requests[1].reject(new Error('Down')));
+    await pass(1000);
+
+    expect(requests).toHaveLength(2);
+  });
+
+  test('a function sees the new job when both have the same text', async () => {
+    class Job {
+      constructor(readonly done: boolean) {}
+
+      toString() {
+        return 'Import';
+      }
+    }
+    let done = true;
+    const get = vi.fn(async () => new Job(done));
+    const { result, rerender } = renderHook(
+      ({ id }) =>
+        useQuery(get, [id], {
+          refetchInterval: (job) => (job?.done ? false : 1000),
+        }),
+      { initialProps: { id: 1 } },
+    );
+    await pass(0);
+
+    done = false;
+    rerender({ id: 2 });
+    await pass(0);
+
+    expect(result.current.data?.done).toBe(false);
+
+    done = true;
+    await pass(1000);
+
+    expect(result.current.data?.done).toBe(true);
+    expect(get).toHaveBeenCalledTimes(3);
+
+    await pass(60_000);
+
+    expect(get).toHaveBeenCalledTimes(3);
+  });
+
   test('waits no longer than the interval when the clock is set back', async () => {
     const get = vi.fn(async () => 1);
     renderHook(() => useQuery(get, [], { refetchInterval: 1000 }));
@@ -1106,9 +1281,12 @@ describe('refetchInterval', () => {
 
       const { rerender } = render(page('visible'));
       await pass(0);
+
+      // Count from when it is hidden.
       rerender(page('hidden'));
       await pass(0);
       const before = calls;
+
       await pass(10_000);
 
       expect(calls).toBe(before);

@@ -4000,12 +4000,15 @@ export function ImportStatus({ id }: { id: string }) {
   compute in it.
 - It pauses while the page is hidden, like in another tab. When the user
   comes back, it loads at once if the time has passed. It also loads at
-  once when the network is back.
+  once when the network is back. If a request is running then, it waits for
+  it, and tries again at once if it fails.
 - `loading` stays false for these requests, so a spinner does not blink.
   It is true for the first load, for new `deps` and for `refetch`.
 - When one fails, `error` is set, `data` stays, and it tries again after
   the same time. The error stays until the next request is done. Show the
   error next to the data, as here, and not in place of it.
+- `abort` only stops the running request, and the next one still comes. To
+  stop for good, change `refetchInterval` to `false`.
 - A new time starts the wait again. Keep it the same between renders, or
   change it only when the data does.
 
