@@ -165,12 +165,20 @@ test('a job needs a name, also when it is renamed', async ({ page }) => {
   await expect(sheet).toBeVisible();
 
   await title.fill(' The gate is stuck ');
+  await sheet.getByText('Urgent').click();
+  await expect(sheet.getByLabel('Urgent')).toBeChecked();
   await sheet.getByRole('button', { name: 'Add job' }).click();
 
   // What is saved can not be changed on the way.
   await expect(title).toBeDisabled();
   await expect(sheet.getByLabel('Urgent')).toBeDisabled();
   await expect(sheet).toBeHidden();
+
+  const added = page
+    .getByRole('listitem')
+    .filter({ has: page.getByRole('button', { name: 'The gate is stuck' }) });
+  await expect(added).toHaveCount(1);
+  await expect(added.getByText('Urgent')).toBeVisible();
 
   await page
     .getByRole('button', { name: 'The gate is stuck', exact: true })
@@ -194,13 +202,17 @@ test('a job needs a name, also when it is renamed', async ({ page }) => {
 test('the note to the shop stays with its job', async ({ page }) => {
   await page.goto('/native-app#job/1/materials');
   const note = page.getByLabel('Note to the shop');
+  const pickedUpBy = page.getByLabel('Who picks it up?');
   await note.fill('Ask for Kari');
+  await pickedUpBy.fill('Ola');
 
   await page.goto('/native-app#job/2/materials');
   await expect(note).toHaveValue('');
+  await expect(pickedUpBy).toHaveValue('');
 
   await page.goto('/native-app#job/1/materials');
   await expect(note).toHaveValue('Ask for Kari');
+  await expect(pickedUpBy).toHaveValue('Ola');
 });
 
 test('no text in the app has too little contrast', async ({ page }) => {

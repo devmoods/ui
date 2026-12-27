@@ -34,8 +34,8 @@ test('fields set the form tokens, and the same tokens in colors win', () => {
 
 test('an app can still have tokens of its own in the new groups', () => {
   const theme = createTheme({
-    fields: { labelGap: '4px' },
-    mobilePage: { headerGap: '8px' },
+    fields: { labelGap: '4px', padding: '12px' },
+    mobilePage: { headerGap: '8px', background: 'var(--colors-base)' },
   });
   // Also a test that they still compile without a cast.
   const labelGap: string = theme.tokens.fields.labelGap;
@@ -45,7 +45,8 @@ test('an app can still have tokens of its own in the new groups', () => {
   expect(getThemeVariables(theme)).toMatchObject({
     'fields-label-gap': '4px',
     'mobile-page-header-gap': '8px',
-    'colors-forms-padding': '10px',
+    'colors-forms-padding': '12px',
+    'mobile-page-background': 'var(--colors-base)',
   });
 });
 

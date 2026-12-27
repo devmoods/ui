@@ -867,8 +867,16 @@ test('a FloatingBar in a list over the toolbar is at the bottom of the list', as
   }
 
   // At the end, where the last row is clear of it.
-  const last = await rectOf(page.getByText('Note 40'));
-  expect(last.bottom).toBeLessThan((await rectOf(page.getByTestId('bar'))).top);
+  const last = page.getByRole('button', { name: 'Older notes' });
+  expect((await rectOf(last)).bottom).toBeLessThan(
+    (await rectOf(page.getByTestId('bar'))).top,
+  );
+
+  // What gets focus from the keyboard keeps clear of the bar, and not of the
+  // toolbar too.
+  await page.keyboard.press('Tab');
+  await last.focus();
+  await expect(last).toHaveCSS('scroll-margin-bottom', '104px');
 });
 
 test('the Latest button shows when the user has scrolled up, and goes to the end', async ({

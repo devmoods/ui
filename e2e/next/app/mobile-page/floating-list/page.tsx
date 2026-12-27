@@ -18,6 +18,7 @@ export default function Page() {
           {Array.from({ length: 40 }, (_, i) => (
             <p key={i}>Note {i + 1}</p>
           ))}
+          <Button>Older notes</Button>
           <FloatingBar data-testid="bar">
             <span>40 notes</span>
           </FloatingBar>
