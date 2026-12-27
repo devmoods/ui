@@ -323,9 +323,81 @@ describe('the product', () => {
     expect(screen.queryByText('Coffee cup')).toBeNull();
   });
 
+  test('the button keeps focus while it tries again, and when that fails', async () => {
+    const user = userEvent.setup();
+    let fail!: (error: Error) => void;
+    let answer!: (product: Product) => void;
+    const getProduct = vi
+      .fn<() => Promise<Product>>()
+      .mockRejectedValueOnce(new Error('Down'))
+      .mockImplementation(
+        () =>
+          new Promise((resolve, reject) => {
+            answer = resolve;
+            fail = reject;
+          }),
+      );
+    render(<ProductDetails id="cup" getProduct={getProduct} />);
+    const button = await screen.findByRole('button', { name: 'Try again' });
+
+    await user.click(button);
+
+    expect(getProduct).toHaveBeenCalledTimes(2);
+    expect(button).toHaveFocus();
+
+    await act(async () => fail(new Error('Still down')));
+
+    expect(button).toHaveFocus();
+
+    await user.click(button);
+    await act(async () => answer(cup));
+
+    expect(screen.getByText('12 in stock')).toBeVisible();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  test('the error of one product does not show on another', async () => {
+    const getProduct = (id: string) =>
+      id === 'cup'
+        ? Promise.reject(new Error('Down'))
+        : new Promise<Product>(() => {});
+    const { rerender } = render(
+      <ProductDetails id="cup" getProduct={getProduct} />,
+    );
+    await screen.findByRole('alert');
+
+    rerender(<ProductDetails id="lamp" getProduct={getProduct} />);
+
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   test('shows nothing old after a logout', async () => {
     await visit();
     clearProducts();
+
+    render(
+      <ProductDetails id="cup" getProduct={() => new Promise(() => {})} />,
+    );
+
+    expect(screen.queryByText('Coffee cup')).toBeNull();
+  });
+
+  test('a request that ends after the logout saves nothing', async () => {
+    let answer!: (product: Product) => void;
+    const { unmount } = render(
+      <ProductDetails
+        id="cup"
+        getProduct={() =>
+          new Promise((resolve) => {
+            answer = resolve;
+          })
+        }
+      />,
+    );
+
+    unmount();
+    clearProducts();
+    await act(async () => answer(cup));
 
     render(
       <ProductDetails id="cup" getProduct={() => new Promise(() => {})} />,

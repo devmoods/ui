@@ -49,7 +49,6 @@ const notInGuide = new Set([
   'cx',
   'flatten',
   'groupBy',
-  'hashKey',
   'indexByKey',
   'isDeepEqual',
   'requiredProp',

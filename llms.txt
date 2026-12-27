@@ -4462,7 +4462,7 @@ interface Product {
 // One Map for each kind of data, so two kinds never mix.
 const lastProducts = new Map<string, Product>();
 
-/** Call this when the user logs out. */
+/** Call this on logout, after the pages that show products have closed. */
 export function clearProducts() {
   lastProducts.clear();
 }
@@ -4523,11 +4523,13 @@ export function ProductDetails({ id }: { id: string }) {
   when there is no `data`.
 - Always pass `{ keepData: false }` here. Without it, the answer for the old
   `id` is saved under the new one.
-- The key of the `Map` must hold all of `deps`. With more than one, use
-  `JSON.stringify([shopId, page])`.
-- Empty the `Map` on logout, after the pages that use it have closed. If
-  not, the next user can see the data. A full reload of the page empties it
-  too.
+- The key of the `Map` must hold all of `deps`. When it is not just one
+  string, use `hashKey([shopId, filter])` from this library. It makes the key
+  that `useQuery` uses for the same `deps`. `JSON.stringify` gives the same
+  text for two different `URLSearchParams`, and throws on a `BigInt`.
+- Empty the `Map` on logout, or the next user can see the data. Do it after
+  the pages that use it have closed: an open page can still get an answer and
+  save it again. A full reload of the page empties it too.
 - When another page changes the product, delete it from the `Map` there, or
   the old answer shows for a moment.
 - When the new request fails, the old answer stays. Show the error above it,

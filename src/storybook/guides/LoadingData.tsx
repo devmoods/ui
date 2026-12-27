@@ -155,7 +155,8 @@ export function Content() {
         <Points>
           <li>
             Empty the <code>Map</code> when the user logs out, or the next user
-            can see the data.
+            can see the data. Do it after the pages that use it have closed, as
+            an open page can still save an answer.
           </li>
           <li>
             Delete an answer when you change it on another page, or the old one

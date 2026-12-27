@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
 import {
   Alert,
@@ -21,7 +21,7 @@ type GetProduct = (id: string, signal?: AbortSignal) => Promise<Product>;
 // One Map for each kind of data, so two kinds never mix.
 const lastProducts = new Map<string, Product>();
 
-/** Call this when the user logs out. */
+/** Call this on logout, after the pages that show products have closed. */
 export function clearProducts() {
   lastProducts.clear();
 }
@@ -52,11 +52,23 @@ export function ProductDetails({
 }) {
   const product = useProduct(id, getProduct);
 
+  // `error` goes away while a new try runs. Keep the message until the answer
+  // is here, so the button keeps focus. Another product starts without it.
+  const [failedId, setFailedId] = useState<string | null>(null);
+  const hasFailed =
+    product.error != null || (product.loading && failedId === id);
+  const nextFailedId = hasFailed ? id : null;
+  if (failedId !== nextFailedId) {
+    setFailedId(nextFailedId);
+  }
+
   return (
     <Stack spacing="m">
-      {product.error && (
+      {hasFailed && (
         <Alert intent="error" title="Could not load the product">
-          <Button onClick={() => product.refetch()}>Try again</Button>
+          <Button isPending={product.loading} onClick={() => product.refetch()}>
+            Try again
+          </Button>
         </Alert>
       )}
       {product.data && (
@@ -65,7 +77,7 @@ export function ProductDetails({
           description={`${product.data.stock} in stock`}
         />
       )}
-      {product.loading && !product.data && (
+      {product.loading && !product.data && !hasFailed && (
         <Loader delay={300}>
           <CircularProgress />
         </Loader>
