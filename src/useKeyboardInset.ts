@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { getVisibleArea, watchVisibleArea } from './keyboard';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 
 // A WebView can pan the visible area up the page as well as shrink it.
@@ -18,29 +19,30 @@ export function useKeyboardInset(isSheet: boolean, open: boolean) {
       return;
     }
     const win = panel.ownerDocument.defaultView;
-    if (!win?.visualViewport) {
-      setArea(undefined);
+    if (!win) {
       return;
     }
-    const viewport = win.visualViewport;
 
     const update = () => {
-      const { height, offsetTop, scale } = viewport;
-      // Pinch zoom also shrinks the visual viewport. Leave the sheet in
-      // place so the user can pan around the zoomed page.
-      if (scale !== 1 || height <= 0) {
+      // Null without a visual viewport, and with pinch zoom, which also
+      // shrinks it. Leave the sheet in place then, so the user can pan around
+      // the zoomed page.
+      const visible = getVisibleArea(win);
+      if (!visible) {
         setArea(undefined);
         return;
       }
+
       // Some hosts shrink both viewports. The sheet still needs the
       // compact layout, but CSS already puts it at the right bottom edge.
+      // With a keyboard it is 0 then, as the home indicator is behind it.
+      const { height, top, windowHeight, covered } = visible;
       const bottom =
-        Math.round(height) < win.innerHeight
-          ? Math.max(0, win.innerHeight - height - offsetTop)
+        covered > 0 || Math.round(height) < windowHeight
+          ? Math.max(0, windowHeight - height - top)
           : undefined;
       // A panel at the top, like CommandPalette, moves down with the
       // visible area when the keyboard pans it down the page.
-      const top = Math.max(0, offsetTop);
       setArea((prev) =>
         prev?.height === height && prev.top === top && prev.bottom === bottom
           ? prev
@@ -48,16 +50,9 @@ export function useKeyboardInset(isSheet: boolean, open: boolean) {
       );
     };
     update();
-    viewport.addEventListener('resize', update);
-    viewport.addEventListener('scroll', update);
-    win.addEventListener('resize', update);
-    return () => {
-      // Freeze the last layout through the slide out. The next open
-      // measures again before paint.
-      viewport.removeEventListener('resize', update);
-      viewport.removeEventListener('scroll', update);
-      win.removeEventListener('resize', update);
-    };
+    // Stops on close, and keeps the last layout through the slide out. The
+    // next open measures again before paint.
+    return watchVisibleArea(win, update);
   }, [isSheet, open, panel]);
 
   return {
