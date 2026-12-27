@@ -12,7 +12,7 @@ import {
 import { IoIosArrowBack, IoIosClose } from 'react-icons/io';
 
 import { isEmptyNode } from './isEmptyNode';
-import { OVER_KEYBOARD, watchVisibleArea } from './keyboard';
+import { getVisibleArea, OVER_KEYBOARD, watchVisibleArea } from './keyboard';
 import { PullToRefresh } from './PullToRefresh';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { useText } from './useText';
@@ -447,27 +447,28 @@ function useBottom(
     }
 
     const toolbar = toolbarRef.current;
-    const viewport = window.visualViewport;
 
     const update = () => {
       const place = pageScrolls ? box : root;
+      // Null with pinch zoom, and in a web view that is hidden. A stack that
+      // has made room can hear that iOS moves the page after this, and is
+      // then not in place yet.
+      const area = root.closest(`[${OVER_KEYBOARD}]`)
+        ? null
+        : getVisibleArea(window);
       const bottom = Math.min(
         place?.getBoundingClientRect().bottom ?? Infinity,
-        window.innerHeight,
+        area?.windowHeight ?? Infinity,
       );
-      // Pinch zoom makes the visible part smaller too. Some web views tell
-      // a height of 0 while they are hidden. A stack that has made room can
-      // hear that iOS moves the page after this, and is then not in place yet.
-      const covered =
-        viewport &&
-        viewport.scale === 1 &&
-        viewport.height > 0 &&
-        !root.closest(`[${OVER_KEYBOARD}]`)
-          ? Math.round(bottom - viewport.offsetTop - viewport.height)
-          : 0;
-      const keyboard = covered >= MIN_KEYBOARD ? covered : 0;
+      const covered = area ? Math.round(bottom - area.top - area.height) : 0;
+      // Also when little or nothing of the page is covered, as iOS has moved it
+      // up or the window got lower. The home indicator is behind the keyboard
+      // then too. Not when the page ends above the keyboard.
+      const isAtKeyboard =
+        area !== null && area.covered >= MIN_KEYBOARD && covered >= -1;
+      const keyboard = isAtKeyboard ? Math.max(0, covered) : 0;
 
-      root.toggleAttribute('data-keyboard', keyboard > 0);
+      root.toggleAttribute('data-keyboard', isAtKeyboard);
       root.style.setProperty('--MobilePage-keyboard', `${keyboard}px`);
       root.style.setProperty(
         '--MobilePage-toolbar',

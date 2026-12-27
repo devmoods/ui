@@ -132,6 +132,20 @@ test.describe('a page that scrolls with the window', () => {
     expect((await rectOf(toolbar)).bottom).toBe(844);
   });
 
+  test('the field is over the keyboard when iOS has moved the page almost all the way', async ({
+    page,
+  }) => {
+    const field = page.getByRole('textbox', { name: 'Reply' });
+    await field.focus();
+
+    // The user sees 306 to 814, so 30px of the page is still covered.
+    await openKeyboard(page, 336, 1, 306);
+
+    const bottom = async () => Math.round((await rectOf(field)).bottom);
+    await expect.poll(bottom).toBeLessThanOrEqual(814);
+    expect(await bottom()).toBeGreaterThan(790);
+  });
+
   test('a short page fills the screen, and a pull under it refreshes', async ({
     page,
     browserName,
@@ -697,6 +711,39 @@ test.describe('in a stack that makes room for the keyboard', () => {
       expect(await bottomOfToolbar()).toBe(508);
     });
   }
+
+  // What WebKit says in a web view that fills the screen. `innerHeight` ends
+  // where the document ends, and the page can be moved by all of the keyboard.
+  test('the bar and the toolbar show when iOS has moved the page to its end', async ({
+    page,
+  }) => {
+    await page.addStyleTag({
+      content: ':root { --safe-area-bottom: 34px; }',
+    });
+    await page.getByRole('button', { name: 'Chat' }).tap();
+    const log = page.getByRole('log');
+    const field = page.getByRole('textbox', { name: 'Message' });
+    await expect.poll(async () => (await rectOf(log)).left).toBe(0);
+
+    const bar = page.locator('header').last();
+    const layout = async () => ({
+      bar: Math.round((await rectOf(bar)).top),
+      gap: Math.round(844 - (await rectOf(field)).bottom),
+    });
+    const closed = await layout();
+
+    await field.focus();
+    await openKeyboard(page, 336);
+    await page.evaluate(() => {
+      Object.defineProperty(window, 'innerHeight', {
+        configurable: true,
+        value: 844 - 336,
+      });
+    });
+    await openKeyboard(page, 336, 1, 336);
+
+    await expect.poll(layout).toEqual({ bar: 336, gap: closed.gap - 34 });
+  });
 
   test('content that scrolls itself ends at the toolbar over the keyboard', async ({
     page,
