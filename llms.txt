@@ -332,7 +332,8 @@ export function LinkButton({
    props, `display={['flex', 'none', 'none']}` on a `Stack` to show a part
    on phones only, or a media query in your own CSS.
 7. Show state: `isPending` on buttons that submit, `Loader` or `Skeleton`
-   while loading, `Alert` for errors, toasts for results.
+   while loading, `LoadError` when it did not load, `Alert` for other
+   errors, toasts for results.
 8. Use the state hooks for simple controlled fields: `useInputState`,
    `useSelectState`, `useCheckboxState`, `useSwitchState`,
    `useRadioGroupState`, `useCheckboxGroupState`, `useCounterState`,
@@ -462,6 +463,8 @@ export function Features() {
   `titleAs="h4"` inside a `Card`, whose title is an `h3`), `description`,
   `actions`, `size` (`s` inside lists and panels, `m` for a page). Say why
   it is empty and give the user a way to move on.
+- `LoadError`: what to show in place of a list, a card or a page that did
+  not load, with a "Try again" button. See "Loading and changing data".
 
 ```tsx
 import {
@@ -4195,9 +4198,9 @@ export function MessageList({ onSave }: { onSave: () => void }) {
 
 ```tsx
 import {
-  Alert,
   Button,
   CircularProgress,
+  LoadError,
   Loader,
   Stack,
   useMutation,
@@ -4233,8 +4236,14 @@ export function Todos({ userId }: { userId: number }) {
     }
   });
 
-  if (todos.error) {
-    return <Alert intent="error" title="Could not load the todos" />;
+  if (todos.lastError) {
+    return (
+      <LoadError
+        title="Could not load the todos"
+        onRetry={todos.refetch}
+        isPending={todos.loading}
+      />
+    );
   }
   if (todos.data == null) {
     return (
@@ -4292,9 +4301,9 @@ export function Todos({ userId }: { userId: number }) {
   as it can hide what changed. Plain objects, arrays, `Date`, `RegExp`, `Map`
   and `Set` keep the reference when they are equal. The
   check uses the new record if comparing a field would require calling a getter.
-  `useQuery` also gives `loading`, `error` and `refetch`. `loading` is true
-  from the first render until the request is done, also in the server HTML,
-  so show the loading state on it.
+  `useQuery` also gives `loading`, `error`, `lastError` and `refetch`.
+  `loading` is true from the first render until the request is done, also
+  in the server HTML, so show the loading state on it.
 - `useQuery(get, deps, { keepData: false })` gives `data` only for the
   current `deps`. Use it when `deps` pick another record, like a customer
   or an account, so the page never shows the old customer under the new
@@ -4307,9 +4316,23 @@ export function Todos({ userId }: { userId: number }) {
   of `deps` count. With both a customer and a page number, leave it out and
   give the component a `key` with the customer id instead. Then a new
   customer starts empty, and a new page keeps the rows.
-- Check `error` before `data`, with and without `keepData`. When a request
-  fails, `data` can still hold an earlier result, for example after a
-  `refetch`.
+- Check for an error before `data`, with and without `keepData`. When a
+  request fails, `data` can still hold an earlier result, for example after
+  a `refetch`.
+- `error` is `null` as soon as `refetch` starts. `lastError` stays until the
+  new request is done, so use it to show a message with a button that tries
+  again. With `error` the message goes away and comes back, and the button
+  loses focus. `lastError` is `null` when the request succeeds, and while
+  the first request for new `deps` runs.
+- `LoadError` is that message. Show it in place of what did not load. Props:
+  `title` (what failed, or general words without it), `description` (what to
+  do), `onRetry` (shows the "Try again" button), `isPending` (the button
+  shows a spinner and keeps focus), and `size`, `titleAs`, `icon` and
+  `actions` like in `EmptyState`. `actions` come after the button. Use
+  `size="s"` in a card or a list. Leave out `onRetry` when a new try can not
+  help, like when the user has no access. Screen readers read it at once,
+  and again when a new try fails. To keep the old data on the page, show an
+  `Alert` next to it instead.
 - `useMutation(fn)` gives `mutate`, `isPending`, `error` and `reset`.
   `mutate` and `reset` keep the same identity across renders, so they are
   safe in dependency arrays. `mutate` always calls the latest `fn`.
@@ -4414,7 +4437,13 @@ Do not send one request for each key. `useDebounce` gives the search text
 once the user stops typing for a moment, and `useQuery` loads only then.
 
 ```tsx
-import { Alert, SearchInput, Stack, useDebounce, useQuery } from '@devmoods/ui';
+import {
+  LoadError,
+  SearchInput,
+  Stack,
+  useDebounce,
+  useQuery,
+} from '@devmoods/ui';
 import { useState } from 'react';
 
 interface Person {
@@ -4444,8 +4473,13 @@ export function PeopleSearch() {
         value={query}
         onChange={(e) => setQuery(e.currentTarget.value)}
       />
-      {people.error ? (
-        <Alert intent="error" title="Could not search" />
+      {people.lastError ? (
+        <LoadError
+          size="s"
+          title="Could not search"
+          onRetry={people.refetch}
+          isPending={people.loading}
+        />
       ) : (
         <ul aria-busy={people.loading}>
           {people.data?.map((person) => (
@@ -4488,8 +4522,8 @@ tab.
 
 ```tsx
 import {
-  Alert,
   Button,
+  LoadError,
   PullToRefresh,
   Stack,
   useIsStandalone,
@@ -4516,12 +4550,17 @@ export function Inbox() {
         onRefresh={messages.refetch}
         refreshing={messages.loading && messages.data != null}
       >
-        {messages.error && (
-          <Alert intent="error" title="Could not load the messages" />
+        {messages.lastError ? (
+          <LoadError
+            title="Could not load the messages"
+            onRetry={messages.refetch}
+            isPending={messages.loading}
+          />
+        ) : (
+          messages.data?.map((message) => (
+            <p key={message.id}>{message.text}</p>
+          ))
         )}
-        {messages.data?.map((message) => (
-          <p key={message.id}>{message.text}</p>
-        ))}
       </PullToRefresh>
     </Stack>
   );
@@ -5108,7 +5147,7 @@ When the server sorts and paginates, pass `manual`. The table shows
 the number of items on all pages.
 
 ```tsx
-import { Alert, SmartTable, TableContainer, useQuery } from '@devmoods/ui';
+import { LoadError, SmartTable, TableContainer, useQuery } from '@devmoods/ui';
 import { useState } from 'react';
 
 interface Order {
@@ -5144,8 +5183,14 @@ export function Orders() {
     [sortColumns, page, limit],
   );
 
-  if (orders.error) {
-    return <Alert intent="error" title="Could not load the orders" />;
+  if (orders.lastError) {
+    return (
+      <LoadError
+        title="Could not load the orders"
+        onRetry={orders.refetch}
+        isPending={orders.loading}
+      />
+    );
   }
 
   return (

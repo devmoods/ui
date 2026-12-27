@@ -127,6 +127,11 @@ export interface ComponentTexts {
   'listGroup.more'?: string;
 
   // Added after 2.29, so optional (see the zoom texts of ImageLightbox).
+  /** The title of a `LoadError` without one, and its button. */
+  'loadError.title'?: string;
+  'loadError.tryAgain'?: string;
+
+  // Added after 2.29, so optional (see the zoom texts of ImageLightbox).
   /** The name of the send button in `MessageInput`. */
   'messageInput.send'?: string;
 
@@ -361,6 +366,9 @@ export const enTexts: Required<ComponentTexts> = {
   'listGroup.actions': 'Actions',
   'listGroup.more': 'More',
 
+  'loadError.title': 'Could not load the content',
+  'loadError.tryAgain': 'Try again',
+
   'messageInput.send': 'Send',
 
   'pagination.page': 'Page',
@@ -522,6 +530,9 @@ export const nbTexts: Required<ComponentTexts> = {
   'listGroup.actions': 'Handlinger',
   'listGroup.more': 'Mer',
 
+  'loadError.title': 'Kunne ikke laste innholdet',
+  'loadError.tryAgain': 'Prøv igjen',
+
   'messageInput.send': 'Send',
 
   'pagination.page': 'Side',
@@ -682,6 +693,9 @@ export const nnTexts: Required<ComponentTexts> = {
   'mobilePage.back': 'Tilbake',
   'listGroup.actions': 'Handlingar',
   'listGroup.more': 'Meir',
+
+  'loadError.title': 'Kunne ikkje laste innhaldet',
+  'loadError.tryAgain': 'Prøv igjen',
 
   'messageInput.send': 'Send',
 

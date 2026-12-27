@@ -164,7 +164,8 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
 - `tests/toggle-group.spec.ts` checks wrapping on phones and the contrast of
   a pressed option in automatic dark mode.
 - `tests/tables.spec.ts`: the `Orders` example in `llms.txt` with data and
-  with an API error, sorted tables hydrate in the server's order, a
+  with an API error, where "Try again" keeps its place and focus until the
+  orders are here, sorted tables hydrate in the server's order, a
   `SmartTable` with a search from the start finds the same rows in a
   Turkish browser as on the server, and sort buttons in forced colors and
   in a plain table.

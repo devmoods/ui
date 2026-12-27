@@ -1,4 +1,10 @@
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import {
+  expect,
+  test,
+  type Locator,
+  type Page,
+  type Route,
+} from '@playwright/test';
 
 import { expectCleanHydration, waitForHydration } from './helpers';
 
@@ -23,6 +29,45 @@ test('the Orders example in llms.txt shows an error when the API fails', async (
 
   await expect(page.getByText('Could not load the orders')).toBeVisible();
   await expect(page.getByRole('table')).toHaveCount(0);
+});
+
+test('Try again in the Orders example keeps its place and focus until the orders are here', async ({
+  page,
+}) => {
+  await page.route('**/api/orders?*', (route) =>
+    route.fulfill({ status: 500, json: {} }),
+  );
+  await page.goto(ordersPath);
+  await waitForHydration(page);
+  const button = page.getByRole('button', { name: 'Try again' });
+
+  // From here, each request waits until the test answers it.
+  const requests: Route[] = [];
+  await page.route('**/api/orders?*', (route) => {
+    requests.push(route);
+  });
+  await button.focus();
+  const place = await button.boundingBox();
+
+  await page.keyboard.press('Enter');
+  await expect.poll(() => requests.length).toBe(1);
+
+  await expect(button).toHaveAttribute('aria-disabled', 'true');
+  await expect(button).toBeFocused();
+  expect(await button.boundingBox()).toEqual(place);
+
+  await requests[0].fulfill({ status: 500, json: {} });
+
+  await expect(button).not.toHaveAttribute('aria-disabled');
+  await expect(button).toBeFocused();
+  expect(await button.boundingBox()).toEqual(place);
+
+  await page.keyboard.press('Enter');
+  await expect.poll(() => requests.length).toBe(2);
+  await requests[1].continue();
+
+  await expect(page.getByRole('cell', { name: 'Kari Nordmann' })).toBeVisible();
+  await expect(button).toBeHidden();
 });
 
 const names = (page: Page, id: string) =>

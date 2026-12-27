@@ -87,6 +87,12 @@ export function Content() {
             fails, <code>data</code> can still hold what loaded before.
           </li>
           <li>
+            <ComponentLink name="LoadError" /> is a ready message with a
+            &quot;Try again&quot; button. Show it on <code>lastError</code>,
+            which stays while <code>refetch</code> runs, and not on{' '}
+            <code>error</code>. Then the button keeps its place and focus.
+          </li>
+          <li>
             Pass <code>signal</code> to <code>fetch</code>, and old requests are
             stopped.
           </li>

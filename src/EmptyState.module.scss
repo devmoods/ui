@@ -51,6 +51,16 @@
   }
 }
 
+// The icon of a LoadError.
+.failed .icon {
+  color: var(--colors-danger-text);
+  background: color-mix(
+    in srgb,
+    var(--colors-danger) 12%,
+    var(--colors-surface)
+  );
+}
+
 .title {
   margin: 0;
   font-family: var(--fonts-heading, inherit);

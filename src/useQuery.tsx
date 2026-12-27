@@ -138,11 +138,8 @@ export function useQuery<T>(
     [key],
   );
 
-  // The request that `refetchInterval` started, and the error from before it.
-  const [background, setBackground] = useState<{
-    key: string;
-    error: Error | null;
-  } | null>(null);
+  // The key of the request that `refetchInterval` started.
+  const [backgroundKey, setBackgroundKey] = useState<string | null>(null);
 
   // The request starts in an effect, so `result.loading` is false in the
   // render before it: on the server, in the first browser render and when
@@ -155,7 +152,7 @@ export function useQuery<T>(
       setStartedKey(null);
       // The same key can come back, when the inputs change and change back.
       // That request is not in the background. Keep the one that starts now.
-      setBackground((current) => (current?.key === key ? null : current));
+      setBackgroundKey((current) => (current === key ? null : current));
     };
   }, [key]);
   const started = startedKey === key;
@@ -163,7 +160,23 @@ export function useQuery<T>(
   // An <Activity> that hides the component cancels the request. That is no
   // error for the user: it starts again when the component is shown.
   const error: Error | null = started ? result.error : null;
-  const inBackground = busy && background?.key === key;
+  const inBackground = busy && backgroundKey === key;
+
+  // Keep the error while a new request for the same inputs runs, so a message
+  // with a button that loads again can stay until the answer is here.
+  const [failed, setFailed] = useState<{
+    error: Error | null;
+    inputsKey: string;
+  }>({ error: null, inputsKey });
+  // Any value can be thrown, also NaN, which is not equal to itself.
+  if (
+    !busy &&
+    (!Object.is(failed.error, error) || failed.inputsKey !== inputsKey)
+  ) {
+    setFailed({ error, inputsKey });
+  }
+  const keptError = failed.inputsKey === inputsKey ? failed.error : null;
+  const lastError = busy ? keptError : error;
 
   // Keep the last data while a new request loads. It is taken from `result`,
   // which only holds data from the latest request, so a slow old request
@@ -223,7 +236,7 @@ export function useQuery<T>(
     let timer: ReturnType<typeof setTimeout> | undefined;
 
     function load() {
-      setBackground({ key: `${counter + 1}:${inputsKey}`, error });
+      setBackgroundKey(`${counter + 1}:${inputsKey}`);
       refetch();
     }
 
@@ -261,7 +274,14 @@ export function useQuery<T>(
   return {
     data: keepData ? last.data : currentData,
     ...rest,
-    error: inBackground ? background.error : error,
+    error: inBackground ? lastError : error,
+    /**
+     * The error of the last request that was done. Unlike `error`, it stays
+     * while `refetch` loads again, so a `LoadError` with a "Try again" button
+     * can stay too. It is `null` when the inputs change, and when a request
+     * succeeds.
+     */
+    lastError,
     loading: busy && !inBackground,
     abort,
     refetch,

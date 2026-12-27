@@ -814,6 +814,74 @@ test('useQuery is loading from the first render, on the server too', async () =>
   act(() => root.unmount());
 });
 
+test('useQuery keeps lastError while refetch loads, until the answer is here', async () => {
+  const requests: ReturnType<typeof deferred<string>>[] = [];
+  const seen: string[] = [];
+  const { result } = renderHook(() => {
+    const query = useQuery(() => {
+      const request = deferred<string>();
+      requests.push(request);
+      return request.promise;
+    }, []);
+    const state = `${query.loading ? 'loading' : 'idle'} ${query.data} ${query.error?.message} ${query.lastError?.message}`;
+    useEffect(() => {
+      seen.push(state);
+    }, [state]);
+    return query;
+  });
+
+  await act(async () => requests[0].reject(new Error('Down')));
+  act(() => result.current.refetch());
+  await act(async () => requests[1].reject(new Error('Still down')));
+  act(() => result.current.refetch());
+  await act(async () => requests[2].resolve('first'));
+  act(() => result.current.refetch());
+
+  expect(seen).toEqual([
+    'loading null undefined undefined',
+    'idle null Down Down',
+    'loading null undefined Down',
+    'idle null Still down Still down',
+    'loading null undefined Still down',
+    'idle first undefined undefined',
+    'loading first undefined undefined',
+  ]);
+});
+
+test('useQuery has no lastError from other inputs', async () => {
+  const requests: Record<number, ReturnType<typeof deferred<string>>> = {
+    1: deferred(),
+    2: deferred(),
+  };
+  const { result, rerender } = renderHook(
+    ({ id }) => useQuery(() => requests[id].promise, [id]),
+    { initialProps: { id: 1 } },
+  );
+  await act(async () => requests[1].reject(new Error('Down')));
+
+  rerender({ id: 2 });
+
+  expect(result.current.loading).toBe(true);
+  expect(result.current.lastError).toBeNull();
+
+  await act(async () => requests[2].resolve('second'));
+
+  // The last request that was done went well, so the old error is gone.
+  requests[1] = deferred();
+  rerender({ id: 1 });
+
+  expect(result.current.loading).toBe(true);
+  expect(result.current.lastError).toBeNull();
+});
+
+test('useQuery does not render for ever when NaN is thrown', async () => {
+  const { result } = renderHook(() => useQuery(() => Promise.reject(NaN), []));
+
+  await waitFor(() => expect(result.current.loading).toBe(false));
+
+  expect(result.current.lastError).toBeNaN();
+});
+
 test('useQuery is not loading after an error or an abort', async () => {
   const { result } = renderHook(() =>
     useQuery(() => Promise.reject(new Error('Down')), []),
