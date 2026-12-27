@@ -197,6 +197,7 @@ export const MobilePage = withAs<MobilePageProps, 'section'>(
             <button
               type="button"
               className={styles.back}
+              data-icon={backIcon}
               aria-label={text(
                 backIcon === 'close' ? 'close' : 'mobilePage.back',
               )}

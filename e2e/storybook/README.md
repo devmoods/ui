@@ -42,7 +42,8 @@ runs the tests. Arguments go to `playwright test`, like
   page, and the colors and corners of `nativeLook`, also in the menu of a
   row, light and dark.
 - `tests/mobilePage.spec.ts` checks that the button in the navigation story
-  scrolls only that page, and that the subtitle in the see-through bar has
+  scrolls only that page, that the Close cross looks as big as the Back
+  arrow, and that the subtitle in the see-through bar has
   4.5:1 contrast over black and white content.
 - `tests/segmentedControl.spec.ts` checks the `segmentedControl` theme
   tokens in the browser: the look they set, and that a control without

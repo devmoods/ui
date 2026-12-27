@@ -303,7 +303,8 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   in columns. A hidden page does not take the tap. In a stack with
   `avoidKeyboard` the toolbar is lifted only once, also when iOS moves the
   page. A `FloatingBar` is in the same place while the page scrolls, and what
-  gets focus is not behind it. `useStickToEnd` keeps a chat at its end, but not while the user reads
+  gets focus is not behind it. A component in `start` that renders nothing
+  leaves no gap. `useStickToEnd` keeps a chat at its end, but not while the user reads
   further up, unfolds something or has a finger on it. Runs in Chromium and
   WebKit, the touch gestures only in Chromium.
 - `tests/list-actions.spec.ts`: a swipe on a `ListGroup` row shows its

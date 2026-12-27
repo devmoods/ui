@@ -893,6 +893,15 @@ test('a FloatingBar in a list over the toolbar is at the bottom of the list', as
   await expect(last).toHaveCSS('scroll-margin-bottom', '104px');
 });
 
+test('a component in start that renders nothing leaves no gap', async ({
+  page,
+}) => {
+  await expectCleanHydration(page, '/mobile-page/thread');
+
+  // The padding of the bar.
+  expect((await rectOf(page.getByRole('heading', { level: 1 }))).left).toBe(16);
+});
+
 test('the Latest button shows when the user has scrolled up, and goes to the end', async ({
   page,
 }) => {

@@ -926,7 +926,8 @@ or in a column beside another page.
   a large title.
 - `onBack` shows the Back button and is called when it is pressed.
   `backIcon="close"` makes it a Close button, for a page beside another.
-- `start` and `end` put more in the bar, before the title and at the end.
+- `start` and `end` put more in the bar, before the title and at the end. A
+  component there that renders nothing takes no room.
 - `barAppearance="solid"` stops the content from shining through the bars,
   for E Ink. It is always so for a user who asked for less transparency, in
   browsers that tell. iOS can blur the status bar of an app on the home
