@@ -42,11 +42,24 @@ async function openFromHomeScreen(page: Page, url: string) {
   await page.context().addInitScript(() => {
     Object.defineProperty(navigator, 'standalone', { value: true });
   });
+
   const opened = page.waitForEvent('popup');
   await page.evaluate((to) => void window.open(to), url);
   const app = await opened;
   await app.waitForLoadState();
+
   return app;
+}
+
+/** Taps the first job, and then its messages. */
+async function openChat(app: Page) {
+  await app
+    .getByRole('button', { name: 'Tap drips in the kitchen', exact: true })
+    .tap();
+  await app.getByRole('button', { name: 'Messages' }).last().tap();
+  await expect(app.getByRole('log')).toBeVisible();
+  // A page takes no swipe while it slides in.
+  await expect(app.locator('[data-slide]')).toHaveCount(0);
 }
 
 const hash = (page: Page) => page.evaluate(() => location.hash);
@@ -67,7 +80,7 @@ test.describe('on a phone', () => {
     test.skip(testInfo.project.name === 'desktop', 'Needs touch');
   });
 
-  test('a swipe back goes from page to page, from a row and from the chat', async ({
+  test('a swipe back goes from page to page, from a row', async ({
     page: opener,
   }) => {
     const page = await openFromHomeScreen(
@@ -80,11 +93,54 @@ test.describe('on a phone', () => {
       by: 240,
     });
     await expect.poll(() => hash(page)).toBe('#job/1');
+  });
 
-    const chat = await openFromHomeScreen(opener, '/native-app#job/1/chat');
-    await expect(chat.getByRole('log')).toBeVisible();
-    await swipe(chat, { x: 120, y: 300, by: 240 });
-    await expect.poll(() => hash(chat)).toBe('#job/1');
+  test('a swipe on the chat goes back from the home screen, but not in a tab', async ({
+    page: tab,
+  }) => {
+    // A tab has a swipe of its own, from the browser.
+    await tab.goto('/native-app#job/1/chat');
+    await expect(tab.getByRole('log')).toBeVisible();
+    await swipe(tab, { x: 120, y: 300, by: 240 });
+    await tab.waitForTimeout(700);
+    expect(await hash(tab)).toBe('#job/1/chat');
+
+    const app = await openFromHomeScreen(tab, '/native-app');
+    await openChat(app);
+    expect(await app.evaluate(() => history.length)).toBe(1);
+
+    await swipe(app, { x: 120, y: 300, by: 240 });
+    await expect.poll(() => hash(app)).toBe('#job/1');
+  });
+
+  test('a link in an iframe gives iOS its swipe, so the app has none', async ({
+    page: opener,
+  }) => {
+    await opener.context().route('/frame.html', (route) =>
+      route.fulfill({
+        contentType: 'text/html',
+        body: '<a href="#there">Link in the frame</a>',
+      }),
+    );
+    const app = await openFromHomeScreen(opener, '/native-app');
+    await openChat(app);
+    await app.evaluate(() => {
+      const frame = document.createElement('iframe');
+      frame.src = '/frame.html';
+      frame.style.cssText = 'position: fixed; top: 0; left: 0; z-index: 9';
+      document.body.append(frame);
+    });
+
+    await app
+      .frameLocator('iframe')
+      .getByRole('link', { name: 'Link in the frame' })
+      .tap();
+    await expect.poll(() => app.evaluate(() => history.length)).toBe(2);
+
+    // Nothing has told the app to render since then.
+    await swipe(app, { x: 120, y: 300, by: 240 });
+    await app.waitForTimeout(700);
+    expect(await hash(app)).toBe('#job/1/chat');
   });
 
   test('a swipe on an open row closes it, and one from the edge goes back', async ({

@@ -31,8 +31,9 @@ export interface StackHistoryState {
   /**
    * For `swipeBack` of `MobileNavigationStack`. True with `singleEntry` while
    * the browser has nothing to go back to, so it has no swipe of its own.
+   * Optional, so a state that an app makes itself does not need it.
    */
-  swipeBack: boolean;
+  swipeBack?: boolean;
 }
 
 export interface StackHistoryOptions {
@@ -157,8 +158,11 @@ function hasEntryBefore() {
 
   // `navigation` leaves out the entries of other sites, like a page to log in,
   // and those of an iframe. Then we can not know if they are before this one.
-  // An older browser does not have `navigation` at all.
-  const hasAll = navigation?.entries().length === history.length;
+  // An older browser does not have it at all, but `window.navigation` can be an
+  // element with that id.
+  const hasAll =
+    typeof navigation?.entries === 'function' &&
+    navigation.entries().length === history.length;
   return !hasAll || navigation.canGoBack;
 }
 
@@ -313,7 +317,7 @@ export function createStackHistory({
       hash === state.path &&
       (!saved || markOf(saved) === seen)
     ) {
-      // An iframe, or other code, can have made an entry for the same URL.
+      // An iframe or other code can make an entry and keep our URL.
       const swipeBack = isSingle();
       if (swipeBack !== state.swipeBack) {
         state = { ...state, swipeBack };
@@ -372,6 +376,12 @@ export function createStackHistory({
       toldState = state;
       window.addEventListener('popstate', onNavigate);
       window.addEventListener('hashchange', onNavigate);
+      if (singleEntry) {
+        // No event tells that an iframe made an entry. In the capture phase,
+        // React has rendered the new `swipeBack` before the stack gets the
+        // touch.
+        window.addEventListener('pointerdown', onNavigate, true);
+      }
     }
     listeners.add(onChange);
 
@@ -380,6 +390,7 @@ export function createStackHistory({
       if (!listeners.size) {
         window.removeEventListener('popstate', onNavigate);
         window.removeEventListener('hashchange', onNavigate);
+        window.removeEventListener('pointerdown', onNavigate, true);
       }
     };
   }

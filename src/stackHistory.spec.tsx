@@ -1,4 +1,10 @@
-import { act, render, screen } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+} from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
 
@@ -6,6 +12,7 @@ import { MobileNavigationStack } from './MobileNavigationStack';
 import {
   createStackHistory,
   type StackHistory,
+  type StackHistoryState,
   useStackHistory,
 } from './stackHistory';
 
@@ -738,6 +745,23 @@ test('two pages in one tab keep the changes of each other', async () => {
   ).toEqual({ pages: [], alone: true });
 });
 
+test('a state from before swipeBack still compiles, and has it off', () => {
+  // An app that makes its own state must compile without a cast.
+  const state: StackHistoryState = { path: '', entries: [], animate: false };
+  const { container } = render(
+    <MobileNavigationStack
+      views={[
+        { key: 'home', content: 'Home' },
+        { key: 'a', content: 'A' },
+      ]}
+      onBack={() => {}}
+      swipeBack={state.swipeBack}
+    />,
+  );
+
+  expect(container.querySelector('[data-swipe-back]')).toBeNull();
+});
+
 describe('singleEntry', () => {
   // The entries of the test before are there too, so say that they are not.
   // As in the browser, `length` has all of them, also those after this one.
@@ -813,6 +837,47 @@ describe('singleEntry', () => {
     expect(push).toHaveBeenCalledOnce();
     expect(history.getState().swipeBack).toBe(false);
   });
+
+  test('an element with the id navigation is not the Navigation API', () => {
+    stubEntries({ before: 1 });
+    vi.stubGlobal('navigation', document.createElement('nav'));
+    const history = create();
+    const { result } = renderHook(() => useStackHistory(history));
+
+    expect(result.current.swipeBack).toBe(false);
+
+    act(() => history.open('#a'));
+
+    expect(result.current).toMatchObject({ path: '#a', swipeBack: false });
+  });
+
+  test.each([
+    ['an entry of an iframe', { unseen: 1 }],
+    ['a plain link without the Navigation API', { after: 1 }],
+  ])(
+    'the swipe stays off after going back over %s',
+    async (_, entriesAfterBack) => {
+      stubEntries();
+      const history = create();
+      listen(history);
+      history.open('#a');
+
+      stubEntries({ before: 1 });
+      await navigate(() => {
+        window.location.hash = '#x';
+      });
+      stubEntries(entriesAfterBack);
+      if ('after' in entriesAfterBack) {
+        vi.stubGlobal('navigation', undefined);
+      }
+      await navigate(() => window.history.back());
+
+      expect(history.getState()).toMatchObject({
+        path: '#a',
+        swipeBack: false,
+      });
+    },
+  );
 
   test('a reload keeps the pages and their keys', async () => {
     stubEntries();
@@ -923,18 +988,33 @@ describe('singleEntry', () => {
     },
   );
 
-  test('the swipe goes away when an iframe makes an entry', () => {
+  test('the next touch turns the swipe off when an iframe made an entry', () => {
     stubEntries();
     const history = create();
+    const onChange = vi.fn();
+    const stop = history.subscribe(onChange);
     history.open('#a');
     const { entries } = history.getState();
+    onChange.mockClear();
+
+    fireEvent.pointerDown(document.body);
+
+    expect(onChange).not.toHaveBeenCalled();
 
     stubEntries({ unseen: 1 });
+    fireEvent.pointerDown(document.body);
     const state = history.getState();
 
+    expect(onChange).toHaveBeenCalledOnce();
     expect(state).toMatchObject({ path: '#a', swipeBack: false });
     expect(state.entries).toBe(entries);
     expect(history.getState()).toBe(state);
+
+    stop();
+    stubEntries();
+    fireEvent.pointerDown(document.body);
+
+    expect(onChange).toHaveBeenCalledOnce();
   });
 
   test('a page is not opened when the browser refuses, and can be tried again', () => {

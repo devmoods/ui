@@ -234,6 +234,7 @@ test('an app on the home screen of an iPhone has all pages in one entry', async 
     Object.defineProperty(navigator, 'standalone', { value: true });
     Object.defineProperty(navigator, 'maxTouchPoints', { value: 5 });
   });
+
   // A new window has no entry before the app. The first page of a test has.
   const opened = page.waitForEvent('popup');
   await page.evaluate(
@@ -241,8 +242,10 @@ test('an app on the home screen of an iPhone has all pages in one entry', async 
     `${baseURL}/stack-history`,
   );
   const app = await opened;
+
   const swipeBack = app.locator('output');
   const entriesInBrowser = () => app.evaluate(() => window.history.length);
+
   await expectPages(app);
   await expect(swipeBack).toHaveAttribute('data-swipe-back', 'true');
 

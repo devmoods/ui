@@ -1132,13 +1132,14 @@ reload and links work. Make one for the app, outside the components.
   and the pages below stay.
   `{ reset: true }` starts a new trail, for a pick in a list that stays
   beside the pages on a tablet. The browser's Back still goes to the pages
-  before it. Opening the path that shows does nothing.
+  before it, but not while `singleEntry` keeps all pages in one entry.
+  Opening the path that shows does nothing.
 - `history.back()` goes back one page. Give it to `onBack`: its promise is
   done when the URL has changed, or after 1.5 seconds if the browser never
   does it. Two fast calls go back once.
-- `useStackHistory(history)` gives `{ path, entries, animate }`. `entries`
-  has a `{ key, path }` for each page, from the first one over the root to
-  the one that shows. Make a view of each, and put the root first yourself.
+- `useStackHistory(history)` gives `{ path, entries, animate, swipeBack }`.
+  `entries` has a `{ key, path }` for each page, from the first one over the
+  root to the one that shows. Make a view of each, and put the root first yourself.
   It has all paths in the URL, so leave out the ones you do not know.
   When `path` is one of them, go to a page you know in an effect, with
   `history.open(known, { replace: true, reset: true })`. A
@@ -1158,16 +1159,18 @@ reload and links work. Make one for the app, outside the components.
   - Without `singleEntry`, each page has its own entry in the browser's
     history. iOS then has a swipe back from the edge, which can not be turned
     off. With `singleEntry` all pages are in one entry, so iOS has nothing to
-    go back to. Reload, links and `back` work the same. After
-    `open(path, { reset: true })` there is no way back to the pages before.
+    go back to. Reload, links and `back` work the same. Only
+    `{ reset: true }` is different: the pages before it are gone.
   - Do not set it to `true` for all. In a tab and on Android, the browser's
     Back would leave the app.
   - `swipeBack` is true only while the browser has no entry before this one.
     A plain `<a href="#…">`, a page load like a login, and a link in an
     iframe make one. iOS has its own swipe then, so `swipeBack` is false and
-    new pages get an entry each, as in a tab. It lasts until the user has
-    gone back over that entry, or closes the app and opens it again. To avoid
-    it, open pages with `open`, and go to and from a login with
+    new pages get an entry each, as in a tab. `swipeBack` is true again
+    only when the browser can tell that no entry is before this one. It often
+    can not after a login on another site or a link in an iframe, or in an
+    older iOS. Then it stays false until the app is closed and opened again.
+    To avoid it, open pages with `open`, and go to and from a login with
     `location.replace(url)`.
 
 Outside React, `history.getState()` gives the same as the hook, and
