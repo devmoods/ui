@@ -81,6 +81,8 @@ interface DropdownMenuTokens {
       background?: string;
       /** Default: `600`. */
       fontWeight?: string | number;
+      /** The text of an action with `danger`. Default: `colors.dangerText`. */
+      dangerText?: string;
     };
   };
 }
@@ -481,25 +483,63 @@ function convertDarkModeValue(
   return replaceColors(value, (color) => darkenLayerColor(color), namesInside);
 }
 
-// Only the tokens that are colors. An app can have words of its own in this
-// group, like a variant with the name of a color.
+/**
+ * Converts the colors in `dropdownMenu`, on the final dark `colors`. Only its
+ * own tokens: an app can have words of its own in this group, like a variant
+ * with the name of a color.
+ */
 function darkenMenu(
   light: { tokens: Record<string, any> },
   dark: { tokens: Record<string, any> },
+  surface: string,
 ) {
-  const menu = light.tokens.dropdownMenu;
-  const darkMenu = dark.tokens.dropdownMenu;
+  const { dropdownMenu: menu } = light.tokens;
+  const { dropdownMenu: darkMenu, colors } = dark.tokens;
+  const convert = (value: string) => convertDarkModeValue(value, true, true);
 
-  for (const [from, to, key] of [
-    [menu, darkMenu, 'shadow'],
-    [menu?.item, darkMenu?.item, 'focusShadow'],
-    [menu?.item?.active, darkMenu?.item?.active, 'background'],
-  ]) {
-    if (typeof from?.[key] === 'string') {
-      to[key] = convertDarkModeValue(from[key], true, true);
-    }
+  if (typeof menu?.shadow === 'string') {
+    darkMenu.shadow = convert(menu.shadow);
+  }
+
+  // The background is under text, so a strong color gets dark too. In a
+  // `color-mix()` it is most often a weak tint, and must stay bright.
+  const active = menu?.item?.active;
+  const darkActive = darkMenu?.item?.active;
+  if (typeof active?.background === 'string') {
+    const texts = [colors.primaryText, colors.dangerText].filter(isString);
+    darkActive.background = active.background.startsWith('color-mix(')
+      ? convert(active.background)
+      : replaceColors(
+          active.background,
+          (color) => darkenLayerColor(color, texts),
+          true,
+        );
+  }
+
+  const row = darkActive?.background ?? colors.gray?.[10];
+  const behind = [surface, row].filter(isString);
+  if (typeof active?.dangerText === 'string') {
+    darkActive.dangerText = replaceColors(convert(active.dangerText), (color) =>
+      readableOn(color, behind),
+    );
+  }
+
+  // The ring must be seen, so it does not stay dark like a shadow. It needs
+  // 3:1, and gets more, as a row with `var()` can not be measured. What is
+  // see-through is a soft shadow around the ring.
+  if (typeof menu?.item?.focusShadow === 'string') {
+    darkMenu.item.focusShadow = replaceColors(
+      menu.item.focusShadow,
+      (color) =>
+        parseCssColor(color)?.[3] === 1
+          ? readableOn(color, behind)
+          : darkenLayerColor(color),
+      true,
+    );
   }
 }
+
+const isString = (value: unknown) => typeof value === 'string';
 
 type ThemeWithOptionalSelection<T extends Theme = Theme> = Omit<T, 'tokens'> & {
   tokens: Omit<T['tokens'], 'colors'> & {
@@ -536,7 +576,6 @@ export function convertToDarkTheme(theme: ThemeWithOptionalSelection): Theme {
     (darkTheme.tokens as { segmentedControl?: unknown }).segmentedControl =
       JSON.parse(JSON.stringify(segmentedControl), convert(true));
   }
-  darkenMenu(theme, darkTheme);
   const colors: Record<string, any> = darkTheme.tokens.colors;
   const lightColors: Record<string, any> = theme.tokens.colors;
   darkenNeutrals(colors, lightColors);
@@ -745,6 +784,7 @@ export function convertToDarkTheme(theme: ThemeWithOptionalSelection): Theme {
   if (focusRing != null && typeof focusRing.color === 'string') {
     focusRing.color = contrastOnSurface(focusRing.color, surface, 3);
   }
+  darkenMenu(theme, darkTheme, surface);
 
   return darkTheme;
 }

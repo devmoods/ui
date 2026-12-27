@@ -58,6 +58,7 @@ const dropdownMenuVariables = [
   'item-focus-shadow',
   'item-active-background',
   'item-active-font-weight',
+  'item-active-danger-text',
 ].map((name) => `dropdown-menu-${name}`);
 
 /**

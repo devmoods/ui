@@ -89,7 +89,8 @@
 }
 
 .listItem[data-intent='danger'] {
-  color: var(--colors-danger-text);
+  // Set while the row is active.
+  color: var(--DropdownMenu-danger, var(--colors-danger-text));
 }
 
 .listItem[aria-disabled='true'] {
@@ -113,6 +114,7 @@
     var(--colors-gray-10)
   );
   font-weight: var(--dropdown-menu-item-active-font-weight, 600);
+  --DropdownMenu-danger: var(--dropdown-menu-item-active-danger-text);
   border-color: transparent;
 }
 
@@ -124,6 +126,7 @@
       var(--colors-gray-10)
     );
     font-weight: var(--dropdown-menu-item-active-font-weight, 600);
+    --DropdownMenu-danger: var(--dropdown-menu-item-active-danger-text);
     border-color: transparent;
   }
 }

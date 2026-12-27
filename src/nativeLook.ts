@@ -66,13 +66,17 @@ export const nativeLook = {
     item: {
       padding: '12px 16px',
       fontSize: '1em',
-      // The gray is too weak to show focus by itself.
+      // The gray is too weak to show focus by itself. The theme makes the
+      // ring and the danger text readable on the surface, but the gray takes
+      // some of the contrast. Some of the text color gives it back.
       focusShadow:
-        'inset 0 0 0 var(--focus-ring-width) var(--focus-ring-color)',
+        'inset 0 0 0 var(--focus-ring-width) color-mix(in srgb, var(--focus-ring-color) 75%, var(--colors-primary-text))',
       active: {
         background:
           'color-mix(in srgb, var(--colors-primary-text) 7%, var(--colors-surface))',
         fontWeight: 400,
+        dangerText:
+          'color-mix(in srgb, var(--colors-danger-text) 70%, var(--colors-primary-text))',
       },
     },
   },

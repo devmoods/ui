@@ -5503,8 +5503,10 @@ export const theme = createTheme({
   `item.fontSize`, and `item.active.background` and `item.active.fontWeight`
   for the row that is pressed, has focus or is under the mouse.
   `item.focusShadow` is a `box-shadow` for the row with focus from the
-  keyboard. Set it to a ring when the active background is weak. Each value
-  is CSS, but not a CSS-wide keyword like `inherit`. A token you leave out
+  keyboard. Set it to a ring when the active background is weak.
+  `item.active.dangerText` is the text of a `danger` action in that row, for
+  when `colors.dangerText` is hard to read on the background. Each value is
+  CSS, but not a CSS-wide keyword like `inherit`. A token you leave out
   keeps the default look.
 - `listGroup.appearance` sets the look of every `ListGroup`, `default` or
   `grouped`, and `listGroup.radius` the corners of a grouped one. See "Lists
