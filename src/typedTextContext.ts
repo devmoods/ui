@@ -3,9 +3,10 @@ import {
   type Ref,
   type RefObject,
   use,
-  useEffect,
   useImperativeHandle,
 } from 'react';
+
+import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 
 /** Text the user typed in a picker, which the app does not have yet. */
 export interface TypedText {
@@ -43,7 +44,9 @@ export function useTypedText(isTyping: boolean, text: TypedText) {
   const onTypingChange = context?.onTypingChange;
   useImperativeHandle(context?.textRef, () => text);
 
-  useEffect(() => {
+  // Not in a normal effect: React renders the field in a later task then, and
+  // a form sent before that would not have the text.
+  useSafeLayoutEffect(() => {
     onTypingChange?.(isTyping);
   }, [isTyping, onTypingChange]);
 
