@@ -289,6 +289,17 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
 - `tests/pull-to-refresh.spec.ts`: a pull in the app layouts refreshes, also
   on the empty space under a short page. A box that keeps its
   own scrolling and a drag in a multiline field do not. Touch, in Chromium.
+- `tests/mobile-page.spec.ts`: `MobilePage` on a phone. The large title moves
+  to the bar, a tap on it goes to the top, the toolbar never hides the end,
+  also over the keyboard, and what gets focus is not behind the bars. A pull
+  under a short page refreshes. A tap on the status bar leaves the page under
+  a sheet alone. Content that scrolls itself keeps away from the notch, also
+  in columns. A hidden page does not take the tap. In a stack with
+  `avoidKeyboard` the toolbar is lifted only once, also when iOS moves the
+  page. A `FloatingBar` is in the same place while the page scrolls, and what
+  gets focus is not behind it. `useStickToEnd` keeps a chat at its end, but not while the user reads
+  further up, unfolds something or has a finger on it. Runs in Chromium and
+  WebKit, the touch gestures only in Chromium.
 - `tests/list-actions.spec.ts`: a swipe on a `ListGroup` row shows its
   actions and a scroll closes it, a long swipe runs its action, and a long
   press opens the menu and not the link. After `useConfirm` from the menu,

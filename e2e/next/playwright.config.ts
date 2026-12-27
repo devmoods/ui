@@ -51,6 +51,8 @@ export default defineConfig({
     // with focus is removed, so the UploadList test runs in all three.
     // Focus on a button and `inert` differ between browsers, so the modal
     // stack tests run in all three.
+    // Safari scrolls sticky bars and reports the end of a scroll area in its
+    // own way, so the MobilePage tests run in WebKit too.
     // Sticky elements and focus after a tap differ between browsers, so the
     // floating bar and the message field run in all three.
     // Browsers differ in their events and state for Back and Forward, so the
@@ -112,6 +114,7 @@ export default defineConfig({
         'stack-history.spec.ts',
         'navigation-stack-focus.spec.ts',
         'date-time.spec.ts',
+        'mobile-page.spec.ts',
       ],
       use: { ...devices['Desktop Safari'] },
     },

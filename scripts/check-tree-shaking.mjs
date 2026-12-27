@@ -164,10 +164,10 @@ const cases = [
   },
   // With DateTimePicker, UploadList, the limits and messages of FileInput,
   // the options Picker loads from a server, the row actions of ListGroup,
-  // createStackHistory, and FloatingBar, MessageInput and ScrollToEndButton,
-  // the full library gzips to ~207.4 KB on Node 26. Node 24 in CI gives about
-  // 0.7 KB more.
-  { code: "export * from '@devmoods/ui';", maxGzip: 208.5 },
+  // createStackHistory, MobilePage, and FloatingBar, MessageInput and
+  // ScrollToEndButton, the full library gzips to ~210.5 KB on Node 26. Node 24
+  // in CI gives about 0.7 KB more.
+  { code: "export * from '@devmoods/ui';", maxGzip: 212 },
 ];
 
 // Dependencies are bundled, like in an app, so the check also sees a

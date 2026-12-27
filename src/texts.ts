@@ -111,6 +111,8 @@ export interface ComponentTexts {
   'imageLightbox.resetZoom'?: string;
 
   // Added after 2.29, so optional (see the zoom texts of ImageLightbox).
+  /** The button in the bar of `MobilePage` that goes back. */
+  'mobilePage.back'?: string;
   /**
    * The button that opens the menu of a `ListGroupItem` with `actions`. The
    * title of the row is read after it.
@@ -352,6 +354,7 @@ export const enTexts: Required<ComponentTexts> = {
   'imageLightbox.zoomOut': 'Zoom out',
   'imageLightbox.resetZoom': 'Reset zoom ({zoom})',
 
+  'mobilePage.back': 'Back',
   'listGroup.actions': 'Actions',
   'listGroup.more': 'More',
 
@@ -511,6 +514,7 @@ export const nbTexts: Required<ComponentTexts> = {
   'imageLightbox.zoomOut': 'Zoom ut',
   'imageLightbox.resetZoom': 'Tilbakestill zoom ({zoom})',
 
+  'mobilePage.back': 'Tilbake',
   'listGroup.actions': 'Handlinger',
   'listGroup.more': 'Mer',
 
@@ -670,6 +674,7 @@ export const nnTexts: Required<ComponentTexts> = {
   'imageLightbox.zoomOut': 'Zoom ut',
   'imageLightbox.resetZoom': 'Tilbakestill zoom ({zoom})',
 
+  'mobilePage.back': 'Tilbake',
   'listGroup.actions': 'Handlingar',
   'listGroup.more': 'Meir',
 

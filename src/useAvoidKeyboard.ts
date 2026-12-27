@@ -1,9 +1,8 @@
 import { type RefObject, useRef } from 'react';
 
-import { getVisibleArea, watchVisibleArea } from './keyboard';
+import { getVisibleArea, OVER_KEYBOARD, watchVisibleArea } from './keyboard';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 
-const FITTED = 'data-over-keyboard';
 const FIELD = ':is(input, textarea, select, [contenteditable])';
 // Room for the focus ring under a field, in px.
 const FOCUS_RING = 4;
@@ -56,7 +55,7 @@ function fitOverKeyboard(element: HTMLElement) {
   let seen = { height: Infinity, covered: 0 };
 
   const clear = () => {
-    element.removeAttribute(FITTED);
+    element.removeAttribute(OVER_KEYBOARD);
     element.style.removeProperty('--stack-height');
     element.style.removeProperty('--stack-shift');
     own = null;
@@ -103,7 +102,7 @@ function fitOverKeyboard(element: HTMLElement) {
 
     element.style.setProperty('--stack-height', `${height}px`);
     element.style.setProperty('--stack-shift', `${shift}px`);
-    element.setAttribute(FITTED, '');
+    element.setAttribute(OVER_KEYBOARD, '');
     shift += top - element.getBoundingClientRect().top;
     element.style.setProperty('--stack-shift', `${shift}px`);
     moved = top - ownTop;
