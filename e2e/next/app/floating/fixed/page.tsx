@@ -8,6 +8,7 @@ const nextPadding: Record<number, number> = { 0: 50, 50: 130, 130: 0 };
 export default function FixedHeightPage() {
   const [paddingBottom, setPaddingBottom] = useState(0);
   const [rows, setRows] = useState(40);
+  const [isSwapped, setSwapped] = useState(false);
 
   return (
     <main
@@ -15,8 +16,8 @@ export default function FixedHeightPage() {
         boxSizing: 'border-box',
         height: 600,
         overflow: 'auto',
-        paddingTop: 20,
-        paddingBottom,
+        paddingTop: isSwapped ? paddingBottom : 20,
+        paddingBottom: isSwapped ? 20 : paddingBottom,
       }}
     >
       {Array.from({ length: rows }, (_, index) => (
@@ -26,6 +27,7 @@ export default function FixedHeightPage() {
         <Button onClick={() => setPaddingBottom((now) => nextPadding[now])}>
           Change padding
         </Button>
+        <Button onClick={() => setSwapped(!isSwapped)}>Swap</Button>
         <Button onClick={() => setRows(2)}>Few</Button>
       </FloatingBar>
       <FloatingButton icon={<b>+</b>} aria-label="New note" />

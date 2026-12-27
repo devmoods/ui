@@ -30,6 +30,7 @@ const pages = [
   '/floating/stack',
   '/floating/fixed',
   '/floating/modal',
+  '/floating/actions',
   '/message-input',
   '/message-input/limits',
   '/message-input/thread',

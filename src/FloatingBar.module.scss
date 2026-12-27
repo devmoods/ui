@@ -1,6 +1,10 @@
 .bar {
   // Buttons and fields in the bar are as round as the bar.
   --colors-forms-border-radius: 40px;
+  // A button with a long text gets smaller, and not one with only an icon.
+  // Otherwise the last one would lie under a FloatingButton.
+  --Button-shrink: 1;
+  --Button-labelOverflow: hidden;
 
   display: flex;
   align-items: center;

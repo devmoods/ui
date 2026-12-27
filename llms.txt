@@ -1073,7 +1073,8 @@ are on one line.
   `as` makes it a link.
 - The text in the bar is on one line. Put it in a plain `<span>`: a long one
   is then cut with "…". Text in another element, or with a class of its own,
-  needs `overflow: hidden` and `text-overflow: ellipsis`.
+  needs `overflow: hidden` and `text-overflow: ellipsis`. The text in a long
+  `Button` is cut too, so keep it short.
 
 ```tsx
 'use client';

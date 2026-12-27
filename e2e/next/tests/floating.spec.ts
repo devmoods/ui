@@ -144,51 +144,46 @@ test.describe('when the window scrolls', () => {
       page,
     }) => {
       await page.emulateMedia({ reducedMotion });
+
       // Hold the fade, so the test does not depend on speed.
       await page.addStyleTag({
         content:
           '* { transition-delay: 60s !important; transition-duration: 60s !important; }',
       });
-      const more = bar(page).getByRole('button', { name: 'More' });
+
+      const search = page.getByRole('textbox', { name: 'Search' });
+      const more = page.locator('nav button[aria-label=More]');
       const canGetFocus = () =>
-        more.evaluate((element) => {
-          const before = document.activeElement as HTMLElement;
+        more.evaluate((element: HTMLElement) => {
           element.focus({ preventScroll: true });
-          const gotFocus = document.activeElement === element;
-          before.focus({ preventScroll: true });
-          return gotFocus;
+          return document.activeElement === element;
         });
 
       expect(await canGetFocus()).toBe(true);
 
-      // In one step, as `inert` is only there while it fades.
-      const states = await page.evaluate(() => {
-        const search =
-          document.querySelector<HTMLInputElement>('input[name=search]')!;
+      // At once, in the same task as the field gets focus.
+      const atOnce = await search.evaluate((element: HTMLElement) => {
         const target = document.querySelector<HTMLElement>(
           'nav button[aria-label=More]',
         )!;
-        const tryFocus = () => {
-          target.focus({ preventScroll: true });
-          return document.activeElement === target;
-        };
-
-        search.focus();
-        const { visibility } = getComputedStyle(target);
-        const whileFading = tryFocus();
-        // Back at once.
-        search.blur();
-        const after = tryFocus();
-
-        return { visibility, whileFading, after };
+        element.focus();
+        target.focus({ preventScroll: true });
+        return document.activeElement === target;
       });
 
-      // It still shows, so this is not what `visibility` does.
-      expect(states).toEqual({
-        visibility: 'visible',
-        whileFading: false,
-        after: true,
-      });
+      expect(atOnce).toBe(false);
+
+      // Long after, when it still fades.
+      await page.waitForTimeout(600);
+
+      await expect(more).toHaveCSS('visibility', 'visible');
+      expect(await canGetFocus()).toBe(false);
+      await expect(search).toBeFocused();
+
+      // When the user stops writing before it has faded.
+      await search.blur();
+
+      expect(await canGetFocus()).toBe(true);
     });
   }
 
@@ -312,6 +307,32 @@ test.describe('in a navigation stack', () => {
   });
 });
 
+for (const dir of ['ltr', 'rtl']) {
+  test(`a long button does not push another under FloatingButton (${dir})`, async ({
+    page,
+  }) => {
+    await expectCleanHydration(page, '/floating/actions');
+    await page.evaluate((value) => {
+      document.documentElement.dir = value;
+    }, dir);
+
+    for (const [name, result] of [
+      ['Show all notes and reminders for this week', 'all'],
+      ['More', 'more'],
+      ['New note', 'new'],
+    ]) {
+      const box = (await page.getByRole('button', { name }).boundingBox())!;
+
+      // A round button keeps its size.
+      expect(box.width).toBeGreaterThanOrEqual(44);
+
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+
+      await expect(page.getByText(`Last: ${result}`)).toBeVisible();
+    }
+  });
+}
+
 for (const [opener, title] of [
   ['New note', 'sheet'],
   ['Center', 'center'],
@@ -382,6 +403,17 @@ test('they follow new padding on a page with a fixed height', async ({
   await changePadding('130px');
   await changePadding('0px');
   await changePadding('50px');
+
+  // The padding moves to the other end, so the page and its content keep their
+  // sizes.
+  const swap = page.getByRole('button', { name: 'Swap' });
+  await swap.click();
+  await expect(main).toHaveCSS('padding-bottom', '20px');
+  await expect.poll(gaps).toEqual(inPlace);
+
+  await swap.click();
+  await expect(main).toHaveCSS('padding-bottom', '50px');
+  await expect.poll(gaps).toEqual(inPlace);
 
   // Also when the page is too short to scroll.
   await page.getByRole('button', { name: 'Few' }).click();

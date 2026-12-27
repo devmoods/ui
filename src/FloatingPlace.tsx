@@ -5,8 +5,8 @@ import { type ReactNode, useRef } from 'react';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { cx } from './utils';
 
-// A bit longer than it takes to fade away. Then CSS has hidden it.
-const FADE_TIME = 400;
+// How often to see if it has faded away, in ms.
+const FADE_CHECK = 100;
 
 // The same as in the CSS. What lies over a page and has focus of its own.
 const LAYER =
@@ -57,25 +57,30 @@ export function FloatingPlace({
     // Other padding changes one of the two boxes: the outer one when the
     // content decides the height, and the inner one when the height is fixed.
     let frame = 0;
+    const updateSoon = () => {
+      // In the next frame, as it can change the size of the page again.
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(update);
+    };
     const boxes =
       // jsdom has none, in the tests of an app.
       typeof ResizeObserver === 'undefined'
         ? []
         : (['border-box', 'content-box'] as const);
     const observers = boxes.map((box) => {
-      const observer = new ResizeObserver(() => {
-        // In the next frame, as it can change the size of the page again.
-        cancelAnimationFrame(frame);
-        frame = requestAnimationFrame(update);
-      });
+      const observer = new ResizeObserver(updateSoon);
       observer.observe(page, { box });
       return observer;
     });
+    // Neither changes when padding moves from the top to the bottom.
+    const attributes = new MutationObserver(updateSoon);
+    attributes.observe(page, { attributeFilter: ['class', 'style'] });
 
     return () => {
       window.removeEventListener('resize', update);
       cancelAnimationFrame(frame);
       observers.forEach((observer) => observer.disconnect());
+      attributes.disconnect();
     };
   }, []);
 
@@ -86,10 +91,10 @@ export function FloatingPlace({
     const page =
       place.closest(`[data-dmk-navigation-view], ${LAYER}`) ??
       place.getRootNode();
-    let timer: ReturnType<typeof setTimeout> | undefined;
+    let timer: ReturnType<typeof setInterval> | undefined;
 
     const allowFocus = () => {
-      clearTimeout(timer);
+      clearInterval(timer);
       place.inert = false;
     };
     const onFocusIn = ({ target }: Event) => {
@@ -103,11 +108,17 @@ export function FloatingPlace({
         return;
       }
 
-      clearTimeout(timer);
+      clearInterval(timer);
       place.inert = true;
-      // Not until the field loses focus, as there is no event when a field
-      // with focus is removed.
-      timer = setTimeout(allowFocus, FADE_TIME);
+      // From when CSS has hidden it, CSS also shows it again. Not only when
+      // the field loses focus, as there is no event for that when it is
+      // removed.
+      timer = setInterval(() => {
+        const isHidden = getComputedStyle(place).visibility === 'hidden';
+        if (isHidden || !field.matches(':read-write:focus')) {
+          allowFocus();
+        }
+      }, FADE_CHECK);
     };
     page.addEventListener('focusin', onFocusIn);
     page.addEventListener('focusout', allowFocus);
