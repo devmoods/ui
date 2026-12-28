@@ -171,20 +171,22 @@ function holdPage(element: HTMLElement) {
 
   const onTouchStart = (event: TouchEvent) => {
     const [touch] = event.changedTouches;
-    // More fingers can zoom.
-    start =
-      event.touches.length === 1
-        ? {
-            id: touch.identifier,
-            x: touch.clientX,
-            y: touch.clientY,
-            time: event.timeStamp,
-          }
-        : null;
+    start = {
+      id: touch.identifier,
+      x: touch.clientX,
+      y: touch.clientY,
+      time: event.timeStamp,
+    };
     holds = null;
   };
 
   const onTouchMove = (event: TouchEvent) => {
+    // More fingers can zoom. Checked here, as the start of a finger outside of
+    // the stack is not heard.
+    if (event.touches.length > 1) {
+      start = null;
+    }
+
     const [touch] = event.changedTouches;
     if (!start || !event.cancelable || touch.identifier !== start.id) {
       return;
@@ -238,12 +240,18 @@ function canMovePage(win: Window, distance: number) {
 
 function canScroll(element: Element, distance: number) {
   const { scrollTop, scrollHeight, clientHeight } = element;
-  return (
-    (distance > 0
-      ? scrollTop > 0
-      : scrollTop < scrollHeight - clientHeight - 1) &&
-    /auto|scroll/.test(getComputedStyle(element).overflowY)
-  );
+  const { overflowY, display, flexDirection } = getComputedStyle(element);
+  if (!/auto|scroll/.test(overflowY)) {
+    return false;
+  }
+
+  // A chat can be turned around, to start at its end. `scrollTop` is 0 there,
+  // and goes down to -max at the top.
+  const isReversed =
+    display.includes('flex') && flexDirection === 'column-reverse';
+  const max = scrollHeight - clientHeight;
+  const above = isReversed ? max + scrollTop : scrollTop;
+  return distance > 0 ? above >= 1 : max - above > 1;
 }
 
 /** Scrolls to the field. `end` is where the stack ends, for a rect. */

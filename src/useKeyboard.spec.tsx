@@ -1012,9 +1012,9 @@ describe('on an iPhone', () => {
     };
 
     /** A list of 500 that shows 200. */
-    function addList(scrollTop: number) {
+    function addList(scrollTop: number, style?: Partial<CSSStyleDeclaration>) {
       const list = document.createElement('div');
-      list.style.overflowY = 'auto';
+      Object.assign(list.style, { overflowY: 'auto' }, style);
       vi.spyOn(list, 'scrollHeight', 'get').mockReturnValue(500);
       vi.spyOn(list, 'clientHeight', 'get').mockReturnValue(200);
       list.scrollTop = scrollTop;
@@ -1023,23 +1023,32 @@ describe('on an iPhone', () => {
       return list.appendChild(document.createElement('p'));
     }
 
-    test('holds the page only while the keyboard is open', () => {
+    /** With the keyboard open, and the page moved up by `by`. */
+    function renderWithKeyboard(by = KEYBOARD) {
       const stack = renderOnPhone();
-
-      expect(drag(stack, 0, 20)).toBe(false);
-
-      setPhone(LEFT, KEYBOARD);
+      setPhone(LEFT, by);
       hear('vv-resize');
 
-      expect(drag(stack, 0, 20)).toBe(true);
+      return stack;
+    }
 
+    test('leaves the page before the keyboard opens', () => {
+      const stack = renderOnPhone();
+
+      const isHeld = drag(stack, 0, 20);
+
+      expect(isHeld).toBe(false);
+    });
+
+    test('stops listening when the keyboard closes', () => {
+      const stack = renderWithKeyboard();
       // With such a listener the browser waits for the page before it scrolls.
       const remove = vi.spyOn(stack, 'removeEventListener');
+
       setPhone(PAGE, 0);
       hear('vv-resize');
 
       expect(remove).toHaveBeenCalledWith('touchmove', expect.any(Function));
-      expect(drag(stack, 0, 20)).toBe(false);
     });
 
     test.each([
@@ -1048,83 +1057,101 @@ describe('on an iPhone', () => {
       ['up, and the page can go down', 0, -20, 100, true],
       ['down, but the page is at the top', 0, 20, 0, false],
       ['sideways, like the swipe back', 20, 5, KEYBOARD, false],
-    ])('%s', (_name, x, y, by, isHeld) => {
-      const stack = renderOnPhone();
-      setPhone(LEFT, by);
-      hear('vv-resize');
+    ])('%s', (_name, x, y, by, expected) => {
+      const stack = renderWithKeyboard(by);
 
-      expect(drag(stack, x, y)).toBe(isHeld);
+      const isHeld = drag(stack, x, y);
+
+      expect(isHeld).toBe(expected);
+    });
+
+    const reversed = { display: 'flex', flexDirection: 'column-reverse' };
+
+    test.each([
+      ['down in a list that can scroll', 100, 20, {}, false],
+      ['down in a list at its top', 0, 20, {}, true],
+      ['up in a list that can scroll', 100, -20, {}, false],
+      ['up in a list at its end', 300, -20, {}, true],
+      ['down in a reversed list at its end', 0, 20, reversed, false],
+      ['down in a reversed list at its top', -300, 20, reversed, true],
+      ['up in a reversed list at its top', -300, -20, reversed, false],
+      ['up in a reversed list at its end', 0, -20, reversed, true],
+      ['down in a list that is cut', 100, 20, { overflowY: 'hidden' }, true],
+    ])('%s', (_name, scrollTop, y, style, expected) => {
+      // The page can move both ways.
+      renderWithKeyboard(100);
+      const item = addList(scrollTop, style);
+
+      const isHeld = drag(item, 0, y);
+
+      expect(isHeld).toBe(expected);
     });
 
     test.each([
-      ['a list that can scroll', 100, false],
-      ['a list at its top', 0, true],
-    ])('down in %s', (_name, scrollTop, isHeld) => {
-      renderOnPhone();
-      setPhone(LEFT, KEYBOARD);
-      hear('vv-resize');
+      ['down, and then up', 0, 20, 290, true],
+      ['sideways, and then down', 20, 0, 340, false],
+      ['still, and then down', 0, 0, 320, true],
+    ])(
+      'is decided by the first real move: %s',
+      (_name, x, y, next, expected) => {
+        const stack = renderWithKeyboard();
+        drag(stack, x, y);
 
-      expect(drag(addList(scrollTop), 0, 20)).toBe(isHeld);
+        const isHeld = touch(stack, 'touchmove', 200, next);
+
+        expect(isHeld).toBe(expected);
+      },
+    );
+
+    test('leaves two fingers, which can zoom', () => {
+      const stack = renderWithKeyboard();
+
+      const isHeld = drag(stack, 0, 20, { fingers: 2 });
+
+      expect(isHeld).toBe(false);
     });
 
-    test.each([
-      ['a list that can scroll', 100, false],
-      ['a list at its end', 300, true],
-    ])('up in %s', (_name, scrollTop, isHeld) => {
-      renderOnPhone();
-      setPhone(LEFT, 100);
-      hear('vv-resize');
-
-      expect(drag(addList(scrollTop), 0, -20)).toBe(isHeld);
-    });
-
-    test('goes on as it started', () => {
-      const stack = renderOnPhone();
-      setPhone(LEFT, KEYBOARD);
-      hear('vv-resize');
+    test('lets go when a second finger lands outside of the stack', () => {
+      const stack = renderWithKeyboard();
       drag(stack, 0, 20);
 
-      expect(touch(stack, 'touchmove', 200, 290)).toBe(true);
+      // No touchstart is heard for it.
+      const isHeld = touch(stack, 'touchmove', 200, 330, { fingers: 2 });
 
-      drag(stack, 20, 0);
-
-      expect(touch(stack, 'touchmove', 200, 340)).toBe(false);
+      expect(isHeld).toBe(false);
     });
 
-    test('waits for the first real move', () => {
-      const stack = renderOnPhone();
-      setPhone(LEFT, KEYBOARD);
-      hear('vv-resize');
+    test('holds the page again for the next finger after a zoom', () => {
+      const stack = renderWithKeyboard();
+      drag(stack, 0, 20);
+      touch(stack, 'touchmove', 200, 330, { fingers: 2 });
 
-      expect(drag(stack, 0, 0)).toBe(false);
-      expect(touch(stack, 'touchmove', 200, 320)).toBe(true);
+      const isHeld = drag(stack, 0, 20);
+
+      expect(isHeld).toBe(true);
     });
 
-    test('leaves two fingers, and a scroll that has started', () => {
-      const stack = renderOnPhone();
-      setPhone(LEFT, KEYBOARD);
-      hear('vv-resize');
-
-      expect(drag(stack, 0, 20, { fingers: 2 })).toBe(false);
-
-      // Chrome warns in the console when it is too late to stop it.
+    test('does not stop a scroll that has started', () => {
+      const stack = renderWithKeyboard();
       const prevent = vi.spyOn(Event.prototype, 'preventDefault');
+
       drag(stack, 0, 20, { cancelable: false });
 
+      // Chrome warns in the console when it is too late.
       expect(prevent).not.toHaveBeenCalled();
     });
 
-    test('leaves a long press in the field, which moves the cursor', () => {
-      renderOnPhone();
+    test.each([
+      ['a quick drag', 100, true],
+      ['a long press, which moves the cursor', 500, false],
+    ])('in the field: %s', (_name, after, expected) => {
+      renderWithKeyboard();
       const field = screen.getByRole('textbox');
-      setPhone(LEFT, KEYBOARD);
-      hear('vv-resize');
-
-      expect(drag(field, 0, 20)).toBe(true);
-
       touch(field, 'touchstart', 200, 300);
 
-      expect(touch(field, 'touchmove', 200, 320, { after: 500 })).toBe(false);
+      const isHeld = touch(field, 'touchmove', 200, 320, { after });
+
+      expect(isHeld).toBe(expected);
     });
   });
 });
