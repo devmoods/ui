@@ -68,6 +68,7 @@ const pages = [
   '/popup-bars',
   '/relative-time-static',
   '/spreadsheet',
+  '/spreadsheet/tall',
   '/stack-history',
   '/table-cards',
   '/tables',

@@ -13,9 +13,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
-import zlib from 'node:zlib';
 
 import * as esbuild from 'esbuild';
+import { gzipSync } from 'fflate';
 
 const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
 
@@ -33,7 +33,9 @@ const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
 // `maxGzip`: the most KB the bundle may be, after gzip, without what
 // `import()` loads later. A bit above the size today, so a heavy new
 // dependency or a big import is seen. Raise it when the code really needs
-// it. The sizes in the comments are from CI (see `gzipSize`).
+// it. Measured with fflate and not `node:zlib`, which gives other sizes in Node
+// from Homebrew than in CI. fflate gives the same everywhere, about 4% more
+// than zlib for the big ones.
 const cases = [
   {
     code: "export { nbTexts } from '@devmoods/ui';",
@@ -54,7 +56,7 @@ const cases = [
     notIn: ['Lukk'],
     // Includes the English texts of all components (via CircularProgress ->
     // useText) and the bounded Intl cache.
-    maxGzip: 5.3,
+    maxGzip: 5.4,
   },
   {
     code: "export { Input } from '@devmoods/ui';",
@@ -62,17 +64,17 @@ const cases = [
     without: ['dist/theme.js'],
     // Includes the autoGrow fallback and its ref and form reset handling, and
     // the slot for the number a NumberInput sends.
-    maxGzip: 2.8,
+    maxGzip: 2.9,
   },
   // Ariakit and date-fns. Only what the picker uses. About 0.5 KB is for
   // `name`: the fixed format in a form, and saving typed text first. About
   // 0.4 KB is for Tab out of the calendar, focus and presses on a phone, and
   // a new time zone. It has the English texts of all components, so new
-  // texts make it bigger. It is ~51.6 KB.
+  // texts make it bigger. It is ~53.7 KB.
   {
     code: "export { DatePicker } from '@devmoods/ui';",
     uses: 'dist/DatePicker.js',
-    maxGzip: 52,
+    maxGzip: 54,
   },
   // The two providers share request handling. Each dialog ships separately.
   {
@@ -93,8 +95,8 @@ const cases = [
     // Comparing nested downloads without reading lazy properties, knowing
     // which inputs the data came from (`keepData`), loading again by itself
     // (`refetchInterval`, about 0.35 KB) and keeping the error during a new
-    // try (`lastError`) bring the import to about 3.3 KB gzip.
-    maxGzip: 3.4,
+    // try (`lastError`) bring the import to about 3.4 KB gzip.
+    maxGzip: 3.5,
   },
   {
     code: "export { useIsStandalone } from '@devmoods/ui';",
@@ -130,8 +132,8 @@ const cases = [
     // The menu of the row actions, with Ariakit. About 50 KB.
     later: 'dist/ListGroupMenu.js',
     // About 7.5 KB is the swipe, the long press, the buttons and the scroll to
-    // them with Tab, which must be there for the first touch. It is ~10.3 KB.
-    maxGzip: 10.4,
+    // them with Tab, which must be there for the first touch. It is ~10.6 KB.
+    maxGzip: 10.7,
   },
   // The parts at the bottom of a phone page. The limits are 0.1 to 0.2 KB over
   // the size.
@@ -145,28 +147,28 @@ const cases = [
     code: "export { FloatingButton } from '@devmoods/ui';",
     uses: 'dist/FloatingButton.js',
     without: ['dist/theme.js', '@ariakit'],
-    maxGzip: 6,
+    maxGzip: 6.2,
   },
   // The field, its spinner and the English texts of all components.
   {
     code: "export { MessageInput } from '@devmoods/ui';",
     uses: 'dist/MessageInput.js',
     without: ['dist/theme.js', 'dist/Button.js', '@ariakit'],
-    maxGzip: 6.9,
+    maxGzip: 7.1,
   },
   // Most of it is the English texts of all components.
   {
     code: "export { ScrollToEndButton } from '@devmoods/ui';",
     uses: 'dist/ScrollToEndButton.js',
     without: ['dist/theme.js', 'dist/Button.js', '@ariakit'],
-    maxGzip: 3.4,
+    maxGzip: 3.5,
   },
   // With DateTimePicker, UploadList, the limits and messages of FileInput,
   // the options Picker loads from a server, the row actions of ListGroup,
   // createStackHistory, MobilePage, FloatingBar, MessageInput and
   // ScrollToEndButton, the sizes of a sheet and usePrompt (2.2 KB),
-  // nativeLook and LoadError, the full library gzips to ~216.8 KB.
-  { code: "export * from '@devmoods/ui';", maxGzip: 217 },
+  // nativeLook and LoadError, the full library gzips to ~225.2 KB.
+  { code: "export * from '@devmoods/ui';", maxGzip: 225.4 },
 ];
 
 // Dependencies are bundled, like in an app, so the check also sees a
@@ -186,14 +188,6 @@ const loadLater = {
     );
   },
 };
-
-// Node from Homebrew uses the zlib of macOS, which makes big bundles up to 0.4%
-// smaller than the zlib inside Node, in CI and from nodejs.org or mise. Count
-// that here, so a build that passes on a Mac does not fail in CI.
-const hasOtherZlib = Boolean(process.config.variables.node_shared_zlib);
-
-const gzipSize = (output) =>
-  Math.ceil(zlib.gzipSync(output).length * (hasOtherZlib ? 1.004 : 1));
 
 const kb = (bytes) => `${(bytes / 1024).toFixed(1)} KB`;
 const errors = [];
@@ -228,7 +222,7 @@ for (const {
   });
 
   const output = result.outputFiles[0].contents;
-  const gzip = gzipSize(output);
+  const gzip = gzipSync(output).length;
   const label = development ? `${code} (development)` : code;
   console.log(`${label.padEnd(56)} ${kb(output.length)} (${kb(gzip)} gzip)`);
   if (maxGzip != null && gzip > maxGzip * 1024) {
@@ -354,12 +348,6 @@ formatCurrency(1, { currency: 'kr', locale: 'not a tag!' });`;
       );
     }
   }
-}
-
-if (hasOtherZlib) {
-  console.log(
-    'This Node does not use its own zlib, so the gzip sizes have 0.4% added, to be sure they fit in CI. Node from nodejs.org or mise gives the exact sizes.',
-  );
 }
 
 if (errors.length > 0) {

@@ -1716,10 +1716,15 @@ test('the browser fallback check finds what is missing', () => {
   }
 });
 
+// Quoted text and escaped characters, which can hold a `)` or `:is(`.
+const quotedOrEscaped = /\\.|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/gs;
+
 // What is inside each `:not()`, also the nested ones.
-const insideNot = (selector: string) =>
-  [...selector.matchAll(/:not\(/g)].map((match) => {
-    const rest = selector.slice(match.index + match[0].length);
+const insideNot = (selector: string) => {
+  const code = selector.replace(quotedOrEscaped, '_');
+
+  return [...code.matchAll(/:not\(/g)].map((match) => {
+    const rest = code.slice(match.index + match[0].length);
     let depth = 1;
 
     const end = rest.split('').findIndex((char) => {
@@ -1729,6 +1734,7 @@ const insideNot = (selector: string) =>
 
     return rest.slice(0, end);
   });
+};
 
 const hasIsInNot = (selector: string) =>
   insideNot(selector).some((inner) => inner.includes(':is('));
@@ -1755,6 +1761,10 @@ test.each([
   ['.x:not(.a):not(.y :is(td, th) *)', true],
   ['.x:not(:where(.a):not(:is(.b) *))', true],
   ['.x:not(:not(.a) :is(.b, .c) *)', true],
+  ['.x:not([title=")"] :is(.a, .b) *)', true],
+  [".x:not([title='\\')'] :is(.a, .b) *)", true],
+  ['.x:not(.a\\) :is(.b, .c) *)', true],
+  ['.x:not([title=":is("])', false],
   ['.x:not(:where(.a, .b) *)', false],
   ['.x:not(.a):is(.b, .c)', false],
   [':is(.a, .b):not(.c)', false],
