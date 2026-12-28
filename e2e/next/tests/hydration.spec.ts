@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 
 import { expectCleanHydration, waitForHydration, watchErrors } from './helpers';
 
+import { pageList } from '../app/pageList';
 import manifest from '../examples/manifest.json' with { type: 'json' };
 
 test.describe('llms.txt examples hydrate', () => {
@@ -25,8 +26,19 @@ test.describe('llms.txt examples hydrate when the browser is on another day', ()
   }
 });
 
-test('the index page hydrates', async ({ page }) => {
+test('the index page hydrates, and links to every page', async ({ page }) => {
   await expectCleanHydration(page, '/');
+
+  const links = await page
+    .getByRole('link')
+    .evaluateAll((elements) =>
+      elements.map((element) => element.getAttribute('href')),
+    );
+
+  expect(links).toEqual([
+    ...pageList,
+    ...manifest.map((example) => example.path),
+  ]);
 });
 
 test.describe('on a phone', () => {

@@ -1721,7 +1721,7 @@ const quotedOrEscaped = /\\.|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/gs;
 
 // What is inside each `:not()`, also the nested ones.
 const insideNot = (selector: string) => {
-  const code = selector.replace(quotedOrEscaped, '_');
+  const code = selector.replace(quotedOrEscaped, '_').toLowerCase();
 
   return [...code.matchAll(/:not\(/g)].map((match) => {
     const rest = code.slice(match.index + match[0].length);
@@ -1764,6 +1764,8 @@ test.each([
   ['.x:not([title=")"] :is(.a, .b) *)', true],
   [".x:not([title='\\')'] :is(.a, .b) *)", true],
   ['.x:not(.a\\) :is(.b, .c) *)', true],
+  ['.x:NOT(:is(.a, .b) *)', true],
+  ['.x:not(:IS(.a, .b) *)', true],
   ['.x:not([title=":is("])', false],
   ['.x:not(:where(.a, .b) *)', false],
   ['.x:not(.a):is(.b, .c)', false],
