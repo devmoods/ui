@@ -1,5 +1,5 @@
 // Every page of the app, for the index page. src/e2eNextPages.spec.ts in the
-// library fails when one is missing.
+// library fails when one is missing, or is deleted but still here.
 export const pageList = [
   '/server',
   '/kitchen',
