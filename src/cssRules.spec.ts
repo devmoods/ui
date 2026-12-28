@@ -1716,19 +1716,19 @@ test('the browser fallback check finds what is missing', () => {
   }
 });
 
-// The selectors in each `:not()`, also the nested ones.
+// What is inside each `:not()`, also the nested ones.
 const insideNot = (selector: string) =>
-  selector
-    .split(':not(')
-    .slice(1)
-    .map((rest) => {
-      let depth = 1;
-      const end = rest.split('').findIndex((char) => {
-        depth += char === '(' ? 1 : char === ')' ? -1 : 0;
-        return depth === 0;
-      });
-      return rest.slice(0, end);
+  [...selector.matchAll(/:not\(/g)].map((match) => {
+    const rest = selector.slice(match.index + match[0].length);
+    let depth = 1;
+
+    const end = rest.split('').findIndex((char) => {
+      depth += char === '(' ? 1 : char === ')' ? -1 : 0;
+      return depth === 0;
     });
+
+    return rest.slice(0, end);
+  });
 
 const hasIsInNot = (selector: string) =>
   insideNot(selector).some((inner) => inner.includes(':is('));
@@ -1754,6 +1754,7 @@ test.each([
   ['.x:not(:is(.a, .b) *)', true],
   ['.x:not(.a):not(.y :is(td, th) *)', true],
   ['.x:not(:where(.a):not(:is(.b) *))', true],
+  ['.x:not(:not(.a) :is(.b, .c) *)', true],
   ['.x:not(:where(.a, .b) *)', false],
   ['.x:not(.a):is(.b, .c)', false],
   [':is(.a, .b):not(.c)', false],
