@@ -495,6 +495,36 @@ describe('the keyboard', () => {
     expect(page()).not.toHaveAttribute('data-keyboard');
   });
 
+  test.each([
+    { moved: 0, covered: '396px' },
+    { moved: 200, covered: '196px' },
+    { moved: 396, covered: '0px' },
+  ])(
+    'ends at the keyboard on an iPhone, where rects move with the page: $moved',
+    ({ moved, covered }) => {
+      render(
+        <Box>
+          <MobilePage data-testid="page" title="Trips" toolbar="Tools" />
+        </Box>,
+      );
+      vi.spyOn(
+        screen.getByTestId('box'),
+        'getBoundingClientRect',
+      ).mockReturnValue(new DOMRect(0, -moved, 402, 874));
+      vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(
+        874,
+      );
+      vi.stubGlobal('innerHeight', 874 - moved);
+      vi.stubGlobal('scrollY', moved);
+      Object.assign(viewport, { pageTop: moved });
+
+      show({ height: 478, offsetTop: moved });
+
+      expect(keyboard()).toBe(covered);
+      expect(page()).toHaveAttribute('data-keyboard');
+    },
+  );
+
   test('has no home indicator when the keyboard makes the window lower', () => {
     vi.stubGlobal('outerHeight', 800);
     vi.stubGlobal(

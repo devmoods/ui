@@ -467,6 +467,10 @@ async function setVisualViewport(
       for (const [key, value] of Object.entries(values)) {
         Object.defineProperty(viewport, key, { configurable: true, value });
       }
+      Object.defineProperty(viewport, 'pageTop', {
+        configurable: true,
+        get: () => window.scrollY + viewport.offsetTop,
+      });
       viewport.dispatchEvent(new Event('resize'));
     },
     { height, offsetTop, scale },
@@ -523,6 +527,51 @@ test('the stack stays over the keyboard, and follows when the page is moved', as
   await expect(page.getByText('Keyboard closed 0')).toBeAttached();
   expect(await edges()).toEqual([0, 844]);
   await expect(footer).toHaveCSS('padding-bottom', '34px');
+});
+
+// The page has moved up, and rects and `scrollY` count from what the user
+// sees. A transform on the body does that to what has `position: fixed` too.
+test('the stack fills the screen over the keyboard when iOS has moved the page', async ({
+  page,
+}) => {
+  await openPage(page);
+  const field = page.getByRole('textbox', { name: 'Message' });
+  await field.focus();
+  const setPhone = (height: number, moved: number) =>
+    page.evaluate(
+      (phone) => {
+        const { body } = document;
+        body.style.height = '100dvh';
+        body.style.transform = phone.moved
+          ? `translateY(${-phone.moved}px)`
+          : '';
+        for (const [target, key, value] of [
+          [window, 'scrollY', phone.moved],
+          [window, 'innerHeight', 844 - phone.moved],
+          [window.visualViewport!, 'height', phone.height],
+          [window.visualViewport!, 'offsetTop', phone.moved],
+          [window.visualViewport!, 'pageTop', phone.moved],
+        ] as const) {
+          Object.defineProperty(target, key, { configurable: true, value });
+        }
+        window.visualViewport!.dispatchEvent(new Event('resize'));
+        window.visualViewport!.dispatchEvent(new Event('scroll'));
+      },
+      { height, moved },
+    );
+
+  for (const moved of [396, 0, 200]) {
+    await setPhone(448, moved);
+
+    expect(await edgesOf(page)).toEqual([0, 448]);
+  }
+
+  await expect(field).toBeInViewport();
+  await expect(page.getByText('Keyboard open 396')).toBeAttached();
+
+  await setPhone(844, 0);
+
+  expect(await edgesOf(page)).toEqual([0, 844]);
 });
 
 const edgesOf = (page: Page) =>

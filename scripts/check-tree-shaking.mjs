@@ -167,8 +167,8 @@ const cases = [
   // the options Picker loads from a server, the row actions of ListGroup,
   // createStackHistory, MobilePage, FloatingBar, MessageInput and
   // ScrollToEndButton, the sizes of a sheet and usePrompt (2.2 KB),
-  // nativeLook and LoadError, the full library gzips to ~225.2 KB.
-  { code: "export * from '@devmoods/ui';", maxGzip: 225.4 },
+  // nativeLook and LoadError, the full library gzips to ~225.5 KB.
+  { code: "export * from '@devmoods/ui';", maxGzip: 225.7 },
 ];
 
 // Dependencies are bundled, like in an app, so the check also sees a

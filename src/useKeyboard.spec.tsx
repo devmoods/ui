@@ -45,6 +45,8 @@ function setViewport(
 ) {
   act(() => {
     Object.assign(viewport, values);
+    // By the standard, as nothing here scrolls the window.
+    Object.assign(viewport, { pageTop: viewport.offsetTop });
     viewport.dispatchEvent(new Event(event));
   });
 }
@@ -782,4 +784,347 @@ test.each([
   expect(reply.style.scrollMarginBottom).toBe('');
 
   scrollIntoView.mockReset();
+});
+
+// What an iPhone with iOS 27 says in the web view of an app. The names and the
+// order of the events are from the phone too.
+describe('on an iPhone', () => {
+  const PAGE = 874;
+  const KEYBOARD = 396;
+  const LEFT = PAGE - KEYBOARD;
+
+  type PhoneEvent = 'vv-resize' | 'vv-scroll' | 'win-scroll' | 'focusout';
+
+  let moved = 0;
+
+  beforeEach(() => {
+    vi.stubGlobal('outerHeight', PAGE);
+    vi.stubGlobal(
+      'navigator',
+      Object.create(navigator, { maxTouchPoints: { value: 5 } }),
+    );
+    vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(
+      PAGE,
+    );
+    setPhone(PAGE, 0);
+  });
+
+  afterEach(() => {
+    moved = 0;
+  });
+
+  /** The keyboard leaves `height`, and iOS has moved the page up by `by`. */
+  function setPhone(height: number, by: number) {
+    // Rects and `scrollY` have whole numbers.
+    moved = Math.round(by);
+    Object.assign(viewport, { height, offsetTop: by, pageTop: by });
+    vi.stubGlobal('scrollY', moved);
+    // It ends where the document ends.
+    vi.stubGlobal('innerHeight', Math.min(PAGE, PAGE - moved));
+  }
+
+  function hear(event: PhoneEvent) {
+    act(() => {
+      if (event === 'focusout') {
+        (document.activeElement as HTMLElement).blur();
+      } else if (event === 'win-scroll') {
+        window.dispatchEvent(new Event('scroll'));
+      } else {
+        viewport.dispatchEvent(new Event(event.replace('vv-', '')));
+      }
+    });
+  }
+
+  /** Rects count from what the user sees, so they move with the page. */
+  function placeOnPhone(stack: HTMLElement) {
+    vi.spyOn(stack, 'getBoundingClientRect').mockImplementation(() => {
+      const fit = fitOf(stack);
+      const top = parseFloat(fit?.shift ?? '0') - moved;
+      return new DOMRect(0, top, 402, parseFloat(fit?.height ?? `${PAGE}`));
+    });
+  }
+
+  function renderOnPhone() {
+    render(renderStack());
+    const stack = screen.getByTestId('stack');
+    placeOnPhone(stack);
+    act(() => screen.getByRole('textbox').focus());
+
+    return stack;
+  }
+
+  /** Where the user sees it. */
+  const seenAt = (stack: HTMLElement) => {
+    const { top, bottom } = stack.getBoundingClientRect();
+    return [Math.round(top), Math.round(bottom)];
+  };
+
+  test('fills what is over the keyboard when the page moves at once', () => {
+    const stack = renderOnPhone();
+
+    setPhone(LEFT, KEYBOARD);
+
+    expect(seenAt(stack)).toEqual([-KEYBOARD, LEFT]);
+
+    for (const event of ['vv-resize', 'win-scroll', 'vv-scroll'] as const) {
+      hear(event);
+
+      expect(seenAt(stack)).toEqual([0, LEFT]);
+    }
+
+    // Closed with the button over the keyboard, so focus stays.
+    setPhone(PAGE, 0);
+
+    for (const event of ['vv-resize', 'win-scroll', 'vv-scroll'] as const) {
+      hear(event);
+
+      expect(fitOf(stack)).toBeNull();
+      expect(seenAt(stack)).toEqual([0, PAGE]);
+    }
+  });
+
+  test('fills what is over the keyboard when the page moves a bit later', () => {
+    const stack = renderOnPhone();
+
+    setPhone(LEFT, 0);
+    hear('vv-resize');
+
+    expect(seenAt(stack)).toEqual([0, LEFT]);
+
+    setPhone(LEFT, KEYBOARD);
+    hear('win-scroll');
+    hear('vv-scroll');
+
+    expect(seenAt(stack)).toEqual([0, LEFT]);
+    // The field was shown when the keyboard opened.
+    expect(scrollIntoView).toHaveBeenCalledOnce();
+
+    // Closed by a tap next to the field.
+    hear('focusout');
+
+    expect(seenAt(stack)).toEqual([0, LEFT]);
+
+    setPhone(PAGE, 0);
+    hear('vv-resize');
+
+    expect(fitOf(stack)).toBeNull();
+    expect(seenAt(stack)).toEqual([0, PAGE]);
+  });
+
+  test('follows when the user moves the page', () => {
+    const stack = renderOnPhone();
+    setPhone(LEFT, KEYBOARD);
+    hear('vv-resize');
+
+    for (const by of [250.33, 0, 396]) {
+      setPhone(LEFT, by);
+      hear('vv-scroll');
+
+      expect(seenAt(stack)).toEqual([0, LEFT]);
+    }
+  });
+
+  test('keeps its height when a drag bounces at the top of the page', () => {
+    const stack = renderOnPhone();
+    setPhone(LEFT, KEYBOARD);
+    hear('vv-resize');
+
+    for (const by of [19.66, -14.33, -70.33, -28.66]) {
+      setPhone(LEFT, by);
+      hear('vv-scroll');
+
+      expect(fitOf(stack)!.height).toBe('478px');
+    }
+
+    expect(parseFloat(fitOf(stack)!.shift)).toBeCloseTo(0);
+  });
+
+  test('scrolls the field out from under a bar when the page has moved', () => {
+    render(
+      <MobileNavigationStack
+        data-testid="stack"
+        avoidKeyboard
+        views={[
+          {
+            key: 'form',
+            content: (
+              <>
+                <input aria-label="Reply" />
+                <footer style={{ position: 'sticky' }}>Tools</footer>
+              </>
+            ),
+          },
+        ]}
+        onBack={vi.fn()}
+      />,
+    );
+    placeOnPhone(screen.getByTestId('stack'));
+    const reply = screen.getByRole('textbox');
+    const bar = screen.getByText('Tools');
+    vi.spyOn(bar, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, LEFT - 28, 402, 28),
+    );
+    document.elementFromPoint = () => bar;
+    const margins: string[] = [];
+    scrollIntoView.mockImplementation(() =>
+      margins.push(reply.style.scrollMarginBottom),
+    );
+    act(() => reply.focus());
+
+    setPhone(LEFT, KEYBOARD);
+    hear('vv-resize');
+
+    // The bar, and 4 for the focus ring.
+    expect(margins).toEqual(['', '32px']);
+
+    scrollIntoView.mockReset();
+  });
+
+  describe('a drag', () => {
+    const touch = (
+      element: Element,
+      type: 'touchstart' | 'touchmove',
+      x: number,
+      y: number,
+      { fingers = 1, cancelable = true, after = 0 } = {},
+    ) => {
+      const point = { identifier: 7, clientX: x, clientY: y };
+      const event = Object.assign(
+        new Event(type, { bubbles: true, cancelable, composed: true }),
+        { touches: Array(fingers).fill(point), changedTouches: [point] },
+      );
+      Object.defineProperty(event, 'timeStamp', { value: 1000 + after });
+      element.dispatchEvent(event);
+
+      return event.defaultPrevented;
+    };
+
+    /** True when the page stays where it is. */
+    const drag = (
+      element: Element,
+      x: number,
+      y: number,
+      options?: Parameters<typeof touch>[4],
+    ) => {
+      touch(element, 'touchstart', 200, 300, options);
+
+      return touch(element, 'touchmove', 200 + x, 300 + y, options);
+    };
+
+    /** A list of 500 that shows 200. */
+    function addList(scrollTop: number) {
+      const list = document.createElement('div');
+      list.style.overflowY = 'auto';
+      vi.spyOn(list, 'scrollHeight', 'get').mockReturnValue(500);
+      vi.spyOn(list, 'clientHeight', 'get').mockReturnValue(200);
+      list.scrollTop = scrollTop;
+      screen.getByRole('textbox').after(list);
+
+      return list.appendChild(document.createElement('p'));
+    }
+
+    test('holds the page only while the keyboard is open', () => {
+      const stack = renderOnPhone();
+
+      expect(drag(stack, 0, 20)).toBe(false);
+
+      setPhone(LEFT, KEYBOARD);
+      hear('vv-resize');
+
+      expect(drag(stack, 0, 20)).toBe(true);
+
+      // With such a listener the browser waits for the page before it scrolls.
+      const remove = vi.spyOn(stack, 'removeEventListener');
+      setPhone(PAGE, 0);
+      hear('vv-resize');
+
+      expect(remove).toHaveBeenCalledWith('touchmove', expect.any(Function));
+      expect(drag(stack, 0, 20)).toBe(false);
+    });
+
+    test.each([
+      ['down, and the page can go up', 0, 20, KEYBOARD, true],
+      ['up, but the page is at its end', 0, -20, KEYBOARD, false],
+      ['up, and the page can go down', 0, -20, 100, true],
+      ['down, but the page is at the top', 0, 20, 0, false],
+      ['sideways, like the swipe back', 20, 5, KEYBOARD, false],
+    ])('%s', (_name, x, y, by, isHeld) => {
+      const stack = renderOnPhone();
+      setPhone(LEFT, by);
+      hear('vv-resize');
+
+      expect(drag(stack, x, y)).toBe(isHeld);
+    });
+
+    test.each([
+      ['a list that can scroll', 100, false],
+      ['a list at its top', 0, true],
+    ])('down in %s', (_name, scrollTop, isHeld) => {
+      renderOnPhone();
+      setPhone(LEFT, KEYBOARD);
+      hear('vv-resize');
+
+      expect(drag(addList(scrollTop), 0, 20)).toBe(isHeld);
+    });
+
+    test.each([
+      ['a list that can scroll', 100, false],
+      ['a list at its end', 300, true],
+    ])('up in %s', (_name, scrollTop, isHeld) => {
+      renderOnPhone();
+      setPhone(LEFT, 100);
+      hear('vv-resize');
+
+      expect(drag(addList(scrollTop), 0, -20)).toBe(isHeld);
+    });
+
+    test('goes on as it started', () => {
+      const stack = renderOnPhone();
+      setPhone(LEFT, KEYBOARD);
+      hear('vv-resize');
+      drag(stack, 0, 20);
+
+      expect(touch(stack, 'touchmove', 200, 290)).toBe(true);
+
+      drag(stack, 20, 0);
+
+      expect(touch(stack, 'touchmove', 200, 340)).toBe(false);
+    });
+
+    test('waits for the first real move', () => {
+      const stack = renderOnPhone();
+      setPhone(LEFT, KEYBOARD);
+      hear('vv-resize');
+
+      expect(drag(stack, 0, 0)).toBe(false);
+      expect(touch(stack, 'touchmove', 200, 320)).toBe(true);
+    });
+
+    test('leaves two fingers, and a scroll that has started', () => {
+      const stack = renderOnPhone();
+      setPhone(LEFT, KEYBOARD);
+      hear('vv-resize');
+
+      expect(drag(stack, 0, 20, { fingers: 2 })).toBe(false);
+
+      // Chrome warns in the console when it is too late to stop it.
+      const prevent = vi.spyOn(Event.prototype, 'preventDefault');
+      drag(stack, 0, 20, { cancelable: false });
+
+      expect(prevent).not.toHaveBeenCalled();
+    });
+
+    test('leaves a long press in the field, which moves the cursor', () => {
+      renderOnPhone();
+      const field = screen.getByRole('textbox');
+      setPhone(LEFT, KEYBOARD);
+      hear('vv-resize');
+
+      expect(drag(field, 0, 20)).toBe(true);
+
+      touch(field, 'touchstart', 200, 300);
+
+      expect(touch(field, 'touchmove', 200, 320, { after: 500 })).toBe(false);
+    });
+  });
 });

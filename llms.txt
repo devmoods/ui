@@ -1202,7 +1202,9 @@ other things. With a router, use the router's own location.
 In iOS the on-screen keyboard covers the bottom of the page, and Safari can
 move the page up. With `avoidKeyboard` the stack stays in the part of the
 screen over the keyboard, and scrolls the focused field into view, above a
-sticky bar at the bottom. Use it on a stack that fills the screen. While the keyboard is open the stack sets
+sticky bar at the bottom. Use it on a stack that fills the screen. While the
+keyboard is open, a drag on a part of the stack that does not scroll, like a
+header, does not move the page. The stack also sets
 `--safe-area-bottom: 0px`, as there is no home indicator over a keyboard. So
 end a bar at the bottom of a view with
 `padding-bottom: var(--safe-area-bottom, env(safe-area-inset-bottom, 0px))`.

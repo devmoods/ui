@@ -10,6 +10,8 @@ import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 
 // Room for the focus ring under a field, in px.
 const FOCUS_RING = 4;
+// A finger that is still for this long in a field moves the cursor, in ms.
+const LONG_PRESS = 300;
 
 /**
  * Keeps the stack inside the part of the window over the on-screen keyboard,
@@ -50,6 +52,7 @@ function fitOverKeyboard(element: HTMLElement) {
   // of this size.
   let own: { height: number; winWidth: number; winHeight: number } | null =
     null;
+  // All places here are from the top of the window, like in `VisibleArea`.
   // How far it is from the place it has without a keyboard.
   let moved = 0;
   // The part of that we did. A stack that is held at the bottom also moves
@@ -57,8 +60,11 @@ function fitOverKeyboard(element: HTMLElement) {
   let shift = 0;
   // What the user saw the last time.
   let seen = { height: Infinity, covered: 0 };
+  let releasePage: (() => void) | null = null;
 
   const clear = () => {
+    releasePage?.();
+    releasePage = null;
     element.removeAttribute(OVER_KEYBOARD);
     element.style.removeProperty('--stack-height');
     element.style.removeProperty('--stack-shift');
@@ -96,7 +102,8 @@ function fitOverKeyboard(element: HTMLElement) {
       };
     }
 
-    const ownTop = element.getBoundingClientRect().top - moved;
+    const getTop = () => element.getBoundingClientRect().top - area.windowTop;
+    const ownTop = getTop() - moved;
     const top = Math.max(ownTop, area.top);
     const bottom = Math.min(ownTop + own.height, area.top + area.height);
     const height = bottom - top;
@@ -109,9 +116,10 @@ function fitOverKeyboard(element: HTMLElement) {
     element.style.setProperty('--stack-height', `${height}px`);
     element.style.setProperty('--stack-shift', `${shift}px`);
     element.setAttribute(OVER_KEYBOARD, '');
-    shift += top - element.getBoundingClientRect().top;
+    shift += top - getTop();
     element.style.setProperty('--stack-shift', `${shift}px`);
     moved = top - ownTop;
+    releasePage ??= holdPage(element);
 
     // The browser scrolled to the field before the stack got lower. Not when
     // the page is only moved, or the bars of the browser take some of the
@@ -122,7 +130,7 @@ function fitOverKeyboard(element: HTMLElement) {
     if (keyboardGrows) {
       const field = element.querySelector<HTMLElement>(`${FIELD}:focus`);
       if (field) {
-        revealField(field, bottom);
+        revealField(field, bottom + area.windowTop);
       }
     }
   };
@@ -149,7 +157,96 @@ function fitOverKeyboard(element: HTMLElement) {
   };
 }
 
-/** Scrolls to the field. `end` is where the stack ends, from the top. */
+/**
+ * The page under the stack is as tall as before, so iOS lets a finger move it
+ * by the height of the keyboard. The stack is put back after each move, but
+ * the user sees it shake, and the empty page around it. So stop a drag that
+ * moves the page, and not one that scrolls something in the stack.
+ */
+function holdPage(element: HTMLElement) {
+  const win = element.ownerDocument.defaultView ?? window;
+  let start: { id: number; x: number; y: number; time: number } | null = null;
+  // Decided by the first move, as the browser does.
+  let holds: boolean | null = null;
+
+  const onTouchStart = (event: TouchEvent) => {
+    const [touch] = event.changedTouches;
+    // More fingers can zoom.
+    start =
+      event.touches.length === 1
+        ? {
+            id: touch.identifier,
+            x: touch.clientX,
+            y: touch.clientY,
+            time: event.timeStamp,
+          }
+        : null;
+    holds = null;
+  };
+
+  const onTouchMove = (event: TouchEvent) => {
+    const [touch] = event.changedTouches;
+    if (!start || !event.cancelable || touch.identifier !== start.id) {
+      return;
+    }
+
+    if (holds === null) {
+      const x = touch.clientX - start.x;
+      const y = touch.clientY - start.y;
+      if (x === 0 && y === 0) {
+        return;
+      }
+
+      // Through web components too.
+      const path = event.composedPath();
+      const inside = path
+        .slice(0, path.indexOf(element) + 1)
+        .filter((node): node is Element => (node as Node).nodeType === 1);
+      const movesCursor =
+        event.timeStamp - start.time > LONG_PRESS &&
+        inside.some((node) => node.matches(`${FIELD}:focus`));
+      holds =
+        Math.abs(y) > Math.abs(x) &&
+        !movesCursor &&
+        canMovePage(win, y) &&
+        !inside.some((node) => canScroll(node, y));
+    }
+    if (holds) {
+      event.preventDefault();
+    }
+  };
+
+  element.addEventListener('touchstart', onTouchStart, { passive: true });
+  element.addEventListener('touchmove', onTouchMove, { passive: false });
+
+  return () => {
+    element.removeEventListener('touchstart', onTouchStart);
+    element.removeEventListener('touchmove', onTouchMove);
+  };
+}
+
+/** True when there is more of the page that way. A finger down goes up. */
+function canMovePage(win: Window, distance: number) {
+  const area = getVisibleArea(win);
+  if (!area) {
+    return false;
+  }
+  return distance > 0
+    ? area.top > 0
+    : area.top + area.height < area.windowHeight - 1;
+}
+
+function canScroll(element: Element, distance: number) {
+  const { scrollTop, scrollHeight, clientHeight } = element;
+  return (
+    (distance > 0
+      ? scrollTop > 0
+      : scrollTop < scrollHeight - clientHeight - 1) &&
+    /auto|scroll/.test(getComputedStyle(element).overflowY)
+  );
+}
+
+/** Scrolls to the field. `end` is where the stack ends, for a rect. */
 function revealField(field: HTMLElement, end: number) {
   const scroll = () =>
     field.scrollIntoView({ block: 'nearest', behavior: 'instant' });

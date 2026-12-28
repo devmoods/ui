@@ -1023,6 +1023,42 @@ test('a grouped popover stays in the part of the window the keyboard leaves', as
   }
 });
 
+test('a grouped popover is next to its button when iOS has moved the page', async () => {
+  withLayout();
+  const moved = 120;
+  const visual = Object.assign(new EventTarget(), {
+    scale: 1,
+    offsetTop: moved,
+    pageTop: moved,
+    offsetLeft: 0,
+    width: 1000,
+    height: 380,
+  });
+  vi.stubGlobal('visualViewport', visual);
+  vi.stubGlobal('scrollY', moved);
+  try {
+    const user = userEvent.setup();
+    render(
+      <ActionSheetProvider>
+        <More title="Project" appearance="grouped" actions={actions} />
+      </ActionSheetProvider>,
+    );
+    const trigger = button('More');
+    // From the top of what the user sees.
+    vi.spyOn(trigger, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(500, 280, 80, 44),
+    );
+
+    await user.click(trigger);
+    const dialog = await screen.findByRole('dialog', { name: 'Project' });
+
+    // `position: fixed` counts from the top of the window.
+    expect(dialog.style.top).toBe(`${280 - 8 - 200 + moved}px`);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
 test('focus stays in a grouped sheet when the window gets wider or narrower', async () => {
   const { resize, restore } = switchableBreakpoints();
   try {

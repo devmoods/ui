@@ -23,6 +23,7 @@ import {
 } from './DialogRequest';
 import { isComposingKey } from './isComposingKey';
 import { isEmptyNode } from './isEmptyNode';
+import { getWindowTop } from './keyboard';
 import { Modal } from './Modal';
 import { SearchInput } from './SearchInput';
 import { searchText } from './searchText';
@@ -433,15 +434,22 @@ function placeNextTo(getAnchor: () => Element | null) {
       // The keyboard shrinks and pans the visual viewport. A zoomed page
       // keeps the layout viewport, as the visual one is then only a part.
       const visual = win.visualViewport;
+      // Rects do not start at the top of the window when iOS has moved the page.
+      const windowTop = getWindowTop(win);
       const area =
         visual && Math.abs(visual.scale - 1) < 0.01
           ? {
-              top: visual.offsetTop,
+              top: visual.offsetTop + windowTop,
               left: visual.offsetLeft,
               width: visual.width,
               height: visual.height,
             }
-          : { top: 0, left: 0, width: clientWidth, height: clientHeight };
+          : {
+              top: windowTop,
+              left: 0,
+              width: clientWidth,
+              height: clientHeight,
+            };
       const maxHeight = area.height - 2 * margin;
       const width = panel.offsetWidth;
       const height = Math.min(panel.offsetHeight, maxHeight);
@@ -460,7 +468,7 @@ function placeNextTo(getAnchor: () => Element | null) {
       const clamp = (value: number, start: number, size: number) =>
         Math.max(start + margin, Math.min(value, start + size - margin));
       const x = clamp(left, area.left, area.width - width);
-      const y = clamp(top, area.top, area.height - height);
+      const y = clamp(top, area.top, area.height - height) - windowTop;
       const next = `${x} ${y} ${maxHeight}`;
       if (next !== placed) {
         placed = next;

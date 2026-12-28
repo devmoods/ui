@@ -193,6 +193,10 @@ async function setVisualViewport(
       for (const [key, value] of Object.entries(dimensions)) {
         Object.defineProperty(viewport, key, { configurable: true, value });
       }
+      Object.defineProperty(viewport, 'pageTop', {
+        configurable: true,
+        get: () => window.scrollY + viewport.offsetTop,
+      });
       viewport.dispatchEvent(new Event(type));
     },
     { dimensions: { height, offsetTop, scale }, type: event },

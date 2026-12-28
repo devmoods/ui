@@ -1,10 +1,15 @@
 // The on-screen keyboard, from the visual viewport. iOS puts the keyboard over
 // the page. It makes the visual viewport lower, and can also move it down the
-// page. `innerHeight` is not the height of the page then:
-// - It ends where the document ends. When iOS has moved the page up by all of
-//   the keyboard, it is as low as the visual viewport.
-// - With `interactive-widget=resizes-content` in the viewport tag, newer
-//   versions of iOS make the page itself lower, and `innerHeight` with it.
+// page. Measured in a web view on an iPhone with iOS 27, 874px high and with a
+// keyboard of 396px:
+// - `offsetTop` is 396, and what has `position: fixed` stays with the page.
+// - `getBoundingClientRect()` and `scrollY` count from what the user sees, and
+//   not from the window as in the standard. The top of an element at the top of
+//   the window is at -396. See `windowTop`.
+// - `innerHeight` is 478. It ends where the document ends.
+// - `interactive-widget=resizes-content` in the viewport tag did nothing. In
+//   WebKit from 7626 it makes the page itself lower, and `innerHeight` with it.
+// - The page can move in the same frame as the keyboard opens, or in the next.
 
 // Less than this at the bottom is a scrollbar.
 const MIN_COVERED = 20;
@@ -16,8 +21,9 @@ export const FIELD = ':is(input, textarea, select, [contenteditable])';
 /** On a navigation stack that has made room for the keyboard. */
 export const OVER_KEYBOARD = 'data-over-keyboard';
 
+/** All from the top of the window, like `top` with `position: fixed`. */
 export interface VisibleArea {
-  /** From the top of the window, when the browser has moved the page. */
+  /** More than 0 when the browser has moved the page. */
   top: number;
   height: number;
   /**
@@ -25,6 +31,11 @@ export interface VisibleArea {
    * `position: fixed`. Lower with the keyboard when that makes the page lower.
    */
   windowHeight: number;
+  /**
+   * Where the top of the window is for `getBoundingClientRect()`. Take it away
+   * from a rect before you compare that with the rest here.
+   */
+  windowTop: number;
   /**
    * How much lower than the whole window it is. 0 without a keyboard. The page
    * can have made room for it already, so use `windowHeight` for a place.
@@ -53,9 +64,26 @@ export function getVisibleArea(win: Window): VisibleArea | null {
     top,
     height: viewport.height,
     windowHeight,
+    windowTop: getWindowTop(win),
     covered: covered > MIN_COVERED ? covered : 0,
     isKeyboard: covered > MIN_KEYBOARD,
   };
+}
+
+/**
+ * Where the top of the window is for `getBoundingClientRect()`. 0 in the
+ * standard, and less in WebKit when iOS has moved the page.
+ */
+export function getWindowTop(win: Window) {
+  const viewport = win.visualViewport;
+  if (!viewport) {
+    return 0;
+  }
+
+  // Where the window and the rects start on the page. `scrollY` can be rounded,
+  // when the others are not. Also 0 with no `pageTop`, as in a test of an app.
+  const top = viewport.pageTop - viewport.offsetTop - win.scrollY;
+  return Math.abs(top) >= 1 ? top : 0;
 }
 
 function getWindowHeight(win: Window, top: number) {

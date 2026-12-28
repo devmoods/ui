@@ -30,6 +30,10 @@ async function openKeyboard(
           value,
         });
       }
+      Object.defineProperty(window.visualViewport!, 'pageTop', {
+        configurable: true,
+        get: () => window.scrollY + window.visualViewport!.offsetTop,
+      });
       window.visualViewport!.dispatchEvent(new Event('resize'));
     },
     { height: 844 - keyboard, offsetTop, scale },
