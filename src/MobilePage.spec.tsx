@@ -685,7 +685,6 @@ describe('to the top', () => {
   test('is instant with reduced motion', () => {
     render(<MobilePage title="Trips" />);
 
-    // Only here, as `restoreAllMocks` does not undo it.
     vi.mocked(window.matchMedia).withImplementation(
       () => ({ matches: true }) as MediaQueryList,
       () => scrollPageToTop(),

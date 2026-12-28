@@ -80,7 +80,9 @@ Check all of them when you change exports or the build.
 
 ### API
 
-- Follow the nearby components. Most use `withAs` from `src/utils.ts`, so
+- Everything in this library should be consistent. Before you add a prop, a
+  text or a behavior, see how the other components do it, and use the same
+  names and the same way. Most use `withAs` from `src/utils.ts`, so
   they take an `as` prop, `className`, `style` and the normal HTML props.
 - React 19: `ref` is a normal prop. To use your own ref as well, combine
   them with `useForkedRef`. Do not drop the user's ref.
@@ -109,10 +111,24 @@ Check all of them when you change exports or the build.
   working: a boolean from a variable for a mode prop (`multiline={flag}`),
   props the component still reads (`min`, `max`), and theme objects from
   an older version that lack a new token. Add a test that compiles the
-  old call without a cast.
+  old call without a cast. Cover these too, as they are easy to miss:
+  - A new field in a type the app can make itself, like `StackHistoryState`,
+    is optional.
+  - A theme group that took any key still takes the app's own keys, in the
+    type and in the CSS variables. Test with a variable that has an
+    `interface` as its type, not only an inline object.
+  - What a hook returns fits the prop it is for, also with
+    `exactOptionalPropertyTypes`: `swipeBack?: boolean | undefined`. Add the
+    pair to `stack.tsx` in `scripts/check-package-types.mjs`.
 - Do not recognize a value by identity or `instanceof`. Props from a
   Server Component are copies, and a promise can come from another
   window. Compare by value, and use `isPromiseLike` (`src/isPromiseLike.ts`).
+  - `isDeepEqual` compares two objects with their own `toString()` by that
+    text only, and does not see private fields. When a wrong "equal" keeps old
+    data, use the new value if you are not sure (`canHideChange` in
+    `src/useQuery.tsx`).
+  - Make a key from values with `hashKey`, not `JSON.stringify`. That gives
+    `{}` for every `URLSearchParams` and `Map`, and throws on a `BigInt`.
 
 ### Styling and theming
 
@@ -151,7 +167,14 @@ Check all of them when you change exports or the build.
   and the stars in Rating need 3:1. A tint behind text, like a count
   badge, moves the background toward the text color. Compute the contrast
   of the blended colors in the default theme and the presets, light and
-  dark, and test that number, not only that the colors differ.
+  dark, and test that number, not only that the colors differ. Test it:
+  - in every state: at rest, hover, pressed, selected, and the row with focus.
+    The tint of a state is one more layer behind the text.
+  - for all that is on it: text, danger text, counts and the focus ring.
+  - with only a few `colors` given, so the theme makes the others. The `ios`
+    preset sets `warningText` itself, which hides the problem.
+  - in automatic dark mode, with the color as a hex value, as a name
+    (`lightgreen`) and inside `var(--x, white)`.
 - Before you compute with a color in JavaScript (contrast, `activeText`,
   the notch tint), blend a see-through color over the color behind it.
   Handle every computed form, not only `rgb()`: also `color(srgb … / a)`
@@ -211,6 +234,11 @@ Check all of them when you change exports or the build.
     type. Move focus into a popup only when it was opened with the keyboard
     or its button.
   - When a popup or menu closes, give focus back to where it was.
+  - What has focus must stay mounted while it works. Keep a "Try again"
+    button, with `isPending`, until the request succeeds: show it on
+    `lastError`, as `error` is `null` during the new try. Do not change the
+    `key` around content from the app, as a link in it loses focus. Test that
+    focus is still there during the request and after it fails again.
   - Content that is off screen must not be in the tab order (`inert`).
   - Show or hide a focus ring from the input that moves focus now, not
     from a pointer event earlier on the page (a Tab in an iframe sends no
@@ -243,6 +271,11 @@ Check all of them when you change exports or the build.
   refs or state inside it. Use the returned `data`. The hook keeps the last
   data while a new request loads, and ignores old requests. With
   `{ keepData: false }` it only gives data for the current `deps`.
+- A promise can be rejected with anything: a string, `0`, `null` or nothing.
+  Do not use `if (error)` or `error != null` to know that it failed. When the
+  type says `Error`, make one from the other values (`toError` in
+  `src/useQuery.tsx`). Test with `Promise.reject()` and with a string. This is
+  also for examples in the guides.
 - `useStorageState(key, default)`: only values set by the user are saved.
   Until then the current default is used, so a changing default (like the
   system dark mode setting) is followed.
@@ -288,7 +321,9 @@ Check all of them when you change exports or the build.
 ## Testing
 
 - Vitest with jsdom, setup in `src/setupTests.ts` (mocks `ResizeObserver`
-  and `matchMedia`, which always returns `false`).
+  and `matchMedia`, which always returns `false`). Every test starts with
+  these two mocks, so a test can replace them and does not have to put them
+  back. To replace them for a whole file, use `beforeEach`, not `beforeAll`.
 - Tests sit next to the code as `*.spec.ts(x)`, or in `__tests__/` folders.
 - `src/formControls.conformance.spec.tsx` checks the rules under "API"
   the same way for every form field: ref, `className` and `style`,
@@ -301,7 +336,27 @@ Check all of them when you change exports or the build.
   `ThemeScope` and `lang` of that place. Add a new popup there.
 - For a bug fix, write a test that fails before the fix. Check it by
   running the test against the old code. For a new feature, remove the new
-  line and see the test fail.
+  line and see the test fail. Do this for each test you add, not once for the
+  change: remove the one listener, prop check or branch the test is about. When
+  the test still passes, it is often one of these:
+  - Something else did the work, like a render that Ariakit had waiting. Wait
+    until all is quiet first (`settle` in `src/Backdrop.spec.tsx`).
+  - The action did nothing: it rejected a promise that was already settled,
+    or dragged a list to the side where it could not scroll. Check the state
+    right before the action.
+  - It checks only the end, like the URL, but the bug is on the way. For a
+    swipe, measure where the page is while the finger is down.
+  - It waits longer than the bug lasts. Do the next action from the event
+    (`scrollend`), not after a fixed time.
+- One scenario per test. Use `test.each` with a fresh render, not a loop or a
+  second scenario that goes on from the first.
+- A test must not need the tests before it. Run it alone with
+  `-t "<name>"`, and run the whole file. Reset what the file or a module
+  keeps, like a counter. A story keeps its state in the component, not in the
+  module, or it is wrong the second time it opens.
+- Put a blank line between setup, each action and its checks, also in browser
+  tests. Do the same in code: between steps, and between helper functions
+  inside a function.
 - Pick test data where the wrong code gives another result. A sort test on
   a column id that is also a row field passes without the column's own
   getter: use a computed id or `sort: (row) => -row.price`.
@@ -427,6 +482,8 @@ In a Hagos worktree:
 - When the branch is pushed, bring in main with `git merge origin/main`.
   Do not rebase. If you can not tell which side of a conflict is right,
   ask instead of guessing.
+- Keep reviews independent. When you start a new review, do not tell the
+  reviewer what an earlier one found.
 - When a PR comment is handled, resolve it inline. When a comment is wrong
   or needs the user to decide, say so instead of changing code.
 
@@ -535,6 +592,12 @@ so they are part of the product:
   - Types: if the code takes a string or a number, do not write "strings".
   - Numbers: when you change a budget or limit, update the comment that
     explains it (the gzip sizes in `scripts/check-tree-shaking.mjs`).
+  - Claims: for each "always", "never", "until" and "stays", find a case
+    where it is not true (a browser without the API, content that gets
+    shorter, a page load, an iframe). Write the case, or claim less.
+  - What a function does not do, when the name makes people think it does:
+    `abort` stops the request, but not the `refetchInterval`.
+- When a text is about building forms, also mention `@devmoods/forms`.
 - Keep the README short. It points to the guide.
 
 ## Notes on this repo
@@ -544,6 +607,27 @@ so they are part of the product:
   Arguments go to Playwright, and both still build first. To rerun only the
   failed ones without a build: `cd e2e/storybook && pnpm exec playwright
   test --last-failed`.
+- To run a changed test in `e2e/next` again without a build: `cd e2e/next &&
+  TZ=Pacific/Kiritimati SSR_PORT=<free> pnpm exec playwright test
+  tests/<file>.spec.ts`. It uses the last build, so a change in the library or
+  in a page needs `pnpm test:e2e:next` first.
+- To run `e2e/storybook` tests against `pnpm start`, without a build: a
+  scratch config in `e2e/storybook` that spreads `playwright.config.ts`, with
+  `webServer`, `globalSetup` and `globalTeardown` set to `undefined` and
+  `use.baseURL` on the dev port. Run it with `-c <file>` and delete it after.
+- To try one page of `e2e/next/app` without a Next.js build: a scratch Vite
+  app that renders its `page.tsx`, with `@devmoods/ui` as an alias for
+  `src/index.ts`. It has no server rendering.
+- `page.goBack()` in Playwright skips history entries that no click made, in
+  Firefox. Use `page.evaluate(() => window.history.back())` for them.
+- CSS that loads late: Next.js waits for its CSS before it hydrates, so a slow
+  file does not show the bug. Keep the stylesheets off with `media="not all"`
+  (`e2e/next/tests/popup-late-styles.spec.ts`). Safari uses no stylesheet
+  before all in `<head>` have loaded, but can run the script first, so
+  `getComputedStyle` on mount can give the defaults.
+- The build changes selectors, and the dev server does not. `:not(a, b)`
+  becomes `:not(a):not(b)`, which is stronger, so another rule can win. Look
+  at the rule in `dist/styles.css` when the order or strength matters.
 - `pnpm build` (and so `pnpm test:e2e:next`) deletes `dist-storybook/`.
   Run `pnpm build:storybook` again before you run Playwright in
   `e2e/storybook` by hand.

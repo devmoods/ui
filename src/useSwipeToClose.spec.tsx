@@ -1098,8 +1098,6 @@ test('does not start on a pointer down that was handled', () => {
 });
 
 test('clears inline styles immediately on release when reduced motion is enabled', () => {
-  // Not vi.spyOn: matchMedia is a vi.fn from the test setup, and restoring
-  // a spy on it would remove its implementation for the tests after this.
   const original = window.matchMedia;
   window.matchMedia = (query) =>
     ({

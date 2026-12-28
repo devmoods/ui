@@ -33,7 +33,7 @@ const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
 // `maxGzip`: the most KB the bundle may be, after gzip, without what
 // `import()` loads later. A bit above the size today, so a heavy new
 // dependency or a big import is seen. Raise it when the code really needs
-// it.
+// it. The sizes in the comments are from CI (see `gzipSize`).
 const cases = [
   {
     code: "export { nbTexts } from '@devmoods/ui';",
@@ -68,8 +68,7 @@ const cases = [
   // `name`: the fixed format in a form, and saving typed text first. About
   // 0.4 KB is for Tab out of the calendar, focus and presses on a phone, and
   // a new time zone. It has the English texts of all components, so new
-  // texts make it bigger. It is ~51.4 KB on Node 26, and Node 24 in CI gives
-  // 0.2 KB more.
+  // texts make it bigger. It is ~51.6 KB.
   {
     code: "export { DatePicker } from '@devmoods/ui';",
     uses: 'dist/DatePicker.js',
@@ -94,7 +93,7 @@ const cases = [
     // Comparing nested downloads without reading lazy properties, knowing
     // which inputs the data came from (`keepData`), loading again by itself
     // (`refetchInterval`, about 0.35 KB) and keeping the error during a new
-    // try (`lastError`) bring the import to about 3.3 KB gzip on Node 26.
+    // try (`lastError`) bring the import to about 3.3 KB gzip.
     maxGzip: 3.4,
   },
   {
@@ -131,12 +130,11 @@ const cases = [
     // The menu of the row actions, with Ariakit. About 50 KB.
     later: 'dist/ListGroupMenu.js',
     // About 7.5 KB is the swipe, the long press, the buttons and the scroll to
-    // them with Tab, which must be there for the first touch. It is ~10.2 KB on
-    // Node 26, and Node 24 in CI can give a little more.
+    // them with Tab, which must be there for the first touch. It is ~10.3 KB.
     maxGzip: 10.4,
   },
-  // The parts at the bottom of a phone page. The limits are 0.2 to 0.3 KB over
-  // the size on Node 26, as Node 24 in CI can give a little more.
+  // The parts at the bottom of a phone page. The limits are 0.1 to 0.2 KB over
+  // the size.
   {
     code: "export { FloatingBar } from '@devmoods/ui';",
     uses: 'dist/FloatingBar.js',
@@ -167,8 +165,7 @@ const cases = [
   // the options Picker loads from a server, the row actions of ListGroup,
   // createStackHistory, MobilePage, FloatingBar, MessageInput and
   // ScrollToEndButton, the sizes of a sheet and usePrompt (2.2 KB),
-  // nativeLook and LoadError, the full library gzips to ~215.9 KB on Node 26.
-  // Node 24 in CI gives about 0.7 KB more.
+  // nativeLook and LoadError, the full library gzips to ~216.8 KB.
   { code: "export * from '@devmoods/ui';", maxGzip: 217 },
 ];
 
@@ -189,6 +186,14 @@ const loadLater = {
     );
   },
 };
+
+// Node from Homebrew uses the zlib of macOS, which makes big bundles up to 0.4%
+// smaller than the zlib inside Node, in CI and from nodejs.org or mise. Count
+// that here, so a build that passes on a Mac does not fail in CI.
+const hasOtherZlib = Boolean(process.config.variables.node_shared_zlib);
+
+const gzipSize = (output) =>
+  Math.ceil(zlib.gzipSync(output).length * (hasOtherZlib ? 1.004 : 1));
 
 const kb = (bytes) => `${(bytes / 1024).toFixed(1)} KB`;
 const errors = [];
@@ -223,7 +228,7 @@ for (const {
   });
 
   const output = result.outputFiles[0].contents;
-  const gzip = zlib.gzipSync(output).length;
+  const gzip = gzipSize(output);
   const label = development ? `${code} (development)` : code;
   console.log(`${label.padEnd(56)} ${kb(output.length)} (${kb(gzip)} gzip)`);
   if (maxGzip != null && gzip > maxGzip * 1024) {
@@ -349,6 +354,12 @@ formatCurrency(1, { currency: 'kr', locale: 'not a tag!' });`;
       );
     }
   }
+}
+
+if (hasOtherZlib) {
+  console.log(
+    'This Node does not use its own zlib, so the gzip sizes have 0.4% added, to be sure they fit in CI. Node from nodejs.org or mise gives the exact sizes.',
+  );
 }
 
 if (errors.length > 0) {
