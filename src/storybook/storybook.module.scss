@@ -4,6 +4,27 @@
   @include text-link;
 }
 
+.agentPanel {
+  container-type: inline-size;
+}
+
+.agentLayout {
+  display: grid;
+  gap: var(--spacing-l);
+  grid-template-columns: minmax(0, 1fr);
+
+  @container (min-width: 600px) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+}
+
+.agentPrompt {
+  max-width: 75ch;
+  overflow-wrap: anywhere;
+  color: var(--colors-gray-60);
+}
+
 .viewport {
   // No background: stories sit on the page, like the rest of it. A surface
   // color here only shows in themes with their own page background (such

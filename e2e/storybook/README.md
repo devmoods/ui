@@ -5,7 +5,10 @@ and on a phone (390px, with touch). `pnpm test:e2e:storybook` builds it and
 runs the tests. Arguments go to `playwright test`, like
 `pnpm test:e2e:storybook -g Button`. A full run takes about 8 minutes.
 
-- `tests/home.spec.ts` picks iOS in the gallery and checks that action sheets
+- `tests/home.spec.ts` checks that the AI prompt fits on a phone and beside
+  the sidebar at 600px, and that its link opens Getting started. In Noir
+  the link's arrow must fit even with room reserved for a scrollbar.
+  It picks iOS in the gallery and checks that action sheets
   follow the theme until the caller groups the actions. It blocks a story
   download and checks that the demo and other components still work and
   the failed page can be reloaded. During a slow navigation it checks that

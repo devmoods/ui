@@ -2,6 +2,52 @@ import { expect, test } from '@playwright/test';
 
 import { canaryThemes, storybookTheme } from './helpers';
 
+test('the agent prompt fits and links to Getting started', async ({
+  page,
+  isMobile,
+}) => {
+  if (!isMobile) {
+    // The sidebar first appears at 600px, leaving less space than on a phone.
+    await page.setViewportSize({ width: 600, height: 800 });
+  }
+  await page.goto('/');
+  const prompt = page.getByRole('region', { name: 'Build with an AI agent' });
+
+  await expect(prompt).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const overflow = await prompt.evaluate(
+    (el) => el.scrollWidth - el.clientWidth,
+  );
+
+  expect(overflow).toBe(0);
+
+  await prompt.getByRole('link', { name: 'Getting started' }).click();
+
+  await expect(page.locator('main h1').first()).toHaveText('Getting started');
+});
+
+test('the Getting started arrow fits beside the sidebar in Noir', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 600, height: 800 });
+  await storybookTheme('noir', 'light')(page);
+  await page.goto('/');
+  // Reserve the same space as a desktop scrollbar even with overlay scrollbars.
+  await page.addStyleTag({
+    content: 'html { scrollbar-width: none; padding-right: 15px; }',
+  });
+  const link = page
+    .getByRole('main')
+    .getByRole('link', { name: 'Getting started' });
+
+  await expect(link).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  await link.scrollIntoViewIfNeeded();
+
+  // The button can clip its icon without overflowing the panel.
+  await expect(link.locator('svg')).toBeInViewport({ ratio: 1 });
+});
+
 test('choosing iOS in the gallery gives the native look unless the caller groups the actions', async ({
   page,
   isMobile,
