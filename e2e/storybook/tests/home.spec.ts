@@ -2,6 +2,30 @@ import { expect, test } from '@playwright/test';
 
 import { canaryThemes, storybookTheme } from './helpers';
 
+test('the agent prompt fits and links to Getting started', async ({
+  page,
+  isMobile,
+}) => {
+  if (!isMobile) {
+    // The sidebar first appears at 600px, leaving less space than on a phone.
+    await page.setViewportSize({ width: 600, height: 800 });
+  }
+  await page.goto('/');
+  const prompt = page.getByRole('region', { name: 'Build with an AI agent' });
+
+  await expect(prompt).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const overflow = await prompt.evaluate(
+    (el) => el.scrollWidth - el.clientWidth,
+  );
+
+  expect(overflow).toBe(0);
+
+  await prompt.getByRole('link', { name: 'Getting started' }).click();
+
+  await expect(page.locator('main h1').first()).toHaveText('Getting started');
+});
+
 test('choosing iOS in the gallery gives the native look unless the caller groups the actions', async ({
   page,
   isMobile,

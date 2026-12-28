@@ -1,7 +1,13 @@
 import styles from './storybook.module.scss';
 
-import { useState } from 'react';
-import { LuCodeXml, LuGithub } from 'react-icons/lu';
+import { useId, useState } from 'react';
+import {
+  LuArrowRight,
+  LuCheck,
+  LuCodeXml,
+  LuCopy,
+  LuGithub,
+} from 'react-icons/lu';
 import { Link } from 'react-router';
 
 import { CopyableCode, toAppSource } from './CopyableCode';
@@ -13,6 +19,8 @@ import { Button } from '../Button';
 import { Hero } from '../Hero';
 import { Stack } from '../Layout';
 import { Modal, useModal } from '../Modal';
+import { Panel } from '../Panel';
+import { useCopyFeedback } from '../useCopyFeedback';
 
 // Show the same shop that runs here, with the imports and providers an app needs.
 const example = `'use client';
@@ -41,6 +49,57 @@ function ShopCode() {
   );
 }
 
+const shopPrompt =
+  'Build a searchable product list in React with sample data. ' +
+  'Let me edit prices in a dialog on desktop and a bottom sheet on phones. ' +
+  'Install @devmoods/ui and react-icons, then read and follow ' +
+  'node_modules/@devmoods/ui/llms.txt before writing code.';
+
+function AgentPrompt() {
+  const titleId = useId();
+  const { isCopied, onCopy, failed } = useCopyFeedback(shopPrompt);
+
+  return (
+    <Panel
+      as="section"
+      aria-labelledby={titleId}
+      className={styles.agentPanel}
+      padding={['m', 'l', 'l']}
+    >
+      <div className={styles.agentLayout}>
+        <Stack spacing="s">
+          <h2 id={titleId} className="dmk-text-title2 dmk-text-semibold">
+            Build with an AI agent
+          </h2>
+          <q className={styles.agentPrompt}>{shopPrompt}</q>
+          {failed && (
+            <p role="alert">Select the prompt and copy it manually.</p>
+          )}
+        </Stack>
+        <Stack spacing="s">
+          <Button
+            onClick={onCopy}
+            startIcon={isCopied ? <LuCheck /> : <LuCopy />}
+          >
+            <span aria-live="polite">
+              {isCopied ? 'Copied' : 'Copy prompt'}
+            </span>
+          </Button>
+          <Button
+            as={Link}
+            to="/guides/getting-started"
+            variant="outlined"
+            intent="neutral"
+            endIcon={<LuArrowRight />}
+          >
+            Getting started
+          </Button>
+        </Stack>
+      </div>
+    </Panel>
+  );
+}
+
 export function Home() {
   const code = useModal();
   // Render the highlighted code on first use and reset copy feedback on
@@ -55,10 +114,9 @@ export function Home() {
           <p className={styles.intro}>
             Build <Link to="/components/Forms">forms</Link>,{' '}
             <Link to="/components/Table">tables</Link> and{' '}
-            <Link to="/components/Layout">responsive layouts</Link> that work
-            with touch and keyboard. In the sample shop, search for a product
-            and select it to edit its price. New here? Read{' '}
-            <Link to="/guides/getting-started">Getting started</Link>.
+            <Link to="/components/Layout">responsive layouts</Link> for touch
+            and keyboard. Search the sample shop and select a product to edit
+            its price.
           </p>
         }
         actions={
@@ -93,6 +151,7 @@ export function Home() {
       >
         {codeVisit > 0 && <ShopCode key={codeVisit} />}
       </Modal>
+      <AgentPrompt />
       <ThemeGallery />
     </Stack>
   );

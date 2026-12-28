@@ -48,6 +48,46 @@ test('the front page links to the GitHub repo', () => {
   );
 });
 
+test('the AI agent prompt links to setup and copies the visible shop instructions', async () => {
+  const user = renderHome();
+  const section = within(
+    screen.getByRole('region', { name: 'Build with an AI agent' }),
+  );
+  const prompt = section.getByText(/node_modules\/@devmoods\/ui\/llms\.txt/);
+
+  expect(prompt).toBeVisible();
+  expect(prompt).toHaveTextContent('Install @devmoods/ui and react-icons');
+  expect(prompt).toHaveTextContent('searchable product list');
+  expect(
+    section.getByRole('link', { name: 'Getting started' }),
+  ).toHaveAttribute('href', '/guides/getting-started');
+
+  await user.click(section.getByRole('button', { name: 'Copy prompt' }));
+
+  expect(await navigator.clipboard.readText()).toBe(prompt.textContent);
+  expect(await section.findByText('Copied')).toBeVisible();
+});
+
+test('a blocked copy leaves the prompt available to copy by hand or retry', async () => {
+  const user = renderHome();
+  vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValueOnce(
+    new Error('Blocked'),
+  );
+  const copy = screen.getByRole('button', { name: 'Copy prompt' });
+
+  await user.click(copy);
+
+  expect(await screen.findByRole('alert')).toHaveTextContent(
+    'copy it manually',
+  );
+  expect(screen.getByText(/searchable product list/)).toBeVisible();
+
+  await user.click(copy);
+
+  expect(await screen.findByText('Copied')).toBeVisible();
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+});
+
 test('the shop filters by name, handles no matches and clears with Escape', async () => {
   const user = renderHome();
   const search = screen.getByLabelText('Search products');
