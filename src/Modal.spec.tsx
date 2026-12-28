@@ -761,8 +761,6 @@ describe('placement', () => {
   };
 
   test('right is a drawer that is swiped right to close, also past a keyboard', async () => {
-    // Not vi.stubGlobal: vi.unstubAllGlobals also removes the
-    // ResizeObserver from the test setup.
     Object.defineProperty(window, 'visualViewport', {
       configurable: true,
       value: Object.assign(new EventTarget(), {
@@ -771,7 +769,6 @@ describe('placement', () => {
         scale: 1,
       }),
     });
-    // An earlier vi.unstubAllGlobals can have removed it.
     const original = globalThis.ResizeObserver;
     globalThis.ResizeObserver = class {
       observe() {}
@@ -926,7 +923,6 @@ describe('placement', () => {
   });
 
   test('a long drawer title takes focus with Tab only while it scrolls', async () => {
-    // An earlier vi.unstubAllGlobals can have removed it.
     const original = globalThis.ResizeObserver;
     const observed: Element[] = [];
     globalThis.ResizeObserver = class {

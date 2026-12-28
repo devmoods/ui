@@ -644,7 +644,6 @@ describe('in a form', () => {
         HTMLInputElement.prototype,
         'value',
       )!.set!;
-      // Not `vi.stubGlobal`: its cleanup also removes the mocks of setupTests.
       const actKey = 'IS_REACT_ACT_ENVIRONMENT';
       const isActEnvironment: unknown = Reflect.get(globalThis, actKey);
       Reflect.set(globalThis, actKey, false);

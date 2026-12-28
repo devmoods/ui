@@ -1716,6 +1716,64 @@ test('the browser fallback check finds what is missing', () => {
   }
 });
 
+// Quoted text and escaped characters, which can hold a `)` or `:is(`.
+const quotedOrEscaped = /\\.|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/gs;
+
+// What is inside each `:not()`, also the nested ones.
+const insideNot = (selector: string) => {
+  const code = selector.replace(quotedOrEscaped, '_').toLowerCase();
+
+  return [...code.matchAll(/:not\(/g)].map((match) => {
+    const rest = code.slice(match.index + match[0].length);
+    let depth = 1;
+
+    const end = rest.split('').findIndex((char) => {
+      depth += char === '(' ? 1 : char === ')' ? -1 : 0;
+      return depth === 0;
+    });
+
+    return rest.slice(0, end);
+  });
+};
+
+const hasIsInNot = (selector: string) =>
+  insideNot(selector).some((inner) => inner.includes(':is('));
+
+// postcss-preset-env in the build makes `:not(:is(.a, .b) *)` into
+// `:not(.a):not(.b)`: what is around `:is()` is lost, with no warning. The dev
+// server does not do it. `:where()` is kept as it is.
+test('no :is() inside :not(), as the build changes what it matches', () => {
+  const found: string[] = [];
+
+  for (const { file, root } of sheets) {
+    root.walkRules((rule) => {
+      if (hasIsInNot(rule.selector)) {
+        found.push(where(file, rule));
+      }
+    });
+  }
+
+  expect(found).toEqual([]);
+});
+
+test.each([
+  ['.x:not(:is(.a, .b) *)', true],
+  ['.x:not(.a):not(.y :is(td, th) *)', true],
+  ['.x:not(:where(.a):not(:is(.b) *))', true],
+  ['.x:not(:not(.a) :is(.b, .c) *)', true],
+  ['.x:not([title=")"] :is(.a, .b) *)', true],
+  [".x:not([title='\\')'] :is(.a, .b) *)", true],
+  ['.x:not(.a\\) :is(.b, .c) *)', true],
+  ['.x:NOT(:is(.a, .b) *)', true],
+  ['.x:not(:IS(.a, .b) *)', true],
+  ['.x:not([title=":is("])', false],
+  ['.x:not(:where(.a, .b) *)', false],
+  ['.x:not(.a):is(.b, .c)', false],
+  [':is(.a, .b):not(.c)', false],
+])('the check for :is() inside :not() reads %s', (selector, expected) => {
+  expect(hasIsInNot(selector)).toBe(expected);
+});
+
 // HamburgerButton resets browser button chrome itself so it renders cleanly
 // even when an app imports styles.css without global.css.
 test('HamburgerButton resets native button styling on .root', () => {

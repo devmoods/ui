@@ -383,9 +383,10 @@ See how the open bugs fail: `SHOW_KNOWN_BUGS=1 pnpm test:e2e:next`.
 
 ## Adding things
 
-- A new page: add it under `app/` and to the list in `app/page.tsx`
-  (`hydration.spec.ts` fails when a page is not in the list), and write a
-  test.
+- A new page: add it under `app/` and to the list in `app/pageList.ts`, and
+  write a test. `pnpm test --run src/e2eNextPages.spec.ts`, from the repo
+  root and without a build, fails when a page is not in the list.
+  `hydration.spec.ts` checks that the index page links to all of them.
 - To use an `llms.txt` example in a page, import it by name:
   `import { LinkButton } from '../../examples/LinkButton'`.
 - A new `llms.txt` example with props: add the props to `docs-props.tsx`.

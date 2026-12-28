@@ -1211,6 +1211,11 @@ test('with reduced motion the page under a swipe only gets lighter', () => {
 });
 
 test('a stack that wraps its views still swipes back', () => {
+  // The page is back at once after the canceled swipe, so the next can start.
+  vi.spyOn(window, 'matchMedia').mockImplementation(
+    (query) => ({ matches: query.includes('reduce') }) as MediaQueryList,
+  );
+
   function Wrapped({ children }: { children?: ReactNode }) {
     return (
       <div>

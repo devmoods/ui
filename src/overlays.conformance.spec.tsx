@@ -161,9 +161,7 @@ const phoneMatchMedia = (query: string) => {
   } as unknown as MediaQueryList;
 };
 
-// A phone for the rest of the test. Not vi.spyOn: matchMedia is a vi.fn
-// from the test setup, and restoring a spy on it would remove its
-// implementation.
+// A phone for the rest of the test.
 function onPhone() {
   const original = window.matchMedia;
   if (original === phoneMatchMedia) {

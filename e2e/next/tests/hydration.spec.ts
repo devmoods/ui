@@ -1,9 +1,8 @@
-import { readdirSync } from 'node:fs';
-
 import { expect, test } from '@playwright/test';
 
 import { expectCleanHydration, waitForHydration, watchErrors } from './helpers';
 
+import { pageList } from '../app/pageList';
 import manifest from '../examples/manifest.json' with { type: 'json' };
 
 test.describe('llms.txt examples hydrate', () => {
@@ -27,29 +26,19 @@ test.describe('llms.txt examples hydrate when the browser is on another day', ()
   }
 });
 
-test('the index page hydrates', async ({ page }) => {
+test('the index page hydrates, and links to every page', async ({ page }) => {
   await expectCleanHydration(page, '/');
-});
 
-// The index lists every page of the app, so each can be found by hand.
-// `app/docs` holds the pages made from llms.txt, listed from the manifest.
-test('the index page links to every page', async ({ page }) => {
-  const app = new URL('../app/', import.meta.url);
-  const pages = readdirSync(app, { withFileTypes: true })
-    .filter(
-      (entry) =>
-        entry.isDirectory() && entry.name !== 'api' && entry.name !== 'docs',
-    )
-    .map((entry) => `/${entry.name}`)
-    .sort();
-  await page.goto('/');
   const links = await page
     .getByRole('link')
     .evaluateAll((elements) =>
-      elements.map((element) => element.getAttribute('href') ?? ''),
+      elements.map((element) => element.getAttribute('href')),
     );
 
-  expect(pages.filter((path) => !links.includes(path))).toEqual([]);
+  expect(links).toEqual([
+    ...pageList,
+    ...manifest.map((example) => example.path),
+  ]);
 });
 
 test.describe('on a phone', () => {
