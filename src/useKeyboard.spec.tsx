@@ -836,11 +836,12 @@ describe('on an iPhone', () => {
   }
 
   /** Rects count from what the user sees, so they move with the page. */
-  function placeOnPhone(stack: HTMLElement) {
+  function placeOnPhone(stack: HTMLElement, ownTop = 0) {
     vi.spyOn(stack, 'getBoundingClientRect').mockImplementation(() => {
       const fit = fitOf(stack);
-      const top = parseFloat(fit?.shift ?? '0') - moved;
-      return new DOMRect(0, top, 402, parseFloat(fit?.height ?? `${PAGE}`));
+      const top = ownTop + parseFloat(fit?.shift ?? '0') - moved;
+      const height = parseFloat(fit?.height ?? `${PAGE - ownTop}`);
+      return new DOMRect(0, top, 402, height);
     });
   }
 
@@ -856,7 +857,8 @@ describe('on an iPhone', () => {
   /** Where the user sees it. */
   const seenAt = (stack: HTMLElement) => {
     const { top, bottom } = stack.getBoundingClientRect();
-    return [Math.round(top), Math.round(bottom)];
+    // Not -0.
+    return [Math.round(top) + 0, Math.round(bottom)];
   };
 
   test('fills what is over the keyboard when the page moves at once', () => {
@@ -924,19 +926,33 @@ describe('on an iPhone', () => {
     }
   });
 
-  test('keeps its height when a drag bounces at the top of the page', () => {
+  test('stays over the keyboard when a drag bounces at the top of the page', () => {
     const stack = renderOnPhone();
     setPhone(LEFT, KEYBOARD);
     hear('vv-resize');
 
-    for (const by of [19.66, -14.33, -70.33, -28.66]) {
+    for (const by of [19.66, -14.33, -70.33, -28.66, 0]) {
       setPhone(LEFT, by);
       hear('vv-scroll');
 
-      expect(fitOf(stack)!.height).toBe('478px');
+      expect(seenAt(stack)).toEqual([0, LEFT]);
     }
 
     expect(parseFloat(fitOf(stack)!.shift)).toBeCloseTo(0);
+  });
+
+  test('does not cover a header of the app when the page bounces', () => {
+    render(renderStack());
+    const stack = screen.getByTestId('stack');
+    placeOnPhone(stack, 100);
+    setPhone(LEFT, 0);
+    hear('vv-resize');
+
+    setPhone(LEFT, -70);
+    hear('vv-scroll');
+
+    // The header has bounced too, and ends at 170.
+    expect(seenAt(stack)).toEqual([170, LEFT + 70]);
   });
 
   test('scrolls the field out from under a bar when the page has moved', () => {
@@ -1053,9 +1069,9 @@ describe('on an iPhone', () => {
 
     test.each([
       ['down, and the page can go up', 0, 20, KEYBOARD, true],
-      ['up, but the page is at its end', 0, -20, KEYBOARD, false],
+      ['up, and the page bounces at its end', 0, -20, KEYBOARD, true],
       ['up, and the page can go down', 0, -20, 100, true],
-      ['down, but the page is at the top', 0, 20, 0, false],
+      ['down, and the page bounces at its top', 0, 20, 0, true],
       ['sideways, like the swipe back', 20, 5, KEYBOARD, false],
     ])('%s', (_name, x, y, by, expected) => {
       const stack = renderWithKeyboard(by);
@@ -1066,6 +1082,10 @@ describe('on an iPhone', () => {
     });
 
     const reversed = { display: 'flex', flexDirection: 'column-reverse' };
+    const wrapped = { display: 'flex', flexFlow: 'row wrap-reverse' };
+    const flipped = { transform: 'scaleY(-1)' };
+    const shifted = { transform: 'matrix(1, 0, 0, 1, 0, 10)' };
+    const contained = { overscrollBehaviorY: 'contain' };
 
     test.each([
       ['down in a list that can scroll', 100, 20, {}, false],
@@ -1076,6 +1096,11 @@ describe('on an iPhone', () => {
       ['down in a reversed list at its top', -300, 20, reversed, true],
       ['up in a reversed list at its top', -300, -20, reversed, false],
       ['up in a reversed list at its end', 0, -20, reversed, true],
+      ['down in a wrapped list at its end', 0, 20, wrapped, false],
+      ['down in a wrapped list at its top', -300, 20, wrapped, true],
+      ['down in a flipped list at its end', 0, 20, flipped, false],
+      ['down in a list that is only moved', 0, 20, shifted, true],
+      ['down in a list that keeps its bounce', 0, 20, contained, false],
       ['down in a list that is cut', 100, 20, { overflowY: 'hidden' }, true],
     ])('%s', (_name, scrollTop, y, style, expected) => {
       // The page can move both ways.
@@ -1102,6 +1127,54 @@ describe('on an iPhone', () => {
         expect(isHeld).toBe(expected);
       },
     );
+
+    test('holds the page in a short list, which does not scroll', () => {
+      renderWithKeyboard();
+      const item = addList(0, contained);
+      vi.spyOn(item.parentElement!, 'scrollHeight', 'get').mockReturnValue(200);
+
+      const isHeld = drag(item, 0, 20);
+
+      expect(isHeld).toBe(true);
+    });
+
+    test('leaves a flipped element around a list', () => {
+      renderWithKeyboard();
+      const item = addList(0);
+      const wrapper = document.createElement('div');
+      wrapper.style.transform = 'scaleY(-1)';
+      item.parentElement!.replaceWith(wrapper);
+      wrapper.append(item.parentElement!);
+
+      const isHeld = drag(item, 0, 20);
+
+      expect(isHeld).toBe(false);
+    });
+
+    test.each([
+      ['closed', false],
+      // Nothing in it scrolls, and that can be seen.
+      ['open', true],
+    ] as const)('in a web component that is %s', (mode, expected) => {
+      renderWithKeyboard();
+      const host = document.createElement('message-list');
+      screen.getByRole('textbox').after(host);
+      host.attachShadow({ mode });
+
+      // Also what a touch inside a closed one looks like from here.
+      const isHeld = drag(host, 0, 20);
+
+      expect(isHeld).toBe(expected);
+    });
+
+    test('leaves a page that is zoomed', () => {
+      const stack = renderWithKeyboard();
+      Object.assign(viewport, { scale: 2 });
+
+      const isHeld = drag(stack, 0, 20);
+
+      expect(isHeld).toBe(false);
+    });
 
     test('leaves two fingers, which can zoom', () => {
       const stack = renderWithKeyboard();

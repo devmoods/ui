@@ -25,6 +25,8 @@ export const OVER_KEYBOARD = 'data-over-keyboard';
 export interface VisibleArea {
   /** More than 0 when the browser has moved the page. */
   top: number;
+  /** Below 0 while the page bounces at its top, when `top` stays 0. */
+  bounce: number;
   height: number;
   /**
    * Where the window ends for the page, like for `bottom: 0` with
@@ -62,6 +64,7 @@ export function getVisibleArea(win: Window): VisibleArea | null {
   const covered = Math.round(fullHeight - viewport.height);
   return {
     top,
+    bounce: Math.min(0, viewport.offsetTop),
     height: viewport.height,
     windowHeight,
     windowTop: getWindowTop(win),

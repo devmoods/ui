@@ -104,14 +104,19 @@ function fitOverKeyboard(element: HTMLElement) {
 
     const getTop = () => element.getBoundingClientRect().top - area.windowTop;
     const ownTop = getTop() - moved;
-    const top = Math.max(ownTop, area.top);
-    const bottom = Math.min(ownTop + own.height, area.top + area.height);
-    const height = bottom - top;
+    const start = Math.max(ownTop, area.top);
+    const end = Math.min(ownTop + own.height, area.top + area.height);
+    const height = end - start;
     // Not shown, or all of it is under the keyboard.
     if (height <= 0) {
       clear();
       return;
     }
+
+    // A bounce of the page moves the end of the stack under the keyboard. So go
+    // the other way, and keep the height. Not under a header of the app, as the
+    // stack would then cover that.
+    const top = ownTop < 1 ? start + area.bounce : start;
 
     element.style.setProperty('--stack-height', `${height}px`);
     element.style.setProperty('--stack-shift', `${shift}px`);
@@ -130,7 +135,7 @@ function fitOverKeyboard(element: HTMLElement) {
     if (keyboardGrows) {
       const field = element.querySelector<HTMLElement>(`${FIELD}:focus`);
       if (field) {
-        revealField(field, bottom + area.windowTop);
+        revealField(field, top + height + area.windowTop);
       }
     }
   };
@@ -161,7 +166,8 @@ function fitOverKeyboard(element: HTMLElement) {
  * The page under the stack is as tall as before, so iOS lets a finger move it
  * by the height of the keyboard. The stack is put back after each move, but
  * the user sees it shake, and the empty page around it. So stop a drag that
- * moves the page, and not one that scrolls something in the stack.
+ * moves the page or makes it bounce, and not one that scrolls something in the
+ * stack.
  */
 function holdPage(element: HTMLElement) {
   const win = element.ownerDocument.defaultView ?? window;
@@ -210,8 +216,10 @@ function holdPage(element: HTMLElement) {
       holds =
         Math.abs(y) > Math.abs(x) &&
         !movesCursor &&
-        canMovePage(win, y) &&
-        !inside.some((node) => canScroll(node, y));
+        // With pinch zoom the user moves around on the page.
+        getVisibleArea(win) !== null &&
+        !isClosed(inside[0]) &&
+        !inside.some((node, index) => scrolls(node, y, inside.slice(index)));
     }
     if (holds) {
       event.preventDefault();
@@ -227,31 +235,54 @@ function holdPage(element: HTMLElement) {
   };
 }
 
-/** True when there is more of the page that way. A finger down goes up. */
-function canMovePage(win: Window, distance: number) {
-  const area = getVisibleArea(win);
-  if (!area) {
+/** True for a web component that does not show what is inside it. */
+const isClosed = (target: Element) =>
+  target.localName.includes('-') && target.shadowRoot === null;
+
+/**
+ * True when the browser scrolls `element`, or lets it bounce, and not the page.
+ * `path` is the element and those around it, up to the stack.
+ */
+function scrolls(element: Element, distance: number, path: Element[]) {
+  const max = element.scrollHeight - element.clientHeight;
+  if (max < 1) {
     return false;
   }
-  return distance > 0
-    ? area.top > 0
-    : area.top + area.height < area.windowHeight - 1;
+
+  const style = getComputedStyle(element);
+  if (!/auto|scroll/.test(style.overflowY)) {
+    return false;
+  }
+  if (/contain|none/.test(style.overscrollBehaviorY) || path.some(isTurned)) {
+    return true;
+  }
+
+  // A chat can start at its end. `scrollTop` is 0 there, and goes down to -max
+  // at the top.
+  const { scrollTop } = element;
+  const above = startsAtEnd(style) ? max + scrollTop : scrollTop;
+  return distance > 0 ? above >= 1 : max - above > 1;
 }
 
-function canScroll(element: Element, distance: number) {
-  const { scrollTop, scrollHeight, clientHeight } = element;
-  const { overflowY, display, flexDirection } = getComputedStyle(element);
-  if (!/auto|scroll/.test(overflowY)) {
-    return false;
-  }
+const startsAtEnd = ({
+  display,
+  flexDirection,
+  flexWrap,
+}: CSSStyleDeclaration) =>
+  display.includes('flex') &&
+  (flexDirection === 'column-reverse' ||
+    (flexDirection.startsWith('row') && flexWrap === 'wrap-reverse'));
 
-  // A chat can be turned around, to start at its end. `scrollTop` is 0 there,
-  // and goes down to -max at the top.
-  const isReversed =
-    display.includes('flex') && flexDirection === 'column-reverse';
-  const max = scrollHeight - clientHeight;
-  const above = isReversed ? max + scrollTop : scrollTop;
-  return distance > 0 ? above >= 1 : max - above > 1;
+/**
+ * A list can also be turned with a transform, and then we do not know which way
+ * a finger scrolls it. One that only moves it does not count.
+ */
+function isTurned(element: Element) {
+  const { transform, scale, rotate } = getComputedStyle(element);
+  return (
+    !/^(none|matrix\(1, 0, 0, 1,.*)?$/.test(transform) ||
+    [scale, rotate].some((value) => value && value !== 'none')
+  );
 }
 
 /** Scrolls to the field. `end` is where the stack ends, for a rect. */

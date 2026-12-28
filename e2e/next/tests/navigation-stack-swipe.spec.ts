@@ -567,7 +567,7 @@ const setPhone = (page: Page, height: number, moved: number) =>
 
       for (const [target, key, value] of [
         [window, 'scrollY', phone.moved],
-        [window, 'innerHeight', 844 - phone.moved],
+        [window, 'innerHeight', Math.min(844, 844 - phone.moved)],
         [window.visualViewport!, 'height', phone.height],
         [window.visualViewport!, 'offsetTop', phone.moved],
         [window.visualViewport!, 'pageTop', phone.moved],
@@ -582,7 +582,8 @@ const setPhone = (page: Page, height: number, moved: number) =>
   );
 
 test.describe('when iOS has moved the page', () => {
-  for (const moved of [396, 200, 0]) {
+  // Below 0 it bounces at the top.
+  for (const moved of [396, 200, 0, -70]) {
     test(`the stack fills the screen over the keyboard: ${moved}`, async ({
       page,
     }) => {
@@ -625,32 +626,65 @@ test.describe('when iOS has moved the page', () => {
     await expectFieldOverFooter(page);
   });
 
-  test('a reversed chat scrolls to older messages, and the page is held at its top', async ({
-    page,
-  }) => {
+  // Each starts at its end, with `scrollTop` 0.
+  for (const [name, css] of [
+    ['column-reverse', 'display: flex; flex-direction: column-reverse'],
+    ['wrap-reverse', 'display: flex; flex-flow: row wrap-reverse'],
+    ['flipped', 'transform: scaleY(-1)'],
+  ]) {
+    test(`a ${name} chat scrolls to older messages`, async ({ page }) => {
+      await openPage(page);
+      await page.getByRole('textbox', { name: 'Message' }).focus();
+      const chat = await addChat(page, css);
+      await setPhone(page, 448, 396);
+      const scrollTop = () => chat.evaluate((el) => Math.abs(el.scrollTop));
+      expect(await scrollTop()).toBe(0);
+
+      await dragDown(page);
+
+      await expect.poll(scrollTop).toBeGreaterThan(80);
+    });
+  }
+
+  test('the page is held when a chat is at its top', async ({ page }) => {
     await openPage(page);
     await page.getByRole('textbox', { name: 'Message' }).focus();
     const chat = await addChat(page);
     await setPhone(page, 448, 396);
+    await scrollChatToTop(chat);
     await countHeldMoves(page);
-    const touch = await finger(page);
 
-    // It starts at its end, where `scrollTop` is 0.
-    await touch.down(200, 150);
-    await touch.move(0, 150);
-    await touch.up();
-
-    await expect
-      .poll(() => chat.evaluate((el) => el.scrollTop))
-      .toBeLessThan(-80);
-    expect(await page.evaluate(() => window.heldMoves)).toBe(0);
-
-    await chat.evaluate((el) => el.scrollTo(0, -el.scrollHeight));
-    await touch.down(200, 150);
-    await touch.move(0, 150);
-    await touch.up();
+    await dragDown(page);
 
     expect(await page.evaluate(() => window.heldMoves)).toBeGreaterThan(0);
+  });
+
+  test('a list in a closed web component scrolls', async ({ page }) => {
+    await openPage(page);
+    await page.getByRole('textbox', { name: 'Message' }).focus();
+    const chat = await addChat(page, 'display: block');
+    await chat.evaluate((el) => {
+      const host = document.createElement('message-list');
+      host.style.cssText = 'display: block; height: 300px';
+      const list = document.createElement('div');
+      list.style.cssText = 'height: 300px; overflow-y: auto';
+      list.innerHTML = '<div style="height: 1000px">Messages</div>';
+      host.attachShadow({ mode: 'closed' }).append(list);
+      el.replaceChildren(host);
+      list.scrollTop = 350;
+      // Nothing else can read it.
+      list.addEventListener('scroll', () => {
+        el.dataset.scrolled = String(list.scrollTop);
+      });
+    });
+    await setPhone(page, 448, 396);
+
+    await dragDown(page);
+
+    await expect
+      .poll(async () => Number(await chat.getAttribute('data-scrolled')))
+      .toBeGreaterThan(0);
+    expect(Number(await chat.getAttribute('data-scrolled'))).toBeLessThan(270);
   });
 
   test('two fingers can zoom when one of them is outside of the stack', async ({
@@ -661,7 +695,7 @@ test.describe('when iOS has moved the page', () => {
     const chat = await addChat(page);
     await setPhone(page, 448, 396);
     // At its top, so a finger down is one that holds the page.
-    await chat.evaluate((el) => el.scrollTo(0, -el.scrollHeight));
+    await scrollChatToTop(chat);
     await page.evaluate(() => {
       const overlay = document.body.appendChild(document.createElement('div'));
       // From the top of what the user sees, to 200 down.
@@ -711,22 +745,38 @@ const countHeldMoves = (page: Page) =>
   });
 
 /** A chat over the page, that starts at its end. Only the chat scrolls. */
-async function addChat(page: Page) {
+async function addChat(
+  page: Page,
+  css = 'display: flex; flex-direction: column-reverse',
+) {
   await top(page)
     .locator(':scope > [tabindex]')
-    .evaluate((view) => {
+    .evaluate((view, style) => {
       const chat = document.createElement('div');
       chat.dataset.testid = 'chat';
-      chat.style.cssText =
-        'position: sticky; z-index: 9; bottom: 100px; flex: none; height: 300px; display: flex; flex-direction: column-reverse; overflow-y: auto; background: white';
+      chat.style.cssText = `position: sticky; z-index: 9; bottom: 100px; flex: none; height: 300px; overflow-y: auto; background: white; ${style}`;
       const messages = document.createElement('div');
-      messages.style.cssText = 'flex: none; height: 1000px';
+      messages.style.cssText = 'flex: none; width: 100%; height: 1000px';
       messages.textContent = 'Messages';
       chat.append(messages);
       view.append(chat);
       (view as HTMLElement).style.overflow = 'hidden';
-    });
+    }, css);
   return page.getByTestId('chat');
+}
+
+async function scrollChatToTop(chat: Locator) {
+  await chat.evaluate((el) => el.scrollTo(0, -el.scrollHeight));
+
+  await expect.poll(() => chat.evaluate((el) => el.scrollTop)).toBe(-700);
+}
+
+/** Over the chat. */
+async function dragDown(page: Page) {
+  const touch = await finger(page);
+  await touch.down(200, 150);
+  await touch.move(0, 150);
+  await touch.up();
 }
 
 test('a field that is partly behind a sticky bar is scrolled over it', async ({
