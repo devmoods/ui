@@ -1,8 +1,10 @@
 import { act, render, renderHook, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { renderToString } from 'react-dom/server';
 
 import { getVisibleArea } from './keyboard';
 import { MobileNavigationStack } from './MobileNavigationStack';
+import { Modal } from './Modal';
 import { useKeyboard } from './useKeyboard';
 
 const scrollIntoView = vi.fn();
@@ -801,7 +803,10 @@ describe('on an iPhone', () => {
     vi.stubGlobal('outerHeight', PAGE);
     vi.stubGlobal(
       'navigator',
-      Object.create(navigator, { maxTouchPoints: { value: 5 } }),
+      Object.create(navigator, {
+        maxTouchPoints: { value: 5 },
+        vendor: { value: 'Apple Computer, Inc.' },
+      }),
     );
     vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(
       PAGE,
@@ -994,6 +999,115 @@ describe('on an iPhone', () => {
     expect(margins).toEqual(['', '32px']);
 
     scrollIntoView.mockReset();
+  });
+
+  describe('the page stays still for a focus', () => {
+    /**
+     * What WebKit tells iOS: true when iOS must not move the page to the field.
+     * It tells about its own focus between the `focus` and `focusin` events,
+     * and about `focus()` on a field that has focus already.
+     */
+    function listenAsIos() {
+      const heard: boolean[] = [];
+      let own = false;
+      const { focus } = HTMLElement.prototype;
+      vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(function (
+        this: HTMLElement,
+        options,
+      ) {
+        const isStill = options?.preventScroll === true;
+        if (this.matches(':focus')) {
+          heard.push(isStill);
+          return;
+        }
+
+        own = isStill;
+        focus.call(this, options);
+      });
+      const hearOwn = () => heard.push(own);
+      window.addEventListener('focusin', hearOwn, true);
+      onTestFinished(() =>
+        window.removeEventListener('focusin', hearOwn, true),
+      );
+
+      return heard;
+    }
+
+    const renderSheet = () =>
+      render(
+        <Modal title="New" placement="bottom" isOpen onDismiss={vi.fn()}>
+          <input aria-label="Task" />
+        </Modal>,
+      );
+
+    test.each([
+      ['a stack', 0, () => render(renderStack())],
+      ['a stack', -1, () => render(renderStack())],
+      ['a sheet', 0, renderSheet],
+      ['a sheet', -1, renderSheet],
+    ])('in %s, when iOS uses message %i', async (_name, used, renderIt) => {
+      renderIt();
+      const field = await screen.findByRole('textbox');
+      const heard = listenAsIos();
+
+      await userEvent.click(field);
+
+      expect(field).toHaveFocus();
+      expect(heard.at(used)).toBe(true);
+    });
+
+    test('with autoFocus, before the stack listens', () => {
+      const heard = listenAsIos();
+
+      render(
+        <MobileNavigationStack
+          avoidKeyboard
+          views={[{ key: 'a', content: <input autoFocus /> }]}
+          onBack={vi.fn()}
+        />,
+      );
+
+      expect(heard.at(-1)).toBe(true);
+    });
+
+    test('but not without avoidKeyboard', async () => {
+      const { rerender } = render(renderStack());
+      rerender(renderStack(false));
+      const heard = listenAsIos();
+
+      await userEvent.click(screen.getByRole('textbox'));
+
+      expect(heard).toEqual([false]);
+    });
+
+    test('but not with pinch zoom, when only iOS can show the field', async () => {
+      render(renderStack());
+      Object.assign(viewport, { scale: 2 });
+      const heard = listenAsIos();
+
+      await userEvent.click(screen.getByRole('textbox'));
+
+      expect(heard).toEqual([false]);
+    });
+
+    test('and focus stays where a listener of the app put it', async () => {
+      render(
+        <>
+          <button type="button">Other</button>
+          {renderStack()}
+        </>,
+      );
+      const other = screen.getByRole('button', { name: 'Other' });
+      const moveAway = () => other.focus();
+      document.addEventListener('focus', moveAway, {
+        capture: true,
+        once: true,
+      });
+
+      act(() => screen.getByRole('textbox').focus());
+
+      expect(other).toHaveFocus();
+    });
   });
 
   describe('a drag', () => {

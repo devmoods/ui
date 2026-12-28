@@ -184,6 +184,48 @@ function isInField({ activeElement }: Document) {
   return element?.matches(FIELD) ?? false;
 }
 
+/**
+ * For an element that makes room for the keyboard itself. iOS also moves the
+ * whole page, to put a field that gets focus in the middle of what is left. The
+ * page then jumps before we can take the element back, both when the keyboard
+ * opens and when it closes.
+ *
+ * iOS does not do that for a focus with `preventScroll`, and asks again when
+ * the field has focus already. That focus moves nothing and gives no event.
+ */
+export function keepPageStill(element: HTMLElement) {
+  const { ownerDocument: doc } = element;
+  const viewport = doc.defaultView?.visualViewport;
+
+  const keepStill = (field: Element | null) => {
+    if (
+      field?.matches(FIELD) &&
+      // An event listener of the app can have moved the focus.
+      (field.getRootNode() as Document).activeElement === field &&
+      // With pinch zoom only iOS can show the field.
+      viewport?.scale === 1
+    ) {
+      (field as HTMLElement).focus({ preventScroll: true });
+    }
+  };
+  const onFocus = (event: FocusEvent) =>
+    keepStill(event.composedPath()[0] as Element);
+
+  // WebKit tells iOS about its own focus between these two events. iOS uses the
+  // first it hears before WebKit 7625, and the last from there.
+  element.addEventListener('focus', onFocus, true);
+  element.addEventListener('focusin', onFocus, true);
+  // With `autoFocus` it has focus before we listen.
+  if (element.contains(doc.activeElement)) {
+    keepStill(doc.activeElement);
+  }
+
+  return () => {
+    element.removeEventListener('focus', onFocus, true);
+    element.removeEventListener('focusin', onFocus, true);
+  };
+}
+
 export function watchVisibleArea(win: Window, onChange: () => void) {
   const viewport = win.visualViewport;
   viewport?.addEventListener('resize', onChange);

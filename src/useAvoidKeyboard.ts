@@ -3,6 +3,7 @@ import { type RefObject, useRef } from 'react';
 import {
   FIELD,
   getVisibleArea,
+  keepPageStill,
   OVER_KEYBOARD,
   watchVisibleArea,
 } from './keyboard';
@@ -155,8 +156,10 @@ function fitOverKeyboard(element: HTMLElement) {
   const doc = element.ownerDocument;
   doc.addEventListener('focusin', onFocusIn, true);
   const stop = watchVisibleArea(win, fit);
+  const letPageMove = keepPageStill(element);
   return () => {
     stop();
+    letPageMove();
     doc.removeEventListener('focusin', onFocusIn, true);
     clear();
   };
