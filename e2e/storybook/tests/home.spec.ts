@@ -26,6 +26,28 @@ test('the agent prompt fits and links to Getting started', async ({
   await expect(page.locator('main h1').first()).toHaveText('Getting started');
 });
 
+test('the Getting started arrow fits beside the sidebar in Noir', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 600, height: 800 });
+  await storybookTheme('noir', 'light')(page);
+  await page.goto('/');
+  // Reserve the same space as a desktop scrollbar even with overlay scrollbars.
+  await page.addStyleTag({
+    content: 'html { scrollbar-width: none; padding-right: 15px; }',
+  });
+  const link = page
+    .getByRole('main')
+    .getByRole('link', { name: 'Getting started' });
+
+  await expect(link).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  await link.scrollIntoViewIfNeeded();
+
+  // The button can clip its icon without overflowing the panel.
+  await expect(link.locator('svg')).toBeInViewport({ ratio: 1 });
+});
+
 test('choosing iOS in the gallery gives the native look unless the caller groups the actions', async ({
   page,
   isMobile,

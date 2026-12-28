@@ -59,12 +59,13 @@ function AgentPrompt() {
   const titleId = useId();
   const { isCopied, onCopy, failed } = useCopyFeedback(shopPrompt);
 
+  // At 600px the sidebar leaves less room for the buttons than on a phone.
   return (
     <Panel
       as="section"
       aria-labelledby={titleId}
       className={styles.agentPanel}
-      padding={['m', 'l', 'l']}
+      padding={['m', 's', 'l']}
     >
       <div className={styles.agentLayout}>
         <Stack spacing="s">
