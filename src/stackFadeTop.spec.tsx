@@ -14,6 +14,8 @@ interface Phone {
   top?: number;
   /** How far the keyboard has moved what shows. Null in an old browser. */
   moved?: number | null;
+  /** In iOS a rect and `scrollY` then count from what the user sees. */
+  countsFromSeen?: boolean;
   parent?: unknown;
 }
 
@@ -24,6 +26,7 @@ function setPhone({
   size: [width, height] = [390, 797],
   keyboard = 0,
   moved = 0,
+  countsFromSeen = false,
   parent = window,
 }: Phone = {}) {
   vi.stubGlobal('navigator', { standalone, maxTouchPoints: 5 });
@@ -33,8 +36,9 @@ function setPhone({
   vi.stubGlobal('outerHeight', height);
   vi.stubGlobal(
     'visualViewport',
-    moved === null ? undefined : { offsetTop: moved },
+    moved === null ? undefined : { offsetTop: moved, pageTop: moved },
   );
+  vi.stubGlobal('scrollY', countsFromSeen ? moved : 0);
   vi.stubGlobal('parent', parent);
 }
 
@@ -76,6 +80,21 @@ test.each<[string, Phone, boolean]>([
     'a page that the keyboard has moved',
     { keyboard: 300, moved: 300, top: 300 },
     true,
+  ],
+  [
+    'a page that the keyboard has moved in iOS',
+    { keyboard: 300, moved: 300, countsFromSeen: true, top: 0 },
+    true,
+  ],
+  [
+    'a stack that has moved out of sight in iOS',
+    { keyboard: 300, moved: 300, countsFromSeen: true, top: -300 },
+    false,
+  ],
+  [
+    'a stack further down on a page that the keyboard has moved in iOS',
+    { keyboard: 300, moved: 300, countsFromSeen: true, top: 300 },
+    false,
   ],
   ['an iPad on its side, with its status bar', { size: [844, 366] }, true],
   ['a browser tab', { standalone: false }, false],
