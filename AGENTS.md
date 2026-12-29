@@ -492,8 +492,10 @@ In a Hagos worktree:
   or needs the user to decide, say so instead of changing code.
 
 CI (`.github/workflows/main.yml`) runs lint, test, check:docs and build,
-and `pnpm test:e2e:next` in a separate job. Both run on every push and on
-pull requests from forks.
+and `pnpm test:e2e:next` in jobs of its own, `e2e-next-part`. They run at the
+same time, each with a part of the tests (`--shard`). The check `e2e-next`
+passes when all parts have passed. All run on every push and on pull requests
+from forks.
 `postbuild.sh` checks the package types with `attw`. Never edit `dist/`.
 
 When you change public behavior, say so in the commit message, and update
