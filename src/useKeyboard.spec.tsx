@@ -1266,7 +1266,7 @@ describe('on an iPhone', () => {
       expect(heard).toEqual([false]);
     });
 
-    test('also when all of the app is in a shadow root', async () => {
+    test('but not when all of the app is in a shadow root', async () => {
       const host = document.body.appendChild(document.createElement('div'));
       onTestFinished(() => host.remove());
       const container = document.createElement('div');
@@ -1274,9 +1274,9 @@ describe('on an iPhone', () => {
       render(renderStack(), { container });
       const heard = listenAsIos();
 
-      act(() => container.querySelector('input')!.focus());
+      await userEvent.click(container.querySelector('input')!);
 
-      expect(heard.at(-1)).toBe(true);
+      expect(heard).not.toContain(true);
     });
 
     test('and focus stays where a listener of the app put it', () => {

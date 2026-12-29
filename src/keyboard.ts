@@ -201,17 +201,16 @@ function isInField({ activeElement }: Document) {
  * open the keyboard.
  */
 export function keepPageStill(element: HTMLElement) {
-  const win = element.ownerDocument.defaultView;
+  const { ownerDocument: doc } = element;
+  const win = doc.defaultView;
   if (!(navigator.maxTouchPoints > 0) || !isWebKit()) {
     return () => {};
   }
 
-  // A field inside a web component is left to iOS, as we do not scroll to it.
-  const root = element.getRootNode() as Document | ShadowRoot;
-
   const keepStill = (target: EventTarget | null) => {
-    // Not `target`, as a listener of the app can have moved the focus.
-    const field = root.activeElement as HTMLElement | null;
+    // Not `target`, as a listener of the app can have moved the focus. In a
+    // shadow root it is the host. iOS must show the field then, as we do not.
+    const field = doc.activeElement as HTMLElement | null;
     if (
       field?.matches(OPENS_KEYBOARD) &&
       field.contains(target as Node | null) &&
@@ -235,7 +234,7 @@ export function keepPageStill(element: HTMLElement) {
   win?.addEventListener('click', onEvent);
 
   // With `autoFocus` it has focus before we listen.
-  keepStill(root.activeElement);
+  keepStill(doc.activeElement);
 
   return () => {
     events.forEach((name) => element.removeEventListener(name, onEvent, true));
