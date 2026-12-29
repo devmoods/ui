@@ -50,9 +50,10 @@ export interface MobileNavigationStackProps {
    */
   swipeArea?: 'edge' | 'screen';
   /**
-   * Fit the stack in the part of the screen over the on-screen keyboard. For
-   * a stack that fills the screen. Sets `--safe-area-bottom: 0px` on it while
-   * the keyboard is open.
+   * Fit the stack in the part of the screen over the on-screen keyboard. Only
+   * for a stack that fills the screen, as the keyboard can cover the field in a
+   * smaller one. Sets `--safe-area-bottom: 0px` on it while the keyboard is
+   * open.
    */
   avoidKeyboard?: boolean;
 }

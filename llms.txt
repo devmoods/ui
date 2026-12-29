@@ -1205,7 +1205,8 @@ the keyboard, and scrolls the focused field into view, above a sticky bar at the
 bottom. It also asks iOS not to move the page when a text field in the stack gets
 focus, so a header stays in place when the keyboard opens and closes. iOS then
 does not zoom in on a text field with small text either. A field in the shadow
-root of a web component is left to iOS. Use it on a stack that fills the screen.
+root of a web component is left to iOS. Use it only on a stack that fills the
+screen, as the keyboard can cover the field in a smaller one lower on the page.
 While the keyboard is open, a drag straight up or down on a part of the stack
 that does not scroll, like a header, does not move the page. The stack also sets
 `--safe-area-bottom: 0px`, as there is no home indicator over a keyboard. So
