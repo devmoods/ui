@@ -1,4 +1,5 @@
 import { isIosHomeScreen } from './isIosHomeScreen';
+import { getWindowTop } from './keyboard';
 
 /**
  * Marks a view of MobileNavigationStack that is right under the status bar of
@@ -50,7 +51,8 @@ function isUnderStatusBar(view: HTMLElement) {
     return false;
   }
 
-  // The on-screen keyboard can move what shows of the page.
-  const top = window.visualViewport?.offsetTop ?? 0;
-  return Math.abs(view.getBoundingClientRect().top - top) < 1;
+  // The on-screen keyboard can move what shows of the page. In iOS a rect then
+  // does not count from the window, as `offsetTop` does (see keyboard.ts).
+  const top = view.getBoundingClientRect().top - getWindowTop(window);
+  return Math.abs(top - (window.visualViewport?.offsetTop ?? 0)) < 1;
 }
