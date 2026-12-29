@@ -148,7 +148,10 @@ test.each([
     vi.stubGlobal('outerHeight', 700);
     vi.stubGlobal(
       'navigator',
-      Object.create(navigator, { maxTouchPoints: { value: 5 } }),
+      Object.create(navigator, {
+        maxTouchPoints: { value: 5 },
+        vendor: { value: 'Apple Computer, Inc.' },
+      }),
     );
     const field = document.body.appendChild(document.createElement('input'));
     const { result } = renderHook(() => useKeyboardInset(true, true));

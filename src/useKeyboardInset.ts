@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import { getVisibleArea, watchVisibleArea } from './keyboard';
+import { getVisibleArea, keepPageStill, watchVisibleArea } from './keyboard';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 
 // A WebView can pan the visible area up the page as well as shrink it.
@@ -52,7 +52,12 @@ export function useKeyboardInset(isSheet: boolean, open: boolean) {
     update();
     // Stops on close, and keeps the last layout through the slide out. The
     // next open measures again before paint.
-    return watchVisibleArea(win, update);
+    const stop = watchVisibleArea(win, update);
+    const letPageMove = keepPageStill(panel);
+    return () => {
+      stop();
+      letPageMove();
+    };
   }, [isSheet, open, panel]);
 
   return {

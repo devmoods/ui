@@ -62,3 +62,46 @@ test('a nested view focused again after a tap has no ring until a key', async ({
   await expect(item).toBeFocused();
   await expect(item).toHaveCSS('outline-style', 'none');
 });
+
+test('a tap in a text puts the cursor there, when the page is kept still', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    for (const [key, value] of [
+      ['vendor', 'Apple Computer, Inc.'],
+      ['maxTouchPoints', 5],
+    ] as const) {
+      Object.defineProperty(Navigator.prototype, key, { get: () => value });
+    }
+
+    // Each time the field is asked for once more.
+    const { focus } = HTMLElement.prototype;
+    HTMLElement.prototype.focus = function (options) {
+      if (options?.preventScroll && document.activeElement === this) {
+        this.dataset.asked = `${Number(this.dataset.asked ?? 0) + 1}`;
+      }
+      focus.call(this, options);
+    };
+  });
+  await expectCleanHydration(page, '/stack-history');
+  await page.evaluate(() => window.stackHistory!.open('#item/a'));
+  const field = page.getByRole('textbox', { name: 'Message' });
+  const text = 'mmmm '.repeat(4);
+  await field.evaluate((el: HTMLInputElement, value) => {
+    el.value = value;
+  }, text);
+  const { height } = (await field.boundingBox())!;
+
+  await field.tap({ position: { x: 60, y: height / 2 } });
+
+  await expect(field).toBeFocused();
+  // On `focus`, `focusin`, `mouseup` and `click`.
+  await expect(field).toHaveAttribute('data-asked', '4');
+  const cursor = await field.evaluate((el: HTMLInputElement) => [
+    el.selectionStart!,
+    el.selectionEnd!,
+  ]);
+  expect(cursor[0]).toBeGreaterThan(0);
+  expect(cursor[0]).toBeLessThan(text.length);
+  expect(cursor[1]).toBe(cursor[0]);
+});

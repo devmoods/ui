@@ -467,10 +467,54 @@ async function setVisualViewport(
       for (const [key, value] of Object.entries(values)) {
         Object.defineProperty(viewport, key, { configurable: true, value });
       }
+      Object.defineProperty(viewport, 'pageTop', {
+        configurable: true,
+        get: () => window.scrollY + viewport.offsetTop,
+      });
       viewport.dispatchEvent(new Event('resize'));
     },
     { height, offsetTop, scale },
   );
+}
+
+const edgesOf = (page: Page) =>
+  stack(page).evaluate((el) => {
+    const { top: y, bottom } = el.getBoundingClientRect();
+    return [Math.round(y), Math.round(bottom)];
+  });
+
+async function expectFieldOverFooter(page: Page) {
+  const field = page.getByRole('textbox', { name: 'Message' });
+  const footer = page.getByText('Footer', { exact: true });
+  const box = (await field.boundingBox())!;
+
+  expect(box.y).toBeGreaterThan(0);
+  expect(box.y + box.height).toBeLessThanOrEqual(
+    (await footer.boundingBox())!.y,
+  );
+
+  // It gets the tap, and not something over it.
+  await field.evaluate((el) => el.blur());
+  await page.touchscreen.tap(...(await middleOf(field)));
+
+  await expect(field).toBeFocused();
+}
+
+/** As when the user scrolls, so `overlap` of the field is behind the footer. */
+async function scrollFieldBehindFooter(page: Page, overlap: number) {
+  const field = page.getByRole('textbox', { name: 'Message' });
+  const footer = page.getByText('Footer', { exact: true });
+  const getOverlap = async () => {
+    const box = (await field.boundingBox())!;
+    return Math.round(box.y + box.height - (await footer.boundingBox())!.y);
+  };
+
+  const by = (await getOverlap()) - overlap;
+  await top(page)
+    .locator(':scope > [tabindex]')
+    .evaluate((el, y) => el.scrollBy(0, y), by);
+
+  await expect.poll(getOverlap).toBe(overlap);
 }
 
 test('the stack stays over the keyboard, and follows when the page is moved', async ({
@@ -479,57 +523,260 @@ test('the stack stays over the keyboard, and follows when the page is moved', as
   await openPage(page);
   const field = page.getByRole('textbox', { name: 'Message' });
   const footer = page.getByText('Footer', { exact: true });
-  const edges = () =>
-    stack(page).evaluate((el) => {
-      const { top: y, bottom } = el.getBoundingClientRect();
-      return [Math.round(y), Math.round(bottom)];
-    });
-  const expectFieldOverFooter = async () => {
-    const box = (await field.boundingBox())!;
-    expect(box.y).toBeGreaterThan(0);
-    expect(box.y + box.height).toBeLessThanOrEqual(
-      (await footer.boundingBox())!.y,
-    );
-    const [x, y] = await middleOf(field);
-    await page.touchscreen.tap(x, y);
-    await expect(field).toBeFocused();
-  };
 
   await field.focus();
   await expect(footer).toHaveCSS('padding-bottom', '34px');
 
   await setVisualViewport(page, 500);
   await expect(page.getByText('Keyboard open 344')).toBeAttached();
-  expect(await edges()).toEqual([0, 500]);
+  expect(await edgesOf(page)).toEqual([0, 500]);
   await expect(footer).toHaveCSS('padding-bottom', '0px');
-  await expectFieldOverFooter();
+  await expectFieldOverFooter(page);
 
   // The keyboard gets a bar with words over it.
   await setVisualViewport(page, 440);
-  expect(await edges()).toEqual([0, 440]);
-  await expectFieldOverFooter();
+  expect(await edgesOf(page)).toEqual([0, 440]);
+  await expectFieldOverFooter(page);
   await setVisualViewport(page, 500);
 
   await setVisualViewport(page, 500, 120);
-  expect(await edges()).toEqual([120, 620]);
+  expect(await edgesOf(page)).toEqual([120, 620]);
 
   // Pinch zoom, and a web view that is being shown.
   await setVisualViewport(page, 250, 200, 2);
-  expect(await edges()).toEqual([120, 620]);
+  expect(await edgesOf(page)).toEqual([120, 620]);
   await setVisualViewport(page, 0);
-  expect(await edges()).toEqual([120, 620]);
+  expect(await edgesOf(page)).toEqual([120, 620]);
 
   await setVisualViewport(page, 844);
   await expect(page.getByText('Keyboard closed 0')).toBeAttached();
-  expect(await edges()).toEqual([0, 844]);
+  expect(await edgesOf(page)).toEqual([0, 844]);
   await expect(footer).toHaveCSS('padding-bottom', '34px');
 });
 
-const edgesOf = (page: Page) =>
-  stack(page).evaluate((el) => {
-    const { top: y, bottom } = el.getBoundingClientRect();
-    return [Math.round(y), Math.round(bottom)];
+/**
+ * The page has moved up, and rects and `scrollY` count from what the user
+ * sees. A transform on the body does that to what has `position: fixed` too.
+ */
+const setPhone = (page: Page, height: number, moved: number) =>
+  page.evaluate(
+    (phone) => {
+      const { body } = document;
+      body.style.height = '100dvh';
+      body.style.transform = phone.moved ? `translateY(${-phone.moved}px)` : '';
+
+      for (const [target, key, value] of [
+        [window, 'scrollY', phone.moved],
+        [window, 'innerHeight', Math.min(844, 844 - phone.moved)],
+        [window.visualViewport!, 'height', phone.height],
+        [window.visualViewport!, 'offsetTop', phone.moved],
+        [window.visualViewport!, 'pageTop', phone.moved],
+      ] as const) {
+        Object.defineProperty(target, key, { configurable: true, value });
+      }
+
+      window.visualViewport!.dispatchEvent(new Event('resize'));
+      window.visualViewport!.dispatchEvent(new Event('scroll'));
+    },
+    { height, moved },
+  );
+
+test.describe('when iOS has moved the page', () => {
+  for (const moved of [396, 200, 0]) {
+    test(`the stack fills the screen over the keyboard: ${moved}`, async ({
+      page,
+    }) => {
+      await openPage(page);
+      await page.getByRole('textbox', { name: 'Message' }).focus();
+
+      await setPhone(page, 448, moved);
+
+      expect(await edgesOf(page)).toEqual([0, 448]);
+      await expect(page.getByText('Keyboard open 396')).toBeAttached();
+      await expectFieldOverFooter(page);
+
+      await setPhone(page, 844, 0);
+
+      expect(await edgesOf(page)).toEqual([0, 844]);
+    });
+  }
+
+  test('a field that is partly behind a sticky bar is scrolled just over it', async ({
+    page,
+  }) => {
+    await openPage(page);
+    const field = page.getByRole('textbox', { name: 'Message' });
+    const footer = page.getByText('Footer', { exact: true });
+    // Room under the field, so it can also be scrolled too far.
+    await footer.evaluate((el) => {
+      const room = document.createElement('div');
+      room.style.cssText = 'flex: none; height: 800px';
+      el.before(room);
+    });
+    await field.focus();
+    await setPhone(page, 448, 396);
+    await scrollFieldBehindFooter(page, 10);
+
+    // The keyboard gets a bit higher.
+    await setPhone(page, 447, 396);
+
+    const { y, height } = (await field.boundingBox())!;
+    expect((await footer.boundingBox())!.y - y - height).toBeLessThan(10);
+    await expectFieldOverFooter(page);
   });
+
+  // Each starts at its end, with `scrollTop` 0.
+  for (const [name, css] of [
+    ['column-reverse', 'display: flex; flex-direction: column-reverse'],
+    ['wrap-reverse', 'display: flex; flex-flow: row wrap-reverse'],
+    ['flipped', 'transform: scaleY(-1)'],
+  ]) {
+    test(`a ${name} chat scrolls to older messages`, async ({ page }) => {
+      await openPage(page);
+      await page.getByRole('textbox', { name: 'Message' }).focus();
+      const chat = await addChat(page, css);
+      await setPhone(page, 448, 396);
+      const scrollTop = () => chat.evaluate((el) => Math.abs(el.scrollTop));
+      expect(await scrollTop()).toBe(0);
+
+      await dragDown(page);
+
+      await expect.poll(scrollTop).toBeGreaterThan(80);
+    });
+  }
+
+  test('the page is held when a chat is at its top', async ({ page }) => {
+    await openPage(page);
+    await page.getByRole('textbox', { name: 'Message' }).focus();
+    const chat = await addChat(page);
+    await setPhone(page, 448, 396);
+    await scrollChatToTop(chat);
+    await countHeldMoves(page);
+
+    await dragDown(page);
+
+    expect(await page.evaluate(() => window.heldMoves)).toBeGreaterThan(0);
+  });
+
+  test('a list in a closed web component scrolls', async ({ page }) => {
+    await openPage(page);
+    await page.getByRole('textbox', { name: 'Message' }).focus();
+    const chat = await addChat(page, 'display: block');
+    await chat.evaluate((el) => {
+      const host = document.createElement('message-list');
+      host.style.cssText = 'display: block; height: 300px';
+      const list = document.createElement('div');
+      list.style.cssText = 'height: 300px; overflow-y: auto';
+      list.innerHTML = '<div style="height: 1000px">Messages</div>';
+      host.attachShadow({ mode: 'closed' }).append(list);
+      el.replaceChildren(host);
+      list.scrollTop = 350;
+      // Nothing else can read it.
+      list.addEventListener('scroll', () => {
+        el.dataset.scrolled = String(list.scrollTop);
+      });
+    });
+    await setPhone(page, 448, 396);
+
+    await dragDown(page);
+
+    await expect
+      .poll(async () => Number(await chat.getAttribute('data-scrolled')))
+      .toBeGreaterThan(0);
+    expect(Number(await chat.getAttribute('data-scrolled'))).toBeLessThan(270);
+  });
+
+  test('two fingers can zoom when one of them is outside of the stack', async ({
+    page,
+  }) => {
+    await openPage(page);
+    await page.getByRole('textbox', { name: 'Message' }).focus();
+    const chat = await addChat(page);
+    await setPhone(page, 448, 396);
+    // At its top, so a finger down is one that holds the page.
+    await scrollChatToTop(chat);
+    await page.evaluate(() => {
+      const overlay = document.body.appendChild(document.createElement('div'));
+      // From the top of what the user sees, to 200 down.
+      overlay.style.cssText =
+        'position: fixed; z-index: 10; top: 396px; left: 0; width: 100%; height: 200px';
+    });
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (
+      type: 'touchStart' | 'touchMove' | 'touchEnd',
+      ys: number[],
+    ) =>
+      cdp.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: ys.map((y, id) => ({ x: 200, y, id })),
+      });
+
+    await touch('touchStart', [250]);
+    await touch('touchStart', [250, 180]);
+    for (let by = 10; by <= 120; by += 10) {
+      await touch('touchMove', [250 + by, 180 - by]);
+    }
+    await touch('touchEnd', []);
+
+    await expect
+      .poll(() => page.evaluate(() => window.visualViewport!.scale))
+      .toBeGreaterThan(1.5);
+  });
+});
+
+declare global {
+  interface Window {
+    heldMoves?: number;
+  }
+}
+
+/** Counts the moves of a finger that the page stops. */
+const countHeldMoves = (page: Page) =>
+  page.evaluate(() => {
+    window.heldMoves = 0;
+    window.addEventListener(
+      'touchmove',
+      (event) => {
+        window.heldMoves! += event.defaultPrevented ? 1 : 0;
+      },
+      { passive: true },
+    );
+  });
+
+/** A chat over the page, that starts at its end. Only the chat scrolls. */
+async function addChat(
+  page: Page,
+  css = 'display: flex; flex-direction: column-reverse',
+) {
+  await top(page)
+    .locator(':scope > [tabindex]')
+    .evaluate((view, style) => {
+      const chat = document.createElement('div');
+      chat.dataset.testid = 'chat';
+      chat.style.cssText = `position: sticky; z-index: 9; bottom: 100px; flex: none; height: 300px; overflow-y: auto; background: white; ${style}`;
+      const messages = document.createElement('div');
+      messages.style.cssText = 'flex: none; width: 100%; height: 1000px';
+      messages.textContent = 'Messages';
+      chat.append(messages);
+      view.append(chat);
+      (view as HTMLElement).style.overflow = 'hidden';
+    }, css);
+  return page.getByTestId('chat');
+}
+
+async function scrollChatToTop(chat: Locator) {
+  await chat.evaluate((el) => el.scrollTo(0, -el.scrollHeight));
+
+  await expect.poll(() => chat.evaluate((el) => el.scrollTop)).toBe(-700);
+}
+
+/** Over the chat. */
+async function dragDown(page: Page) {
+  const touch = await finger(page);
+  await touch.down(200, 150);
+  await touch.move(0, 150);
+  await touch.up();
+}
 
 test('a field that is partly behind a sticky bar is scrolled over it', async ({
   page,
@@ -544,18 +791,7 @@ test('a field that is partly behind a sticky bar is scrolled over it', async ({
   const end = (box: { y: number; height: number } | null) =>
     box!.y + box!.height;
   const overlap = 10;
-  const by =
-    end(await field.boundingBox()) - (await footer.boundingBox())!.y - overlap;
-  await top(page)
-    .locator(':scope > [tabindex]')
-    .evaluate((el, y) => el.scrollBy(0, y), by);
-  await expect
-    .poll(async () =>
-      Math.round(
-        end(await field.boundingBox()) - (await footer.boundingBox())!.y,
-      ),
-    )
-    .toBe(overlap);
+  await scrollFieldBehindFooter(page, overlap);
 
   await setVisualViewport(page, 499);
 

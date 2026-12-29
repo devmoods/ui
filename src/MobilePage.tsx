@@ -456,11 +456,15 @@ function useBottom(
       const area = root.closest(`[${OVER_KEYBOARD}]`)
         ? null
         : getVisibleArea(window);
-      const bottom = Math.min(
-        place?.getBoundingClientRect().bottom ?? Infinity,
-        area?.windowHeight ?? Infinity,
-      );
-      const covered = area ? Math.round(bottom - area.top - area.height) : 0;
+      let covered = 0;
+      if (area) {
+        const { top, height, windowHeight, windowTop } = area;
+        const end = place
+          ? place.getBoundingClientRect().bottom - windowTop
+          : Infinity;
+        covered = Math.round(Math.min(end, windowHeight) - top - height);
+      }
+
       // Also when little or nothing of the page is covered, as iOS has moved it
       // up or the window got lower. The home indicator is behind the keyboard
       // then too. Not when the page ends above the keyboard.

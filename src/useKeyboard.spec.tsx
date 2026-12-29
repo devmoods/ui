@@ -1,9 +1,19 @@
-import { act, render, renderHook, screen } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+} from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { type ReactNode } from 'react';
 import { renderToString } from 'react-dom/server';
 
 import { getVisibleArea } from './keyboard';
 import { MobileNavigationStack } from './MobileNavigationStack';
+import { Modal } from './Modal';
 import { useKeyboard } from './useKeyboard';
+import { useKeyboardInset } from './useKeyboardInset';
 
 const scrollIntoView = vi.fn();
 let viewport: EventTarget & {
@@ -45,6 +55,8 @@ function setViewport(
 ) {
   act(() => {
     Object.assign(viewport, values);
+    // By the standard, as nothing here scrolls the window.
+    Object.assign(viewport, { pageTop: viewport.offsetTop });
     viewport.dispatchEvent(new Event(event));
   });
 }
@@ -122,7 +134,10 @@ describe('in iOS', () => {
     vi.stubGlobal('outerHeight', 768);
     vi.stubGlobal(
       'navigator',
-      Object.create(navigator, { maxTouchPoints: { value: 5 } }),
+      Object.create(navigator, {
+        maxTouchPoints: { value: 5 },
+        vendor: { value: 'Apple Computer, Inc.' },
+      }),
     );
     setPage(768, 768);
   });
@@ -782,4 +797,764 @@ test.each([
   expect(reply.style.scrollMarginBottom).toBe('');
 
   scrollIntoView.mockReset();
+});
+
+// What an iPhone with iOS 27 says in the web view of an app. The names and the
+// order of the events are from the phone too.
+describe('on an iPhone', () => {
+  const PAGE = 874;
+  const KEYBOARD = 396;
+  const LEFT = PAGE - KEYBOARD;
+
+  type PhoneEvent = 'vv-resize' | 'vv-scroll' | 'win-scroll' | 'focusout';
+
+  let moved = 0;
+
+  beforeEach(() => {
+    vi.stubGlobal('outerHeight', PAGE);
+    vi.stubGlobal(
+      'navigator',
+      Object.create(navigator, {
+        maxTouchPoints: { value: 5 },
+        vendor: { value: 'Apple Computer, Inc.' },
+      }),
+    );
+    vi.spyOn(document.documentElement, 'clientHeight', 'get').mockReturnValue(
+      PAGE,
+    );
+    setPhone(PAGE, 0);
+  });
+
+  afterEach(() => {
+    moved = 0;
+  });
+
+  /** The keyboard leaves `height`, and iOS has moved the page up by `by`. */
+  function setPhone(height: number, by: number) {
+    // Rects and `scrollY` have whole numbers.
+    moved = Math.round(by);
+    Object.assign(viewport, { height, offsetTop: by, pageTop: by });
+    vi.stubGlobal('scrollY', moved);
+    // It ends where the document ends.
+    vi.stubGlobal('innerHeight', Math.min(PAGE, PAGE - moved));
+  }
+
+  function hear(event: PhoneEvent) {
+    act(() => {
+      if (event === 'focusout') {
+        (document.activeElement as HTMLElement).blur();
+      } else if (event === 'win-scroll') {
+        window.dispatchEvent(new Event('scroll'));
+      } else {
+        viewport.dispatchEvent(new Event(event.replace('vv-', '')));
+      }
+    });
+  }
+
+  /** Rects count from what the user sees, so they move with the page. */
+  function placeOnPhone(stack: HTMLElement, ownTop = 0) {
+    vi.spyOn(stack, 'getBoundingClientRect').mockImplementation(() => {
+      const fit = fitOf(stack);
+      const top = ownTop + parseFloat(fit?.shift ?? '0') - moved;
+      const height = parseFloat(fit?.height ?? `${PAGE - ownTop}`);
+      return new DOMRect(0, top, 402, height);
+    });
+  }
+
+  function renderOnPhone() {
+    render(renderStack());
+    const stack = screen.getByTestId('stack');
+    placeOnPhone(stack);
+    act(() => screen.getByRole('textbox').focus());
+
+    return stack;
+  }
+
+  /** Where the user sees it. */
+  const seenAt = (stack: HTMLElement) => {
+    const { top, bottom } = stack.getBoundingClientRect();
+    // Not -0.
+    return [Math.round(top) + 0, Math.round(bottom)];
+  };
+
+  test('fills what is over the keyboard when the page moves at once', () => {
+    const stack = renderOnPhone();
+
+    setPhone(LEFT, KEYBOARD);
+
+    expect(seenAt(stack)).toEqual([-KEYBOARD, LEFT]);
+
+    for (const event of ['vv-resize', 'win-scroll', 'vv-scroll'] as const) {
+      hear(event);
+
+      expect(seenAt(stack)).toEqual([0, LEFT]);
+    }
+
+    // Closed with the button over the keyboard, so focus stays.
+    setPhone(PAGE, 0);
+
+    for (const event of ['vv-resize', 'win-scroll', 'vv-scroll'] as const) {
+      hear(event);
+
+      expect(fitOf(stack)).toBeNull();
+      expect(seenAt(stack)).toEqual([0, PAGE]);
+    }
+  });
+
+  test('fills what is over the keyboard when the page moves a bit later', () => {
+    const stack = renderOnPhone();
+
+    setPhone(LEFT, 0);
+    hear('vv-resize');
+
+    expect(seenAt(stack)).toEqual([0, LEFT]);
+
+    setPhone(LEFT, KEYBOARD);
+    hear('win-scroll');
+    hear('vv-scroll');
+
+    expect(seenAt(stack)).toEqual([0, LEFT]);
+    // The field was shown when the keyboard opened.
+    expect(scrollIntoView).toHaveBeenCalledOnce();
+
+    // Closed by a tap next to the field.
+    hear('focusout');
+
+    expect(seenAt(stack)).toEqual([0, LEFT]);
+
+    setPhone(PAGE, 0);
+    hear('vv-resize');
+
+    expect(fitOf(stack)).toBeNull();
+    expect(seenAt(stack)).toEqual([0, PAGE]);
+  });
+
+  test('follows when the user moves the page', () => {
+    const stack = renderOnPhone();
+    setPhone(LEFT, KEYBOARD);
+    hear('vv-resize');
+
+    for (const by of [250.33, 0, 396]) {
+      setPhone(LEFT, by);
+      hear('vv-scroll');
+
+      expect(seenAt(stack)).toEqual([0, LEFT]);
+    }
+  });
+
+  test('scrolls the field out from under a bar when the page has moved', () => {
+    render(
+      <MobileNavigationStack
+        data-testid="stack"
+        avoidKeyboard
+        views={[
+          {
+            key: 'form',
+            content: (
+              <>
+                <input aria-label="Reply" />
+                <footer style={{ position: 'sticky' }}>Tools</footer>
+              </>
+            ),
+          },
+        ]}
+        onBack={vi.fn()}
+      />,
+    );
+    placeOnPhone(screen.getByTestId('stack'));
+    const reply = screen.getByRole('textbox');
+    const bar = screen.getByText('Tools');
+    vi.spyOn(bar, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, LEFT - 28, 402, 28),
+    );
+    document.elementFromPoint = () => bar;
+    const margins: string[] = [];
+    scrollIntoView.mockImplementation(() =>
+      margins.push(reply.style.scrollMarginBottom),
+    );
+    act(() => reply.focus());
+
+    setPhone(LEFT, KEYBOARD);
+    hear('vv-resize');
+
+    // The bar, and 4 for the focus ring.
+    expect(margins).toEqual(['', '32px']);
+
+    scrollIntoView.mockReset();
+  });
+
+  describe('the page stays still for a focus', () => {
+    /**
+     * What WebKit tells iOS about the focus in a field, each time true when iOS
+     * must not move the page. It tells:
+     * - about a new focus, between the `focus` and `focusin` events,
+     * - when a tap puts the cursor in the field, between `focusin` and `mouseup`,
+     * - about `focus()` on a field that has focus already.
+     * iOS uses the last of them, and before WebKit 7625 the first.
+     */
+    function listenAsIos() {
+      const heard: boolean[] = [];
+      let own = false;
+      let isTap = false;
+      const { focus } = HTMLElement.prototype;
+      vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(function (
+        this: HTMLElement,
+        options,
+      ) {
+        const isStill = options?.preventScroll === true;
+        if (this.matches(':focus')) {
+          heard.push(isStill);
+          return;
+        }
+
+        own = isStill;
+        focus.call(this, options);
+        own = false;
+      });
+
+      const listeners = [
+        ['mousedown', true, () => (isTap = true)],
+        ['focusin', true, () => heard.push(own)],
+        ['focusin', false, () => isTap && heard.push(false)],
+        ['mouseup', false, () => (isTap = false)],
+      ] as const;
+      listeners.forEach(([name, capture, listener]) =>
+        window.addEventListener(name, listener, capture),
+      );
+      onTestFinished(() =>
+        listeners.forEach(([name, capture, listener]) =>
+          window.removeEventListener(name, listener, capture),
+        ),
+      );
+
+      return heard;
+    }
+
+    const renderForm = (content: ReactNode) =>
+      render(
+        <MobileNavigationStack
+          avoidKeyboard
+          views={[{ key: 'form', content }]}
+          onBack={vi.fn()}
+        />,
+      );
+
+    const renderSheet = () =>
+      render(
+        <Modal title="New" placement="bottom" isOpen onDismiss={vi.fn()}>
+          <input aria-label="Task" />
+        </Modal>,
+      );
+
+    const renderInStack = () => renderForm(<input aria-label="Task" />);
+
+    const tap = (field: HTMLElement) => userEvent.click(field);
+
+    const focusFromCode = (field: HTMLElement) =>
+      act(async () => field.focus());
+
+    test.each([
+      ['a tap', 'a stack', 'last', tap, renderInStack],
+      ['a tap', 'a stack', 'first', tap, renderInStack],
+      ['a tap', 'a sheet', 'last', tap, renderSheet],
+      ['a tap', 'a sheet', 'first', tap, renderSheet],
+      ['code', 'a stack', 'last', focusFromCode, renderInStack],
+      ['code', 'a sheet', 'last', focusFromCode, renderSheet],
+    ])(
+      'from %s in %s, when iOS uses the %s',
+      async (_from, _place, used, giveFocus, renderIt) => {
+        renderIt();
+        const field = await screen.findByLabelText('Task');
+        const heard = listenAsIos();
+
+        await giveFocus(field);
+
+        expect(field).toHaveFocus();
+        expect(heard.at(used === 'last' ? -1 : 0)).toBe(true);
+      },
+    );
+
+    test('from a tap on the label', async () => {
+      renderForm(
+        <>
+          <label htmlFor="task">Task</label>
+          <input id="task" />
+        </>,
+      );
+      const heard = listenAsIos();
+
+      await userEvent.click(screen.getByText('Task'));
+
+      expect(screen.getByRole('textbox')).toHaveFocus();
+      expect(heard.at(-1)).toBe(true);
+    });
+
+    test('when a click handler of the app gives the field focus again', async () => {
+      renderForm(<input onClick={(event) => event.currentTarget.focus()} />);
+      const heard = listenAsIos();
+
+      await userEvent.click(screen.getByRole('textbox'));
+
+      expect(heard.at(-1)).toBe(true);
+    });
+
+    test('when a handler of the app stops the click', async () => {
+      renderForm(<input onClick={(event) => event.stopPropagation()} />);
+      const heard = listenAsIos();
+
+      await userEvent.click(screen.getByRole('textbox'));
+
+      expect(heard.at(-1)).toBe(true);
+    });
+
+    test('but not for a click in a field outside of the stack', async () => {
+      render(
+        <>
+          <input aria-label="Outside" />
+          {renderStack()}
+        </>,
+      );
+      const heard = listenAsIos();
+
+      await userEvent.click(screen.getByLabelText('Outside'));
+
+      expect(heard).not.toContain(true);
+    });
+
+    test('with autoFocus, before the stack listens', () => {
+      const heard = listenAsIos();
+
+      renderForm(<input autoFocus />);
+
+      expect(heard.at(-1)).toBe(true);
+    });
+
+    test('in a field where all text can be edited', async () => {
+      renderForm(
+        <div contentEditable suppressContentEditableWarning>
+          <b>Bold</b>
+        </div>,
+      );
+      const heard = listenAsIos();
+
+      await userEvent.click(screen.getByText('Bold'));
+
+      expect(heard.at(-1)).toBe(true);
+    });
+
+    test('and the app hears one focus and one click, and the cursor stays', async () => {
+      const onFocus = vi.fn();
+      const onClick = vi.fn();
+      renderForm(
+        <textarea defaultValue="one two" onFocus={onFocus} onClick={onClick} />,
+      );
+      const field = screen.getByRole<HTMLTextAreaElement>('textbox');
+
+      await userEvent.pointer({
+        target: field,
+        offset: 3,
+        keys: '[MouseLeft]',
+      });
+
+      expect(field.selectionStart).toBe(3);
+      expect(field.selectionEnd).toBe(3);
+      expect(onFocus).toHaveBeenCalledOnce();
+      expect(onClick).toHaveBeenCalledOnce();
+    });
+
+    test.each([
+      ['a checkbox', <input key="a" aria-label="Task" type="checkbox" />],
+      ['a date', <input key="a" aria-label="Task" type="date" />],
+      [
+        'a date and time',
+        <input key="a" aria-label="Task" type="datetime-local" />,
+      ],
+      ['a month', <input key="a" aria-label="Task" type="month" />],
+      ['a week', <input key="a" aria-label="Task" type="week" />],
+      ['a time', <input key="a" aria-label="Task" type="time" />],
+      ['a select', <select key="a" aria-label="Task" />],
+      [
+        'a field that is only read',
+        <input key="a" aria-label="Task" readOnly />,
+      ],
+    ])('but %s is left alone, as it has no keyboard', async (_name, field) => {
+      renderForm(field);
+      const heard = listenAsIos();
+
+      await userEvent.click(screen.getByLabelText('Task'));
+
+      expect(screen.getByLabelText('Task')).toHaveFocus();
+      expect(heard).not.toContain(true);
+    });
+
+    // The user can have put the keyboard away, and iOS would open it again.
+    test('but not for a tap beside the field that has focus', async () => {
+      renderForm(
+        <>
+          <input />
+          <button type="button" onMouseDown={(e) => e.preventDefault()}>
+            Send
+          </button>
+        </>,
+      );
+      act(() => screen.getByRole('textbox').focus());
+      const heard = listenAsIos();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Send' }));
+
+      expect(screen.getByRole('textbox')).toHaveFocus();
+      expect(heard).toEqual([]);
+    });
+
+    test.each([
+      ['on a computer', { maxTouchPoints: { value: 0 } }],
+      ['on Android', { vendor: { value: 'Google Inc.' } }],
+    ])('but not %s', async (_name, device) => {
+      vi.stubGlobal('navigator', Object.create(navigator, device));
+      renderInStack();
+      const heard = listenAsIos();
+
+      await userEvent.click(screen.getByRole('textbox'));
+
+      expect(heard).not.toContain(true);
+    });
+
+    test('but not without avoidKeyboard', async () => {
+      const { rerender } = render(renderStack());
+      rerender(renderStack(false));
+      const heard = listenAsIos();
+
+      await userEvent.click(screen.getByRole('textbox'));
+
+      expect(heard).not.toContain(true);
+    });
+
+    test('but not with pinch zoom, when only iOS can show the field', async () => {
+      renderInStack();
+      Object.assign(viewport, { scale: 2 });
+      const heard = listenAsIos();
+
+      await userEvent.click(screen.getByRole('textbox'));
+
+      expect(heard).not.toContain(true);
+    });
+
+    test('but not in a sheet that is closing', () => {
+      function Sheet({ open }: { open: boolean }) {
+        const { ref } = useKeyboardInset(true, open);
+        return (
+          <div ref={ref}>
+            <input />
+          </div>
+        );
+      }
+
+      const { rerender } = render(<Sheet open />);
+
+      rerender(<Sheet open={false} />);
+
+      const heard = listenAsIos();
+
+      act(() => screen.getByRole('textbox').focus());
+
+      expect(heard).toEqual([false]);
+    });
+
+    // The stack does not scroll to it, so iOS must show it.
+    test('but not for a field inside a web component', () => {
+      renderForm(<div data-testid="host" />);
+      const field = document.createElement('input');
+      screen.getByTestId('host').attachShadow({ mode: 'open' }).append(field);
+      const heard = listenAsIos();
+
+      act(() => field.focus());
+
+      expect(heard).toEqual([false]);
+    });
+
+    test('but not in an iframe, where we can not see the keyboard', () => {
+      const frame = document.body.appendChild(document.createElement('iframe'));
+      onTestFinished(() => frame.remove());
+      Object.assign(frame.contentWindow!, { visualViewport: viewport });
+      render(renderStack(), { container: frame.contentDocument!.body });
+      const field = frame.contentDocument!.querySelector('input')!;
+      field.focus();
+      const focus = vi.spyOn(field, 'focus');
+
+      fireEvent.mouseUp(field);
+
+      expect(focus).not.toHaveBeenCalled();
+    });
+
+    test('but not when all of the app is in a shadow root', async () => {
+      const host = document.body.appendChild(document.createElement('div'));
+      onTestFinished(() => host.remove());
+      const container = document.createElement('div');
+      host.attachShadow({ mode: 'open' }).append(container);
+      render(renderStack(), { container });
+      const heard = listenAsIos();
+
+      await userEvent.click(container.querySelector('input')!);
+
+      expect(heard).not.toContain(true);
+    });
+
+    test('and focus stays where a listener of the app put it', () => {
+      render(
+        <>
+          <button type="button">Other</button>
+          {renderStack()}
+        </>,
+      );
+      const other = screen.getByRole('button', { name: 'Other' });
+      const moveAway = () => other.focus();
+      document.addEventListener('focus', moveAway, {
+        capture: true,
+        once: true,
+      });
+
+      act(() => screen.getByRole('textbox').focus());
+
+      expect(other).toHaveFocus();
+    });
+  });
+
+  describe('a drag', () => {
+    const touch = (
+      element: Element,
+      type: 'touchstart' | 'touchmove',
+      x: number,
+      y: number,
+      { fingers = 1, cancelable = true, after = 0 } = {},
+    ) => {
+      const point = { identifier: 7, clientX: x, clientY: y };
+      const event = Object.assign(
+        new Event(type, { bubbles: true, cancelable, composed: true }),
+        { touches: Array(fingers).fill(point), changedTouches: [point] },
+      );
+      Object.defineProperty(event, 'timeStamp', { value: 1000 + after });
+      element.dispatchEvent(event);
+
+      return event.defaultPrevented;
+    };
+
+    /** True when the page stays where it is. */
+    const drag = (
+      element: Element,
+      x: number,
+      y: number,
+      options?: Parameters<typeof touch>[4],
+    ) => {
+      touch(element, 'touchstart', 200, 300, options);
+
+      return touch(element, 'touchmove', 200 + x, 300 + y, options);
+    };
+
+    /** A list of 500 that shows 200. */
+    function addList(scrollTop: number, style?: Partial<CSSStyleDeclaration>) {
+      const list = document.createElement('div');
+      Object.assign(list.style, { overflowY: 'auto' }, style);
+      vi.spyOn(list, 'scrollHeight', 'get').mockReturnValue(500);
+      vi.spyOn(list, 'clientHeight', 'get').mockReturnValue(200);
+      list.scrollTop = scrollTop;
+      screen.getByRole('textbox').after(list);
+
+      return list.appendChild(document.createElement('p'));
+    }
+
+    /** With the keyboard open, and the page moved up by `by`. */
+    function renderWithKeyboard(by = KEYBOARD) {
+      const stack = renderOnPhone();
+      setPhone(LEFT, by);
+      hear('vv-resize');
+
+      return stack;
+    }
+
+    test('leaves the page before the keyboard opens', () => {
+      const stack = renderOnPhone();
+
+      const isHeld = drag(stack, 0, 20);
+
+      expect(isHeld).toBe(false);
+    });
+
+    test('stops listening when the keyboard closes', () => {
+      const stack = renderWithKeyboard();
+      // With such a listener the browser waits for the page before it scrolls.
+      const remove = vi.spyOn(stack, 'removeEventListener');
+
+      setPhone(PAGE, 0);
+      hear('vv-resize');
+
+      expect(remove).toHaveBeenCalledWith('touchmove', expect.any(Function));
+    });
+
+    test.each([
+      ['down, and the page can go up', 0, 20, KEYBOARD, true],
+      ['up, and the page bounces at its end', 0, -20, KEYBOARD, true],
+      ['up, and the page can go down', 0, -20, 100, true],
+      ['down, and the page bounces at its top', 0, 20, 0, true],
+      ['sideways, like the swipe back', 20, 5, KEYBOARD, false],
+    ])('%s', (_name, x, y, by, expected) => {
+      const stack = renderWithKeyboard(by);
+
+      const isHeld = drag(stack, x, y);
+
+      expect(isHeld).toBe(expected);
+    });
+
+    const reversed = { display: 'flex', flexDirection: 'column-reverse' };
+    const wrapped = { display: 'flex', flexFlow: 'row wrap-reverse' };
+    const flipped = { transform: 'scaleY(-1)' };
+    const shifted = { transform: 'matrix(1, 0, 0, 1, 0, 10)' };
+    const contained = { overscrollBehaviorY: 'contain' };
+    const atEnd = { display: 'flex', justifyContent: 'flex-end' };
+    const gridAtEnd = { display: 'grid', alignContent: 'end' };
+    const centered = { display: 'grid', alignContent: 'center' };
+
+    test.each([
+      ['down in a list that can scroll', 100, 20, {}, false],
+      ['down in a list at its top', 0, 20, {}, true],
+      ['up in a list that can scroll', 100, -20, {}, false],
+      ['up in a list at its end', 300, -20, {}, true],
+      ['down in a reversed list at its end', 0, 20, reversed, false],
+      ['down in a reversed list at its top', -300, 20, reversed, true],
+      ['up in a reversed list at its top', -300, -20, reversed, false],
+      ['up in a reversed list at its end', 0, -20, reversed, true],
+      ['down in a wrapped list at its end', 0, 20, wrapped, false],
+      ['down in a wrapped list at its top', -300, 20, wrapped, true],
+      ['down in a flipped list at its end', 0, 20, flipped, false],
+      ['down in a list held at its end', 0, 20, atEnd, false],
+      ['down in a list held at its end, further up', -100, 20, atEnd, false],
+      ['down in a grid held at its end', 0, 20, gridAtEnd, false],
+      ['down in a list in the middle', 0, 20, centered, false],
+      ['down in a list that is only moved', 0, 20, shifted, true],
+      ['down in a list that keeps its bounce', 0, 20, contained, false],
+      ['down in a list that is cut', 100, 20, { overflowY: 'hidden' }, true],
+    ])('%s', (_name, scrollTop, y, style, expected) => {
+      // The page can move both ways.
+      renderWithKeyboard(100);
+      const item = addList(scrollTop, style);
+
+      const isHeld = drag(item, 0, y);
+
+      expect(isHeld).toBe(expected);
+    });
+
+    test.each([
+      ['down, and then up', 0, 20, 290, true],
+      ['sideways, and then down', 20, 0, 340, false],
+      ['still, and then down', 0, 0, 320, true],
+    ])(
+      'is decided by the first real move: %s',
+      (_name, x, y, next, expected) => {
+        const stack = renderWithKeyboard();
+        drag(stack, x, y);
+
+        const isHeld = touch(stack, 'touchmove', 200, next);
+
+        expect(isHeld).toBe(expected);
+      },
+    );
+
+    test('holds the page in a short list, which does not scroll', () => {
+      renderWithKeyboard();
+      const item = addList(0, contained);
+      vi.spyOn(item.parentElement!, 'scrollHeight', 'get').mockReturnValue(200);
+
+      const isHeld = drag(item, 0, 20);
+
+      expect(isHeld).toBe(true);
+    });
+
+    test('leaves a flipped element around a list', () => {
+      renderWithKeyboard();
+      const item = addList(0);
+      const wrapper = document.createElement('div');
+      wrapper.style.transform = 'scaleY(-1)';
+      item.parentElement!.replaceWith(wrapper);
+      wrapper.append(item.parentElement!);
+
+      const isHeld = drag(item, 0, 20);
+
+      expect(isHeld).toBe(false);
+    });
+
+    test.each([
+      ['closed', false],
+      // Nothing in it scrolls, and that can be seen.
+      ['open', true],
+    ] as const)('in a web component that is %s', (mode, expected) => {
+      renderWithKeyboard();
+      const host = document.createElement('message-list');
+      screen.getByRole('textbox').after(host);
+      host.attachShadow({ mode });
+
+      // Also what a touch inside a closed one looks like from here.
+      const isHeld = drag(host, 0, 20);
+
+      expect(isHeld).toBe(expected);
+    });
+
+    test('leaves a page that is zoomed', () => {
+      const stack = renderWithKeyboard();
+      Object.assign(viewport, { scale: 2 });
+
+      const isHeld = drag(stack, 0, 20);
+
+      expect(isHeld).toBe(false);
+    });
+
+    test('leaves two fingers, which can zoom', () => {
+      const stack = renderWithKeyboard();
+
+      const isHeld = drag(stack, 0, 20, { fingers: 2 });
+
+      expect(isHeld).toBe(false);
+    });
+
+    test('lets go when a second finger lands outside of the stack', () => {
+      const stack = renderWithKeyboard();
+      drag(stack, 0, 20);
+
+      // No touchstart is heard for it.
+      const isHeld = touch(stack, 'touchmove', 200, 330, { fingers: 2 });
+
+      expect(isHeld).toBe(false);
+    });
+
+    test('holds the page again for the next finger after a zoom', () => {
+      const stack = renderWithKeyboard();
+      drag(stack, 0, 20);
+      touch(stack, 'touchmove', 200, 330, { fingers: 2 });
+
+      const isHeld = drag(stack, 0, 20);
+
+      expect(isHeld).toBe(true);
+    });
+
+    test('does not stop a scroll that has started', () => {
+      const stack = renderWithKeyboard();
+      const prevent = vi.spyOn(Event.prototype, 'preventDefault');
+
+      drag(stack, 0, 20, { cancelable: false });
+
+      // Chrome warns in the console when it is too late.
+      expect(prevent).not.toHaveBeenCalled();
+    });
+
+    test.each([
+      ['a quick drag', 100, true],
+      ['a long press, which moves the cursor', 500, false],
+    ])('in the field: %s', (_name, after, expected) => {
+      renderWithKeyboard();
+      const field = screen.getByRole('textbox');
+      touch(field, 'touchstart', 200, 300);
+
+      const isHeld = touch(field, 'touchmove', 200, 320, { after });
+
+      expect(isHeld).toBe(expected);
+    });
+  });
 });

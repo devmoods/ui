@@ -405,9 +405,11 @@ export function PagesInTheUrl() {
       <Intro>
         <code>createStackHistory</code> keeps the open pages in the URL. Open a
         cabin, then try Back, Forward and reload. A link straight to a cabin has
-        its park under it. On a phone, tap the message field: with{' '}
-        <code>avoidKeyboard</code> the page stays over the keyboard, and{' '}
-        <code>useKeyboard</code> hides the text while you type.
+        its park under it. On a phone, tap the message field:{' '}
+        <code>useKeyboard</code> hides the text while you type. A stack that
+        fills the screen can also stay over the keyboard, with{' '}
+        <code>avoidKeyboard</code>. Try that in{' '}
+        <a href="/native-app">the app in full screen</a>.
       </Intro>
       <Stack spacing="m">
         <div>
@@ -430,7 +432,6 @@ export function PagesInTheUrl() {
           // Always on, to try it here. An app takes it from `useStackHistory`.
           swipeBack
           swipeArea="screen"
-          avoidKeyboard
         />
         <output>URL: {path || 'the root, with no hash'}</output>
       </Stack>
