@@ -20,6 +20,13 @@ import { VisuallyHidden } from '../VisuallyHidden';
 
 export type TableOrder = 'desc' | 'asc';
 
+// oxlint-disable-next-line typescript/no-explicit-any -- `unknown` does not take a row typed as an interface
+type AnyRow = Record<string, any>;
+
+// What an app passes on to its own sort functions.
+// oxlint-disable-next-line typescript/no-explicit-any -- apps give the type in their sort functions
+type AnyContext = any;
+
 type Invert = '' | '-';
 
 export type SortKey<T> = T extends object
@@ -310,8 +317,8 @@ function compareRawValues(
 
 function createPreparedSorter<T>(
   sortKeys: AnySortKey<T>[] | AnySortKey<T>,
-  getters: { [key in keyof T]?: (v: T, context: any) => unknown } = {},
-  sortingContext: any = undefined,
+  getters: { [key in keyof T]?: (v: T, context: AnyContext) => unknown } = {},
+  sortingContext: unknown = undefined,
   compare: (a: unknown, b: unknown) => number = defaultCompare,
 ) {
   // A copy, so the keys and the readers below always match.
@@ -494,8 +501,8 @@ function createPreparedSorter<T>(
 
 export function createSorter<T>(
   sortKeys: AnySortKey<T>[] | AnySortKey<T>,
-  getters: { [key in keyof T]?: (v: T, context: any) => unknown } = {},
-  sortingContext: any = undefined,
+  getters: { [key in keyof T]?: (v: T, context: AnyContext) => unknown } = {},
+  sortingContext: unknown = undefined,
   compare = defaultCompare,
 ) {
   return function sort(items: T[]) {
@@ -513,7 +520,7 @@ export function createSorter<T>(
   };
 }
 
-interface TableSortingOptions<T extends Record<string, any>, C = any> {
+interface TableSortingOptions<T extends AnyRow, C = AnyContext> {
   multi?: boolean;
   keys?: { [key in keyof T]?: (value: T, context: C) => unknown };
 }
@@ -524,8 +531,8 @@ interface SortAction<T> {
 }
 
 export interface TableSortingConfig<
-  T extends Record<string, any>,
-  SortingContext = any,
+  T extends AnyRow,
+  SortingContext = AnyContext,
 > {
   multi: boolean;
   keys?: { [key in keyof T]?: (value: T, context: SortingContext) => unknown };
@@ -533,8 +540,8 @@ export interface TableSortingConfig<
 }
 
 export function createTableSorting<
-  T extends Record<string, any>,
-  SortingContext = any,
+  T extends AnyRow,
+  SortingContext = AnyContext,
 >({
   multi = true,
   keys,
@@ -575,10 +582,7 @@ export function createTableSorting<
   return { multi, keys, sortReducer };
 }
 
-interface UseSortingOptions<
-  T extends Record<string, any>,
-  SortingContext = any,
-> {
+interface UseSortingOptions<T extends AnyRow, SortingContext = AnyContext> {
   /** The sort columns to start with, when the hook holds the state. */
   initialSortingColumns?: SortKey<T>[];
   /**
@@ -591,9 +595,10 @@ interface UseSortingOptions<
   context?: SortingContext | undefined;
 }
 
+// oxlint-disable-next-line typescript/no-explicit-any -- makes `sortColumns` from `useSorting` an `any[]`, which apps can count on
 const noColumns = [] as SortKey<any>[];
 
-export function useSorting<T extends Record<string, any>, SortingContext = any>(
+export function useSorting<T extends AnyRow, SortingContext = AnyContext>(
   config: TableSortingConfig<T, SortingContext>,
   options: UseSortingOptions<T, SortingContext> = {},
 ) {

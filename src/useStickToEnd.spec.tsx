@@ -149,9 +149,11 @@ test('follows when the content or the area changes size', () => {
   ]);
 
   resize(700);
+
   expect(area().scrollTop).toBe(600);
 
   resize(700, 50);
+
   expect(area().scrollTop).toBe(650);
 });
 
@@ -205,11 +207,13 @@ test('follows when a picture further in has loaded, but not if the user reads', 
 
   contentHeight = 700;
   fireEvent.load(picture);
+
   expect(area().scrollTop).toBe(600);
 
   scrollTo(300);
   contentHeight = 900;
   fireEvent.load(picture);
+
   expect(area().scrollTop).toBe(300);
   expect(reading()).toBe(true);
 });
@@ -217,9 +221,11 @@ test('follows when a picture further in has loaded, but not if the user reads', 
 test('turns off scroll anchoring while it follows, and gives back that of the app', () => {
   const anchor = () => area().style.getPropertyValue('overflow-anchor');
   const { rerender } = render(<Log>Hello</Log>);
+
   expect(anchor()).toBe('none');
 
   scrollTo(100);
+
   expect(anchor()).toBe('');
 
   rerender(
@@ -228,15 +234,19 @@ test('turns off scroll anchoring while it follows, and gives back that of the ap
     </Log>,
   );
   const mine = area();
+
   expect(anchor()).toBe('none');
 
   scrollTo(100);
+
   expect(anchor()).toBe('auto');
 
   scrollTo(400);
+
   expect(anchor()).toBe('none');
 
   rerender(<Log id="other">Hello</Log>);
+
   expect(mine.style.getPropertyValue('overflow-anchor')).toBe('auto');
 });
 
@@ -244,22 +254,27 @@ test('stays when the user scrolls up, until they are back at the end', () => {
   render(<Log>Hello</Log>);
 
   scrollTo(300);
+
   expect(reading()).toBe(true);
 
   resize(600);
+
   expect(area().scrollTop).toBe(300);
 
   // Down, but not to the end.
   scrollTo(400);
   resize(700);
+
   expect(area().scrollTop).toBe(400);
   expect(reading()).toBe(true);
 
   // About a line from the end counts.
   scrollTo(570);
+
   expect(reading()).toBe(false);
 
   resize(800);
+
   expect(area().scrollTop).toBe(700);
 });
 
@@ -267,13 +282,16 @@ test('a small move up is enough to stop following', () => {
   render(<Log>Hello</Log>);
 
   scrollTo(390);
+
   expect(reading()).toBe(false);
 
   resize(520);
+
   expect(area().scrollTop).toBe(390);
   expect(reading()).toBe(false);
 
   resize(600);
+
   expect(reading()).toBe(true);
 });
 
@@ -282,11 +300,13 @@ test('new content does not undo a scroll the browser has not told about', () => 
 
   area().scrollTop = 0;
   resize(520);
+
   expect(area().scrollTop).toBe(0);
   expect(reading()).toBe(true);
 
   // The event comes after.
   fireEvent.scroll(area());
+
   expect(reading()).toBe(true);
 });
 
@@ -295,9 +315,11 @@ test('content that grows before the scroll event is not the user', () => {
 
   contentHeight = 600;
   fireEvent.scroll(area());
+
   expect(reading()).toBe(false);
 
   resize(600);
+
   expect(area().scrollTop).toBe(500);
 });
 
@@ -314,13 +336,16 @@ test('content that gets shorter keeps it at the end', () => {
 test('follows again when it was cleared, and fills up', () => {
   render(<Log>Hello</Log>);
   scrollTo(0);
+
   expect(reading()).toBe(true);
 
   // All of it fits, and nothing has scrolled.
   resize(50);
+
   expect(reading()).toBe(false);
 
   resize(600);
+
   expect(area().scrollTop).toBe(500);
 });
 
@@ -343,9 +368,11 @@ test('follows again when the new text is so short that the place is its end', as
   contentHeight = 400;
   rerender(<Log>Hi</Log>);
   await act(async () => {});
+
   expect(reading()).toBe(false);
 
   resize(600);
+
   expect(area().scrollTop).toBe(500);
 });
 
@@ -355,6 +382,7 @@ test('remembers what it did while it was hidden', () => {
   scrollTo(100);
   resize(0, 0);
   resize(500, 100);
+
   expect(area().scrollTop).toBe(100);
   expect(reading()).toBe(true);
 
@@ -363,6 +391,7 @@ test('remembers what it did while it was hidden', () => {
   // Some browsers lose the place.
   area().scrollTop = 0;
   resize(500, 100);
+
   expect(area().scrollTop).toBe(400);
 });
 
@@ -383,16 +412,20 @@ describe('touch', () => {
     fireEvent.touchStart(area(), finger(2));
     scrollTo(380);
     resize(510);
+
     expect(area().scrollTop).toBe(380);
 
     fireEvent.touchEnd(area(), finger(1));
     settle();
+
     expect(area().scrollTop).toBe(380);
 
     fireEvent.touchEnd(area(), finger(2));
+
     expect(area().scrollTop).toBe(380);
 
     settle();
+
     expect(area().scrollTop).toBe(410);
   });
 
@@ -416,10 +449,12 @@ describe('touch', () => {
     scrollTo(385);
     fireEvent.touchEnd(area(), finger(1));
     resize(520);
+
     expect(area().scrollTop).toBe(385);
 
     scrollTo(350);
     settle();
+
     expect(area().scrollTop).toBe(350);
     expect(reading()).toBe(true);
   });
@@ -440,6 +475,7 @@ describe('touch', () => {
     );
     await act(async () => {});
     resize(600);
+
     expect(area().scrollTop).toBe(400);
 
     fireEvent.touchCancel(line, finger(1, line));
@@ -457,6 +493,7 @@ describe('touch', () => {
 
       rerender(<Log id="terminal">Terminal</Log>);
       scrollTo(100);
+
       expect(reading()).toBe(true);
 
       fireEvent[type](old, finger(1, old));
@@ -503,13 +540,16 @@ describe('a click', () => {
 
     resize(560);
     resize(800);
+
     expect(area().scrollTop).toBe(400);
     expect(reading()).toBe(false);
 
     wait();
+
     expect(reading()).toBe(true);
 
     resize(900);
+
     expect(area().scrollTop).toBe(400);
   });
 
@@ -528,10 +568,12 @@ describe('a click', () => {
     const user = setup(<ShowMore />);
 
     await user.click(screen.getByText('Show more'));
+
     expect(screen.getByText('All of it')).toBeVisible();
 
     resize(800);
     wait();
+
     expect(area().scrollTop).toBe(400);
     expect(reading()).toBe(true);
   });
@@ -547,6 +589,7 @@ describe('a click', () => {
     await user.click(screen.getByText('Hello'));
 
     resize(600);
+
     expect(area().scrollTop).toBe(500);
 
     // Content that comes in just after the click.
@@ -554,9 +597,11 @@ describe('a click', () => {
     resize(900);
 
     wait();
+
     expect(area().scrollTop).toBe(800);
 
     resize(1000);
+
     expect(area().scrollTop).toBe(900);
   });
 
@@ -573,11 +618,13 @@ describe('a click', () => {
     await user.click(screen.getByText('Less'));
 
     resize(600);
+
     expect(area().scrollTop).toBe(500);
 
     await user.click(screen.getByText('Menu'));
 
     resize(900);
+
     expect(area().scrollTop).toBe(800);
   });
 
@@ -593,6 +640,7 @@ describe('a click', () => {
     await user.click(screen.getByText('Hello'));
 
     resize(900);
+
     expect(area().scrollTop).toBe(800);
   });
 });
@@ -603,6 +651,7 @@ describe('scrollToEnd', () => {
     render(<Log {...props}>Hello</Log>);
     area().scrollTo = vi.fn();
     scrollTo(100);
+
     expect(reading()).toBe(true);
 
     await user.click(screen.getByRole('button', { name: 'Latest' }));
@@ -619,9 +668,11 @@ describe('scrollToEnd', () => {
 
     // On the way down.
     scrollTo(200);
+
     expect(reading()).toBe(false);
 
     resize(600);
+
     expect(area().scrollTop).toBe(500);
   });
 
@@ -659,9 +710,11 @@ describe('scrollToEnd', () => {
 test('an area that comes later, or a new one, starts at its end', () => {
   const { rerender } = render(<Log hidden />);
   rerender(<Log>Chat</Log>);
+
   expect(area().scrollTop).toBe(400);
 
   scrollTo(100);
+
   expect(reading()).toBe(true);
 
   const first = MockObserver.last;
@@ -674,7 +727,9 @@ test('an area that comes later, or a new one, starts at its end', () => {
 
 test('works without ResizeObserver, and on the server', async () => {
   vi.stubGlobal('ResizeObserver', undefined);
+
   expect(renderToString(<Log>Hello</Log>)).toContain('Hello');
+
   const { rerender } = render(
     <Log>
       <p key="a">One</p>

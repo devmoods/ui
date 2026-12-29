@@ -177,7 +177,7 @@ test('only CSS values in fields change the form tokens', () => {
 describe('a menu in automatic dark mode', () => {
   const dark = (dropdownMenu: unknown) =>
     getThemeVariables(
-      convertToDarkTheme(createTheme({ dropdownMenu: dropdownMenu as {} })),
+      convertToDarkTheme(createTheme({ dropdownMenu: dropdownMenu as object })),
     );
 
   test.each([
@@ -213,6 +213,7 @@ describe('a menu in automatic dark mode', () => {
 
       for (const name of ['colors-primary-text', 'colors-danger-text']) {
         const text = colorIn(variables, String(variables[name]));
+
         expect(contrast(text, row)).toBeGreaterThanOrEqual(4.5);
       }
     },

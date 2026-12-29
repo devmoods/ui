@@ -149,6 +149,7 @@ test('a message does not take the drop area out of the layout', async ({
 
   await dropFiles(page, 'Tall area');
   const message = page.getByText('notes.txt is the wrong type of file');
+
   await expect(message).toBeVisible();
 
   // It only gives room to the message.

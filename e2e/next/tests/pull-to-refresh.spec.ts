@@ -75,6 +75,7 @@ test.describe('sidebar layout', () => {
 
     // Wait longer than the spinner would show.
     await page.waitForTimeout(700);
+
     await expect(page.getByText('Refreshed 0 times')).toBeVisible();
   });
 
@@ -93,6 +94,7 @@ test.describe('sidebar layout', () => {
     await pullDown(page, box.x + box.width / 2, box.y + 10);
 
     await page.waitForTimeout(700);
+
     await expect(page.getByText('Refreshed 0 times')).toBeVisible();
     await expect(field).toHaveValue(/Line 30$/);
   });
@@ -144,6 +146,7 @@ test.describe('long page', () => {
 
     // A drag up scrolls the page down.
     await pullDown(page, 195, 700, -40);
+
     await expect
       .poll(() => page.evaluate(() => window.scrollY))
       .toBeGreaterThan(0);
@@ -152,6 +155,7 @@ test.describe('long page', () => {
 
     // A drag down scrolls back to the top. It is a scroll, not a pull.
     await pullDown(page, 195, 200, 60);
+
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
     await expect.poll(() => blockingListeners(page)).toBe(1);
     await expect(page.getByText('Refreshed 0 times')).toBeVisible();

@@ -266,6 +266,7 @@ test('<Combobox /> clears old async suggestions when reopening with a different 
   await user.click(await screen.findByRole('option', { name: 'apple' }));
 
   expect(input).toHaveValue('');
+
   await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
 
   // Reopen after value changed while closed: old "ap" results must not show.
@@ -791,6 +792,7 @@ describe.each([{ isComposing: true }, { keyCode: 229 }])(
       await user.keyboard('{Enter}');
 
       expect(input).toHaveValue(chosen);
+
       await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
     });
   },

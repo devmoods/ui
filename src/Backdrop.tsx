@@ -89,6 +89,7 @@ function watchStylesheets(backdrop: HTMLElement) {
   // In a web component, the shadow root has stylesheets of its own. Safari
   // also waits for a stylesheet that fails.
   const roots = new Set([backdrop.ownerDocument, backdrop.getRootNode()]);
+
   for (const root of roots) {
     root.addEventListener('load', onLoad, true);
     root.addEventListener('error', onLoad, true);

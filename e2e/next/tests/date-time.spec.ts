@@ -5,10 +5,13 @@ import { expectCleanHydration } from './helpers';
 
 const group = (page: Page, name = 'Meeting') =>
   page.getByRole('group', { name });
+
 const dateField = (field: Locator) =>
   field.getByRole('combobox', { name: 'Date' });
+
 const timeField = (field: Locator) =>
   field.getByRole('combobox', { name: 'Time' });
+
 const clearButton = (field: Locator) =>
   field.getByRole('button', { name: 'Clear date and time' });
 
@@ -119,6 +122,7 @@ const clickHour = (page: Page) =>
     .getByRole('option', { name: '18', exact: true })
     .first()
     .click();
+
 const clickNextMonth = (page: Page) =>
   page.getByRole('dialog').getByRole('button', { name: 'Next month' }).click();
 

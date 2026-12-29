@@ -69,6 +69,7 @@ test('the backdrop gets the z-index of a popup whose styles load after it mounts
 test('an open popup and its backdrop stay on the same layer when the styles load', async () => {
   render(<Modal title="Shop" className="late" isOpen />);
   await settle();
+
   expect(getZIndex()).toBe('auto');
 
   loadStyles('.late { z-index: 750 } [data-backdrop] { z-index: 800 }');
@@ -84,10 +85,12 @@ test('a stylesheet that fails can be the last one the browser waits for', async 
 
   screen.getByRole('dialog').style.zIndex = '750';
   await nextFrame();
+
   expect(getZIndex()).toBe('auto');
 
   fireEvent.error(link);
   await nextFrame();
+
   expect(getZIndex()).toBe('750');
 });
 
@@ -139,6 +142,7 @@ test('the element around the sheet of a Picker is on the layer of the sheet', as
   await nextFrame();
   await nextFrame();
   await nextFrame();
+
   expect(wrapper.style.zIndex).toBe('auto');
 
   loadStyles('body [role="dialog"] { z-index: 1200 }');

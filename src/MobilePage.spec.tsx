@@ -69,6 +69,7 @@ class MockIntersectionObserver {
 
 const observers = () =>
   MockIntersectionObserver.all.filter(({ disconnected }) => !disconnected);
+
 const observer = () => observers()[0];
 
 const page = () => screen.getByTestId('page');
@@ -111,6 +112,7 @@ describe('the bar', () => {
     );
 
     const bar = screen.getByText('Start').closest('header')!;
+
     expect(bar).toHaveTextContent('StartTrips12 placesEnd');
     expect(
       screen.getByRole('heading', { level: 1, name: 'Trips' }),
@@ -126,6 +128,7 @@ describe('the bar', () => {
     );
 
     const heading = screen.getByRole('heading', { level: 1 });
+
     expect(heading.parentElement!.children).toHaveLength(1);
     expect(heading.closest('header')!.children).toHaveLength(1);
   });
@@ -146,6 +149,7 @@ describe('the bar', () => {
         <MobilePage title="Bergen" onBack={() => {}} />
       </LocaleProvider>,
     );
+
     expect(screen.getByRole('button', { name: 'Tilbake' })).toBeVisible();
 
     rerender(
@@ -153,6 +157,7 @@ describe('the bar', () => {
         <MobilePage title="Bergen" onBack={() => {}} backIcon="close" />
       </LocaleProvider>,
     );
+
     expect(screen.getByRole('button', { name: 'Lukk' })).toBeVisible();
   });
 });
@@ -173,6 +178,7 @@ test('gives its element the props, style and ref of the user', () => {
   );
 
   const main = screen.getByRole('main');
+
   expect(ref.current).toBe(main);
   expect(main).toHaveAttribute('id', 'trips');
   expect(main).toHaveClass('mine');
@@ -193,6 +199,7 @@ test('has one heading with a large title', () => {
 
   // The page does not scroll, so a large title would never go away.
   rerender(<MobilePage title="Trips" largeTitle scroll="content" />);
+
   expect(screen.getAllByText('Trips')).toHaveLength(1);
 });
 
@@ -200,6 +207,7 @@ test('warns about a control in a large title, as it does not work in the bar', (
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
   const { rerender } = render(<MobilePage title="Trips" largeTitle />);
   rerender(<MobilePage title={<button>Rename</button>} />);
+
   expect(warn).not.toHaveBeenCalled();
 
   rerender(<MobilePage title={<button>Rename</button>} largeTitle />);
@@ -207,7 +215,9 @@ test('warns about a control in a large title, as it does not work in the bar', (
   expect(warn).toHaveBeenCalledExactlyOnceWith(
     expect.stringContaining('Put it in start or end'),
   );
+
   const [inBar, large] = screen.getAllByText('Rename');
+
   expect(inBar.closest('[inert]')).not.toBeNull();
   expect(large.closest('[inert]')).toBeNull();
 });
@@ -235,13 +245,16 @@ describe('marks for the lines and the title', () => {
     expect(observer().options.root).toBe(screen.getByTestId('box'));
 
     observer().move('pageStart', 98);
+
     expect(page()).toHaveAttribute('data-scrolled');
     expect(page()).not.toHaveAttribute('data-title-gone');
 
     observer().move('titleEnd', 90);
+
     expect(page()).toHaveAttribute('data-title-gone');
 
     observer().move('pageEnd', 700);
+
     expect(page()).toHaveAttribute('data-more');
 
     observer().move('pageStart', 100);
@@ -250,21 +263,29 @@ describe('marks for the lines and the title', () => {
     for (const mark of ['scrolled', 'title-gone', 'more']) {
       expect(page()).not.toHaveAttribute(`data-${mark}`);
     }
+
     expect(renders).not.toHaveBeenCalled();
   });
 
   test('are not there for a page further down, or one scrolled past', () => {
     render(<MobilePage data-testid="page" title="Trips" />);
+
     expect(observer().options.root).toBeNull();
 
     observer().move('pageStart', 5000, null);
+
     expect(page()).not.toHaveAttribute('data-scrolled');
+
     observer().move('pageEnd', 5000, null);
+
     expect(page()).toHaveAttribute('data-more');
 
     observer().move('pageStart', -50, null);
+
     expect(page()).toHaveAttribute('data-scrolled');
+
     observer().move('pageEnd', -50, null);
+
     expect(page()).not.toHaveAttribute('data-more');
   });
 
@@ -290,6 +311,7 @@ describe('marks for the lines and the title', () => {
     );
 
     const observed = observers().flatMap((item) => item.observed);
+
     expect(observed).toHaveLength(6);
     expect(new Set(observed).size).toBe(6);
   });
@@ -308,6 +330,7 @@ describe('marks for the lines and the title', () => {
     expect(observer().observed).not.toContain(screen.getByText('Blue'));
 
     unmount();
+
     expect(element).toHaveAttribute('data-mark', 'mine');
   });
 
@@ -333,6 +356,7 @@ describe('the box around the page', () => {
         <MobilePage title="Trips" />
       </Box>,
     );
+
     expect(observer().options.root).toBe(screen.getByTestId('box'));
 
     await setOverflow(screen.getByTestId('box'), 'visible');
@@ -357,6 +381,7 @@ describe('the box around the page', () => {
         <MobilePage title="Trips" />
       </div>,
     );
+
     expect(observer().options.root).toBeNull();
 
     const late = screen.getByTestId('late');
@@ -366,6 +391,7 @@ describe('the box around the page', () => {
     act(() => callbacks.get(late)!());
 
     expect(observer().options.root).toBe(late);
+
     sheet.remove();
   });
 
@@ -380,6 +406,7 @@ describe('the box around the page', () => {
     late.style.overflow = 'auto';
     // The tap does not wait for anything.
     fireEvent.click(screen.getByText('Trips'));
+
     expect(scrolled).toEqual([late]);
 
     await waitFor(() => expect(observer().options.root).toBe(late));
@@ -388,11 +415,14 @@ describe('the box around the page', () => {
   test('is body only when html does not leave the scrolling to it', () => {
     document.body.style.overflow = 'auto';
     const { unmount } = render(<MobilePage title="Trips" />);
+
     expect(observer().options.root).toBeNull();
+
     unmount();
 
     document.documentElement.style.overflow = 'hidden';
     render(<MobilePage title="Trips" />);
+
     expect(observer().options.root).toBe(document.body);
 
     document.body.removeAttribute('style');
@@ -436,6 +466,7 @@ describe('the keyboard', () => {
     Object.assign(viewport, change);
     viewport.dispatchEvent(new Event('resize'));
   };
+
   const keyboard = () => page().style.getPropertyValue('--MobilePage-keyboard');
 
   beforeEach(() => {
@@ -446,24 +477,34 @@ describe('the keyboard', () => {
 
   test('moves the toolbar up by what it covers', () => {
     render(<MobilePage data-testid="page" title="Trips" toolbar="Tools" />);
+
     expect(keyboard()).toBe('0px');
 
     show({ height: 500 });
+
     expect(keyboard()).toBe('300px');
     expect(page()).toHaveAttribute('data-keyboard');
 
     // iOS has moved the window up.
     show({ offsetTop: 100 });
+
     expect(keyboard()).toBe('200px');
 
     // A scrollbar or a bit more, pinch zoom and a hidden web view.
     show({ height: 785, offsetTop: 0 });
+
     expect(keyboard()).toBe('0px');
+
     show({ height: 775 });
+
     expect(page()).not.toHaveAttribute('data-keyboard');
+
     show({ height: 400, scale: 2 });
+
     expect(keyboard()).toBe('0px');
+
     show({ height: 0, scale: 1 });
+
     expect(keyboard()).toBe('0px');
     expect(page()).not.toHaveAttribute('data-keyboard');
   });
@@ -476,22 +517,26 @@ describe('the keyboard', () => {
 
     vi.stubGlobal('innerHeight', 700);
     show({ height: 500, offsetTop: 100 });
+
     expect(keyboard()).toBe('200px');
     expect(page()).toHaveAttribute('data-keyboard');
 
     // Almost all of it. What is left still covers the toolbar.
     vi.stubGlobal('innerHeight', 530);
     show({ offsetTop: 270 });
+
     expect(keyboard()).toBe('30px');
 
     // Moved by all of the keyboard. The home indicator is still behind it.
     vi.stubGlobal('innerHeight', 500);
     show({ offsetTop: 300 });
+
     expect(keyboard()).toBe('0px');
     expect(page()).toHaveAttribute('data-keyboard');
 
     vi.stubGlobal('innerHeight', 800);
     show({ height: 800, offsetTop: 0 });
+
     expect(page()).not.toHaveAttribute('data-keyboard');
   });
 
@@ -544,6 +589,7 @@ describe('the keyboard', () => {
   test('lets go when the keyboard closed while the page was hidden', () => {
     render(<MobilePage data-testid="page" title="Trips" toolbar="Tools" />);
     show({ height: 500 });
+
     expect(keyboard()).toBe('300px');
 
     // iOS sends no event from the viewport for it.
@@ -577,14 +623,17 @@ describe('the keyboard', () => {
     const box = screen.getByTestId('box');
     const place = vi.spyOn(box, 'getBoundingClientRect');
     place.mockReturnValue({ bottom: 800 } as DOMRect);
+
     expect(observed).toContain(box);
 
     show({ height: 500 });
+
     expect(keyboard()).toBe('300px');
 
     // Like a stack that hears about the keyboard after the page does.
     place.mockReturnValue({ bottom: 500 } as DOMRect);
     act(() => callbacks.forEach((callback) => callback()));
+
     expect(keyboard()).toBe('0px');
   });
 
@@ -598,7 +647,9 @@ describe('the keyboard', () => {
 
     expect(keyboard()).toBe('');
     expect(page()).not.toHaveAttribute('data-keyboard');
+
     show({ height: 400 });
+
     expect(keyboard()).toBe('');
   });
 
@@ -610,6 +661,7 @@ describe('the keyboard', () => {
     );
 
     expect(keyboard()).toBe('0px');
+
     unmount();
   });
 });
@@ -636,10 +688,12 @@ describe('pull to refresh', () => {
         Hello
       </MobilePage>,
     );
+
     expect(screen.getByText('Hello')).toBe(content);
     expect(onRefresh).not.toHaveBeenCalled();
 
     pull(content);
+
     expect(onRefresh).toHaveBeenCalledOnce();
   });
 });
@@ -650,6 +704,7 @@ describe('to the top', () => {
   test('a tap on the title scrolls the window or the box', async () => {
     const { rerender } = render(<MobilePage title="Trips" />);
     await userEvent.click(screen.getByText('Trips'));
+
     expect(scrollWindow).toHaveBeenCalledExactlyOnceWith(smooth);
 
     rerender(
@@ -658,6 +713,7 @@ describe('to the top', () => {
       </Box>,
     );
     await userEvent.click(screen.getByText('Trips'));
+
     expect(scrolled).toEqual([screen.getByTestId('box')]);
   });
 
@@ -682,11 +738,13 @@ describe('to the top', () => {
     );
 
     await userEvent.click(screen.getByText('Pin'));
+
     expect(onChange).toHaveBeenCalledOnce();
     expect(screen.getByLabelText('Pin')).toBeChecked();
     expect(scrollWindow).not.toHaveBeenCalled();
 
     await userEvent.click(screen.getByText('Trips'));
+
     expect(scrollWindow).toHaveBeenCalledOnce();
   });
 
@@ -706,9 +764,11 @@ describe('to the top', () => {
 
     await userEvent.click(screen.getByText('Newest first'));
     await userEvent.click(screen.getByText('12'));
+
     expect(scrollWindow).not.toHaveBeenCalled();
 
     await userEvent.click(screen.getByText('Trips'));
+
     expect(scrollWindow).toHaveBeenCalledOnce();
   });
 
@@ -728,9 +788,11 @@ describe('to the top', () => {
     render(<MobilePage title="Trips" scrollToTopBehavior="instant" />);
 
     await userEvent.click(screen.getByText('Trips'));
+
     expect(scrollWindow).toHaveBeenLastCalledWith(instant);
 
     scrollPageToTop();
+
     expect(scrollWindow.mock.calls).toEqual([[instant], [instant]]);
   });
 
@@ -748,6 +810,7 @@ describe('to the top', () => {
       key,
       content: <MobilePage data-testid={key} title={key} />,
     });
+
     const stack = (keys: string[]) => (
       <MobileNavigationStack
         animate={false}
@@ -755,6 +818,7 @@ describe('to the top', () => {
         onBack={() => {}}
       />
     );
+
     // The CSS of the stack is not here.
     const scroller = (key: string) => {
       const element = screen.getByTestId(key).parentElement!;
@@ -767,10 +831,12 @@ describe('to the top', () => {
     fireEvent(window, new Event('resize'));
 
     scrollPageToTop();
+
     expect(scrolled).toEqual([detail]);
 
     rerender(stack(['list']));
     scrollPageToTop();
+
     expect(scrolled).toEqual([detail, list]);
   });
 
@@ -790,6 +856,7 @@ describe('to the top', () => {
     );
 
     scrollPageToTop();
+
     expect(scrolled).toEqual([screen.getByTestId('last')]);
 
     // The first one becomes a box and renders again, and is still the first.
@@ -797,10 +864,12 @@ describe('to the top', () => {
       screen.getByTestId('first').style.overflow = 'auto';
     });
     scrollPageToTop();
+
     expect(scrolled[1]).toBe(screen.getByTestId('last'));
 
     screen.getByRole('button', { name: 'Back' }).focus();
     scrollPageToTop();
+
     expect(scrolled[2]).toBe(screen.getByTestId('first'));
   });
 
@@ -815,20 +884,24 @@ describe('to the top', () => {
     const matches = vi.spyOn(dialog, 'matches').mockReturnValue(true);
     dialog.setAttribute('open', '');
     scrollPageToTop();
+
     expect(scrollWindow).not.toHaveBeenCalled();
 
     // Open, but not modal.
     matches.mockReturnValue(false);
     scrollPageToTop();
+
     expect(scrollWindow).toHaveBeenCalledOnce();
 
     page().checkVisibility = () => false;
     scrollPageToTop();
+
     expect(scrollWindow).toHaveBeenCalledOnce();
   });
 
   test('leaves a hidden page alone in a browser without checkVisibility', () => {
     expect(document.body.checkVisibility).toBeUndefined();
+
     render(
       <>
         <div data-testid="shown" style={{ overflow: 'auto' }}>
@@ -872,6 +945,7 @@ describe('to the top', () => {
     );
     render(areas);
     scrollPageToTop();
+
     expect(scrolled).toEqual([]);
 
     for (const [id, [width, height, content]] of Object.entries(sizes)) {

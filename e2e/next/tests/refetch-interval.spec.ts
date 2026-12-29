@@ -36,16 +36,20 @@ test('loads again until the job is done, and keeps the data on an error', async 
   await expect(bar).toHaveAttribute('aria-valuenow', '20');
 
   answer = { status: 500, json: {} };
+
   // Again if the page had not set its timer yet.
   await expect(async () => {
     await page.clock.runFor(5000);
+
     await expect(error).toBeVisible({ timeout: 1000 });
   }).toPass();
   await expect(bar).toBeVisible();
 
   answer = { status: 200, json: { done: true, progress: 1 } };
+
   await expect(async () => {
     await page.clock.runFor(5000);
+
     await expect(page.getByText('Import done')).toBeVisible({ timeout: 1000 });
   }).toPass();
   await expect(error).toBeHidden();
@@ -67,11 +71,13 @@ test('loads at once when the network is back', async ({ page, context }) => {
   await expect(bar).toHaveAttribute('aria-valuenow', '20');
 
   progress = 0.6;
+
   await expect(async () => {
     await context.setOffline(true);
     await context.setOffline(false);
     // Far from the 5 seconds of the interval.
     await page.clock.runFor(10);
+
     await expect(bar).toHaveAttribute('aria-valuenow', '60', { timeout: 1000 });
   }).toPass();
 });

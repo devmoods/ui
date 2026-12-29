@@ -1811,6 +1811,7 @@ describe('<ImageLightbox zoom />', () => {
       const { rerender, image, viewport } = await renderZoom();
       const pinch = (target: HTMLElement) =>
         fireEvent.wheel(target, { ctrlKey: true, deltaY: -50 });
+
       expect(observed.has(image)).toBe(true);
       expect(observed.has(viewport)).toBe(true);
       expect(pinch(viewport)).toBe(false);
@@ -1825,6 +1826,7 @@ describe('<ImageLightbox zoom />', () => {
       rerender({ open: true });
       await screen.findByRole('dialog');
       const reopened = mockLayout();
+
       expect(observed.has(reopened.image)).toBe(true);
       expect(observed.has(reopened.viewport)).toBe(true);
       expect(pinch(reopened.viewport)).toBe(false);

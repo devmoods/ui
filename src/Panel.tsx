@@ -32,11 +32,11 @@ export const Panel = withAs<PanelProps, 'div'>(function Panel({
       {...props}
       className={cx(styles.panel, className)}
       style={{
-        ['--panel-padding' as any]: responsiveCss(
+        ['--panel-padding' as string]: responsiveCss(
           padding,
           (x) => `var(--spacing-${x})`,
         ),
-        ['--panel-elevation' as any]: `var(--shadows-elevation${elevation})`,
+        ['--panel-elevation' as string]: `var(--shadows-elevation${elevation})`,
         ...style,
       }}
       data-elevation={elevation}

@@ -123,6 +123,7 @@ const InputBase = withAs<InputProps & { formValue?: ReactNode }, 'input'>(
   }) {
     // Only a textarea has rows.
     const { rows } = props as { rows?: number };
+    // oxlint-disable-next-line typescript/no-explicit-any -- an input, a textarea or the app's own component
     const InputComponent: any =
       Component === 'input' ? (multiline ? 'textarea' : 'input') : Component;
 

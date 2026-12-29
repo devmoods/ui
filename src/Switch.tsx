@@ -71,6 +71,7 @@ export function Switch({
       data-label-position={labelPosition}
     >
       <VisuallyHidden
+        // oxlint-disable-next-line typescript/no-explicit-any -- `HTMLProps` has an `as` of its own, a string
         as={'input' as any}
         type="checkbox"
         role="switch"

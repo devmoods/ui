@@ -227,6 +227,7 @@ export const PullToRefresh = withAs<PullToRefreshProps, 'div'>(
           root.removeEventListener('touchmove', onTouchMove);
         }
       };
+
       const onScroll = () => {
         frame ||= requestAnimationFrame(update);
       };
@@ -353,6 +354,7 @@ const POPUPS = 'dialog, [popover], [role="dialog"], [role="alertdialog"]';
 // down. Then a pull can start somewhere in the component.
 function aroundAtTop(root: Element) {
   let element: Element | null = root;
+
   while (element) {
     if (element.scrollTop > 0) {
       return false;

@@ -19,6 +19,7 @@ import { TimePicker } from './TimePicker';
 
 const formElement = () => screen.getByTestId<HTMLFormElement>('form');
 const sent = () => [...new FormData(formElement()).entries()];
+
 // By its role, as an open popup has the same name.
 const field = () =>
   screen.getByRole<HTMLInputElement>('combobox', { name: 'Field' });
@@ -650,6 +651,7 @@ describe('text typed before the page was hydrated', () => {
           </form>
         );
       }
+
       const part = (name: string) =>
         screen.getByRole<HTMLInputElement>('combobox', { name });
       hydrate(<Controlled />, () => {
@@ -670,6 +672,7 @@ describe('text typed before the page was hydrated', () => {
     const onChange = vi.fn();
     const part = (name: string) =>
       screen.getByRole<HTMLInputElement>('combobox', { name });
+
     function Controlled() {
       const [value, setValue] = useState<Date | null>(newYear);
       return (
@@ -706,6 +709,7 @@ describe('numbers', () => {
       </form>
     </LocaleProvider>
   );
+
   const input = () => screen.getByLabelText<HTMLInputElement>('Amount');
 
   test('are sent in the same format in every locale', () => {

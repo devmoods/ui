@@ -177,6 +177,7 @@ for (const theme of ['default', 'ios']) {
       isMobile,
     }) => {
       test.skip(isMobile, 'A phone has no hover.');
+
       await storybookTheme(theme, scheme)(page);
       await settle(page);
       const group = page.getByRole('radiogroup', { name: 'Builds' });

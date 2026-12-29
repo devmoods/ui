@@ -12,8 +12,8 @@ import { Stack } from '../Layout';
 import { useQuery } from '../useQuery';
 
 export interface AuthContextValue<
-  User extends { [key: string]: any },
-  LoginMethods extends Record<string, (...args: any[]) => Promise<User>>,
+  User extends object,
+  LoginMethods extends Record<string, (...args: never[]) => Promise<User>>,
 > {
   currentUser: User | null;
   login: LoginMethods;
@@ -22,8 +22,8 @@ export interface AuthContextValue<
 }
 
 export interface AuthOptions<
-  User extends { [key: string]: any },
-  LoginMethods extends Record<string, (...args: any[]) => Promise<User>>,
+  User extends object,
+  LoginMethods extends Record<string, (...args: never[]) => Promise<User>>,
 > {
   refreshUser: (signal?: AbortSignal | undefined) => Promise<User | null>;
   logout: () => Promise<void>;
@@ -32,8 +32,8 @@ export interface AuthOptions<
 }
 
 export function createAuth<
-  User extends { [key: string]: any },
-  LoginMethods extends Record<string, (...args: any[]) => Promise<User>>,
+  User extends object,
+  LoginMethods extends Record<string, (...args: never[]) => Promise<User>>,
 >(options: AuthOptions<User, LoginMethods>) {
   const AuthContext = createContext<AuthContextValue<
     User,
@@ -72,7 +72,7 @@ export function createAuth<
           Object.entries(options.loginMethods).map(([method, fn]) => {
             return [
               method,
-              async (...args: any[]) => {
+              async (...args: never[]) => {
                 const result = await fn(...args);
                 authChanges.current += 1;
                 setUser(result);

@@ -102,6 +102,7 @@ describe('what a file shows', () => {
     );
 
     const rows = screen.getAllByRole('listitem');
+
     expect(rows[0]).toHaveTextContent(/^a\.txt5 byte$/);
     expect(rows[1]).toHaveTextContent(/^b\.pdf1\.5 MB$/);
     expect(rows[2]).toHaveTextContent(/^c\.pdf$/);
@@ -124,9 +125,11 @@ describe('what a file shows', () => {
     const item = { id: 1, name: 'a.pdf', ...state };
 
     const { rerender } = render(<UploadList items={[item]} />);
+
     expect(screen.getByText(text)).toBeInTheDocument();
 
     rerender(<UploadList items={[item]} layout="grid" />);
+
     expect(screen.getByText(text)).toBeInTheDocument();
   });
 
@@ -185,6 +188,7 @@ describe('what a file shows', () => {
     );
 
     const group = screen.getByRole('group', { name: 'Receipts' });
+
     expect(ref.current).toBe(group);
     expect(group).toHaveClass('mine');
     expect(group).toHaveStyle({ margin: '4px' });
@@ -206,19 +210,23 @@ describe('pictures', () => {
     );
 
     const { rerender, unmount } = render(list(first));
+
     expect(screen.getByRole('img', { name: 'a.png' })).toHaveAttribute(
       'src',
       'blob:1',
     );
 
     rerender(list(first));
+
     expect(URL.createObjectURL).toHaveBeenCalledTimes(1);
 
     rerender(list(second));
+
     expect(screen.getByRole('img')).toHaveAttribute('src', 'blob:2');
     expect(URL.revokeObjectURL).toHaveBeenCalledExactlyOnceWith('blob:1');
 
     unmount();
+
     expect(URL.revokeObjectURL).toHaveBeenLastCalledWith('blob:2');
   });
 
@@ -233,6 +241,7 @@ describe('pictures', () => {
     );
 
     const src = screen.getByRole('img').getAttribute('src');
+
     expect(src).toMatch(/^blob:/);
     expect(URL.revokeObjectURL).not.toHaveBeenCalledWith(src);
   });
@@ -349,16 +358,20 @@ describe.each(['list', 'grid'] as const)('focus in a %s', (layout) => {
     );
 
     await user.click(remove('b.pdf'));
+
     expect(remove('c.pdf')).toHaveFocus();
 
     await user.keyboard('{Enter}');
+
     expect(remove('a.pdf')).toHaveFocus();
 
     await user.keyboard('{Enter}');
+
     expect(screen.getByRole('group', { name: 'Files' })).toHaveFocus();
     expect(screen.queryByRole('list')).not.toBeInTheDocument();
 
     await user.tab();
+
     expect(screen.getByRole('button', { name: 'After' })).toHaveFocus();
   });
 
@@ -491,10 +504,13 @@ describe('focus', () => {
     const user = userEvent.setup();
     render(<Files initial={[items[0]]} />);
     const group = screen.getByRole('group', { name: 'Files' });
+
     expect(group).not.toHaveAttribute('tabindex');
 
     await user.click(remove('a.pdf'));
+
     expect(group).toHaveFocus();
+
     act(() => group.blur());
 
     expect(group).not.toHaveAttribute('tabindex');
@@ -506,7 +522,9 @@ describe('focus', () => {
 
     await user.click(remove('a.pdf'));
     const group = screen.getByRole('group', { name: 'Files' });
+
     expect(group).toHaveFocus();
+
     act(() => group.blur());
 
     expect(group).toHaveAttribute('tabindex', '0');
@@ -524,6 +542,7 @@ describe('focus', () => {
     const { rerender } = render(list(['a', 'b', 'c', 'd']));
     act(() => remove('c').focus());
     rerender(list(['c', 'd', 'e', 'f']));
+
     expect(remove('c')).toHaveFocus();
 
     rerender(list(['d', 'e', 'f']));
@@ -543,6 +562,7 @@ describe('focus', () => {
     act(() => remove('a.pdf').focus());
     act(() => screen.getByLabelText('Other').focus());
     rerender(list(items.slice(1)));
+
     expect(screen.getByLabelText('Other')).toHaveFocus();
 
     act(() => screen.getByLabelText('Other').blur());
@@ -574,6 +594,7 @@ describe('news for screen readers', () => {
 
   test('tells when files are done or fail, one line for each', () => {
     const { container, rerender } = render(<UploadList items={uploading} />);
+
     expect(news(container)).toBeEmptyDOMElement();
 
     rerender(
@@ -605,6 +626,7 @@ describe('news for screen readers', () => {
     const user = userEvent.setup();
     const failed: UploadItem = { ...items[0], status: 'failed' };
     const { container, rerender } = render(<UploadList items={[failed]} />);
+
     expect(news(container)).toBeEmptyDOMElement();
 
     rerender(<UploadList items={[{ ...failed, status: 'uploading' }]} />);
@@ -643,7 +665,9 @@ describe('news for screen readers', () => {
     rerender(
       <UploadList items={uploading.map((x) => ({ ...x, status: 'done' }))} />,
     );
+
     expect(news(container)).not.toBeEmptyDOMElement();
+
     act(() => {
       vi.advanceTimersByTime(5000);
     });

@@ -158,6 +158,7 @@ export interface AccordionProps {
    * made by your own components. Wins over `initialIndex`.
    */
   defaultValue?: string;
+  // oxlint-disable-next-line typescript/no-explicit-any -- public, and apps read these props without a cast
   [key: string]: any;
 }
 

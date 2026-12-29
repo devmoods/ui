@@ -989,8 +989,10 @@ describe('before hydration', () => {
 
       expect(screen.getByLabelText('Code')).toHaveValue(next);
       expect(shown(container)).toBe(next.padEnd(4, '_'));
+
       // Each whole code once.
       const codes = [text.replace('-', ''), next];
+
       expect(onComplete.mock.calls.flat()).toEqual(
         codes.filter((code) => code.length === 4),
       );

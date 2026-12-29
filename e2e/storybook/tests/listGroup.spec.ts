@@ -39,6 +39,7 @@ async function finger(page: Page) {
 
   const down = (point: Point) => touch('touchStart', [point]);
   const up = () => touch('touchEnd', []);
+
   const move = async (from: Point, dx: number, dy = 0) => {
     for (let step = 1; step <= 10; step++) {
       await touch('touchMove', [
@@ -132,6 +133,7 @@ test.describe('with a finger', () => {
     expect(new URL(page.url()).hash).toBe('');
 
     await expect(archive).toHaveCount(0);
+
     await page.waitForTimeout(300);
     await touch.tap(await pointIn(rowOf(list, 'Ola'), 150));
 
@@ -145,6 +147,7 @@ test.describe('with a finger', () => {
     const nora = rowOf(list, 'Nora');
 
     await touch.swipe(await pointIn(kari), -130);
+
     await expect(kari).toHaveAttribute('data-swipe-row', 'open');
 
     await touch.swipe(await pointIn(nora), -130);
@@ -185,7 +188,9 @@ test.describe('with a finger', () => {
     const menu = page.getByRole('menu', { name: 'Actions Ola Hansen' });
 
     await touch.down(await pointIn(row, 200));
+
     await expect(menu).toBeVisible();
+
     await page.waitForTimeout(300);
     await touch.up();
     await page.waitForTimeout(500);
@@ -214,10 +219,12 @@ test.describe('with a finger', () => {
 
     await touch.tap(await pointIn(row, 150));
     const back = page.getByRole('button', { name: 'Back to the trips' });
+
     await expect(back).toBeVisible();
 
     // Inert, so it is not found by role.
     const lit = page.locator('li[data-lit]');
+
     await expect(lit).toContainText('Kyoto');
     expect(
       await lit.evaluate(
@@ -279,6 +286,7 @@ test.describe('with a mouse and a keyboard', () => {
 
     await page.mouse.click(point.x, point.y, { button: 'right' });
     const menu = page.getByRole('menu', { name: 'Actions Kari Nordmann' });
+
     await expect(menu).toBeVisible();
 
     const box = (await menu.boundingBox())!;
@@ -311,7 +319,9 @@ test.describe('with a mouse and a keyboard', () => {
     expect((await button.boundingBox())!.width).toBe(44);
 
     await page.keyboard.press('Enter');
+
     await expect(menu).toBeVisible();
+
     await page.keyboard.press('Escape');
 
     await expect(menu).toBeHidden();
@@ -324,11 +334,14 @@ test.describe('with a mouse and a keyboard', () => {
     const menu = page.getByRole('menu', { name: 'Actions Kari Nordmann' });
     await row.getByRole('button', { name: 'Actions Kari Nordmann' }).focus();
     await page.keyboard.press('Enter');
+
     await expect(menu.getByText('Read')).toBeFocused();
 
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('ArrowDown');
+
     await expect(menu.getByText('Archive')).toBeFocused();
+
     await page.keyboard.press('Enter');
 
     await expect(row).toHaveCount(0);
@@ -345,14 +358,18 @@ test.describe('with a mouse and a keyboard', () => {
     const button = row.getByRole('button', { name: 'Actions Kari Nordmann' });
     await row.getByRole('link').focus();
     await page.keyboard.press('Tab');
+
     await expect(button).toBeFocused();
+
     const { x: left, width } = (await button.boundingBox())!;
 
     expect(left - (await row.boundingBox())!.x).toBeLessThan(12);
 
     await page.keyboard.press('Enter');
     const menu = page.getByRole('menu', { name: 'Actions Kari Nordmann' });
+
     await expect(menu).toBeVisible();
+
     const box = (await menu.boundingBox())!;
 
     // One of its sides is at the same side of the button.

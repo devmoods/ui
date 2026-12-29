@@ -31,6 +31,7 @@ test('submits the chosen theme with an external form', () => {
   );
 
   const form = screen.getByRole<HTMLFormElement>('form');
+
   expect(new FormData(form).get('theme')).toBe('green');
 });
 

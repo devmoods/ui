@@ -295,6 +295,7 @@ test('an EmptyState in a small LoadError keeps its own look', async ({
 
   // The LoadError around it has another look in each part.
   expect(error).toHaveLength(3);
+
   for (const [index, part] of error.entries()) {
     expect(part).not.toEqual(empty[index]);
   }

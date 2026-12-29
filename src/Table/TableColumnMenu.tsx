@@ -12,7 +12,7 @@ import {
 import { useText } from '../useText';
 
 type MenuColumn = Pick<
-  SmartTableDefinition<any>,
+  SmartTableDefinition<object>,
   'id' | 'header' | 'label' | 'hideable'
 >;
 

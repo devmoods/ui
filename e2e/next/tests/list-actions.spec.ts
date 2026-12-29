@@ -15,6 +15,7 @@ async function finger(page: Page, row: Locator, fromEnd = 60) {
       type,
       touchPoints: [{ x: start.x + dx, y: start.y + dy, id: 1 }],
     });
+
   const up = () =>
     cdp.send('Input.dispatchTouchEvent', {
       type: 'touchEnd',
@@ -134,7 +135,9 @@ test.describe('a list of people', () => {
 
       await down();
       const menu = page.getByRole('menu', { name: 'Actions Ola' });
+
       await expect(menu).toBeVisible();
+
       await up();
 
       await expect(menu).toBeVisible();
@@ -148,14 +151,19 @@ test.describe('a list of people', () => {
     await rowOf(page, 'Kari').getByRole('link').focus();
     await page.keyboard.press('Tab');
     const button = page.getByRole('button', { name: 'Actions Kari' });
+
     await expect(button).toBeFocused();
 
     await page.keyboard.press('Enter');
+
     await expect(page.getByRole('menuitem', { name: 'Delete' })).toBeFocused();
+
     await page.keyboard.press('Enter');
 
     const dialog = page.getByRole('dialog', { name: 'Delete Kari?' });
+
     await expect(dialog).toBeVisible();
+
     await page.keyboard.press('Escape');
 
     await expect(dialog).toBeHidden();
@@ -181,6 +189,7 @@ test.describe('layouts', () => {
         await (
           await finger(page, row, isRtl ? 150 : 50)
         ).drag(isRtl ? 100 : -100);
+
         await expect(row).toHaveAttribute('data-swipe-row', 'open');
         await expect(row).not.toHaveCSS('transition-property', 'translate');
 
@@ -189,6 +198,7 @@ test.describe('layouts', () => {
         const visible = await buttons.filter({ visible: true }).all();
 
         expect(visible.length).toBeGreaterThan(1);
+
         for (const button of visible) {
           const box = (await button.boundingBox())!;
 
@@ -205,6 +215,7 @@ test.describe('layouts', () => {
 
         await row.getByRole('button', { name: 'More', exact: true }).tap();
         const menu = page.getByRole('menu', { name: 'Actions Kari' });
+
         await expect(menu.getByRole('menuitem')).toHaveCount(5);
 
         // It opens where the finger is, also while the row slides back.
@@ -234,6 +245,7 @@ test.describe('layouts', () => {
         const sign = dir === 'rtl' ? 1 : -1;
         const fromEnd = dir === 'rtl' ? 110 : 10;
         await (await finger(page, row, fromEnd)).drag(sign * 65);
+
         await expect(row).toHaveAttribute('data-swipe-row', 'open');
         await expect(row).not.toHaveAttribute('data-row-slide');
 
@@ -252,8 +264,10 @@ test.describe('layouts', () => {
         );
 
         await page.keyboard.press('Escape');
+
         await expect(row).toHaveAttribute('data-swipe-row', '');
         await expect(row).not.toHaveAttribute('data-row-slide');
+
         await (await finger(page, row, fromEnd)).drag(sign * 124);
 
         await expect(page.getByLabel('Chosen')).toHaveText('Delete');
@@ -283,6 +297,7 @@ test.describe('layouts', () => {
       const own = 'transition-property: opacity; transition-duration: 1s;';
       const open = async () => {
         await (await finger(page, row)).drag(-120);
+
         await expect(row).toHaveAttribute('data-swipe-row', 'open');
       };
 
@@ -341,6 +356,7 @@ test.describe('layouts', () => {
       const start = row.getByRole('button', { name: 'Start' });
       const open = async () => {
         await (await finger(page, row, 130)).drag(-110);
+
         await expect(row).toHaveAttribute('data-swipe-row', 'open');
       };
 
@@ -478,6 +494,7 @@ test.describe('in a sheet with sizes', () => {
     await expectCleanHydration(page, '/list-actions/sheet');
     await page.getByRole('button', { name: 'Show people' }).tap();
     const sheet = page.getByRole('dialog', { name: 'People' });
+
     await expect
       .poll(async () => Math.round((await sheet.boundingBox())?.y ?? 0))
       .toBe(MEDIUM);
@@ -547,7 +564,9 @@ test.describe('in a sheet with sizes', () => {
       [180, y - 300],
     ]);
     await up.go();
+
     await expect(row).toHaveCSS('translate', 'none');
+
     await up.up();
 
     await expect
@@ -611,7 +630,9 @@ test.describe('in a PullToRefresh', () => {
         [200, y],
         [200, y + dy],
       ]);
+
       await expect(menu).toBeVisible();
+
       await hold.go();
 
       await expect(page.locator('[data-pulling]')).toHaveCount(0);
@@ -625,6 +646,7 @@ test.describe('in a PullToRefresh', () => {
       expect(await page.evaluate(() => window.scrollY)).toBe(0);
 
       await page.keyboard.press('Escape');
+
       await expect(menu).toBeHidden();
     }
 
@@ -672,7 +694,9 @@ test.describe('when the menu can not load', () => {
 
     // From More of a swipe.
     await (await finger(page, row, 50)).drag(-100);
+
     await expect(row).toHaveAttribute('data-swipe-row', 'open');
+
     await row.getByRole('button', { name: 'More', exact: true }).tap();
 
     await expect(buttons).toHaveText([
@@ -685,12 +709,16 @@ test.describe('when the menu can not load', () => {
 
     // A finger scrolls to those that do not fit, and the row stays open.
     const archive = row.getByRole('button', { name: 'Archive', exact: true });
+
     await expect(row).not.toHaveAttribute('data-row-slide');
     await expect(archive).not.toBeInViewport({ ratio: 0.5 });
+
     const list = page.getByRole('list', { name: 'Narrow ltr' });
     await (await finger(page, list, 20)).drag(-150);
+
     await expect(archive).toBeInViewport({ ratio: 0.9 });
     await expect(row).toHaveAttribute('data-swipe-row', 'open');
+
     await archive.tap();
 
     await expect(chosen).toHaveText('Archive');
@@ -700,11 +728,14 @@ test.describe('when the menu can not load', () => {
     const button = row.getByRole('button', { name: 'Actions Kari' });
     await button.focus();
     await page.keyboard.press('Enter');
+
     await expect(buttons.first()).toBeFocused();
+
     await page.keyboard.press('Tab');
     await page.keyboard.press('Tab');
 
     const move = row.getByRole('button', { name: 'Move', exact: true });
+
     await expect(move).toBeFocused();
     await expect(move).toBeInViewport({ ratio: 0.9 });
 

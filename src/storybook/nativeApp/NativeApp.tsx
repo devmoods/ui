@@ -842,6 +842,7 @@ function Pages() {
     },
   ];
   let known = '';
+
   for (const entry of entries) {
     const [, id, page] =
       entry.path.match(/^#job\/(\w+)(?:\/(chat|materials))?$/) ?? [];

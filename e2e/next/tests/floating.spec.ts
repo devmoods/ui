@@ -60,6 +60,7 @@ test.describe('when the window scrolls', () => {
 
     // Also on a page that is shorter than the screen.
     await page.getByRole('button', { name: 'Change length' }).click();
+
     await expect(bar(page)).toContainText('2 notes');
 
     expect(await bottoms(page)).toEqual([16, 16]);
@@ -81,6 +82,7 @@ test.describe('when the window scrolls', () => {
 
     // The text has more room than the button at the other end.
     const text = (await bar(page).locator('span').first().boundingBox())!;
+
     expect(Math.round(barBox.x + barBox.width - text.x - text.width)).toBe(19);
   });
 
@@ -121,9 +123,11 @@ test.describe('when the window scrolls', () => {
 
     // A checkbox opens no keyboard.
     await page.getByRole('checkbox', { name: 'Only mine' }).focus();
+
     await expect(bar(page)).toBeVisible();
 
     await search.focus();
+
     await expect(bar(page)).toBeHidden();
     await expect(button(page)).toBeHidden();
 
@@ -135,6 +139,7 @@ test.describe('when the window scrolls', () => {
     expect(gotFocus).toBe(false);
 
     await search.blur();
+
     await expect(bar(page)).toBeVisible();
     await expect(button(page)).toBeVisible();
   });
@@ -209,6 +214,7 @@ test.describe('when the window scrolls', () => {
     for (const name of ['Note 14', 'Note 15', 'Note 16', 'Note 17']) {
       const link = page.getByRole('link', { name, exact: true });
       await link.focus();
+
       await expect
         .poll(async () => {
           const box = (await link.boundingBox())!;
@@ -253,6 +259,7 @@ test.describe('in a navigation stack', () => {
         overflow: getComputedStyle(text).overflowX,
       };
     });
+
     expect(widths).toEqual({ view: 0, isCut: true, overflow: 'hidden' });
   });
 
@@ -300,6 +307,7 @@ test.describe('in a navigation stack', () => {
     page,
   }) => {
     await page.getByRole('button', { name: 'Open' }).click();
+
     await expect(page.getByRole('textbox', { name: 'Title' })).toBeFocused();
 
     await expect(page.getByLabel('Save')).toBeHidden();
@@ -379,11 +387,13 @@ for (const [place, barIn, fieldIn, result] of [
     await expectCleanHydration(page, '/floating/modal');
     if (place === 'sheet') {
       await page.getByRole('button', { name: 'New note' }).click();
+
       await expect(page.getByRole('dialog')).toBeVisible();
     }
     const floatingBar = page.locator(
       `nav[aria-label="${place === 'sheet' ? 'Bar in sheet' : 'Notes'}"]`,
     );
+
     await expect(floatingBar).toBeVisible();
 
     await floatingBar.evaluate(
@@ -449,6 +459,7 @@ test('they follow new padding on a page with a fixed height', async ({
 
   const changePadding = async (padding: string) => {
     await page.getByRole('button', { name: 'Change padding' }).click();
+
     await expect(main).toHaveCSS('padding-bottom', padding);
 
     await expect.poll(gaps).toEqual(inPlace);
@@ -471,16 +482,20 @@ test('they follow new padding on a page with a fixed height', async ({
   // sizes.
   const swap = page.getByRole('button', { name: 'Swap' });
   await swap.click();
+
   await expect(main).toHaveCSS('padding-bottom', '20px');
   await expect.poll(gaps).toEqual(inPlace);
 
   await swap.click();
+
   await expect(main).toHaveCSS('padding-bottom', '50px');
   await expect.poll(gaps).toEqual(inPlace);
 
   // Also when the page is too short to scroll.
   await page.getByRole('button', { name: 'Few' }).click();
+
   await expect.poll(gaps).toEqual(inPlace);
+
   await changePadding('130px');
   await changePadding('0px');
 
@@ -493,6 +508,7 @@ test('the bar is solid for less transparency', async ({
   browserName,
 }) => {
   test.skip(browserName !== 'chromium', 'Only Chromium can emulate it');
+
   await expectCleanHydration(page, '/floating');
   const look = () =>
     bar(page).evaluate((element) => {

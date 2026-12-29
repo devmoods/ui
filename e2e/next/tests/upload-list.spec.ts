@@ -41,6 +41,7 @@ test('shows the picture of a chosen photo', async ({ page }) => {
   await choose(page, 'a.png');
 
   const picture = page.getByTestId('stack').locator('img');
+
   await expect(picture).toHaveAttribute('src', /^blob:/);
   await expect
     .poll(() =>
@@ -66,13 +67,16 @@ test('focus follows when files are removed with the keyboard', async ({
   await removeButton(page, 'b.png').focus();
 
   await page.keyboard.press('Enter');
+
   await expect(removeButton(page, 'c.png')).toBeFocused();
   await expect(removeButton(page, 'c.png')).toHaveCSS('outline-style', 'solid');
 
   await page.keyboard.press('Enter');
+
   await expect(removeButton(page, 'a.png')).toBeFocused();
 
   await page.keyboard.press('Enter');
+
   await expect(page.getByRole('group', { name: 'Chosen files' })).toBeFocused();
 });
 

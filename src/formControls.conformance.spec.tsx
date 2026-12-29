@@ -865,6 +865,7 @@ test.each(['Rating', 'ThemePicker'])(
 
     cancel = false;
     await user.click(label);
+
     expect(onChange).toHaveBeenCalledOnce();
   },
 );
@@ -1283,6 +1284,7 @@ describe.each(controls)('$name', (control) => {
                 : ['2026-10-17', '2026-10-20'];
 
           await user.type(field(), draft);
+
           expect(field()).toHaveValue(draft);
 
           act(() => form.reset());

@@ -7,12 +7,14 @@ import { numberStyleFor } from '../numberStyle';
 // like `sma`. The tests can not change the machine, so this acts like a
 // machine set to Norwegian: a list with no known tag gives `nb`.
 interface IntlClass {
+  // oxlint-disable-next-line typescript/no-explicit-any -- TypeScript wants `any[]` in a class to extend
   new (...args: any[]): object;
   supportedLocalesOf(locales: string | string[]): string[];
 }
 
 function onNorwegianMachine<T extends IntlClass>(Real: T): T {
   return class extends Real {
+    // oxlint-disable-next-line typescript/no-explicit-any -- see `IntlClass`
     constructor(...args: any[]) {
       const [locales, ...rest] = args;
       const list: string[] = locales == null ? [] : [locales].flat();

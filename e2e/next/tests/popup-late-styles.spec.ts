@@ -27,6 +27,7 @@ async function openWithoutStyles(page: Page) {
 
   await page.goto('/popup-bars');
   await waitForHydration(page);
+
   await expect(page.locator('[data-backdrop][style*="auto"]')).not.toHaveCount(
     0,
   );
@@ -61,6 +62,7 @@ async function loadStyles(page: Page, css = '') {
 const isHeaderOnTop = (page: Page) =>
   page.evaluate(() => {
     const inert = [...document.querySelectorAll<HTMLElement>('[inert]')];
+
     for (const element of inert) {
       element.inert = false;
     }
@@ -79,6 +81,7 @@ for (const name of POPUPS) {
   }) => {
     await openWithoutStyles(page);
     await loadStyles(page);
+
     await expect.poll(() => isHeaderOnTop(page)).toBe(true);
 
     await page.getByRole('button', { name, exact: true }).click();
@@ -96,6 +99,7 @@ test('a modal that is open before its CSS loads can be used, on a layer of its o
   await openWithoutStyles(page);
   await page.getByRole('button', { name: 'Center', exact: true }).click();
   const modal = page.getByRole('dialog', { name: 'Center' });
+
   await expect(modal).toBeVisible();
 
   // Between the header and the default layer of a backdrop.
@@ -106,8 +110,10 @@ test('a modal that is open before its CSS loads can be used, on a layer of its o
 
   await expect(modal).toHaveCSS('z-index', '750');
   await expect.poll(() => isHeaderOnTop(page)).toBe(false);
+
   // A click checks that nothing covers the button.
   await modal.getByRole('button', { name: 'Save' }).click();
+
   await expect(modal).toBeHidden();
 });
 
@@ -150,7 +156,9 @@ test.describe('on a phone', () => {
     }) => {
       await openWithoutStyles(page);
       await getField(page).tap();
+
       await expect(page.getByRole('option', { name: 'Bergen' })).toBeVisible();
+
       // Ariakit copies the z-index again two frames after it opens.
       await page.waitForTimeout(500);
 

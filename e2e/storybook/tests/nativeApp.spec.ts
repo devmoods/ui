@@ -76,6 +76,7 @@ async function openChat(app: Page) {
     .getByRole('button', { name: 'Tap drips in the kitchen', exact: true })
     .tap();
   await app.getByRole('button', { name: 'Messages' }).last().tap();
+
   await expect(app.getByRole('log')).toBeVisible();
   // A page takes no swipe while it slides in.
   await expect(app.locator('[data-slide]')).toHaveCount(0);
@@ -158,6 +159,7 @@ async function stopSlide(app: Page) {
     .tap();
 
   await expect(app.locator('[data-slide]')).toHaveCount(1);
+
   await slideStopped(app);
 }
 
@@ -166,6 +168,7 @@ async function holdSwipe(app: Page) {
   await expect(app.locator('[data-dmk-navigation-view]')).toHaveCount(2);
 
   const cdp = await app.context().newCDPSession(app);
+
   for (let x = 100; x <= 280; x += 20) {
     await cdp.send('Input.dispatchTouchEvent', {
       type: x === 100 ? 'touchStart' : 'touchMove',
@@ -206,6 +209,7 @@ test.describe('on a phone', () => {
       y: await middle(page, 'Plumber tape'),
       by: 240,
     });
+
     await expect.poll(() => hash(page)).toBe('#job/1');
   });
 
@@ -214,12 +218,14 @@ test.describe('on a phone', () => {
   }) => {
     // A tab has a swipe of its own, from the browser.
     await tab.goto('/native-app#job/1/chat');
+
     await expect(tab.getByRole('log')).toBeVisible();
     expect(await swipe(tab, { x: 120, y: 300, by: 240 })).toBe(0);
     expect(await hash(tab)).toBe('#job/1/chat');
 
     const app = await openFromHomeScreen(tab, '/native-app');
     await openChat(app);
+
     expect(await app.evaluate(() => history.length)).toBe(1);
 
     expect(await swipe(app, { x: 120, y: 300, by: 240 })).toBeGreaterThan(200);
@@ -248,6 +254,7 @@ test.describe('on a phone', () => {
       .frameLocator('iframe')
       .getByRole('link', { name: 'Link in the frame' })
       .tap();
+
     await expect.poll(() => app.evaluate(() => history.length)).toBe(2);
 
     // Nothing has told the app to render since then.
@@ -265,15 +272,20 @@ test.describe('on a phone', () => {
     const y = await middle(page, 'Plumber tape');
     const open = page.locator('[data-swipe-row="open"]');
     await swipe(page, { x: 300, y, by: -160 });
+
     await expect(open).toHaveCount(1);
 
     await swipe(page, { x: 120, y, by: 240 });
+
     await expect(open).toHaveCount(0);
     expect(await hash(page)).toBe('#job/1/materials');
 
     await swipe(page, { x: 300, y, by: -160 });
+
     await expect(open).toHaveCount(1);
+
     await swipe(page, { x: 8, y, by: 240 });
+
     await expect.poll(() => hash(page)).toBe('#job/1');
   });
 
@@ -362,6 +374,7 @@ test.describe('on a phone', () => {
 
         for (const [atTop, halfway, atEnd] of [dims, shadows]) {
           expect(atEnd).toBeGreaterThan(5);
+
           if (fades) {
             expect(halfway).toBeGreaterThan(atEnd * 0.25);
             expect(halfway).toBeLessThan(atEnd * 0.75);
@@ -402,7 +415,9 @@ test.describe('on a phone', () => {
       .getByRole('button', { name: 'Messages' })
       .last()
       .evaluate((button: HTMLElement) => button.click());
+
     await expect(app.locator('[data-dmk-navigation-view]')).toHaveCount(3);
+
     await slideStopped(app);
 
     const edge = Math.floor(await pageLeft(app));
@@ -426,7 +441,9 @@ test.describe('on a phone', () => {
       content:
         '* { --shadows-elevation2: inset 2px 0 #f00, inset -2px 0 #00f !important }',
     });
+
     await expect(app.locator('[data-dmk-navigation-view]')).toHaveCount(2);
+
     const sides = [
       { x: 0, y: 480 },
       { x: 389, y: 480 },
@@ -455,14 +472,20 @@ test.describe('on a phone', () => {
     const sheet = page.getByRole('dialog', {
       name: 'Tap drips in the kitchen',
     });
+
     await expect(sheet).toHaveAttribute('data-enter');
+
     await swipe(page, { x: 120, y: 250, by: 240 });
     await page.waitForTimeout(700);
+
     expect(await hash(page)).toBe('#job/1');
 
     await page.keyboard.press('Escape');
+
     await expect(sheet).toBeHidden();
+
     await swipe(page, { x: 120, y: 500, by: 240 });
+
     await expect.poll(() => hash(page)).toBe('');
   });
 
@@ -526,11 +549,13 @@ test('a new job needs a name, and is saved once with what the form shows', async
   await expect(sheet.getByLabel('Urgent')).toBeDisabled();
 
   await finishSaving();
+
   await expect(sheet).toBeHidden();
 
   const added = page
     .getByRole('listitem')
     .filter({ has: page.getByRole('button', { name: 'The gate is stuck' }) });
+
   await expect(added).toHaveCount(1);
   await expect(added.getByText('Urgent')).toBeVisible();
   await expect(
@@ -550,7 +575,9 @@ test('the new job form is not empty while it closes, but the next time', async (
   // A draft is kept.
   await title.fill('The gate is stuck');
   await sheet.getByRole('button', { name: 'Close' }).click();
+
   await expect(sheet).toBeHidden();
+
   await page.getByRole('button', { name: 'New job, you have a draft' }).click();
 
   await expect(title).toHaveValue('The gate is stuck');
@@ -565,8 +592,11 @@ test('the new job form is not empty while it closes, but the next time', async (
     }).observe(dialog, { attributeFilter: ['data-enter'] });
   });
   await sheet.getByRole('button', { name: 'Add job' }).click();
+
   await expect(title).toBeDisabled();
+
   await finishSaving();
+
   await expect(sheet).toBeHidden();
 
   await expect(page.locator('body')).toHaveAttribute(
@@ -620,6 +650,7 @@ test('a field that gets focus in a low window is not behind the footer', async (
   await page.keyboard.press('Tab');
 
   await expect(field).toBeFocused();
+
   // The room around it, with 3px for the focus ring.
   const room = () =>
     sheet.evaluate((dialog) => {
@@ -630,6 +661,7 @@ test('a field that gets focus in a low window is not behind the footer', async (
       const header = dialog.querySelector('header')!.getBoundingClientRect();
       return Math.min(rect.top - header.bottom, footer.top - rect.bottom) - 3;
     });
+
   await expect.poll(room).toBeGreaterThanOrEqual(0);
 });
 
@@ -650,10 +682,13 @@ test('the page is dark while the app loads', async ({ page }) => {
 
   await expect(page.getByRole('progressbar')).toBeVisible();
   expect(await background(page, 'html')).toBe(colors.dark.base);
+
   const loadingColor = await themeColor();
+
   expect(loadingColor).not.toBe('#ffffff');
 
   release();
+
   await expect(
     page.getByRole('heading', { name: 'Jobs' }).first(),
   ).toBeVisible();
@@ -668,8 +703,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
     isMobile,
   }) => {
     test.skip(isMobile, 'A phone has no hover.');
+
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
     await page.goto('/native-app');
+
     await expect
       .poll(() => background(page, 'html'))
       .toBe(colors[colorScheme].base);
@@ -690,10 +727,12 @@ test('the note to the shop stays with its job', async ({ page }) => {
   await pickedUpBy.fill('Ola');
 
   await page.goto('/native-app#job/2/materials');
+
   await expect(note).toHaveValue('');
   await expect(pickedUpBy).toHaveValue('');
 
   await page.goto('/native-app#job/1/materials');
+
   await expect(note).toHaveValue('Ask for Kari');
   await expect(pickedUpBy).toHaveValue('Ola');
 });
@@ -708,13 +747,16 @@ test('no text in the app has too little contrast', async ({ page }) => {
       // A new page each time, as only the hash changes.
       await page.goto('about:blank');
       await page.goto(`/native-app${path}`);
+
       await expect(page.locator('main h1').last()).toBeVisible();
       // The theme is in place.
       await expect
         .poll(() => background(page, 'html'))
         .toBe(colors[colorScheme].base);
+
       if (path === '') {
         await page.getByRole('searchbox').fill('nothing has this name');
+
         await expect(page.getByText('No jobs here')).toBeVisible();
       }
       const { violations } = await new AxeBuilder({ page })
@@ -735,7 +777,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
   }) => {
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
     await page.goto('/native-app');
+
     await expect(page.getByRole('button', { name: 'New job' })).toBeVisible();
+
     const { base, surface } = colors[colorScheme];
 
     // Safari shows the color of <html> behind the notch.
@@ -800,6 +844,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
   }) => {
     await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
     await page.goto('/native-app');
+
     await expect
       .poll(() => background(page, 'html'))
       .toBe(colors[colorScheme].base);
@@ -814,6 +859,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     const done = menu.getByRole('menuitem', { name: 'Done' });
 
     await name.click({ button: 'right' });
+
     await expect(remove).toBeVisible();
 
     expect((await styleOf(list)).borderRadius).toBe('20px');
@@ -821,24 +867,28 @@ for (const colorScheme of ['light', 'dark'] as const) {
     expect((await styleOf(remove)).fontSize).toBe(
       (await styleOf(name)).fontSize,
     );
+
     if (isMobile) {
       expect((await remove.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     }
 
     // The keys move the gray of a pressed row, and a ring that can be seen.
     const gray = await pressedColor(list);
+
     for (const [key, focused, other] of [
       ['ArrowDown', remove, done],
       ['ArrowDown', done, remove],
       ['ArrowUp', remove, done],
     ] as const) {
       await page.keyboard.press(key);
+
       await expect(focused).toBeFocused();
 
       // They fade in and out.
       await expect(focused).toHaveCSS('background-color', gray);
       await expect(focused).toHaveCSS('font-weight', '400');
       await expect(other).toHaveCSS('box-shadow', 'none');
+
       for (const behind of [gray, colors[colorScheme].surface]) {
         await expect
           .poll(async () =>
@@ -852,6 +902,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       .include('[role="menu"]')
       .withRules(['color-contrast'])
       .analyze();
+
     expect(violations).toEqual([]);
   });
 }

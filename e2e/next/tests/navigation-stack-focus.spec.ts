@@ -97,10 +97,12 @@ test('a tap in a text puts the cursor there, when the page is kept still', async
   await expect(field).toBeFocused();
   // On `focus`, `focusin`, `mouseup` and `click`.
   await expect(field).toHaveAttribute('data-asked', '4');
+
   const cursor = await field.evaluate((el: HTMLInputElement) => [
     el.selectionStart!,
     el.selectionEnd!,
   ]);
+
   expect(cursor[0]).toBeGreaterThan(0);
   expect(cursor[0]).toBeLessThan(text.length);
   expect(cursor[1]).toBe(cursor[0]);

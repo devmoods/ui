@@ -14,6 +14,7 @@ test('the agent prompt fits and links to Getting started', async ({
   const prompt = page.getByRole('region', { name: 'Build with an AI agent' });
 
   await expect(prompt).toBeVisible();
+
   await page.evaluate(() => document.fonts.ready);
   const overflow = await prompt.evaluate(
     (el) => el.scrollWidth - el.clientWidth,
@@ -41,6 +42,7 @@ test('the Getting started arrow fits beside the sidebar in Noir', async ({
     .getByRole('link', { name: 'Getting started' });
 
   await expect(link).toBeVisible();
+
   await page.evaluate(() => document.fonts.ready);
   await link.scrollIntoViewIfNeeded();
 
@@ -139,6 +141,7 @@ test('the logo in the header gets no underline on hover', async ({
   isMobile,
 }) => {
   test.skip(isMobile, 'There is no hover on touch');
+
   await page.goto('/');
   const logo = page.getByRole('link', { name: '@devmoods/ui' });
   await logo.hover();
@@ -347,8 +350,7 @@ test('navigating between pages keeps the previous page until the next story is r
       attributes: true,
       attributeFilter: ['style', 'hidden', 'class', 'aria-hidden'],
     });
-    (window as any).__navLog = log;
-    (window as any).__navObserver = observer;
+    Object.assign(window, { __navLog: log, __navObserver: observer });
   });
 
   const clickSidebarLink = async (name: string) => {
@@ -408,11 +410,12 @@ test('navigating between pages keeps the previous page until the next story is r
     await expect(progress).toHaveCount(0);
 
     const log = await page.evaluate(() => {
-      (window as any).__navObserver.disconnect();
-      return (window as any).__navLog as {
-        visibleHeading: string | null;
-        hasLoader: boolean;
-      }[];
+      const { __navLog, __navObserver } = window as unknown as {
+        __navLog: { visibleHeading: string | null; hasLoader: boolean }[];
+        __navObserver: MutationObserver;
+      };
+      __navObserver.disconnect();
+      return __navLog;
     });
 
     expect(log.length).toBeGreaterThan(0);

@@ -87,14 +87,17 @@ test.describe('a page that scrolls with the window', () => {
 
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
     await expect(small.locator('..')).toHaveCSS('opacity', '0');
+
     const noLine = await line();
 
     // Under the bar, but the large title still shows.
     await page.evaluate(() => window.scrollTo(0, 10));
+
     await expect.poll(line).not.toBe(noLine);
     await expect(small.locator('..')).toHaveCSS('opacity', '0');
 
     await page.evaluate(() => window.scrollTo(0, 400));
+
     await expect(small.locator('..')).toHaveCSS('opacity', '1');
     expect((await rectOf(bar)).top).toBe(0);
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
@@ -117,22 +120,26 @@ test.describe('a page that scrolls with the window', () => {
     expect((await rectOf(toolbar)).bottom).toBe(844);
 
     await toEnd();
+
     expect((await rectOf(last)).bottom).toBeLessThanOrEqual(
       (await rectOf(toolbar)).top,
     );
 
     await openKeyboard(page, 336);
     await toEnd();
+
     expect((await rectOf(toolbar)).bottom).toBeCloseTo(508, 0);
     expect((await rectOf(last)).bottom).toBeLessThanOrEqual(
       (await rectOf(toolbar)).top,
     );
 
     await page.evaluate(() => window.scrollTo(0, 0));
+
     expect((await rectOf(toolbar)).bottom).toBeCloseTo(508, 0);
 
     // Pinch zoom is no keyboard.
     await openKeyboard(page, 336, 2);
+
     expect((await rectOf(toolbar)).bottom).toBe(844);
   });
 
@@ -146,6 +153,7 @@ test.describe('a page that scrolls with the window', () => {
     await openKeyboard(page, 336, 1, 306);
 
     const bottom = async () => Math.round((await rectOf(field)).bottom);
+
     await expect.poll(bottom).toBeLessThanOrEqual(814);
     expect(await bottom()).toBeGreaterThan(790);
   });
@@ -155,6 +163,7 @@ test.describe('a page that scrolls with the window', () => {
     browserName,
   }) => {
     await page.getByRole('button', { name: 'Shorter' }).tap();
+
     await expect(page.getByText('Row 3', { exact: true })).toBeHidden();
 
     expect((await rectOf(page.getByTestId('page'))).height).toBe(844);
@@ -163,6 +172,7 @@ test.describe('a page that scrolls with the window', () => {
     ).toBe(844);
 
     test.skip(browserName !== 'chromium', 'Touch through Chrome');
+
     const lift = await drag(page, 600, 740);
     await lift();
 
@@ -176,6 +186,7 @@ test.describe('a page that scrolls with the window', () => {
     browserName,
   }) => {
     test.skip(browserName !== 'chromium', 'Safari does not Tab to links');
+
     const bar = page.locator('header');
     const toolbar = page.getByTestId('page').locator('> div').last();
     const focused = page.locator('a:focus');
@@ -185,6 +196,7 @@ test.describe('a page that scrolls with the window', () => {
     for (let i = 0; i < 32; i++) {
       await page.keyboard.press('Tab');
       const { top } = await rectOf(toolbar);
+
       await expect
         .poll(async () => (await rectOf(focused)).bottom)
         .toBeLessThanOrEqual(top);
@@ -192,6 +204,7 @@ test.describe('a page that scrolls with the window', () => {
     for (let i = 0; i < 32; i++) {
       await page.keyboard.press('Shift+Tab');
       const { bottom } = await rectOf(bar);
+
       await expect
         .poll(async () => (await rectOf(focused)).top)
         .toBeGreaterThanOrEqual(bottom);
@@ -217,6 +230,7 @@ test.describe('a page that scrolls with the window', () => {
     const field = page.getByRole('textbox', { name: 'Reply' });
     await field.tap();
     await page.keyboard.type('Hello');
+
     await expect(field).toHaveValue('Hello');
   });
 });
@@ -228,6 +242,7 @@ for (const late of ['height and overflow', 'only overflow']) {
     await expectCleanHydration(page, '/mobile-page');
     const box = page.getByTestId('box');
     const top = () => box.evaluate((el) => el.scrollTop);
+
     const scrollDown = () =>
       box.evaluate((el) => el.scrollTo({ top: 400, behavior: 'instant' }));
     if (late === 'only overflow') {
@@ -242,6 +257,7 @@ for (const late of ['height and overflow', 'only overflow']) {
       el.style.overflow = 'auto';
     });
     await scrollDown();
+
     expect(await top()).toBe(400);
     await expect(page.getByTestId('page')).toHaveAttribute('data-title-gone');
 
@@ -253,15 +269,19 @@ for (const late of ['height and overflow', 'only overflow']) {
       });
     });
     await page.locator('header').tap();
+
     await expect.poll(top).toBe(0);
+
     if (await page.evaluate(() => 'onscrollend' in window)) {
       await expect(box).toHaveAttribute('data-ended-at-top');
     }
 
     await scrollDown();
+
     expect(await top()).toBe(400);
 
     await tapStatusBar(page);
+
     await expect.poll(top).toBe(0);
   });
 }
@@ -280,10 +300,12 @@ test('the bar is see-through with a blur, and can be solid', async ({
 
   await expectCleanHydration(page, '/mobile-page');
   const blurred = await look();
+
   expect(blurred.backdropFilter).toContain('blur(22px)');
   expect(blurred.backgroundColor).toContain('0.86');
 
   await expectCleanHydration(page, '/mobile-page/sheet');
+
   expect(await look()).toEqual({
     backgroundColor: 'rgb(255, 255, 255)',
     backdropFilter: 'none',
@@ -306,20 +328,26 @@ test('a tap on the status bar leaves the page under a sheet alone', async ({
     const button = page.getByRole('dialog').getByRole('button', {
       name: close,
     });
+
     await expect(button).toBeVisible();
+
     const before = await top();
 
     await tapStatusBar(page);
     // Longer than a smooth scroll needs to start.
     await page.waitForTimeout(300);
+
     expect(await top()).toBe(before);
 
     await button.tap();
+
     await expect(page.getByRole('dialog')).toBeHidden();
   }
 
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(300);
+
   await tapStatusBar(page);
+
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
 });
 
@@ -345,10 +373,12 @@ test.describe('content that scrolls itself', () => {
     expect(await fromEnd(page)).toBe(0);
 
     await page.getByRole('button', { name: 'Send' }).tap();
+
     await expect(page.getByText('Message 61')).toBeInViewport();
     expect(await fromEnd(page)).toBe(0);
 
     await page.getByRole('button', { name: 'Picture' }).tap();
+
     await expect(page.getByAltText('The beach')).toHaveJSProperty(
       'complete',
       true,
@@ -356,6 +386,7 @@ test.describe('content that scrolls itself', () => {
     await expect.poll(() => fromEnd(page)).toBe(0);
 
     await openKeyboard(page, 336);
+
     await expect.poll(() => fromEnd(page)).toBe(0);
     expect((await rectOf(page.getByRole('log'))).bottom).toBeLessThan(508);
     await expect(latest).toBeHidden();
@@ -369,21 +400,26 @@ test.describe('content that scrolls itself', () => {
     const top = () => log.evaluate((el) => el.scrollTop);
 
     await log.evaluate((el) => el.scrollBy(0, -200));
+
     await expect(latest).toBeVisible();
 
     const before = await top();
     await page.getByRole('button', { name: 'Send' }).tap();
+
     await expect(page.getByText('Message 61')).toBeAttached();
     expect(await top()).toBe(before);
 
     await latest.tap();
+
     await expect(latest).toBeHidden();
     await expect.poll(() => fromEnd(page)).toBe(0);
 
     await page.getByRole('button', { name: 'Send' }).tap();
+
     await expect(page.getByText('Message 62')).toBeInViewport();
 
     await page.getByRole('button', { name: 'Top' }).tap();
+
     await expect.poll(top).toBe(0);
     await expect(latest).toBeVisible();
   });
@@ -418,6 +454,7 @@ test.describe('content that scrolls itself', () => {
 
       await log.evaluate((el) => el.append('And one more'));
       await page.waitForTimeout(300);
+
       expect(await log.evaluate((el) => el.scrollTop)).toBe(0);
       await expect(page.getByRole('button', { name: 'Latest' })).toBeVisible();
     });
@@ -447,21 +484,25 @@ test.describe('content that scrolls itself', () => {
         );
       });
       await waitForFrames(page);
+
       expect(await fromEnd(page)).toBe(0);
 
       if (reads) {
         await log.evaluate((el) =>
           el.scrollTo({ top: 100, behavior: 'instant' }),
         );
+
         await expect(
           page.getByRole('button', { name: 'Latest' }),
         ).toBeVisible();
       }
 
       load();
+
       await expect
         .poll(() => page.getByAltText('Slow').evaluate((el) => el.clientHeight))
         .toBe(300);
+
       await waitForFrames(page);
 
       if (reads) {
@@ -492,6 +533,7 @@ test.describe('content that scrolls itself', () => {
         { remove, add },
       );
     await change(0, 200);
+
     await expect.poll(() => fromEnd(page)).toBe(0);
 
     // The browser can move up by itself, to keep what shows in place.
@@ -503,6 +545,7 @@ test.describe('content that scrolls itself', () => {
       [10, 10],
     ]) {
       await change(remove, add);
+
       await expect.poll(() => fromEnd(page)).toBe(0);
     }
 
@@ -519,12 +562,15 @@ test.describe('content that scrolls itself', () => {
         }
       }, hidden);
     await log.evaluate((el) => el.scrollTo({ top: 0, behavior: 'instant' }));
+
     await expect(latest).toBeVisible();
 
     await hide(true);
+
     await expect(latest).toBeHidden();
 
     await hide(false);
+
     await expect.poll(() => fromEnd(page)).toBe(0);
     await expect(latest).toBeHidden();
   });
@@ -545,19 +591,23 @@ test.describe('content that scrolls itself', () => {
     browserName,
   }) => {
     test.skip(browserName !== 'chromium', 'Touch through Chrome');
+
     const lift = await drag(page, 400, 425);
 
     const distance = await fromEnd(page);
+
     expect(distance).toBeGreaterThan(0);
     expect(distance).toBeLessThan(40);
 
     await page.evaluate(() => {
       document.querySelector('[role="log"]')!.append('One more line');
     });
+
     await expect.poll(() => fromEnd(page)).toBeGreaterThan(distance);
 
     // Still near the end, so it follows again.
     await lift();
+
     await expect.poll(() => fromEnd(page)).toBe(0);
   });
 });
@@ -583,6 +633,7 @@ test('content that scrolls itself keeps away from the notch', async ({
   const letter = page.getByRole('region', { name: 'Letter' });
 
   const first = await rectOf(mail.getByText('Line 1', { exact: true }));
+
   expect(first.left).toBe(50);
   // The notch is only on the outer side of each column.
   expect((await rectOf(letter)).left).toBe(422);
@@ -595,11 +646,13 @@ test('content that scrolls itself keeps away from the notch', async ({
   }
 
   const last = await rectOf(mail.getByText('Line 60'));
+
   expect(last.bottom).toBeCloseTo(390 - 36, 0);
 
   // The toolbar has the room, and not the content too.
   const toolbar = await rectOf(page.getByText('Answer'));
   const lastOverToolbar = await rectOf(letter.getByText('Line 60'));
+
   expect(Math.abs(lastOverToolbar.bottom - toolbar.top)).toBeLessThan(1);
   expect(toolbar.bottom).toBeCloseTo(390, 0);
 });
@@ -611,6 +664,7 @@ test('a hidden page is gone, and leaves the status bar to the other one', async 
   const mail = page.getByRole('region', { name: 'Mail' });
   const letter = page.locator('[aria-label="Letter"]');
   const top = (area: Locator) => area.evaluate((el) => el.scrollTop);
+
   const scrollDown = (area: Locator) =>
     area.evaluate((el) => el.scrollTo({ top: 250, behavior: 'instant' }));
   const toggle = page.getByRole('button', { name: 'Letter' });
@@ -622,20 +676,26 @@ test('a hidden page is gone, and leaves the status bar to the other one', async 
   await scrollDown(letter);
   await toggle.tap();
   await blur();
+
   await expect(letter).toBeHidden();
+
   await letter.evaluate((el) => (el as HTMLElement).focus());
+
   await expect(letter).not.toBeFocused();
 
   await tapStatusBar(page);
+
   await expect.poll(() => top(mail)).toBe(0);
 
   await toggle.tap();
   await blur();
+
   await expect(letter).toBeVisible();
 
   await scrollDown(mail);
   await scrollDown(letter);
   await tapStatusBar(page);
+
   await expect.poll(() => top(letter)).toBe(0);
   expect(await top(mail)).toBe(250);
 });
@@ -654,7 +714,9 @@ test.describe('in a stack that makes room for the keyboard', () => {
 
     // The keyboard comes over the field.
     await field.focus();
+
     expect((await rectOf(field)).bottom).toBeGreaterThan(508);
+
     await openKeyboard(page, 336);
     await waitForFrames(page);
 
@@ -668,6 +730,7 @@ test.describe('in a stack that makes room for the keyboard', () => {
 
     await openKeyboard(page, 0);
     await waitForFrames(page);
+
     expect((await rectOf(toolbar)).bottom).toBeCloseTo(844, 0);
   });
 
@@ -678,11 +741,13 @@ test.describe('in a stack that makes room for the keyboard', () => {
       if (name === 'the chat') {
         await page.getByRole('button', { name: 'Chat' }).tap();
         const log = page.getByRole('log');
+
         await expect.poll(async () => (await rectOf(log)).left).toBe(0);
       }
       if (name === 'turned on later') {
         await page.getByRole('button', { name: 'Turn off' }).tap();
         await page.getByRole('button', { name: 'Turn on' }).tap();
+
         await expect(
           page.getByRole('button', { name: 'Turn off' }),
         ).toBeVisible();
@@ -704,14 +769,17 @@ test.describe('in a stack that makes room for the keyboard', () => {
 
       await openKeyboard(page, 336);
       await waitForFrames(page);
+
       expect(await bottomOfToolbar()).toBe(508);
 
       await openKeyboard(page, 336, 1, 100);
       await waitForFrames(page);
+
       expect(await bottomOfToolbar()).toBe(608);
 
       await openKeyboard(page, 336);
       await waitForFrames(page);
+
       expect(await bottomOfToolbar()).toBe(508);
     });
   }
@@ -727,6 +795,7 @@ test.describe('in a stack that makes room for the keyboard', () => {
     await page.getByRole('button', { name: 'Chat' }).tap();
     const log = page.getByRole('log');
     const field = page.getByRole('textbox', { name: 'Message' });
+
     await expect.poll(async () => (await rectOf(log)).left).toBe(0);
 
     const bar = page.locator('header').last();
@@ -755,7 +824,9 @@ test.describe('in a stack that makes room for the keyboard', () => {
     await page.getByRole('button', { name: 'Chat' }).tap();
     const log = page.getByRole('log');
     const field = page.getByRole('textbox', { name: 'Message' });
+
     await expect.poll(async () => (await rectOf(log)).left).toBe(0);
+
     const before = await rectOf(log);
 
     await field.focus();
@@ -763,6 +834,7 @@ test.describe('in a stack that makes room for the keyboard', () => {
     await waitForFrames(page);
 
     const after = await rectOf(log);
+
     expect(after.top).toBeCloseTo(before.top, 0);
     expect(before.bottom - after.bottom).toBeCloseTo(336, 0);
     expect((await rectOf(field)).bottom).toBeLessThanOrEqual(508);
@@ -773,8 +845,10 @@ test.describe('in a stack that makes room for the keyboard', () => {
     browserName,
   }) => {
     test.skip(browserName !== 'chromium', 'Touch through Chrome');
+
     await page.getByRole('button', { name: 'Chat' }).tap();
     const log = page.getByRole('log');
+
     await expect.poll(async () => (await rectOf(log)).left).toBe(0);
 
     const cdp = await page.context().newCDPSession(page);
@@ -798,6 +872,7 @@ test.describe('in a stack that makes room for the keyboard', () => {
 test.describe('with a FloatingBar and a FloatingButton', () => {
   const bar = (page: Page) => page.getByTestId('bar');
   const button = (page: Page) => page.getByRole('button', { name: 'New note' });
+
   // Polls, as the page can scroll smoothly, with the bar in place all the way.
   const expectOverBar = (page: Page) =>
     expect
@@ -820,7 +895,9 @@ test.describe('with a FloatingBar and a FloatingButton', () => {
       await expect
         .poll(async () => Math.round((await rectOf(bar(page))).bottom))
         .toBe(844 - 29);
+
       const { bottom, right } = await rectOf(button(page));
+
       expect(Math.round(bottom)).toBe(844 - 29);
       expect(Math.round(right)).toBe(390 - 16);
       expect(Math.round((await rectOf(bar(page))).left)).toBe(16);
@@ -834,8 +911,11 @@ test.describe('with a FloatingBar and a FloatingButton', () => {
     await expectOverBar(page);
 
     await page.getByRole('button', { name: 'Shorter' }).tap();
+
     await expect(last).toHaveCount(0);
+
     await expectInPlace();
+
     expect(
       await page.evaluate(() => document.documentElement.scrollHeight),
     ).toBe(844);
@@ -873,8 +953,11 @@ test.describe('with a FloatingBar and a FloatingButton', () => {
     await expectOverBar(page);
 
     await page.getByRole('button', { name: 'Shorter' }).tap();
+
     await expect(last).toHaveCount(0);
+
     await expectInPlace();
+
     expect(
       await page.evaluate(() => document.documentElement.scrollHeight),
     ).toBe(844);
@@ -886,8 +969,10 @@ test.describe('with a FloatingBar and a FloatingButton', () => {
       browserName,
     }) => {
       test.skip(browserName !== 'chromium', 'Safari does not Tab to links');
+
       if (hasToolbar) {
         await page.getByRole('button', { name: 'Toolbar' }).tap();
+
         await expect(
           page.getByRole('button', { name: 'Send all' }),
         ).toBeVisible();
@@ -903,6 +988,7 @@ test.describe('with a FloatingBar and a FloatingButton', () => {
     for (let i = 0; i < 32; i++) {
       await page.keyboard.press('Tab');
       const { top } = await rectOf(bar(page));
+
       await expect
         .poll(async () => (await rectOf(focused)).bottom)
         .toBeLessThanOrEqual(top);
@@ -933,6 +1019,7 @@ test('a FloatingBar in a list over the toolbar is at the bottom of the list', as
 
   // At the end, where the last row is clear of it.
   const last = page.getByRole('button', { name: 'Older notes' });
+
   expect((await rectOf(last)).bottom).toBeLessThan(
     (await rectOf(page.getByTestId('bar'))).top,
   );
@@ -941,6 +1028,7 @@ test('a FloatingBar in a list over the toolbar is at the bottom of the list', as
   // toolbar too.
   await page.keyboard.press('Tab');
   await last.focus();
+
   await expect(last).toHaveCSS('scroll-margin-bottom', '104px');
 });
 
@@ -968,26 +1056,31 @@ test('the Latest button shows when the user has scrolled up, and goes to the end
   await expect(latest).toBeHidden();
 
   await log.evaluate((el) => el.scrollTo({ top: 200, behavior: 'instant' }));
+
   await expect(latest).toBeVisible();
 
   // Over the messages, and right over the field.
   const button = await rectOf(latest);
   const field = await rectOf(page.getByRole('textbox', { name: 'Message' }));
+
   expect(button.bottom).toBeLessThan(field.top);
   expect(field.top - button.bottom).toBeLessThan(40);
 
   // A new message does not move a user who reads.
   await page.getByRole('button', { name: 'Get one' }).tap();
+
   await expect(page.getByText('Message 61')).toBeAttached();
   expect(await log.evaluate((el) => el.scrollTop)).toBe(200);
   await expect(latest).toBeVisible();
 
   await latest.tap();
+
   await expect.poll(fromEnd).toBe(0);
   await expect(latest).toBeHidden();
 
   // At the end again, so it follows.
   await page.getByRole('button', { name: 'Get one' }).tap();
+
   await expect(page.getByText('Message 62')).toBeInViewport();
   await expect.poll(fromEnd).toBe(0);
 });

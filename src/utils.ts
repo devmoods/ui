@@ -26,6 +26,7 @@ const toKebabCase = (value: string) => decamelize(value, '-');
 
 type LeafValue = string | number | boolean;
 
+// oxlint-disable-next-line typescript/no-explicit-any -- `unknown` does not take an interface
 export function flatten<T extends Record<string, any>>(
   obj: Record<string, T | LeafValue>,
   parentPath: string[] = [],
@@ -55,7 +56,7 @@ export type PropertyAccessorProxy<T, U = unknown> = {
 
 function propertyAccessorProxy<T extends object, U = unknown>(
   object: T,
-  fn: (path: string[], value: any) => U,
+  fn: (path: string[], value: unknown) => U,
   path: string[] = [],
 ): PropertyAccessorProxy<T, U> {
   return new Proxy(object, {
@@ -100,6 +101,7 @@ export class CssCustomProperty<T = string> {
   }
 }
 
+// oxlint-disable-next-line typescript/no-explicit-any -- a component with any props
 export type As<Props = any> = ElementType<Props>;
 
 export type PropsWithAs<Props, Type extends As> = Props &
@@ -131,18 +133,19 @@ export type AssignableRef<ValueType> =
     }['bivarianceHack']
   | RefObject<ValueType | null>;
 
+// oxlint-disable-next-line typescript/no-explicit-any -- public default, a ref to anything
 export function assignRef<RefValueType = any>(
   ref: AssignableRef<RefValueType> | null | undefined,
-  value: any,
+  value: unknown,
 ) {
   if (ref == null) {
     return;
   }
   if (typeof ref === 'function') {
-    ref(value);
+    ref(value as RefValueType);
   } else {
     try {
-      ref.current = value;
+      ref.current = value as RefValueType;
     } catch {
       throw new Error(`Cannot assign value "${value}" to ref "${ref}"`);
     }
@@ -165,6 +168,7 @@ function runAll(cleanups: (() => void)[]) {
   }
 }
 
+// oxlint-disable-next-line typescript/no-explicit-any -- public default, a ref to anything
 export function useForkedRef<RefValueType = any>(
   ...refs: (AssignableRef<RefValueType> | null | undefined)[]
 ) {
@@ -182,6 +186,7 @@ export function useForkedRef<RefValueType = any>(
     // elements at once. A call with null detaches the last attach, for code
     // that calls refs the old way. After a ref threw, React calls with null,
     // but nothing is set any more.
+    // oxlint-disable-next-line typescript/no-explicit-any -- the result fits the `ref` of any element
     return (node: any) => {
       if (node == null) {
         const run = latest;
@@ -296,6 +301,7 @@ export function toArray<T>(value: T | T[] | null): T[] {
   return [value];
 }
 
+// oxlint-disable-next-line typescript/no-explicit-any -- `unknown` does not take an interface
 export function indexByKey<T extends Record<string, any>>(
   collection: Iterable<T>,
   key: keyof T,

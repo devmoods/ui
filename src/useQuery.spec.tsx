@@ -649,10 +649,12 @@ test('useQuery returns the new object when it can hide a change', async () => {
     done,
     toString: () => 'Import',
   });
+
   const plainWithValue = (done: boolean) => ({ done, valueOf: () => 1 });
 
   // The built-in part is equal each time. Only the private field differs.
   const extendBuiltIn = (
+    // oxlint-disable-next-line typescript/no-explicit-any -- TypeScript wants `any[]` in a class to extend
     BuiltIn: new (...args: any[]) => object,
     ...args: unknown[]
   ) => {

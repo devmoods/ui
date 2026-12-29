@@ -195,6 +195,7 @@ function isAtEdge(element: Element, edge: Edge) {
 // Not `body`: Ariakit makes it fixed on iOS to lock the page.
 function isFixed(element: Element) {
   let ancestor: Element | null = element;
+
   while (ancestor && ancestor !== document.body) {
     if (['fixed', 'sticky'].includes(getComputedStyle(ancestor).position)) {
       return true;
@@ -305,6 +306,7 @@ function observePage() {
 // replaced with one of them. A theme switch changes `html`.
 function observeSource(source: Element | undefined) {
   let element: Element | null = source ?? document.body;
+
   for (; element; element = element.parentElement) {
     pageObserver?.observe(element, { attributes: true, childList: true });
   }
@@ -334,6 +336,7 @@ function updateSources() {
   }
 
   const found = findSources(gone);
+
   for (const edge of gone) {
     if (found[edge]) {
       sources[edge] = found[edge];
@@ -452,6 +455,7 @@ function getColor(edge: Edge, backdrops: HTMLElement[]) {
 
   for (const backdrop of backdrops) {
     const { backgroundColor, opacity } = getComputedStyle(backdrop);
+
     // The popup is on top of the dimmed page, and can be see-through too.
     for (const fill of [backgroundColor, getPopupColor(edge, backdrop)]) {
       if (isVisible(fill)) {
@@ -491,6 +495,7 @@ function getPopupColor(edge: Edge, backdrop: HTMLElement) {
   // Where it is without `transform`, so not where it slides or is swiped.
   // The Picker has it in a wrapper that is placed on the screen.
   let top = 0;
+
   for (
     let element: Element | null = popup;
     element instanceof HTMLElement;

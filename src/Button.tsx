@@ -192,17 +192,17 @@ export function useButtonStyles({
   return {
     style: {
       ...(color && {
-        ['--Button-color' as any]: color,
-        ['--Button-hoverColor' as any]: adjustColor(color, 20),
-        ['--Button-activeColor' as any]: adjustColor(color, -20),
+        ['--Button-color' as string]: color,
+        ['--Button-hoverColor' as string]: adjustColor(color, 20),
+        ['--Button-activeColor' as string]: adjustColor(color, -20),
       }),
       // A responsive size is CSS, so it is right in the server HTML too.
       ...(Array.isArray(size) && {
-        ['--Button-padding' as any]: responsiveCss(
+        ['--Button-padding' as string]: responsiveCss(
           size,
           (x) => `var(--Button-padding-${x})`,
         ),
-        ['--Button-height' as any]: responsiveCss(
+        ['--Button-height' as string]: responsiveCss(
           size,
           (x) => `var(--Button-height-${x})`,
         ),

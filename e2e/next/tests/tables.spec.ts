@@ -50,6 +50,7 @@ test('Try again in the Orders example keeps its place and focus until the orders
   const place = await button.boundingBox();
 
   await page.keyboard.press('Enter');
+
   await expect.poll(() => requests.length).toBe(1);
 
   await expect(button).toHaveAttribute('aria-disabled', 'true');
@@ -63,7 +64,9 @@ test('Try again in the Orders example keeps its place and focus until the orders
   expect(await button.boundingBox()).toEqual(place);
 
   await page.keyboard.press('Enter');
+
   await expect.poll(() => requests.length).toBe(2);
+
   await requests[1].continue();
 
   await expect(page.getByRole('cell', { name: 'Kari Nordmann' })).toBeVisible();

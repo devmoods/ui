@@ -35,6 +35,7 @@ test('Back, Forward and a reload keep the pages and their state', async ({
 
   await page.goBack();
   await expectPages(page, '#item/a');
+
   await expect(taps(page, '#item/a')).toHaveText('Taps 1');
 
   await page.goForward();
@@ -66,6 +67,7 @@ test('a link has the pages above it, and Back goes through them', async ({
     await Promise.all([back(), back()]);
   });
   await expectPages(page, '#item/a', '#item/a/b');
+
   // The page that was under it, and not a new one.
   await expect(under).toHaveAttribute('data-same', 'yes');
 
@@ -75,6 +77,7 @@ test('a link has the pages above it, and Back goes through them', async ({
   await page.evaluate(() => window.stackHistory!.back());
   await page.evaluate(() => window.stackHistory!.back());
   await expectPages(page);
+
   expect(await page.evaluate(() => window.history.length)).toBe(length);
 });
 
@@ -104,6 +107,7 @@ test('a quick Back turned around by Forward slides back in', async ({
   await open(page, '#item/a');
   await taps(page, '#item/a').click();
   const top = page.getByTestId('stack').locator(':scope > :last-child');
+
   await expect(top).not.toHaveAttribute('data-slide');
 
   // Slow slides, so the test does not depend on speed.
@@ -112,7 +116,9 @@ test('a quick Back turned around by Forward slides back in', async ({
       '[data-slide], [data-along] { transition-duration: 60s !important }',
   });
   await page.evaluate(() => window.history.back());
+
   await expect(top).toHaveAttribute('data-slide', 'pop');
+
   // Turned around at once, it would only have a moment left.
   await page.getByTestId('stack').evaluate((el) => {
     for (const slide of el.getAnimations({ subtree: true })) {
@@ -178,6 +184,7 @@ test('Forward shows the page that Back goes to, when it was replaced', async ({
 
   await back(page);
   await expectPages(page, '#item/x');
+
   await expect(under).toHaveAttribute('data-same', 'yes');
 });
 
@@ -205,6 +212,7 @@ test('Back works at the oldest entry the browser has kept', async ({
 }) => {
   // WebKit throws at 100 new entries in 10 seconds, before it drops any.
   test.skip(browserName !== 'chromium', 'Others keep more entries.');
+
   await expectCleanHydration(page, '/stack-history');
   const kept = await page.evaluate(() => {
     for (let i = 1; i <= 52; i++) {
@@ -212,6 +220,7 @@ test('Back works at the oldest entry the browser has kept', async ({
     }
     return window.history.length;
   });
+
   expect(kept).toBe(50);
 
   await page.evaluate(() => window.history.go(1 - window.history.length));
@@ -247,6 +256,7 @@ test('an app on the home screen of an iPhone has all pages in one entry', async 
   const entriesInBrowser = () => app.evaluate(() => window.history.length);
 
   await expectPages(app);
+
   await expect(swipeBack).toHaveAttribute('data-swipe-back', 'true');
 
   await open(app, '#item/a');
@@ -259,6 +269,7 @@ test('an app on the home screen of an iPhone has all pages in one entry', async 
 
   await back(app);
   await expectPages(app, '#item/b', '#item/b/c');
+
   expect(await entriesInBrowser()).toBe(1);
   await expect(swipeBack).toHaveAttribute('data-swipe-back', 'true');
 
@@ -269,11 +280,13 @@ test('an app on the home screen of an iPhone has all pages in one entry', async 
     });
   await openPlainLink();
   await expectPages(app, '#item/link');
+
   await expect(swipeBack).toHaveAttribute('data-swipe-back', 'false');
 
   // Not `goBack`: Firefox skips the entries that no click made.
   await app.evaluate(() => window.history.back());
   await expectPages(app, '#item/b', '#item/b/c');
+
   await expect(swipeBack).toHaveAttribute('data-swipe-back', 'true');
 
   // A page over a plain link gets its own entry, as in a tab. The test does not
@@ -282,5 +295,6 @@ test('an app on the home screen of an iPhone has all pages in one entry', async 
   await expectPages(app, '#item/link');
   await open(app, '#item/e');
   await expectPages(app, '#item/link', '#item/e');
+
   expect(await entriesInBrowser()).toBe(3);
 });

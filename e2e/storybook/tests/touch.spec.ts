@@ -514,8 +514,10 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     );
     const sheet = page.getByRole('dialog', { name: /^Line 4/ });
     const height = () => sheet.evaluate((el) => el.clientHeight);
+
     const scrollTop = () =>
       sheet.evaluate((el) => el.querySelector('section')!.scrollTop);
+
     // Set by a drag, and removed when it has settled.
     const settled = async () => {
       await expect(sheet).toHaveJSProperty('style.height', '');
@@ -532,7 +534,9 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     await finger.drag({ x: 200, y: 800 }, { x: 200, y: 500 });
 
     await expect.poll(height).toBeGreaterThan(800);
+
     await settled();
+
     expect(await scrollTop()).toBe(0);
 
     await finger.drag({ x: 200, y: 800 }, { x: 200, y: 600 });
@@ -549,6 +553,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
     await finger.drag({ x: 200, y: 300 }, { x: 200, y: 600 });
 
     await expect.poll(height).toBeCloseTo(422, -1);
+
     await settled();
 
     await finger.drag({ x: 200, y: 450 }, { x: 200, y: 700 });
@@ -624,6 +629,7 @@ test('a mouse drags the handle of a sheet up and down, and a click works too', a
   const sheet = page.getByRole('dialog', { name: /^Line 4/ });
   const handle = sheet.getByRole('button', { name: 'Full height' });
   const height = async () => (await sheet.boundingBox())!.height;
+
   await expect
     .poll(async () => (await sheet.boundingBox())!.y)
     .toBeCloseTo(422, -1);
@@ -672,6 +678,7 @@ for (const [from, title, label, text] of [
       from === 'a menu'
         ? page.getByRole('menuitem', { name: 'Rename' })
         : page.getByRole('button', { name: 'Rename album' });
+
     await expect(trigger).toBeVisible();
 
     // The last listener for the tap. iOS opens the keyboard only for a field
@@ -698,6 +705,7 @@ for (const [from, title, label, text] of [
 
     await expect(dialog).toBeHidden();
     await expect(page.getByText('is called “Fjelltur”.')).toBeVisible();
+
     if (from === 'a menu') {
       await expect(menu).toBeFocused();
     }
@@ -708,6 +716,7 @@ test('the app can set the room for the home indicator in every sheet', async ({
   page,
 }) => {
   const finger = await fingers(page, 34);
+
   for (const [path, role, name] of [
     ['Modal', 'button', 'Show stops'],
     ['Picker', 'combobox', 'Fruit'],
@@ -1285,6 +1294,7 @@ for (const dir of ['ltr', 'rtl', 'CSS rtl']) {
       const box = (await editor.boundingBox())!;
       return ((box.x - origin.x) / box.width) * (dir === 'ltr' ? 1 : -1);
     };
+
     // The list goes 30% to the side while the editor comes in, on the same
     // curve, and gets darker.
     const expectListAlong = async (entered: number) => {
@@ -1306,7 +1316,9 @@ for (const dir of ['ltr', 'rtl', 'CSS rtl']) {
 
     expect(entering).toBeGreaterThan(0);
     expect(entering).toBeLessThan(1);
+
     await expectListAlong(1 - entering);
+
     await expect(list.locator(':scope > [tabindex]')).toHaveJSProperty(
       'inert',
       true,
@@ -1324,6 +1336,7 @@ for (const dir of ['ltr', 'rtl', 'CSS rtl']) {
     );
     expect(await offset()).toBeGreaterThan(entering);
     expect(await offset()).toBeLessThan(1);
+
     await expectListAlong(1 - (await offset()));
 
     // Reopen before the old pop finishes, then cancel a fresh pop.
@@ -2452,6 +2465,7 @@ async function pressAndRead(page: Page, target: Locator) {
       'transitionrun',
       () => {
         const animations = element.getAnimations();
+
         for (const animation of animations) {
           animation.pause();
           animation.effect!.updateTiming({ duration: 0 });

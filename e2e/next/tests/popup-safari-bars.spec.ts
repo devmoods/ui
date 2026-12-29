@@ -27,6 +27,7 @@ const edges = (page: Page) =>
     const dimBars = document.querySelectorAll<HTMLElement>('[data-safari-dim]');
     // A popup on top of a popup makes them inert.
     const inert = [...dimBars].map((bar) => bar.inert);
+
     for (const bar of dimBars) {
       bar.style.pointerEvents = 'auto';
       bar.inert = false;
@@ -37,6 +38,7 @@ const edges = (page: Page) =>
       .getContext('2d', { willReadFrequently: true })!;
     const found = [4, innerHeight - 4].map((y) => {
       let element = document.elementFromPoint(innerWidth / 2, y);
+
       while (
         element &&
         !['fixed', 'sticky'].includes(getComputedStyle(element).position)
@@ -150,6 +152,7 @@ async function closeInSteps(page: Page, parts: number[]) {
     const animation = await fade;
 
     const steps = [];
+
     for (const fraction of fractions) {
       const moved = new Promise<void>((resolve) => {
         onMove = resolve;
@@ -318,9 +321,11 @@ test.describe('in WebKit', () => {
     const { steps, display } = await closeInSteps(page, [0.04, 0.12, 0.24, 1]);
 
     const blues = [];
+
     for (const step of steps) {
       blues.push((await toRgb(page, step.top))[2]);
     }
+
     // From the dimmed header to the header.
     expect(blues).toEqual([...blues].sort((a, b) => a - b));
     expect(new Set(blues).size).toBe(4);
@@ -333,6 +338,7 @@ test.describe('in WebKit', () => {
     // Safari looks again when the bars go. The backdrop must be gone too, or
     // Safari does not find the header.
     expect(display).toBe('none');
+
     await expectNoBars(page);
   });
 
@@ -354,10 +360,13 @@ test.describe('in WebKit', () => {
 
     // The sheet and the dimming fade to the page together.
     const { opacity, bottom } = steps[0];
+
     expect(opacity).toBeGreaterThan(0.1);
     expect(opacity).toBeLessThan(0.9);
+
     const dim = 255 * (1 - 0.4 * opacity);
     const [red, green] = await toRgb(page, bottom);
+
     expect(Math.abs(red - dim * (1 - 0.5 * opacity))).toBeLessThan(2);
     expect(
       Math.abs(green - (dim * (1 - 0.5 * opacity) + 128 * 0.5 * opacity)),
@@ -488,6 +497,7 @@ test.describe('in WebKit', () => {
       .toEqual(await toRgb(page, dimmed(HEADER)));
 
     await page.keyboard.press('Escape');
+
     await expect(bars(page)).toHaveCount(0);
 
     // Now at the top, with a sheet at the bottom.
@@ -591,17 +601,20 @@ test.describe('in WebKit', () => {
 
       // Locked, and still right when the page has stopped changing.
       await settle(page);
+
       expect(
         await page.evaluate(() => {
           const { position: lock, top } = document.body.style;
           return { lock, top };
         }),
       ).toEqual({ lock: 'fixed', top: '-300px' });
+
       await expectEdges(page, dimmed(HEADER), POPUP);
 
       await page.keyboard.press('Escape');
 
       await expectNoBars(page);
+
       expect(await page.evaluate(() => window.scrollY)).toBe(300);
     });
   }
@@ -646,6 +659,7 @@ test.describe('in WebKit', () => {
     await page.getByRole('button', { name: 'Menu' }).first().click();
 
     const menu = page.locator('[data-safari-bar="top"]');
+
     await expect
       .poll(() =>
         menu.evaluate((bar) =>
@@ -681,6 +695,7 @@ test.describe('in WebKit', () => {
     await open(page, 'Delete in dialog');
 
     await expectEdges(page, dimmed(PAGE), dimmed(PAGE));
+
     expect(
       await bars(page).evaluateAll((elements) =>
         elements.every((element) => element.closest('dialog')),
@@ -693,6 +708,7 @@ test.describe('in WebKit', () => {
   }) => {
     const expectColors = async (top: string, bottom: string) => {
       const expected = [await toRgb(page, top), await toRgb(page, bottom)];
+
       await expect
         .poll(async () => {
           const colors = await bars(page).evaluateAll((elements) =>

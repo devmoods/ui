@@ -89,7 +89,13 @@ interface DropdownMenuTokens {
 
 // An app can have tokens of its own under a name from before it had a
 // meaning here. They can be anything, also an interface or one value.
+// oxlint-disable-next-line typescript/no-empty-object-type -- `{}` is any value here
 type OwnTokens = {} | null;
+
+// Tokens in a form this file does not know. An app can put anything there, so
+// check the type of a value before you use it.
+// oxlint-disable-next-line typescript/no-explicit-any -- tokens in tokens would need a cast at each step
+type LooseTokens = Record<string, any>;
 
 export interface ThemeColorScale {
   '05'?: string;
@@ -312,7 +318,10 @@ type ThemeOptionKey =
 type DefinitionValue<
   Definition,
   Key extends PropertyKey,
-> = Key extends keyof Definition ? NonNullable<Definition[Key]> : {};
+> = Key extends keyof Definition
+  ? NonNullable<Definition[Key]>
+  : // oxlint-disable-next-line typescript/no-empty-object-type -- a group with no tokens
+    {};
 
 // The type of what `withZeroUnitKeys` gives back: `0` and `'0'` become
 // `'0px'` in the given keys.
@@ -489,8 +498,8 @@ function convertDarkModeValue(
  * with the name of a color.
  */
 function darkenMenu(
-  light: { tokens: Record<string, any> },
-  dark: { tokens: Record<string, any> },
+  light: { tokens: LooseTokens },
+  dark: { tokens: LooseTokens },
   surface: string,
 ) {
   const { dropdownMenu: menu } = light.tokens;
@@ -591,8 +600,8 @@ export function convertToDarkTheme(theme: ThemeWithOptionalSelection): Theme {
     (darkTheme.tokens as { segmentedControl?: unknown }).segmentedControl =
       JSON.parse(JSON.stringify(segmentedControl), convert(true));
   }
-  const colors: Record<string, any> = darkTheme.tokens.colors;
-  const lightColors: Record<string, any> = theme.tokens.colors;
+  const colors: LooseTokens = darkTheme.tokens.colors;
+  const lightColors: LooseTokens = theme.tokens.colors;
   darkenNeutrals(colors, lightColors);
   liftFieldsOffSurface(colors, lightColors);
 
@@ -851,10 +860,7 @@ function darkNeutral(rgba: RGBA) {
  * bright, under text that turns light. A color in the middle is still in the
  * middle when it is flipped, so it gets darker too.
  */
-function darkenNeutrals(
-  colors: Record<string, any>,
-  lightColors: Record<string, any>,
-) {
+function darkenNeutrals(colors: LooseTokens, lightColors: LooseTokens) {
   const lightSurface = parseSurfaceColor(String(lightColors.surface));
   if (lightSurface != null) {
     const flipped = isAccent(lightSurface)
@@ -918,10 +924,7 @@ function darkenNeutrals(
  * lighter than the dark surface, like in a theme made with a dark surface.
  * Otherwise a field inside a card looks like a hole.
  */
-function liftFieldsOffSurface(
-  colors: Record<string, any>,
-  lightColors: Record<string, any>,
-) {
+function liftFieldsOffSurface(colors: LooseTokens, lightColors: LooseTokens) {
   const lightSurface = parseCssColor(String(lightColors.surface));
   const surface = parseCssColor(String(colors.surface));
   if (lightSurface == null || surface == null || surface[3] < 1) {

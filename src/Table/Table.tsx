@@ -291,7 +291,7 @@ type RowIdField<T> = Extract<
 
 // `T`, but TypeScript does not take a type parameter from it. Like
 // `NoInfer`, which TypeScript before 5.4 does not have.
-type NotInferred<T> = [T][T extends any ? 0 : never];
+type NotInferred<T> = [T][T extends unknown ? 0 : never];
 
 export interface SmartTableProps<
   T extends object,
@@ -404,8 +404,8 @@ function useColumns<T extends object>(
     return Object.keys(item).map((key) => ({
       id: key,
       header: key,
-      renderCell: (row) => String((row as any)[key]),
-      sort: (row) => (row as any)[key],
+      renderCell: (row) => String((row as Record<string, unknown>)[key]),
+      sort: (row) => (row as Record<string, unknown>)[key],
     }));
   }, [columns, item]);
 }
@@ -515,7 +515,7 @@ function useSearchedItems<T extends object>(
   }, [items, columns, search, caseLocale, cache]);
 }
 
-const columnWidth = (column: SmartTableDefinition<any>) =>
+const columnWidth = (column: { width?: number }) =>
   column.width != null ? `${column.width}%` : undefined;
 
 // A checkbox of the table's own. A `CheckboxGroup` around the table is for
@@ -575,7 +575,8 @@ export function SmartTable<T extends object>({
   isPending,
   layout,
   ...tableProps
-  // `any`, so the signatures above fit it. The ids are texts and numbers.
+  // The ids are texts and numbers.
+  // oxlint-disable-next-line typescript/no-explicit-any -- so the signatures above fit it
 }: SmartTableProps<T, any>) {
   type Id = string | number;
   const t = useText();
@@ -738,7 +739,10 @@ export function SmartTable<T extends object>({
               <th
                 key={column.id}
                 {...thProps}
-                {...getThProps(column.id as any, column.header)}
+                {...getThProps(
+                  column.id as Exclude<keyof T, symbol>,
+                  column.header,
+                )}
               />
             );
           })}

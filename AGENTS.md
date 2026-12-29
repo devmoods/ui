@@ -357,6 +357,8 @@ Check all of them when you change exports or the build.
 - Put a blank line between setup, each action and its checks, also in browser
   tests. Do the same in code: between steps, and between helper functions
   inside a function.
+  Lint checks some of this, and `pnpm lint --fix` adds those lines. It
+  also fixes other rules, and that changes code, so look at the diff.
 - Pick test data where the wrong code gives another result. A sort test on
   a column id that is also a row field passes without the column's own
   getter: use a computed id or `sort: (row) => -row.price`.
@@ -449,6 +451,8 @@ Before each commit:
 
 1. `pnpm format`
 2. `pnpm lint` and `npx tsc --noEmit -p .`
+   `any` and `{}` are lint errors. Use a real type or `unknown`. When that
+   breaks an app or the types, turn the rule off on that line and say why.
 3. `pnpm test --run`. Check the exit code, not just the output. Only
    commit when it passes and prints no warnings (see Testing).
 4. `pnpm check:docs` when you change public APIs or `llms.txt`.

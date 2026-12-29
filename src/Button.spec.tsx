@@ -87,9 +87,7 @@ test('<Button /> color', () => {
 
   const element = screen.getByRole('button');
 
-  expect(element.style.getPropertyValue('--Button-color' as any)).toEqual(
-    '#ff0000',
-  );
+  expect(element.style.getPropertyValue('--Button-color')).toEqual('#ff0000');
   expect(element.style.getPropertyValue('--Button-hoverColor')).toEqual(
     '#ff1414',
   );

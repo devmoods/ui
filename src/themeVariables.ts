@@ -7,11 +7,12 @@ import { flatten } from './utils';
  * not take the active text color of the theme around it.
  */
 export function getThemeVariables(
+  // oxlint-disable-next-line typescript/no-explicit-any -- `unknown` does not take an interface
   theme: Pick<Theme, 'tokens'> | { tokens: Record<string, any> },
 ): Record<string, string | number | boolean> {
   const variables: Record<string, string | number | boolean> =
     Object.fromEntries(
-      Object.entries(flatten(theme.tokens as any)).filter(
+      Object.entries(flatten(theme.tokens as Record<string, object>)).filter(
         ([, token]) => token != null,
       ),
     );

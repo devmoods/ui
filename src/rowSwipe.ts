@@ -135,12 +135,14 @@ export function swallowClick(doc: Document) {
     clearTimeout(timer);
     listeners.abort();
   };
+
   const swallow = (event: MouseEvent) => {
     if (event.detail > 0 || event.type === 'contextmenu') {
       event.preventDefault();
       event.stopPropagation();
     }
   };
+
   const release = () => {
     clearTimeout(timer);
     timer = setTimeout(stop, CLICK_AFTER_RELEASE);

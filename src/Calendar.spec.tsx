@@ -45,7 +45,9 @@ test.each(['day', 'range'])(
     // The limits compare days, even when the times are in reverse order.
     rerender(calendar(new Date(2026, 9, 20, 8)));
     const available = screen.getByText('20');
+
     expect(available.tabIndex).toBe(0);
+
     await user.click(available);
 
     expect(onChange).toHaveBeenCalledOnce();
@@ -73,6 +75,7 @@ test.each(['day', 'range'])(
     rerender(calendar(new Date(2026, 10, 1), new Date(2026, 11, 31)));
 
     const november = screen.getByText('17');
+
     expect(november).toBeEnabled();
 
     await user.tab();
@@ -82,6 +85,7 @@ test.each(['day', 'range'])(
     await user.keyboard('{Enter}');
 
     const picked = new Date(2026, 10, 17);
+
     expect(onChange).toHaveBeenCalledWith(
       kind === 'day' ? picked : { start: value, end: picked },
     );
@@ -113,11 +117,13 @@ test.each(['day', 'range'])(
     await user.keyboard('{Enter}');
 
     const picked = new Date(2026, 9, 23);
+
     expect(props.onChange).toHaveBeenCalledWith(
       kind === 'day' ? picked : { start: value, end: picked },
     );
 
     await user.keyboard('{ArrowRight}');
+
     expect(screen.getByText('24')).toHaveFocus();
   },
 );

@@ -107,6 +107,7 @@ describe.each(guides)('$title', ({ slug, title }) => {
     ];
 
     expect(controls).not.toHaveLength(0);
+
     for (const control of controls) {
       expect(control).toHaveAccessibleName();
     }
@@ -306,6 +307,7 @@ describe('the product', () => {
 
   test('never saves an answer under another id', async () => {
     const pending = () => new Promise<Product>(() => {});
+
     const getProduct = (id: string) =>
       id === 'cup' ? Promise.resolve(cup) : pending();
     const { rerender, unmount } = render(

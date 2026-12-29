@@ -153,6 +153,7 @@ test('what is on the page follows the machine to a new time zone', async ({
   browserName,
 }) => {
   test.skip(browserName !== 'chromium', 'only Chromium can change the zone');
+
   // Not the zone of the config, as Playwright holds on to it.
   const context = await browser.newContext({ timezoneId: undefined });
   const page = await context.newPage();
