@@ -91,6 +91,11 @@ test.each<[string, Phone, boolean]>([
     { keyboard: 300, moved: 300, countsFromSeen: true, top: -300 },
     false,
   ],
+  [
+    'a stack further down on a page that the keyboard has moved in iOS',
+    { keyboard: 300, moved: 300, countsFromSeen: true, top: 300 },
+    false,
+  ],
   ['an iPad on its side, with its status bar', { size: [844, 366] }, true],
   ['a browser tab', { standalone: false }, false],
   ['an app on Android', { standalone: null }, false],
