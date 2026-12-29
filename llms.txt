@@ -1204,15 +1204,17 @@ the page up. With `avoidKeyboard` the stack stays in the part of the screen over
 the keyboard, and scrolls the focused field into view, above a sticky bar at the
 bottom. It also asks iOS not to move the page when a text field in the stack gets
 focus, so a header stays in place when the keyboard opens and closes. iOS then
-does not zoom in on a text field with small text either. Use it on a stack that fills
-the screen. While the keyboard is open, a drag on a part of the stack that does
-not scroll, like a header, does not move the page. The stack also sets
+does not zoom in on a text field with small text either. A field in the shadow
+root of a web component is left to iOS. Use it on a stack that fills the screen.
+While the keyboard is open, a drag straight up or down on a part of the stack
+that does not scroll, like a header, does not move the page. The stack also sets
 `--safe-area-bottom: 0px`, as there is no home indicator over a keyboard. So
 end a bar at the bottom of a view with
 `padding-bottom: var(--safe-area-bottom, env(safe-area-inset-bottom, 0px))`.
 Use `position: sticky` for the bar. A view scrolls by itself, so
 `position: fixed` in it scrolls away with the content. The `toolbar` of a
-`MobilePage` does all of this itself, with or without `avoidKeyboard`.
+`MobilePage` stays over the keyboard and has this padding itself, with or without
+`avoidKeyboard`.
 
 `useKeyboard()` gives `{ open, height }`, to hide something while the user
 types. `height` is in pixels, and 0 when the keyboard is closed. It is
@@ -2979,7 +2981,10 @@ export function TaskList() {
   It then takes focus with Tab, so a keyboard can scroll it too.
   Put `Modal.Footer` last to keep buttons at the bottom while the form
   scrolls. In browsers with `visualViewport`, an open sheet or drawer follows the
-  on-screen keyboard and scrolls the focused field into view. Below 320px
+  on-screen keyboard and scrolls the focused field into view. It also asks iOS
+  not to move the page when a text field in it gets focus, so iOS does not zoom
+  in on a text field with small text. The sheet of a `Picker` and
+  `CommandPalette` do the same. Below 320px
   of visible height it uses compact spacing. A short window still leaves
   room for the home indicator. The sheet drops that padding only when the
   keyboard shrinks the visual viewport relative to the layout viewport.

@@ -201,42 +201,41 @@ function isInField({ activeElement }: Document) {
  * open the keyboard.
  */
 export function keepPageStill(element: HTMLElement) {
-  const { ownerDocument: doc } = element;
-  const win = doc.defaultView;
+  const win = element.ownerDocument.defaultView;
   if (!(navigator.maxTouchPoints > 0) || !isWebKit()) {
     return () => {};
   }
 
-  const keepStill = (nodes: EventTarget[]) => {
-    const field = nodes.find(
-      (node): node is HTMLElement =>
-        (node as Element).matches?.(OPENS_KEYBOARD) &&
-        // Not when a listener of the app has moved the focus.
-        ((node as Element).getRootNode() as Document).activeElement === node,
-    );
-    // With pinch zoom only iOS can show the field.
-    if (win?.visualViewport?.scale === 1) {
-      field?.focus({ preventScroll: true });
+  // A field inside a web component is left to iOS, as we do not scroll to it.
+  const root = element.getRootNode() as Document | ShadowRoot;
+
+  const keepStill = (target: EventTarget | null) => {
+    // Not `target`, as a listener of the app can have moved the focus.
+    const field = root.activeElement as HTMLElement | null;
+    if (
+      field?.matches(OPENS_KEYBOARD) &&
+      field.contains(target as Node | null) &&
+      element.contains(field) &&
+      // With pinch zoom only iOS can show the field.
+      win?.visualViewport?.scale === 1
+    ) {
+      field.focus({ preventScroll: true });
     }
   };
-  const onEvent = (event: Event) => {
-    const path = event.composedPath();
-    if (path.includes(element)) {
-      keepStill(path);
-    }
-  };
+
+  const onEvent = (event: Event) => keepStill(event.target);
 
   // iOS uses the last focus in a frame. In a tap, WebKit puts the cursor in the
   // field after `focusin`, and that is one more focus. `mouseup` is after that.
   // Before WebKit 7625 iOS uses the first, and only `focus` is early enough.
   const events = ['focus', 'focusin', 'mouseup'];
   events.forEach((name) => element.addEventListener(name, onEvent, true));
+
   // A click handler of the app can give the field focus again. This is after it.
   win?.addEventListener('click', onEvent);
+
   // With `autoFocus` it has focus before we listen.
-  if (doc.activeElement && element.contains(doc.activeElement)) {
-    keepStill([doc.activeElement]);
-  }
+  keepStill(root.activeElement);
 
   return () => {
     events.forEach((name) => element.removeEventListener(name, onEvent, true));

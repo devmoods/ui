@@ -1032,14 +1032,18 @@ describe('on an iPhone', () => {
           onBack={vi.fn()}
         />,
       );
+
     const renderSheet = () =>
       render(
         <Modal title="New" placement="bottom" isOpen onDismiss={vi.fn()}>
           <input aria-label="Task" />
         </Modal>,
       );
+
     const renderInStack = () => renderForm(<input aria-label="Task" />);
+
     const tap = (field: HTMLElement) => userEvent.click(field);
+
     const focusFromCode = (field: HTMLElement) =>
       act(async () => field.focus());
 
@@ -1238,13 +1242,41 @@ describe('on an iPhone', () => {
           </div>
         );
       }
+
       const { rerender } = render(<Sheet open />);
+
       rerender(<Sheet open={false} />);
+
       const heard = listenAsIos();
 
       act(() => screen.getByRole('textbox').focus());
 
       expect(heard).toEqual([false]);
+    });
+
+    // The stack does not scroll to it, so iOS must show it.
+    test('but not for a field inside a web component', () => {
+      renderForm(<div data-testid="host" />);
+      const field = document.createElement('input');
+      screen.getByTestId('host').attachShadow({ mode: 'open' }).append(field);
+      const heard = listenAsIos();
+
+      act(() => field.focus());
+
+      expect(heard).toEqual([false]);
+    });
+
+    test('also when all of the app is in a shadow root', async () => {
+      const host = document.body.appendChild(document.createElement('div'));
+      onTestFinished(() => host.remove());
+      const container = document.createElement('div');
+      host.attachShadow({ mode: 'open' }).append(container);
+      render(renderStack(), { container });
+      const heard = listenAsIos();
+
+      act(() => container.querySelector('input')!.focus());
+
+      expect(heard.at(-1)).toBe(true);
     });
 
     test('and focus stays where a listener of the app put it', () => {
