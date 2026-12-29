@@ -57,7 +57,9 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   opens and closes further in, and goes back from the edge, also when it is
   open. Charts, carousels and text fields keep their own drags, and a finger
   that shakes still scrolls. The stack stays over the keyboard, also when it is held at
-  the bottom, and the focused field stays over a sticky bar.
+  the bottom, and the focused field stays over a sticky bar. Also when iOS
+  has moved the page: then a chat that starts at its end scrolls, two fingers
+  can zoom, and a drag that would move the page is stopped.
 - `tests/stack-history.spec.ts`: `createStackHistory` in all three browsers.
   Back, Forward and reload keep the pages, a link has the pages above it,
   and a Back that is turned around slides in again. Forward shows the pages
@@ -67,7 +69,8 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
 - `tests/navigation-stack-focus.spec.ts` checks focus in nested stacks in
   Chromium and WebKit. After tapping Back, the inner view shows a focus
   ring only when you press a key. Tapping the view hides the ring again.
-  Tabbing into the stack from an iframe shows the ring immediately.
+  Tabbing into the stack from an iframe shows the ring immediately. A tap in
+  a text puts the cursor there, also when iOS is asked to keep the page still.
 - `tests/dates.spec.ts`: `Calendar` and `DateRangeCalendar` with the server
   in another time zone, and a prerendered page opened on a later day (#20).
   A month where summer time starts at midnight, in Cairo, has all its days,
