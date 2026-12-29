@@ -535,6 +535,7 @@ export function ResponsiveSidebarAppLayout({
         setScrolledAway(false);
       }
     };
+
     const onScroll = () => {
       frame ||= requestAnimationFrame(update);
     };

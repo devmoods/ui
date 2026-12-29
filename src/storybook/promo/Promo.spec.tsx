@@ -31,9 +31,11 @@ test.each(themes)(
 
     expect(screen.getByRole('main')).toHaveAttribute('data-theme-key', theme);
     expect(screen.getByText('@devmoods/ui')).toBeInTheDocument();
+
     for (const role of ROLES) {
       expect(screen.queryAllByRole(role, { name: '' })).toEqual([]);
     }
+
     expect(consoleError).not.toHaveBeenCalled();
 
     consoleError.mockRestore();

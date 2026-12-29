@@ -205,8 +205,8 @@ importers:
         specifier: ^0.18.5
         version: 0.18.5
       '@devmoods/oxc':
-        specifier: ^0.7.0
-        version: 0.7.0(oxfmt@0.82.0)(oxlint-tsgolint@7.0.2009)(oxlint@1.97.0(oxlint-tsgolint@7.0.2009))
+        specifier: ^0.8.0
+        version: 0.8.0(oxfmt@0.82.0)(oxlint-tsgolint@7.0.2009)(oxlint@1.97.0(oxlint-tsgolint@7.0.2009))
       '@testing-library/jest-dom':
         specifier: ^8.0.0
         version: 8.0.0(@testing-library/dom@10.4.2)(vitest@5.1.2)
@@ -771,11 +771,11 @@ packages:
     peerDependencies:
       postcss: ^8.4
 
-  '@devmoods/oxc@0.7.0':
-    resolution: {integrity: sha512-7wmWkGtVmi+kAQ55Z6JlTrbUbOUmiSwLMN+frCYyliqvBVIi34D7PqI+f6HmOgeZZWMl6tfDyQMU4E6LktY34A==}
+  '@devmoods/oxc@0.8.0':
+    resolution: {integrity: sha512-xeMUpqMMPNq01GWp6oKdQySha75zWnQvDkmNgch/wq+A8n/j4cH1C9KkUIA6KQwNqreherX2WY7c1lgl7KdNlw==}
     peerDependencies:
       oxfmt: '>=0.68.0'
-      oxlint: '>=1.83.0'
+      oxlint: '>=1.97.0'
       oxlint-tsgolint: '>=7.0.2003'
 
   '@esbuild/aix-ppc64@0.28.2':
@@ -3773,7 +3773,7 @@ snapshots:
     dependencies:
       postcss: 8.5.34
 
-  '@devmoods/oxc@0.7.0(oxfmt@0.82.0)(oxlint-tsgolint@7.0.2009)(oxlint@1.97.0(oxlint-tsgolint@7.0.2009))':
+  '@devmoods/oxc@0.8.0(oxfmt@0.82.0)(oxlint-tsgolint@7.0.2009)(oxlint@1.97.0(oxlint-tsgolint@7.0.2009))':
     dependencies:
       oxfmt: 0.82.0
       oxlint: 1.97.0(oxlint-tsgolint@7.0.2009)

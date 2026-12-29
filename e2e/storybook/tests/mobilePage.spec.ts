@@ -25,11 +25,13 @@ test('the button in the navigation story scrolls that page, and no other', async
   const before = await others.evaluateAll((all) =>
     all.map((el) => el.scrollTop),
   );
+
   // So the test sees it if another page moves.
   expect(before.filter((top) => top > 0).length).toBeGreaterThan(1);
   expect(await scrollTop(view)).toBe(60);
 
   await stack.getByRole('button', { name: 'To the top' }).click();
+
   await expect.poll(() => scrollTop(view)).toBe(0);
 
   const after = await others.evaluateAll((all) =>
@@ -37,6 +39,7 @@ test('the button in the navigation story scrolls that page, and no other', async
       el.matches('[data-dmk-navigation-view]') ? 60 : el.scrollTop,
     ),
   );
+
   expect(after).toEqual(before);
 });
 
@@ -65,6 +68,7 @@ for (const theme of canaryThemes) {
     await page.goto('/components/MobilePage');
     await page.getByLabel('Subtitle').check({ force: true });
     const subtitle = page.locator('header').getByText('12 places').first();
+
     await expect(subtitle).toBeAttached();
 
     // Paints the colors as the screen does, with black or white content

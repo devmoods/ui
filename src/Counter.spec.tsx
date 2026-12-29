@@ -130,7 +130,9 @@ test('an app value that replaces a pending draft is left alone on blur', async (
   const { rerender } = render(<Amount />);
 
   await user.type(input(), '25');
+
   expect(input()).toHaveValue('25');
+
   onChange.mockClear();
 
   rerender(<Amount replacement={30} />);
@@ -684,20 +686,25 @@ describe('<Counter /> in a form', () => {
       // so the test does not depend on how fast the user types.
       await user.click(input());
       await user.keyboard('{ArrowRight}56');
+
       expect(changes).toEqual([45, 46]);
+
       for (const value of replies) {
         rerender(order(value));
+
         expect(input()).toHaveValue(String(value));
       }
 
       await user.tab();
       if (submitted === 9) {
         expect(changes).toEqual([45, 46, 9]);
+
         rerender(order(changes[2]));
       } else {
         expect(changes).toEqual([45, 46]);
       }
       await user.click(screen.getByRole('button', { name: 'Send' }));
+
       expect(sent).toHaveBeenCalledExactlyOnceWith({
         amount: String(submitted),
       });
@@ -740,8 +747,11 @@ describe('<Counter /> in a form', () => {
       await user.tab();
 
       await waitFor(() => expect(amount).toHaveValue('9'));
+
       expect(changed.mock.calls).toEqual([[12], [9]]);
+
       await user.click(screen.getByRole('button', { name: 'Send' }));
+
       expect(sent).toHaveBeenCalledExactlyOnceWith({ amount: '9' });
     },
   );
@@ -785,6 +795,7 @@ describe('<Counter /> in a form', () => {
       }
 
       expect(amount).toHaveValue(draft);
+
       changed.mockClear();
 
       await user.keyboard(key);
@@ -792,6 +803,7 @@ describe('<Counter /> in a form', () => {
       expect(amount).toHaveValue(fixed);
       expect(changed).toHaveBeenCalledExactlyOnceWith(Number(fixed));
       expect(new FormData(amount.form!).get('amount')).toBe(fixed);
+
       if (key === '{Enter}') {
         expect(sent).toHaveBeenCalledExactlyOnceWith({ amount: fixed });
       }
@@ -973,6 +985,7 @@ test('form reset clears unfinished typed text and restores FormData on a control
   });
 
   await waitFor(() => expect(input()).toHaveValue(''));
+
   expect(new FormData(form).get('count')).toBe('');
 
   rerender(
@@ -997,5 +1010,6 @@ test('form reset clears unfinished typed text and restores FormData on a control
   });
 
   await waitFor(() => expect(input()).toHaveValue('5'));
+
   expect(new FormData(form).get('count')).toBe('5');
 });

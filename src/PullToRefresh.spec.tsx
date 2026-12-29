@@ -493,6 +493,7 @@ test.each([true, false])(
     rerender(<List onRefresh={onRefresh} refreshing />);
     if (!stillRefreshing) {
       rerender(<List onRefresh={onRefresh} refreshing={false} />);
+
       // The last small move of the same pull must not arm it again.
       expect(fireEvent.touchMove(item, touch(100, 202))).toBe(false);
     }

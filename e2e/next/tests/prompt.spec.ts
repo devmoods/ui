@@ -19,6 +19,7 @@ for (const from of ['a button', 'a menu'] as const) {
       from === 'a menu'
         ? page.getByRole('menuitem', { name: 'Rename from the menu' })
         : page.getByRole('button', { name: 'Rename', exact: true });
+
     await expect(trigger).toBeVisible();
 
     // The last listener for the tap. iOS opens the keyboard only for a field

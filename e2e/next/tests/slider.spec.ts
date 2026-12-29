@@ -9,6 +9,7 @@ test('the track of a Slider without a value follows new limits', async ({
   const slider = page.getByRole('slider');
   const track = () =>
     slider.evaluate((input) => input.style.getPropertyValue('--value'));
+
   const click = (name: string) => page.getByRole('button', { name }).click();
 
   // The browser moves the value to the nearest step.

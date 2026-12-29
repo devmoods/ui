@@ -311,6 +311,7 @@ test('an edge with only a gradient is left to Safari, and the other is dimmed', 
   open(addBackdrop());
 
   await waitFor(() => expect(getEdges()).toEqual(['top']));
+
   expect(getColors()).toEqual([normalize(over('rgb(0, 0, 0)', 40, NAVY))]);
 
   // With a color under the gradient, Safari takes that.
@@ -318,6 +319,7 @@ test('an edge with only a gradient is left to Safari, and the other is dimmed', 
   Object.assign(header.style, gradient);
 
   await waitFor(() => expect(getEdges()).toEqual(['bottom']));
+
   expect(getColors()).toEqual([normalize(over('rgb(0, 0, 0)', 40, GREEN))]);
 });
 
@@ -375,6 +377,7 @@ test('a gradient header that takes no clicks is left to Safari', async () => {
 
 test('a long page is not read to its end', async () => {
   const list = add({});
+
   for (let i = 0; i < 1500; i++) {
     add({}, list);
   }
@@ -489,6 +492,7 @@ test('popups on top of each other dim more, in the place of the last one', async
     over('rgb(0, 0, 0)', 40, once),
     over('rgb(0, 0, 0)', 40, page),
   );
+
   expect(getBars()[0].parentElement).toBe(second.parentElement);
 
   // Unmounted without a fade.
@@ -496,6 +500,7 @@ test('popups on top of each other dim more, in the place of the last one', async
   second.parentElement!.remove();
 
   await expectColors(once, page);
+
   expect(getBars()[0].parentElement).toBe(first.parentElement);
 });
 
@@ -757,6 +762,7 @@ test('a Modal has the bars only while it is open', async () => {
     over('rgb(0, 0, 0)', 40, NAVY),
     over('rgb(0, 0, 0)', 40, PAGE),
   );
+
   expect(isInert()).toBe(true);
 
   await user.keyboard('{Escape}');

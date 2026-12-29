@@ -233,6 +233,7 @@ describe('header and footer', () => {
     );
 
     const list = screen.getByRole('list', { name: 'Waiting' });
+
     expect(list).toBe(ref.current);
     expect(list).toHaveClass('mine');
     expect(
@@ -413,6 +414,7 @@ describe('in a MobileNavigationStack', () => {
     await act(async () => ends.forEach((end) => end()));
 
     expect(row()).toBeNull();
+
     delete (Element.prototype as Partial<Element>).getAnimations;
   });
 
@@ -426,6 +428,7 @@ describe('in a MobileNavigationStack', () => {
     expect(screen.getByRole('list')).not.toBe(before);
     expect(warn).toHaveBeenCalledTimes(1);
     expect(warn.mock.calls[0][0]).toContain('footer={error}');
+
     warn.mockRestore();
 
     await user.click(screen.getByRole('button', { name: 'Kyoto' }));

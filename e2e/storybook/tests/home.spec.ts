@@ -14,6 +14,7 @@ test('the agent prompt fits and links to Getting started', async ({
   const prompt = page.getByRole('region', { name: 'Build with an AI agent' });
 
   await expect(prompt).toBeVisible();
+
   await page.evaluate(() => document.fonts.ready);
   const overflow = await prompt.evaluate(
     (el) => el.scrollWidth - el.clientWidth,
@@ -41,6 +42,7 @@ test('the Getting started arrow fits beside the sidebar in Noir', async ({
     .getByRole('link', { name: 'Getting started' });
 
   await expect(link).toBeVisible();
+
   await page.evaluate(() => document.fonts.ready);
   await link.scrollIntoViewIfNeeded();
 
@@ -139,6 +141,7 @@ test('the logo in the header gets no underline on hover', async ({
   isMobile,
 }) => {
   test.skip(isMobile, 'There is no hover on touch');
+
   await page.goto('/');
   const logo = page.getByRole('link', { name: '@devmoods/ui' });
   await logo.hover();

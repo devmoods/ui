@@ -255,6 +255,7 @@ test('a grouped list, a pressed row and the gray button of a swipe are readable,
       const surface = compositeOver(RGBAToHex(colors.surface), '#ffffff');
       const on = (color: string) =>
         compositeOver(RGBAToHex(color), RGBAToHex(colors.surface));
+
       const mix = (a: RGB, b: RGB, part: number) =>
         a.map((x, i) => x * part + b[i] * (1 - part)) as unknown as RGB;
       const text = on(colors.primaryText);
@@ -301,6 +302,7 @@ test('a tinted badge is readable, light and dark', () => {
       const surface = compositeOver(RGBAToHex(colors.surface), '#ffffff');
       const on = (color: string) =>
         compositeOver(RGBAToHex(color), RGBAToHex(colors.surface));
+
       const mix = (a: RGB, b: RGB, part: number) =>
         a.map((x, i) => x * part + b[i] * (1 - part)) as unknown as RGB;
       const row = mix(on(colors.primaryText), surface, 0.07);

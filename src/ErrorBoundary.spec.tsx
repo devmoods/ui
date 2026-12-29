@@ -64,8 +64,6 @@ test('a function fallback can reset the boundary', async () => {
           onReset();
           setExplode(false);
         }}
-        // A render function that ErrorBoundary calls, not a component.
-        // oxlint-disable-next-line react/no-unstable-nested-components
         fallback={({ error, resetErrorBoundary }) => (
           <button type="button" onClick={resetErrorBoundary}>
             Retry after {error.message}
@@ -232,7 +230,6 @@ test('an inline fallback keeps what the user typed when the page renders again',
         </button>
         <ErrorBoundary
           onError={() => {}}
-          // oxlint-disable-next-line react/no-unstable-nested-components
           fallback={({ error }) => <input aria-label={error.message} />}
         >
           <Bomb />

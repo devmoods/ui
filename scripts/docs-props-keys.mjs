@@ -12,6 +12,7 @@ export function propsKeys(text, file = 'docs-props.tsx') {
     true,
     ts.ScriptKind.TSX,
   );
+
   for (const statement of source.statements) {
     const exported = ts
       .getModifiers(statement)
@@ -24,6 +25,7 @@ export function propsKeys(text, file = 'docs-props.tsx') {
         continue;
       }
       let object = declaration.initializer;
+
       while (
         object &&
         (ts.isSatisfiesExpression(object) ||

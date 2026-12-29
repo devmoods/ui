@@ -115,6 +115,7 @@ test.each(['dialog', 'Modal', 'Popover'])(
 
     await user.click(sibling);
     await user.hover(chart);
+
     expect(chart).toHaveAccessibleDescription('10');
     expect(sibling).toHaveFocus();
 
@@ -154,15 +155,18 @@ test('a hovered point leaves a handled Escape and a nested dialog alone', async 
   await user.click(screen.getByText('Cancel'));
   await user.hover(chart);
   await user.keyboard('{Escape}');
+
   expect(chart).toHaveAccessibleDescription('10');
 
   await user.click(screen.getByText('Inside'));
   await user.hover(chart);
   await user.keyboard('{Escape}');
+
   expect(chart).toHaveAccessibleDescription('10');
 
   unmount();
   await user.keyboard('{Escape}');
+
   expect(closed).toEqual([false, true, true]);
 });
 

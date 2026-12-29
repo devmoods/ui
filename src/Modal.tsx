@@ -511,6 +511,7 @@ function watchCenteredContent(content: HTMLElement | null) {
   const press = () => {
     isPressed = true;
   };
+
   const release = () => {
     isPressed = false;
   };

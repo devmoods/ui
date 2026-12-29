@@ -1138,6 +1138,7 @@ describe('Spreadsheet', () => {
       expect(formulaBar()).not.toHaveAttribute('readonly');
 
       await user.keyboard('{ArrowLeft}');
+
       expect(announcement()).toBeEmptyDOMElement();
 
       await user.keyboard('{ArrowRight}');
@@ -1218,6 +1219,7 @@ describe('Spreadsheet', () => {
       expect(announcement()).toHaveTextContent('C2 is read only');
 
       lock(0);
+
       expect(announcement()).toHaveTextContent('B2:C2 selected');
 
       await user.keyboard('{Control>}zy{/Control}');
@@ -1491,6 +1493,7 @@ describe('Spreadsheet', () => {
 
         expect(text(1, 0)).toBe('Coffee');
         expect(onChange).not.toHaveBeenCalled();
+
         if (type !== 'paste') {
           expect(contents).toBe('Other text');
           expect(copiedData).toEqual({ 'text/plain': 'Other text' });
@@ -1564,7 +1567,9 @@ describe('Spreadsheet', () => {
         expect(documentCapture).toHaveBeenCalledOnce();
         expect(pageCapture).toHaveBeenCalledTimes(where === 'body' ? 0 : 1);
         expect(capture).toHaveBeenCalledOnce();
+
         const event = capture.mock.calls[0][0];
+
         expect(event.nativeEvent).toBe(documentCapture.mock.calls[0][0]);
         expect(event.clipboardData).toBe(event.nativeEvent.clipboardData);
         expect(event.target).toBe(screen.getByRole('grid'));

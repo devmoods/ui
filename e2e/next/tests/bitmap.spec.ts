@@ -8,6 +8,7 @@ test('a query replaces the bitmap on a record switch and reuses a cached one', a
   await expectCleanHydration(page, '/bitmap');
   const width = page.getByLabel('Width');
   const requests = page.getByLabel('Requests');
+
   await expect(requests).toHaveText('1');
   await expect(width).toHaveText('1');
 

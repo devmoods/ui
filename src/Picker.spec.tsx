@@ -2735,7 +2735,9 @@ describe('with a function in options', () => {
     const request = (search: string) =>
       waitFor(() => {
         const last = requests.at(-1);
+
         expect(last?.search).toBe(search);
+
         return last!;
       });
 
@@ -3072,6 +3074,7 @@ describe('with a function in options', () => {
     await user.click(screen.getByRole('button', { name: 'Reset' }));
 
     await waitFor(() => expect(field).toHaveTextContent('Havbris'));
+
     expect(sent()).toEqual(['9']);
   });
 

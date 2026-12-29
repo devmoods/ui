@@ -182,6 +182,7 @@ function getFullHeight(win: Window, windowHeight: number) {
 
 function isInField({ activeElement }: Document) {
   let element = activeElement;
+
   while (element?.shadowRoot?.activeElement) {
     element = element.shadowRoot.activeElement;
   }

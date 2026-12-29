@@ -68,6 +68,7 @@ test('a handler from before success and error still compiles', () => {
   const old = (kind: 'selection' | 'impact') => {
     kinds.push(kind);
   };
+
   const withoutArguments = () => {
     kinds.push('any');
   };

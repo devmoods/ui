@@ -25,7 +25,9 @@ for (const name of ['Kari', 'Ola']) {
     await expect(remove).toBeFocused();
 
     await remove.press('Enter');
+
     await expect(dialog).toBeVisible();
+
     await page.keyboard.press('Escape');
 
     await expect(dialog).toBeHidden();
@@ -33,7 +35,9 @@ for (const name of ['Kari', 'Ola']) {
 
     // A click beside the dialog is on its own backdrop.
     await remove.press('Enter');
+
     await expect(dialog).toBeVisible();
+
     await page.mouse.click(5, 5);
 
     await expect(dialog).toBeHidden();

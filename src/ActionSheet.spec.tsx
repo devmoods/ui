@@ -779,6 +779,7 @@ test('the native look has a close button in place of Cancel', async () => {
     await screen.findByRole('dialog', { name: 'Project' });
 
     expect(screen.queryByRole('button', { name: 'Cancel' })).toBeNull();
+
     // The first action still has focus, not the close button.
     await waitFor(() => expect(button('Share')).toHaveFocus());
 

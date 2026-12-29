@@ -132,6 +132,7 @@ test('Avatar wraps the Name options without clipping any text', async ({
   const labels = names.locator('label > span');
 
   await expect(labels).toHaveCount(5);
+
   await page.evaluate(() => document.fonts.ready);
   const clipped = await labels.evaluateAll((spans) =>
     spans

@@ -310,6 +310,7 @@ function revealField(field: HTMLElement, end: number) {
 
 function getBarOver(field: HTMLElement, x: number, y: number) {
   let element = field.ownerDocument.elementFromPoint(x, y);
+
   while (element && !element.contains(field) && !field.contains(element)) {
     if (/sticky|fixed/.test(getComputedStyle(element).position)) {
       return element;

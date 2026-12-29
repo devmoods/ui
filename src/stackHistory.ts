@@ -251,6 +251,7 @@ export function createStackHistory({
   function linkTo(path: string) {
     const paths: string[] = [];
     let next: string | undefined = path;
+
     // Stops if the parents go in a circle.
     while (next && !paths.includes(next)) {
       paths.unshift(next);
@@ -307,6 +308,7 @@ export function createStackHistory({
   function update(saved: Trail): Trail {
     const known = allChanges();
     let below: Step[] = [];
+
     for (const step of saved.slice(0, -1)) {
       const change = known[step.id];
       if (change?.alone) {

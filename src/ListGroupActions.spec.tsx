@@ -403,6 +403,7 @@ describe('an open row', () => {
   describe('with Tab to one of its buttons', () => {
     const SCREEN = 600;
     const deleteButton = () => screen.getByRole('button', { name: 'Delete' });
+
     const passFrames = (count: number) => {
       for (let i = 0; i < count; i++) {
         vi.advanceTimersToNextFrame();
@@ -421,6 +422,7 @@ describe('an open row', () => {
       act(() => screen.getByRole('button', { name: 'Pin' }).focus());
 
       const scroller = screen.getByTestId('scroller');
+
       for (const element of [document.documentElement, scroller]) {
         vi.spyOn(element, 'clientHeight', 'get').mockReturnValue(SCREEN);
       }
@@ -434,6 +436,7 @@ describe('an open row', () => {
       await user.tab();
 
       expect(deleteButton()).toHaveFocus();
+
       return { user, scroller };
     }
 
@@ -648,6 +651,7 @@ describe('the menu', () => {
     await user.click(screen.getByRole('menuitem', { name: 'Delete' }));
 
     expect(onSelect.mock.calls).toEqual([['delete Ola']]);
+
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
   });
 
@@ -757,6 +761,7 @@ describe('the menu', () => {
     await user.tab();
 
     const button = screen.getByRole('button', { name: 'Actions Kari' });
+
     expect(button).toHaveFocus();
 
     await user.keyboard('{Enter}');
@@ -767,6 +772,7 @@ describe('the menu', () => {
     await user.keyboard('{Escape}');
 
     await waitFor(() => expect(button).toHaveFocus());
+
     expect(button).toHaveAttribute('aria-expanded', 'false');
   });
 
@@ -811,6 +817,7 @@ describe('a row that is a link itself', () => {
     expect(screen.getByRole('button', { name: 'Pin' }).closest('a')).toBeNull();
 
     await user.click(document.body);
+
     expect(fireEvent.contextMenu(link)).toBe(false);
     expect(
       await screen.findByRole('menu', { name: 'Actions Kari' }),
@@ -1117,6 +1124,7 @@ describe('the finger that opened the menu', () => {
     );
     const title = screen.getByText('Kari');
     const at = (clientY: number) => ({ touches: [{ clientX: 300, clientY }] });
+
     const pull = async (hold: () => unknown) => {
       fireEvent.pointerDown(title, pointer());
       fireEvent.touchStart(title, at(20));
@@ -1456,6 +1464,7 @@ test('the menu closes when its action throws, and the app gets the error', async
   window.removeEventListener('error', onError);
 
   await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
+
   expect(onError).toHaveBeenCalledTimes(1);
   expect(button).toHaveAttribute('aria-expanded', 'false');
   expect(document.querySelector('[data-backdrop]')).toBeNull();
@@ -1551,6 +1560,7 @@ test('a row with no room for its buttons shows the one of a long swipe and More'
     document.querySelectorAll('[data-row-actions]:not([hidden], [id])'),
     (button) => button.textContent,
   );
+
   expect(buttons).toEqual(['More', 'Archive', 'Delete']);
 
   await user.click(screen.getByRole('button', { name: 'More' }));
@@ -1597,6 +1607,7 @@ test('a row without actions in a row with them does not use those', () => {
     expect(isOpen('Order')).toBe(false);
     expect(screen.queryByRole('menu')).toBeNull();
   }
+
   expect(onSelect).not.toHaveBeenCalled();
 
   drag(screen.getByText('Order'), FULL);

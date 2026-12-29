@@ -29,8 +29,10 @@ test('a failed copy only shows an alert for the code that failed', async () => {
   const { rerender } = render(<CopyableCode code="one" title="Example" />);
 
   await user.click(screen.getByRole('button', { name: 'Copy code' }));
+
   expect(await screen.findByRole('alert')).toBeVisible();
 
   rerender(<CopyableCode code="two" title="Example" />);
+
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 });

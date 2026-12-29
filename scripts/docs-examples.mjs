@@ -45,6 +45,7 @@ export function exportedComponents(code) {
       components.push({ name, hasProps: fn.parameters.length > 0 });
     }
   };
+
   for (const statement of source.statements) {
     if (
       !has(statement, ts.SyntaxKind.ExportKeyword) ||
@@ -61,6 +62,7 @@ export function exportedComponents(code) {
     } else if (ts.isVariableStatement(statement)) {
       for (const declaration of statement.declarationList.declarations) {
         let value = declaration.initializer;
+
         while (
           value &&
           (ts.isParenthesizedExpression(value) ||

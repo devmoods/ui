@@ -805,5 +805,6 @@ test('a second touch finger does not cancel a long press, and Escape removes the
     expect.any(Function),
     true,
   );
+
   removeSpy.mockRestore();
 });

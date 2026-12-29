@@ -231,6 +231,7 @@ function DateTimePickerContent({
     const limits = timeLimits(day, min, max);
     return hasStep(limits.first, limits.last, step) ? limits : null;
   };
+
   const isDayDisabled = (day: Date) => !timesOf(day) || !!isDateDisabled?.(day);
 
   // In whole minutes, as the time in the field has no seconds.

@@ -529,6 +529,7 @@ test.each(['edge', 'screen'] as const)(
       clientX: x,
       clientY: y,
     });
+
     // Says if the browser can scroll.
     const moveTo = (x: number, y: number) => {
       fireEvent.pointerMove(carousel, at(x, y));

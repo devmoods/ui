@@ -143,6 +143,7 @@ test('lists that scroll wait before an item looks pressed, only on touch', () =>
     root.walkDecls('transition', (decl) => {
       if (decl.value === 'all 0s 150ms') {
         expect(inMedia(decl.parent as Rule, /\(hover:\s*none\)/)).toBe(true);
+
         waiting.push(`${file}: ${selectorOf(decl.parent).split(':')[0]}`);
       }
     });
@@ -800,6 +801,7 @@ test('Table row LinkOverlay rules exclude nested holders and nested tables', () 
   });
 
   expect(linkRules.length).toBeGreaterThan(0);
+
   for (const selector of linkRules) {
     expect(selector, selector).toContain('td [data-link-overlay-holder] *');
     expect(selector, selector).toContain('th [data-link-overlay-holder] *');
@@ -1002,6 +1004,7 @@ test('AccordionRow expanded rules do not leak into nested Accordions', () => {
   });
 
   expect(expandedSelectors.length).toBeGreaterThan(0);
+
   for (const selector of expandedSelectors) {
     expect(selector).toContain('> .accordionHeading > .accordionHeader');
   }
@@ -1454,14 +1457,19 @@ const altTextQuery = /^\(\s*content:\s*(["'])\1\s*\/\s*(["'])\2\s*\)$/;
 const logicalQuery = /^\(\s*(float|clear):\s*inline-(start|end)\s*\)$/;
 const withoutStrings = (value: string) =>
   value.replace(/(["'])(?:\\.|(?!\1).)*\1/g, '').replace(/url\([^)]*\)/g, '');
+
 const hasAltText = (value: string) => withoutStrings(value).includes('/');
+
 // The value without its alt text: `attr(x) / ''` gives `attr(x)`.
 const withoutAltText = (value: string) =>
   value.replace(/\s*\/\s*(["'])(?:\\.|(?!\1).)*\1/g, '');
+
 const normalize = (text: string) => text.replace(/\s+/g, ' ').trim();
+
 // The @media and other at-rules around a node, but not @supports.
 const conditions = (node: Node) => {
   const list: string[] = [];
+
   for (let parent = node.parent; parent; parent = parent.parent) {
     if (parent.type === 'atrule' && (parent as AtRule).name !== 'supports') {
       list.push(
@@ -1471,6 +1479,7 @@ const conditions = (node: Node) => {
   }
   return list;
 };
+
 const isSubset = (a: string[], b: string[]) => a.every((x) => b.includes(x));
 const physical: Record<string, RegExp> = {
   float: /^(left|right)$/,
@@ -1512,6 +1521,7 @@ const outerFallback = (root: Root, decl: Declaration) => {
     }
   });
   let index = before - 1;
+
   while (index >= 0 && !overlapping[index].isSame) {
     index -= 1;
   }
@@ -1570,6 +1580,7 @@ const missingFallbacks = (file: string, root: Root) => {
         isPhysical(fallback);
     } else {
       let before = decl.prev();
+
       while (before && !(before.type === 'decl' && before.prop === decl.prop)) {
         before = before.prev();
       }
@@ -1638,8 +1649,10 @@ test('the browser fallback check finds what is missing', () => {
       `${label} ${altText} @media (max-width: 600px) { .a::before { content: none; } }`,
     ),
   ).toHaveLength(1);
+
   // A label only on wide screens, and a reset on narrow ones, do not meet.
   const wide = (css: string) => `@media (min-width: 900px) { ${css} }`;
+
   expect(
     check(
       `${wide(label)} @media (max-width: 600px) { .a::before { content: none; } } ${wide(altText)}`,
@@ -1684,6 +1697,7 @@ test('the browser fallback check finds what is missing', () => {
 
   // A logical value from `var()` replaces `left` before it is known.
   const picked = `float: var(--t, inline-start) var(--f, none);`;
+
   expect(check(`.a { float: left; ${picked} }`)).toHaveLength(1);
   expect(
     check(`.a { float: left; }
@@ -1705,9 +1719,11 @@ test('the browser fallback check finds what is missing', () => {
     check(`@supports (float: inline-start) { .a { ${picked} } }
       .a { float: left; }`),
   ).toHaveLength(1);
+
   // The logical value set in a custom property.
   for (const prop of ['float', 'clear']) {
     const plain = `.a { --side: inline-start; ${prop}: left; ${prop}: var(--side); }`;
+
     expect(check(plain)).toHaveLength(1);
     expect(
       check(`.a { --side: inline-start; ${prop}: left; }

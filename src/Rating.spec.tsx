@@ -33,7 +33,9 @@ test.each([0, NaN, Infinity])(
     const before = screen.getByText<HTMLButtonElement>('Before');
 
     await user.tab();
+
     expect(before).toHaveFocus();
+
     await user.tab();
 
     expect(screen.getByText('After')).toHaveFocus();

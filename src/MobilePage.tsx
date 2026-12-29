@@ -359,6 +359,7 @@ function findBox(root: HTMLElement, pageScrolls: boolean) {
   const { body, documentElement: html } = root.ownerDocument;
 
   let element = parentOf(root);
+
   while (element && element !== html) {
     if (isBox.test(getComputedStyle(element).overflowY)) {
       // The window takes the overflow of body, unless html has its own.
@@ -486,6 +487,7 @@ function useBottom(
     // the border box, as the padding here depends on the keyboard.
     const sizes =
       typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update);
+
     for (const element of [pageScrolls ? box : root, toolbar]) {
       if (element) {
         sizes?.observe(element, { box: 'border-box' });

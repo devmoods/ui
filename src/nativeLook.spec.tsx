@@ -213,6 +213,7 @@ describe('a menu in automatic dark mode', () => {
 
       for (const name of ['colors-primary-text', 'colors-danger-text']) {
         const text = colorIn(variables, String(variables[name]));
+
         expect(contrast(text, row)).toBeGreaterThanOrEqual(4.5);
       }
     },

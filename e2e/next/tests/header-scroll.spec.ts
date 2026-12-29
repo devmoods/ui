@@ -64,6 +64,7 @@ test.describe('on a phone', () => {
     await expect(page.locator(header)).not.toHaveAttribute(
       'data-scrolled-away',
     );
+
     await headerBottom(page).toBe(Math.round(height));
 
     await scrollTo(page, 1000);
@@ -82,6 +83,7 @@ test.describe('on a phone', () => {
     await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
 
     await expect(page.locator(`${header} button`).first()).toBeFocused();
+
     await headerBottom(page).toBeGreaterThan(0);
   });
 
@@ -98,6 +100,7 @@ test.describe('on a phone', () => {
       'true',
     );
     await expect(page.locator(header)).toHaveAttribute('data-scrolled-away');
+
     await headerBottom(page).toBeGreaterThan(0);
   });
 });
@@ -171,6 +174,7 @@ test.describe('on a phone, after a page lock', () => {
         () => (window as unknown as { changes: boolean[] }).changes,
       ),
     ).toEqual([]);
+
     await headerBottom(page).toBe(Math.round(height));
   });
 
@@ -205,6 +209,7 @@ test.describe('on a phone, after a page lock', () => {
     });
 
     await headerBottom(page).toBe(Math.round(height));
+
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
   });
 });
@@ -245,6 +250,7 @@ test.describe('on an iPhone', () => {
 
     await expect(page.getByRole('dialog', { name: 'Details' })).toBeHidden();
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(900);
+
     await headerBottom(page).toBe(Math.round(height));
   });
 
@@ -263,6 +269,7 @@ test.describe('on an iPhone', () => {
 
     await expect(page.getByRole('dialog', { name: 'Details' })).toBeHidden();
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+
     await headerBottom(page).toBe(Math.round(height));
 
     await page.getByRole('button', { name: 'Menu' }).first().tap();
@@ -281,5 +288,6 @@ test('the header stays on larger screens', async ({ page }) => {
   );
 
   await expect(page.locator(header)).not.toHaveAttribute('data-scrolled-away');
+
   await headerBottom(page).toBeGreaterThan(0);
 });

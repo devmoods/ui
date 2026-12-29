@@ -12,6 +12,7 @@ test.use({
 
 const stack = (page: Page) => page.getByTestId('stack');
 const top = (page: Page) => stack(page).locator(':scope > :last-child');
+
 const under = (page: Page) =>
   stack(page).locator(':scope > :nth-last-child(2)');
 
@@ -67,6 +68,7 @@ async function finger(page: Page) {
     },
     move: async (dx: number, dy = 0, steps = 8) => {
       const from = last;
+
       for (let i = 1; i <= steps; i++) {
         last = { x: from.x + (dx * i) / steps, y: from.y + (dy * i) / steps };
         await send('touchMove');
@@ -93,12 +95,14 @@ for (const dir of ['ltr', 'rtl']) {
   }) => {
     await openPage(page, dir);
     const touch = await finger(page);
+
     expect(await left(under(page))).toBeCloseTo(-0.3 * width * side, 0);
     expect(await dim(page)).toBe(1);
 
     await touch.down(width / 2, 700);
     await touch.move(130 * side);
     const progress = 130 / width;
+
     expect(await left(top(page))).toBeCloseTo(130 * side, 0);
     expect(await left(under(page))).toBeCloseTo(
       -0.3 * width * side * (1 - progress),
@@ -108,6 +112,7 @@ for (const dir of ['ltr', 'rtl']) {
 
     // A third of the width, and more than the 80px of a sheet.
     await touch.up();
+
     await expect.poll(() => left(top(page))).toBe(0);
     await expect
       .poll(() => left(under(page)))
@@ -117,6 +122,7 @@ for (const dir of ['ltr', 'rtl']) {
     await touch.down(width / 2 - 110 * side, 700);
     await touch.move(220 * side);
     await touch.up();
+
     await expect(page).toHaveURL(/\/stack-history$/);
     await expect(stack(page)).toHaveText('Home');
     expect(await left(top(page))).toBe(0);
@@ -132,7 +138,9 @@ for (const dir of ['ltr', 'rtl']) {
   }) => {
     await openPage(page, dir);
     await page.evaluate(() => window.stackHistory!.open('#item/b'));
+
     await expect(top(page)).not.toHaveAttribute('data-slide');
+
     // Slow slides, so the test does not depend on speed.
     await page.addStyleTag({
       content:
@@ -154,15 +162,20 @@ for (const dir of ['ltr', 'rtl']) {
     const pages = stack(page).locator(':scope > *');
 
     await page.evaluate(() => window.stackHistory!.back());
+
     await expect(top(page)).toHaveAttribute('data-slide', 'pop');
+
     await moveOn(7000);
     await page.evaluate(() => window.stackHistory!.back());
+
     await expect(stack(page).locator('[data-slide="pop"]')).toHaveCount(2);
 
     for (let i = 0; i < 30 && (await pages.count()) > 1; i++) {
       expect(await hasNoGap(page)).toBe(true);
+
       await moveOn(3000);
     }
+
     await expect(pages).toHaveCount(1);
     expect(await hasNoGap(page)).toBe(true);
   });
@@ -182,6 +195,7 @@ for (const [from, to] of [
     const touch = await finger(page);
     await touch.down(width / 2, 700);
     await touch.move(130 * side);
+
     expect(await left(under(page))).toBeCloseTo(
       -0.3 * width * side * (1 - 130 / width),
       0,
@@ -189,6 +203,7 @@ for (const [from, to] of [
     expect(await hasNoGap(page)).toBe(true);
 
     await touch.up();
+
     await expect.poll(() => left(top(page))).toBe(0);
     await expect
       .poll(() => left(under(page)))
@@ -197,6 +212,7 @@ for (const [from, to] of [
     // And without a drag first.
     await page.evaluate((dir) => (document.documentElement.dir = dir), from);
     await page.evaluate(() => window.stackHistory!.back());
+
     await expect(stack(page)).toHaveText('Home');
     expect(await left(top(page))).toBe(0);
   });
@@ -208,24 +224,30 @@ test('the page under also follows when `as` wraps each page', async ({
   await openPage(page);
   await setUp(page, 'Wrap the pages');
   const covered = stack(page).locator('[data-covered]');
+
   await expect(stack(page).locator('[data-wrap]')).toHaveCount(2);
+
   const touch = await finger(page);
 
   await touch.down(40, 700);
   await touch.move(320);
+
   expect(await left(covered)).toBeCloseTo(-0.3 * (width - 320), 0);
   expect(await hasNoGap(page)).toBe(true);
 
   await touch.move(-250);
+
   expect(await hasNoGap(page)).toBe(true);
 
   await touch.up();
+
   await expect.poll(() => left(covered)).toBeCloseTo(-0.3 * width, 0);
   await expect(page).toHaveURL(/#item\/a$/);
 
   await touch.down(40, 700);
   await touch.move(320);
   await touch.up();
+
   await expect(page).toHaveURL(/\/stack-history$/);
   await expect(stack(page)).toHaveText('Home');
   expect(await hasNoGap(page)).toBe(true);
@@ -254,6 +276,7 @@ test('both pages use the same curve when the page is let go', async ({
   await touch.up();
 
   const x = await left(top(page));
+
   expect(x).toBeGreaterThan(0);
   expect(x).toBeLessThan(120);
   expect(await left(under(page))).toBeCloseTo(-0.3 * (width - x), 0);
@@ -293,6 +316,7 @@ for (const [name, goesBack] of [
     expect(await left(top(page))).toBeCloseTo(goesBack ? 230 : 0, 0);
 
     await touch.up();
+
     await expect(page).toHaveURL(goesBack ? /\/stack-history$/ : /#item\/a$/);
   });
 }
@@ -309,6 +333,7 @@ test('a swipe in a text field is left alone', async ({ page }) => {
   expect(await left(top(page))).toBe(0);
 
   await touch.up();
+
   await expect(page).toHaveURL(/#item\/a$/);
 });
 
@@ -352,9 +377,11 @@ for (const [area, dir, start] of [
     await touch.up();
     await touch.down(area === 'edge' ? start : 100, y);
     await touch.move(230 * side);
+
     expect(await left(top(page))).toBeCloseTo(230 * side, 0);
 
     await touch.up();
+
     await expect(page).toHaveURL(/\/stack-history$/);
   });
 }
@@ -425,13 +452,16 @@ for (const area of ['screen', 'edge']) {
 
         expect(opened.page).toBe(0);
         expect(opened.row * side).toBeLessThan(-80);
+
         await expectRow(page, 'open');
 
         const closed = await swipe(page, width / 2, 130);
 
         expect(closed.page).toBe(0);
         expect(closed.row * side).toBeGreaterThan(40);
+
         await expectRow(page, '');
+
         await expect(page).toHaveURL(/#item\/a$/);
       });
     });
@@ -464,6 +494,7 @@ async function setVisualViewport(
   await page.evaluate(
     (values) => {
       const viewport = window.visualViewport!;
+
       for (const [key, value] of Object.entries(values)) {
         Object.defineProperty(viewport, key, { configurable: true, value });
       }
@@ -525,30 +556,40 @@ test('the stack stays over the keyboard, and follows when the page is moved', as
   const footer = page.getByText('Footer', { exact: true });
 
   await field.focus();
+
   await expect(footer).toHaveCSS('padding-bottom', '34px');
 
   await setVisualViewport(page, 500);
+
   await expect(page.getByText('Keyboard open 344')).toBeAttached();
   expect(await edgesOf(page)).toEqual([0, 500]);
   await expect(footer).toHaveCSS('padding-bottom', '0px');
+
   await expectFieldOverFooter(page);
 
   // The keyboard gets a bar with words over it.
   await setVisualViewport(page, 440);
+
   expect(await edgesOf(page)).toEqual([0, 440]);
+
   await expectFieldOverFooter(page);
   await setVisualViewport(page, 500);
 
   await setVisualViewport(page, 500, 120);
+
   expect(await edgesOf(page)).toEqual([120, 620]);
 
   // Pinch zoom, and a web view that is being shown.
   await setVisualViewport(page, 250, 200, 2);
+
   expect(await edgesOf(page)).toEqual([120, 620]);
+
   await setVisualViewport(page, 0);
+
   expect(await edgesOf(page)).toEqual([120, 620]);
 
   await setVisualViewport(page, 844);
+
   await expect(page.getByText('Keyboard closed 0')).toBeAttached();
   expect(await edgesOf(page)).toEqual([0, 844]);
   await expect(footer).toHaveCSS('padding-bottom', '34px');
@@ -593,6 +634,7 @@ test.describe('when iOS has moved the page', () => {
 
       expect(await edgesOf(page)).toEqual([0, 448]);
       await expect(page.getByText('Keyboard open 396')).toBeAttached();
+
       await expectFieldOverFooter(page);
 
       await setPhone(page, 844, 0);
@@ -621,7 +663,9 @@ test.describe('when iOS has moved the page', () => {
     await setPhone(page, 447, 396);
 
     const { y, height } = (await field.boundingBox())!;
+
     expect((await footer.boundingBox())!.y - y - height).toBeLessThan(10);
+
     await expectFieldOverFooter(page);
   });
 
@@ -637,6 +681,7 @@ test.describe('when iOS has moved the page', () => {
       const chat = await addChat(page, css);
       await setPhone(page, 448, 396);
       const scrollTop = () => chat.evaluate((el) => Math.abs(el.scrollTop));
+
       expect(await scrollTop()).toBe(0);
 
       await dragDown(page);
@@ -798,7 +843,9 @@ test('a field that is partly behind a sticky bar is scrolled over it', async ({
   expect(end(await field.boundingBox())).toBeLessThanOrEqual(
     (await footer.boundingBox())!.y,
   );
+
   await page.touchscreen.tap(...(await middleOf(field)));
+
   await expect(field).toBeFocused();
 
   // The same when the user goes to the field with the keyboard open.
@@ -822,15 +869,19 @@ test('a stack that is held at the bottom stays over the keyboard', async ({
   });
 
   await setVisualViewport(page, 500);
+
   expect(await edgesOf(page)).toEqual([0, 500]);
 
   await setVisualViewport(page, 500);
+
   expect(await edgesOf(page)).toEqual([0, 500]);
 
   await setVisualViewport(page, 450, 120);
+
   expect(await edgesOf(page)).toEqual([120, 570]);
 
   await setVisualViewport(page, 844);
+
   expect(await edgesOf(page)).toEqual([0, 844]);
 });
 
@@ -840,6 +891,7 @@ test('the stack stays over the keyboard when its element changes', async ({
   await openPage(page);
   await setVisualViewport(page, 500);
   await setUp(page, 'Wrap the pages');
+
   await expect(stack(page).locator('[data-wrap]')).toHaveCount(2);
 
   expect(await edgesOf(page)).toEqual([0, 500]);

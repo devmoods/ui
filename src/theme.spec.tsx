@@ -1187,6 +1187,7 @@ describe('convertToDarkTheme', () => {
       ]) {
         expect(contrast(text, colors.surface)).toBeGreaterThanOrEqual(4.5);
       }
+
       expect(
         contrast(colors.formsText, colors.formsBackground),
       ).toBeGreaterThanOrEqual(4.5);
@@ -1263,6 +1264,7 @@ describe('convertToDarkTheme', () => {
           4.5,
         );
       }
+
       // The initials in an Avatar.
       expect(contrast(colors.gray[80], colors.gray[30])).toBeGreaterThanOrEqual(
         4.5,

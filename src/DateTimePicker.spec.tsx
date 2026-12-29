@@ -12,8 +12,10 @@ beforeAll(() => {
 
 const dateField = () =>
   screen.getByRole<HTMLInputElement>('combobox', { name: 'Date' });
+
 const timeField = () =>
   screen.getByRole<HTMLInputElement>('combobox', { name: 'Time' });
+
 const clearButton = () =>
   screen.getByRole('button', { name: 'Clear date and time' });
 
@@ -483,6 +485,7 @@ describe('clearable', () => {
         expect(dateField()).toHaveValue('');
         expect(timeField()).toHaveValue('');
         expect(clearButton()).toHaveFocus();
+
         await waitFor(() =>
           expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
         );

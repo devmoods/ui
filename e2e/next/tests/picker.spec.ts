@@ -72,6 +72,7 @@ async function openSheet(page: Page, label: string) {
   // The list can be visible offscreen. Until Ariakit adds data-enter,
   // getAnimations() can miss the slide entirely.
   await expect(sheet).toHaveAttribute('data-enter');
+
   await sheet.evaluate((element) =>
     Promise.all(element.getAnimations().map((animation) => animation.finished)),
   );
@@ -340,6 +341,7 @@ for (const { name, isPhone } of [
 
       await expect(list).toBeVisible();
       await expect(popup).toHaveAttribute('data-enter');
+
       await popup.evaluate((element) =>
         Promise.all(
           element.getAnimations().map((animation) => animation.finished),
@@ -358,6 +360,7 @@ for (const { name, isPhone } of [
 
         const optionsAtTop: string[] = [];
         const end = element.scrollHeight - element.clientHeight;
+
         for (let scrollTop = 0; scrollTop <= end; scrollTop += 5) {
           element.scrollTop = scrollTop;
           const option = document

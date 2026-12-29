@@ -18,9 +18,11 @@ test('grows with the text up to a limit, and shrinks when it is sent', async ({
   const start = await height();
 
   await field(page).fill('One\nTwo\nThree');
+
   await expect.poll(height).toBe(start + 44);
 
   await field(page).fill('Line\n'.repeat(30));
+
   await expect.poll(height).toBe(140);
 
   await field(page).press('Enter');
@@ -32,6 +34,7 @@ test('grows with the text up to a limit, and shrinks when it is sent', async ({
 test('the buttons keep focus in the field', async ({ page }) => {
   await field(page).pressSequentially('Hi');
   await page.getByRole('button', { name: 'Add a picture' }).click();
+
   await expect(field(page)).toBeFocused();
 
   await send(page).click();
@@ -167,10 +170,12 @@ test('a low limit has room for one line and the send button', async ({
   // The hit area of the send button ends where the button over it starts.
   const box = await boxOf();
   await page.mouse.click(box.x + box.width - 22, box.y - 2);
+
   await expect(page.getByRole('button', { name: 'Tapped 1' })).toBeVisible();
   await expect(page.getByText('Sent: nothing')).toBeVisible();
 
   await page.mouse.click(box.x + box.width - 22, box.y + 2);
+
   await expect(page.getByText('Sent: Hi')).toBeVisible();
 
   // The limit follows the height of the screen, and it can be very low.
@@ -213,9 +218,11 @@ test('the example in the guide follows new messages', async ({ page }) => {
         element.scrollHeight - element.scrollTop - element.clientHeight,
       ),
     );
+
   const write = async (text: string) => {
     await field(page).fill(text);
     await field(page).press('Enter');
+
     await expect(log.getByText(text, { exact: true })).toBeAttached();
   };
 
@@ -233,6 +240,7 @@ test('the example in the guide follows new messages', async ({ page }) => {
 
   // The user reads old messages.
   await log.evaluate((element) => element.scrollTo(0, 0));
+
   await expect(latest).toBeVisible();
 
   await write('One more');

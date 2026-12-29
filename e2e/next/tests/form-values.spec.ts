@@ -99,11 +99,13 @@ for (const label of ['Email', 'Sync']) {
 
     await cancel.click();
     await option.click();
+
     await expect(input).not.toBeChecked();
     await expect(changes).toHaveText('0');
 
     await allow.click();
     await option.click();
+
     await expect(input).toBeChecked();
     await expect(changes).toHaveText('1');
 
@@ -113,11 +115,13 @@ for (const label of ['Email', 'Sync']) {
       control.labels![0].click();
       control.form!.reset();
     });
+
     await expect(input).not.toBeChecked();
     await expect(changes).toHaveText('1');
 
     await allow.click();
     await option.click();
+
     await expect(input).toBeChecked();
     await expect(changes).toHaveText('2');
   });
@@ -250,6 +254,7 @@ test('text that is not saved yet is sent, and a missing date stops the form', as
   await send();
 
   await expect(field(page, 'Day')).toBeFocused();
+
   await expectSent(page, {});
 
   await field(page, 'Day').fill('3.4.2026');

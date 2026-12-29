@@ -226,7 +226,9 @@ test('a failed image follows a changed or removed fallback', () => {
   expect(image).toHaveAttribute('src', 'second.jpg');
   expect(image).not.toHaveAttribute('srcset');
   expect(image).not.toHaveAttribute('sizes');
+
   fireEvent.load(image);
+
   expect(image).toHaveAttribute('data-state', 'loaded');
 
   rerender(picture());

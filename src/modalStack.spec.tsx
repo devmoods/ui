@@ -113,8 +113,11 @@ test.each<[string, PageProps['second'], RegExp]>([
     await openBoth(user);
 
     const popup = await screen.findByRole('dialog', { name });
+
     expect(popup.closest('[inert]')).toBeNull();
+
     await waitFor(() => expect(popup).toContainElement(focused()));
+
     // The Modal under it can not be used now.
     expect(
       screen.getByText('First').closest('[data-dmk-modal]')!.closest('[inert]'),
@@ -125,6 +128,7 @@ test.each<[string, PageProps['second'], RegExp]>([
     await waitFor(() => expect(popup).not.toBeVisible());
 
     expect(first().closest('[inert]')).toBeNull();
+
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Open second' })).toHaveFocus(),
     );
@@ -203,6 +207,7 @@ test.each([true, false])(
     render(<Pair />);
     const modal = (title: string) =>
       screen.getByText(title).closest<HTMLElement>('[data-dmk-modal]')!;
+
     const isUsable = (title: string) => !modal(title).closest('[inert]');
 
     await user.click(screen.getByRole('button', { name: 'Start' }));
@@ -226,6 +231,7 @@ test.each([true, false])(
     await waitFor(() => expect(modal('Lower')).not.toBeVisible());
 
     expect(isUsable('Upper')).toBe(true);
+
     await waitFor(() => expect(openLower).toHaveFocus());
 
     await user.keyboard('{Escape}');

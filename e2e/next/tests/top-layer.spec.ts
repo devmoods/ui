@@ -20,6 +20,7 @@ for (const name of ['chart popover', 'shadow chart']) {
 
     await details.focus();
     await chart.hover({ position: { x: 10, y: 10 } });
+
     await expect(chart).toHaveAccessibleDescription('10');
     await expect(details).toBeFocused();
 

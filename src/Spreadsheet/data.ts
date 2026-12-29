@@ -27,6 +27,7 @@ export function lockedChange(
       continue;
     }
     const width = Math.max(before?.length ?? 0, after?.length ?? 0);
+
     for (let col = 0; col < width; col++) {
       // Writing past a locked cell can add empty padding in its place.
       if (

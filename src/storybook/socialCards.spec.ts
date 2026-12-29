@@ -14,6 +14,7 @@ function meta(key: string) {
 
   expect(tags, key).toHaveLength(1);
   expect(tags[0].content, key).toMatch(/\S/);
+
   return tags[0].content;
 }
 
