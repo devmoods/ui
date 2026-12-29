@@ -81,6 +81,81 @@ async function openChat(app: Page) {
   await expect(app.locator('[data-slide]')).toHaveCount(0);
 }
 
+/** The red, green and blue at these points of the screen. */
+async function pixels(page: Page, points: { x: number; y: number }[]) {
+  const screenshot = (await page.screenshot({ scale: 'css' })).toString(
+    'base64',
+  );
+  return page.evaluate(
+    async ([png, places]) => {
+      const picture = new Image();
+      picture.src = `data:image/png;base64,${png}`;
+      await picture.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = picture.width;
+      canvas.height = picture.height;
+      const context = canvas.getContext('2d')!;
+      context.drawImage(picture, 0, 0);
+
+      return places.map(({ x, y }) => [
+        ...context.getImageData(x, y, 1, 1).data.slice(0, 3),
+      ]);
+    },
+    [screenshot, points] as const,
+  );
+}
+
+/** iOS keeps this much of the screen over the app for the clock. */
+async function setStatusBar(opener: Page, statusBar: number) {
+  await opener.context().addInitScript((height) => {
+    // A new window can have the screen of the computer, and gets its size
+    // after this script.
+    Object.defineProperties(screen, {
+      width: { get: () => innerWidth },
+      height: { get: () => innerHeight + height },
+    });
+    // In iOS it is the web view, not the window of the browser.
+    Object.defineProperty(window, 'outerHeight', { get: () => innerHeight });
+  }, statusBar);
+}
+
+/** Opens the first job, and stops the slide on its way. */
+async function stopSlide(app: Page) {
+  await app.evaluate(() => {
+    const stop = () => {
+      for (const animation of document.getAnimations()) {
+        const { transitionProperty } = animation as CSSTransition;
+        if (/^(transform|opacity)$/.test(transitionProperty)) {
+          animation.pause();
+          animation.currentTime = 100;
+        }
+      }
+    };
+    document.addEventListener('transitionrun', stop, true);
+  });
+
+  await app
+    .getByRole('button', { name: 'Tap drips in the kitchen', exact: true })
+    .tap();
+
+  await expect(app.locator('[data-slide]')).toHaveCount(1);
+}
+
+/** Holds a swipe back from the first job halfway. */
+async function holdSwipe(app: Page) {
+  await expect(app.locator('[data-dmk-navigation-view]')).toHaveCount(2);
+
+  const cdp = await app.context().newCDPSession(app);
+  for (let x = 100; x <= 280; x += 20) {
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: x === 100 ? 'touchStart' : 'touchMove',
+      touchPoints: [{ x, y: 600, id: 1 }],
+    });
+  }
+
+  await expect.poll(() => pageLeft(app)).toBeGreaterThan(100);
+}
+
 const hash = (page: Page) => page.evaluate(() => location.hash);
 
 const colors = {
@@ -221,6 +296,102 @@ test.describe('on a phone', () => {
 
     await expect.poll(() => middle(page, 'Still to buy')).toBeLessThan(y - 40);
     expect(await hash(page)).toBe('#job/1/materials');
+  });
+
+  for (const [move, url, start] of [
+    ['slide', '/native-app', stopSlide],
+    // From a link, so no slide has been there before it.
+    ['swipe back', '/native-app#job/1', holdSwipe],
+  ] as const) {
+    for (const { name, statusBar, safeTop, fades } of [
+      { name: 'under the status bar', statusBar: 59, safeTop: 0, fades: true },
+      { name: 'on the whole screen', statusBar: 0, safeTop: 0, fades: false },
+      // The window can be too small there.
+      {
+        name: 'that goes under the status bar',
+        statusBar: 59,
+        safeTop: 59,
+        fades: false,
+      },
+    ]) {
+      test(`the dim and the shadow of a ${move} ${fades ? 'fade in from' : 'start at'} the top in an app ${name}`, async ({
+        page: opener,
+      }) => {
+        await setStatusBar(opener, statusBar);
+        const app = await openFromHomeScreen(opener, url);
+        const cdp = await app.context().newCDPSession(app);
+        await cdp.send('Emulation.setSafeAreaInsetsOverride', {
+          insets: { top: safeTop },
+        });
+
+        await start(app);
+
+        const edge = Math.floor(await pageLeft(app));
+        // Where iOS picks its color, halfway in the fade, and at its end.
+        const rows = [4, 32, 56];
+        const colorsAt = async (x: number) =>
+          pixels(
+            app,
+            rows.map((y) => ({ x, y })),
+          );
+        const dim = await colorsAt(2);
+        const dimAndShadow = await colorsAt(edge - 1);
+        const pageColor = colors.light.base.match(/\d+/g)!.map(Number);
+        const dims = dim.map(([red]) => pageColor[0] - red);
+        const shadows = dimAndShadow.map(([red], i) => dim[i][0] - red);
+
+        for (const [atTop, halfway, atEnd] of [dims, shadows]) {
+          expect(atEnd).toBeGreaterThan(5);
+          if (fades) {
+            expect(halfway).toBeGreaterThan(atEnd * 0.25);
+            expect(halfway).toBeLessThan(atEnd * 0.75);
+          } else {
+            expect(atTop).toBeGreaterThan(5);
+          }
+        }
+
+        if (fades) {
+          expect(dim[0]).toEqual(pageColor);
+          expect(dimAndShadow[0]).toEqual(pageColor);
+        } else {
+          expect(new Set(dims).size).toBe(1);
+        }
+      });
+    }
+  }
+
+  test('a page that opens during a slide has no edge at the top when the app has removed its header', async ({
+    page: opener,
+  }) => {
+    await setStatusBar(opener, 59);
+    const app = await openFromHomeScreen(opener, '/native-app');
+    await app.getByRole('main').evaluate((main) => {
+      const header = document.createElement('header');
+      header.id = 'app-header';
+      header.style.height = '60px';
+      main.before(header);
+    });
+
+    await stopSlide(app);
+
+    await expect(app.locator('[data-fade-top]')).toHaveCount(0);
+
+    await app.evaluate(() => document.getElementById('app-header')!.remove());
+    // The page is not in its place yet, so a tap can miss the button.
+    await app
+      .getByRole('button', { name: 'Messages' })
+      .last()
+      .evaluate((button: HTMLElement) => button.click());
+    await expect(app.locator('[data-dmk-navigation-view]')).toHaveCount(3);
+
+    const edge = Math.floor(await pageLeft(app));
+    const [under, over] = await pixels(app, [
+      { x: edge - 2, y: 4 },
+      { x: edge + 4, y: 4 },
+    ]);
+
+    expect(edge).toBeGreaterThan(20);
+    expect(under).toEqual(over);
   });
 
   test('the page under a sheet does not move until the sheet is closed', async ({
