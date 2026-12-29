@@ -7,14 +7,14 @@ import { onTestFinished } from 'vitest';
 import { ShareButton } from './ShareButton';
 
 afterEach(() => {
-  delete (navigator as any).share;
-  delete (navigator as any).clipboard;
+  Reflect.deleteProperty(navigator, 'share');
+  Reflect.deleteProperty(navigator, 'clipboard');
 });
 
 test('<ShareButton /> uses the native share dialog when there is one', async () => {
   const user = userEvent.setup();
   const share = vi.fn().mockRejectedValueOnce(new Error('Cancelled'));
-  (navigator as any).share = share;
+  Object.assign(navigator, { share });
   render(<ShareButton title="Page" url="https://example.com" />);
 
   await user.click(screen.getByRole('button', { name: 'Share' }));

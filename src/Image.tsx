@@ -131,6 +131,7 @@ export function Image({
   );
 }
 
+// oxlint-disable-next-line typescript/no-empty-object-type -- public, and apps can extend it
 export interface ImageContainerProps {}
 
 export const ImageContainer = withAs<ImageContainerProps, 'div'>(

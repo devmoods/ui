@@ -191,15 +191,14 @@ function prefersReducedMotion() {
   );
 }
 
-interface ResponsiveMobileAppContentViewProps {}
-
-export const ResponsiveMobileAppContentView = withAs<
-  ResponsiveMobileAppContentViewProps,
-  'div'
->(function ResponsiveMobileAppContentView({
-  as: Component = 'div',
-  className,
-  ...props
-}) {
-  return <Component {...props} className={cx(styles.contentView, className)} />;
-});
+export const ResponsiveMobileAppContentView = withAs<object, 'div'>(
+  function ResponsiveMobileAppContentView({
+    as: Component = 'div',
+    className,
+    ...props
+  }) {
+    return (
+      <Component {...props} className={cx(styles.contentView, className)} />
+    );
+  },
+);

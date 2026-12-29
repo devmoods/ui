@@ -36,7 +36,7 @@ const swatches = [
  */
 function themeStyle(theme: Theme) {
   return Object.fromEntries(
-    Object.entries(flatten(theme.tokens as any))
+    Object.entries(flatten(theme.tokens as Record<string, object>))
       .filter(([, token]) => token != null)
       .map(([key, token]) => [`--${key}`, String(token)]),
   );

@@ -1063,13 +1063,13 @@ function TimePickerContent({
 
   // Handle keyboard navigation within the popover
   const handleColumnKeyDown = useCallback(
-    (
+    <Value extends number | string>(
       event: KeyboardEvent<HTMLButtonElement>,
       column: FocusedColumn,
-      currentValue: number | string,
-      options: (number | string)[],
-      setValue: (value: any) => void,
-      isDisabled?: (value: any) => boolean,
+      currentValue: Value,
+      options: Value[],
+      setValue: (value: Value) => void,
+      isDisabled?: (value: Value) => boolean,
     ) => {
       const currentIndex = options.indexOf(currentValue);
 

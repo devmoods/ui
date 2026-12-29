@@ -72,6 +72,7 @@ export interface ModalProps extends Omit<ComponentProps<'div'>, 'title'> {
   onDismiss?: () => void;
   className?: string;
   style?: CSSProperties;
+  // oxlint-disable-next-line typescript/no-explicit-any -- takes a ref to any element or handle
   initialFocusRef?: RefObject<any>;
   hideOnInteractOutside?: boolean;
   /**
@@ -351,7 +352,7 @@ export function Modal({
             )}
             style={{
               ...themeScope?.style,
-              ['--transition-opacity' as any]: 1,
+              ['--transition-opacity' as string]: 1,
               ...keyboardInset.style,
               ...style,
             }}

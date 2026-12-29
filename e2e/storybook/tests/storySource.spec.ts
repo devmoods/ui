@@ -72,7 +72,11 @@ test('a text fragment link keeps its match marked in a source block', async ({
       ),
   );
 
-  expect(await page.evaluate(() => (window as any).__replaced)).toBe(false);
+  expect(
+    await page.evaluate(
+      () => (window as unknown as { __replaced: boolean }).__replaced,
+    ),
+  ).toBe(false);
   await expect(pre.locator('.token')).toHaveCount(0);
 
   // Clicking the summary twice (close, open) gives the highlighted code.

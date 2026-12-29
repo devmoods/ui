@@ -1,3 +1,4 @@
+// oxlint-disable-next-line typescript/no-explicit-any -- a module can export anything
 export type StoryModule = Record<string, any>;
 
 export type StoryLoadResult =

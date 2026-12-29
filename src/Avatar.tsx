@@ -95,7 +95,7 @@ export const Avatar = withAs<AvatarProps, 'div'>(function Avatar({
       {...props}
       aria-label={label}
       className={cx(styles.avatar, className)}
-      style={{ ['--avatar-size' as any]: `${size}px`, ...style }}
+      style={{ ['--avatar-size' as string]: `${size}px`, ...style }}
     >
       {src ? (
         // A new photo gets a new Image, so it starts as loading and the

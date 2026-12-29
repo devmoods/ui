@@ -631,8 +631,8 @@ export function ResponsiveSidebarAppLayout({
           className={cx(styles.root, className)}
           style={{
             ...MOBILE_TOGGLE,
-            ['--max-width' as any]: toCssLength(maxWidth),
-            ['--header-height' as any]:
+            ['--max-width' as string]: toCssLength(maxWidth),
+            ['--header-height' as string]:
               headerHeight == null
                 ? undefined
                 : responsiveCss(headerHeight, (height) => height),
@@ -818,8 +818,6 @@ export function ResponsiveSidebarAppHeader({
   );
 }
 
-interface ResponsiveSidebarAppSidebarMenuItemProps {}
-
 // A link that opens in this tab. See `closeFromItem`. A new tab, a
 // download or a click with a modifier key leaves this page as it is.
 function changesThisPage(e: MouseEvent<HTMLElement>) {
@@ -838,61 +836,57 @@ function changesThisPage(e: MouseEvent<HTMLElement>) {
   );
 }
 
-export const ResponsiveSidebarAppSidebarMenuItem = withAs<
-  ResponsiveSidebarAppSidebarMenuItemProps,
-  'a'
->(function ResponsiveSidebarAppSidebarMenuItem({
-  as: Component = 'a',
-  onClick,
-  className,
-  children,
-  ...props
-}) {
-  // Throws outside the layout, so the item context below is there.
-  useResponsiveSidebarAppLayoutGlobalSidebar();
-  const { closingItem, closeFromItem } = use(MenuItemContext)!;
-  const isMobile = useResponsiveValue(MOBILE);
-  const id = useId();
-  return (
-    <Component
-      {...props}
-      className={cx(styles.sidebarMenuItem, className)}
-      data-closing={closingItem === id || undefined}
-      draggable={false}
-      onClick={(e) => {
-        onClick?.(e);
+export const ResponsiveSidebarAppSidebarMenuItem = withAs<object, 'a'>(
+  function ResponsiveSidebarAppSidebarMenuItem({
+    as: Component = 'a',
+    onClick,
+    className,
+    children,
+    ...props
+  }) {
+    // Throws outside the layout, so the item context below is there.
+    useResponsiveSidebarAppLayoutGlobalSidebar();
+    const { closingItem, closeFromItem } = use(MenuItemContext)!;
+    const isMobile = useResponsiveValue(MOBILE);
+    const id = useId();
+    return (
+      <Component
+        {...props}
+        className={cx(styles.sidebarMenuItem, className)}
+        data-closing={closingItem === id || undefined}
+        draggable={false}
+        onClick={(e) => {
+          onClick?.(e);
 
-        if (e.defaultPrevented) {
-          return;
-        }
+          if (e.defaultPrevented) {
+            return;
+          }
 
-        if (isMobile) {
-          closeFromItem(id, changesThisPage(e));
-        }
-      }}
-    >
-      <span>{children}</span>
-    </Component>
-  );
-});
+          if (isMobile) {
+            closeFromItem(id, changesThisPage(e));
+          }
+        }}
+      >
+        <span>{children}</span>
+      </Component>
+    );
+  },
+);
 
-interface ResponsiveSidebarAppSidebarHeadingProps {}
-
-export const ResponsiveSidebarAppSidebarHeading = withAs<
-  ResponsiveSidebarAppSidebarHeadingProps,
-  'h3'
->(function ResponsiveSidebarAppSidebarHeading({
-  as: Component = 'h3',
-  className,
-  ...props
-}) {
-  return (
-    <Component
-      {...props}
-      className={cx(styles.sidebarSectionHeading, className)}
-    />
-  );
-});
+export const ResponsiveSidebarAppSidebarHeading = withAs<object, 'h3'>(
+  function ResponsiveSidebarAppSidebarHeading({
+    as: Component = 'h3',
+    className,
+    ...props
+  }) {
+    return (
+      <Component
+        {...props}
+        className={cx(styles.sidebarSectionHeading, className)}
+      />
+    );
+  },
+);
 
 export interface ResponsiveSidebarAppSidebarSectionProps {
   title: ReactNode;

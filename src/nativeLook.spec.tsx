@@ -177,7 +177,7 @@ test('only CSS values in fields change the form tokens', () => {
 describe('a menu in automatic dark mode', () => {
   const dark = (dropdownMenu: unknown) =>
     getThemeVariables(
-      convertToDarkTheme(createTheme({ dropdownMenu: dropdownMenu as {} })),
+      convertToDarkTheme(createTheme({ dropdownMenu: dropdownMenu as object })),
     );
 
   test.each([

@@ -347,8 +347,7 @@ test('navigating between pages keeps the previous page until the next story is r
       attributes: true,
       attributeFilter: ['style', 'hidden', 'class', 'aria-hidden'],
     });
-    (window as any).__navLog = log;
-    (window as any).__navObserver = observer;
+    Object.assign(window, { __navLog: log, __navObserver: observer });
   });
 
   const clickSidebarLink = async (name: string) => {
@@ -408,11 +407,12 @@ test('navigating between pages keeps the previous page until the next story is r
     await expect(progress).toHaveCount(0);
 
     const log = await page.evaluate(() => {
-      (window as any).__navObserver.disconnect();
-      return (window as any).__navLog as {
-        visibleHeading: string | null;
-        hasLoader: boolean;
-      }[];
+      const { __navLog, __navObserver } = window as unknown as {
+        __navLog: { visibleHeading: string | null; hasLoader: boolean }[];
+        __navObserver: MutationObserver;
+      };
+      __navObserver.disconnect();
+      return __navLog;
     });
 
     expect(log.length).toBeGreaterThan(0);

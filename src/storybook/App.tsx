@@ -122,13 +122,13 @@ import { useText } from '../useText';
 import { cx, groupBy } from '../utils';
 
 export interface StoryProps {
-  action: (...args: any[]) => () => void;
+  action: (...args: unknown[]) => () => void;
 }
 
 export type Story = ComponentType<StoryProps>;
 
 // Keep navigation available even if an individual story fails to download.
-const modules = import.meta.glob<Record<string, any>>('/src/**/*.stories.tsx');
+const modules = import.meta.glob<StoryModule>('/src/**/*.stories.tsx');
 const storyPages = new Map(
   Object.keys(modules)
     .sort()
@@ -574,7 +574,7 @@ function LayoutPicker({ tooltip = true }: { tooltip?: boolean }) {
   const selectedLayout = options.includes(layout) ? layout : options[0];
 
   const handleChange: ChangeEventHandler<HTMLInputElement> = (e) => {
-    startTransition(() => setLayout(e.currentTarget.value as any));
+    startTransition(() => setLayout(e.currentTarget.value as typeof layout));
   };
 
   const picker = (
@@ -686,7 +686,7 @@ function useActions() {
   const toast = useToast();
   // oxlint-disable-next-line react/display-name
   const action =
-    (...args: any[]) =>
+    (...args: unknown[]) =>
     () => {
       // eslint-disable-next-line no-console
       console.log(args);
@@ -1111,7 +1111,7 @@ function HeaderAuthBar({ compact = false }: { compact?: boolean }) {
       arrow={false}
       buttonProps={{
         variant: 'text',
-        style: { ['--Button-padding' as any]: 0, textDecoration: 'none' },
+        style: { ['--Button-padding' as string]: 0, textDecoration: 'none' },
       }}
       items={[
         {

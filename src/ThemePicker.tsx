@@ -45,7 +45,7 @@ const darkPreviews = new WeakMap<Theme, Theme>();
 function darkPreview(theme: Theme) {
   let dark = darkPreviews.get(theme);
   if (dark == null) {
-    dark = convertToDarkTheme(theme as any) as Theme;
+    dark = convertToDarkTheme(theme);
     darkPreviews.set(theme, dark);
   }
   return dark;

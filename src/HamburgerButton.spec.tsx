@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 
-import { HamburgerButton } from './HamburgerButton';
+import { HamburgerButton, type HamburgerButtonProps } from './HamburgerButton';
 
 test('<HamburgerButton /> shows if it is open and handles clicks', async () => {
   const user = userEvent.setup();
@@ -27,7 +27,7 @@ test('<HamburgerButton /> shows if it is open and handles clicks', async () => {
 });
 
 test('<HamburgerButton /> is closed when open is left out', () => {
-  render(<HamburgerButton {...({} as any)} />);
+  render(<HamburgerButton {...({} as HamburgerButtonProps)} />);
 
   expect(screen.getByRole('button')).toHaveAttribute('data-open', 'false');
 });

@@ -4,6 +4,7 @@ import { type ElementType } from 'react';
 
 import { cx, withAs } from './utils';
 
+// oxlint-disable-next-line typescript/no-empty-object-type -- public, and apps can extend it
 export interface LinkOverlayProps {}
 
 /**

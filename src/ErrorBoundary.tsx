@@ -2,6 +2,7 @@ import {
   Component,
   type ComponentType,
   createElement,
+  type ErrorInfo,
   isValidElement,
   type ReactNode,
   useState,
@@ -29,6 +30,7 @@ export interface ErrorBoundaryProps {
    * Called with each caught error, for example to send it to an error
    * service. React logs it to the console already.
    */
+  // oxlint-disable-next-line typescript/no-explicit-any -- `ErrorInfo` breaks apps with a type of their own here
   onError?: (error: Error, info: any) => void;
   children?: ReactNode;
   /** Called by `resetErrorBoundary`, before the children show again. */
@@ -106,7 +108,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, State> {
     };
   }
 
-  componentDidCatch(error: Error, info: any) {
+  componentDidCatch(error: Error, info: ErrorInfo) {
     if (this.props.onError) {
       this.props.onError(error, info);
     }

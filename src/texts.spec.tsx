@@ -552,7 +552,7 @@ describe('the Norwegian texts', () => {
   test('ResponsiveSidebarAppLayout', () => {
     const spy = vi
       .spyOn(responsive, 'useResponsiveValue')
-      .mockImplementation((value: any) =>
+      .mockImplementation((value: unknown) =>
         Array.isArray(value) ? value[0] : value,
       );
     renderWithTexts(

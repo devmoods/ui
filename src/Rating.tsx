@@ -157,7 +157,10 @@ export function useRatingState(
   initialValue = 0,
 ): Pick<RatingProps, 'value' | 'onChange'> {
   const [value, setValue] = useState(initialValue);
-  const onChange = useCallback((e: any) => setValue(e.target.value), []);
+  const onChange = useCallback(
+    (e: { target: { value: number } }) => setValue(e.target.value),
+    [],
+  );
   return {
     value,
     onChange,

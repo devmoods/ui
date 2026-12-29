@@ -3,6 +3,7 @@ import styles from './FloatingBar.module.scss';
 import { FloatingPlace } from './FloatingPlace';
 import { cx, withAs } from './utils';
 
+// oxlint-disable-next-line typescript/no-empty-object-type -- public, and apps can extend it
 export interface FloatingBarProps {}
 
 /**

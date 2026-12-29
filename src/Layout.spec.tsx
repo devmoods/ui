@@ -380,7 +380,7 @@ test('<Spacer horizontal /> with a responsive direction keeps HTML props and sty
 test('<Stack /> leaves out alignment set to null', () => {
   // Plain JavaScript users can pass null, which skips the defaults.
   const { container } = render(
-    <Stack justifyContent={null as any} alignItems={null as any}>
+    <Stack justifyContent={null as never} alignItems={null as never}>
       Content
     </Stack>,
   );

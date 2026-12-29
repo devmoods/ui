@@ -177,7 +177,7 @@ export function Radio({
       {!isChip && <span className={styles.radio} aria-hidden="true" />}
       <span className={isChip ? chipStyles.content : styles.content}>
         {typeof children === 'function'
-          ? (children as any)(inputProps.checked)
+          ? children(inputProps.checked as boolean)
           : children}
       </span>
     </label>
