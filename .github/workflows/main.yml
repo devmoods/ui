@@ -39,15 +39,21 @@ jobs:
       - run: pnpm run build
 
   # The library in real apps, with Playwright. See e2e/README.md.
-  # Runs on every push and on pull requests from forks. It takes many minutes.
-  # Before you make it a required check, give it a matrix like `test`: a
-  # branch PR's pull_request run skips it under the same name, and a skipped
-  # check counts as passed.
-  e2e-next:
+  # Runs on every push and on pull requests from forks. The tests take many
+  # minutes, so they are split over some machines that run at the same time.
+  # To use more or fewer, change only the list: Playwright divides all tests
+  # over them.
+  e2e-next-part:
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     env:
       CI: true
+
+    strategy:
+      # Let the others go on, so one run shows all tests that fail.
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -66,11 +72,34 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-3-browsers-${{ runner.os }}-${{ hashFiles('e2e/next/package.json') }}
       - run: pnpm install --frozen-lockfile
-      - run: pnpm run test:e2e:next
+      - run: pnpm run test:e2e:next --shard=${{ matrix.part }}/${{ strategy.job-total }}
       - name: Upload the Playwright report
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.part }}
           path: e2e/next/playwright-report
           retention-days: 7
+
+  # The required check `e2e-next`: passes when all the parts have passed.
+  # `always()`, so it also reports when a part failed or was cancelled.
+  e2e-next-result:
+    needs: e2e-next-part
+    if: always() && (github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository)
+    runs-on: ubuntu-latest
+
+    # Keep the matrix: it gives the check its name only when the job runs. A
+    # branch PR's pull_request run skips this job, and with the same name that
+    # would count as passed before the tests are done.
+    name: ${{ matrix.check }}
+    strategy:
+      matrix:
+        check: [e2e-next]
+
+    steps:
+      - name: Check that all parts passed
+        env:
+          RESULT: ${{ needs.e2e-next-part.result }}
+        run: |
+          echo "The e2e-next-part jobs: $RESULT"
+          test "$RESULT" = success

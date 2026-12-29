@@ -26,6 +26,10 @@ Run it when you change something that can behave differently on the server:
 rendering during the first render, effects, `useMedia`, storage, dates,
 images, the theme `<style>`, exports or the build.
 
+CI splits the tests over some machines (`e2e-next-part` in
+`.github/workflows/main.yml`). To run the same tests as part 2 of 4:
+`pnpm test:e2e:next --shard=2/4`.
+
 To run again without building the library: `cd e2e/next && pnpm build && pnpm test`
 (with `TZ=Pacific/Kiritimati`, see below).
 
