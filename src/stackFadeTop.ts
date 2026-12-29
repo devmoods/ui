@@ -15,8 +15,13 @@ export function updateFadeTop(view: HTMLElement) {
 }
 
 function isUnderStatusBar(view: HTMLElement) {
-  // A frame has a size of its own, so it can not know.
-  if (!isIosHomeScreen() || window.parent !== window) {
+  if (!isIosHomeScreen()) {
+    return false;
+  }
+
+  // A frame has a size of its own, so it can not know. The app can also render
+  // into a frame from the outside.
+  if (window.parent !== window || view.ownerDocument !== document) {
     return false;
   }
 

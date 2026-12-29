@@ -105,6 +105,18 @@ test.each<[string, Phone, boolean]>([
   expect(view.hasAttribute('data-fade-top')).toBe(expected);
 });
 
+test('a view in a frame, rendered from the outside', () => {
+  setPhone();
+  const frame = document.createElement('iframe');
+  document.body.append(frame);
+  const view = createView();
+  frame.contentDocument!.body.append(view);
+
+  updateFadeTop(view);
+
+  expect(view.hasAttribute('data-fade-top')).toBe(false);
+});
+
 test('looks again for each move, as the phone can turn', () => {
   setPhone();
   const view = createView();

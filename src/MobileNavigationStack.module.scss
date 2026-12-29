@@ -66,6 +66,11 @@ $fade-end: 56px;
     }
   }
 
+  // Keeps the shadow over the views under this one.
+  &[data-fade-top] {
+    isolation: isolate;
+  }
+
   &[data-fade-top] > .dim {
     // Not a mask over a color, as iOS can read the color of an element.
     background: linear-gradient(
@@ -110,12 +115,14 @@ $fade-end: 56px;
 
 // The shadow of a view, when it has to fade in from the top. A mask on the
 // view itself would cut off all that is outside it. This one is wider than the
-// view, so the shadow at the sides has room.
+// view, so the shadow at the sides has room. It is behind the content, as a
+// theme can have an inset shadow too.
 .shadow {
   $room: 100px;
 
   position: absolute;
   inset: $fade-start (-$room) 0;
+  z-index: -1;
   display: none;
   mask-image: linear-gradient(transparent, #000 ($fade-end - $fade-start));
   pointer-events: none;

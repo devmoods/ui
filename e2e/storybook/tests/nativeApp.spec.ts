@@ -119,7 +119,26 @@ async function setStatusBar(opener: Page, statusBar: number) {
   }, statusBar);
 }
 
-/** Opens the first job, and stops the slide on its way. */
+/** Waits until `stopSlide` has stopped the page on top on its way. */
+async function slideStopped(app: Page) {
+  await expect
+    .poll(() =>
+      app
+        .locator('[data-slide]:last-child')
+        .evaluate((view) =>
+          view
+            .getAnimations()
+            .some(
+              (animation) =>
+                (animation as CSSTransition).transitionProperty ===
+                  'transform' && animation.playState === 'paused',
+            ),
+        ),
+    )
+    .toBe(true);
+}
+
+/** Opens the first job, and stops this and later slides on their way. */
 async function stopSlide(app: Page) {
   await app.evaluate(() => {
     const stop = () => {
@@ -139,6 +158,7 @@ async function stopSlide(app: Page) {
     .tap();
 
   await expect(app.locator('[data-slide]')).toHaveCount(1);
+  await slideStopped(app);
 }
 
 /** Holds a swipe back from the first job halfway. */
@@ -383,6 +403,7 @@ test.describe('on a phone', () => {
       .last()
       .evaluate((button: HTMLElement) => button.click());
     await expect(app.locator('[data-dmk-navigation-view]')).toHaveCount(3);
+    await slideStopped(app);
 
     const edge = Math.floor(await pageLeft(app));
     const [under, over] = await pixels(app, [
@@ -391,7 +412,39 @@ test.describe('on a phone', () => {
     ]);
 
     expect(edge).toBeGreaterThan(20);
+    expect(edge).toBeLessThan(300);
     expect(under).toEqual(over);
+  });
+
+  test('a tap at the edge does not put an inset shadow of the theme over the page', async ({
+    page: opener,
+  }) => {
+    await setStatusBar(opener, 59);
+    const app = await openFromHomeScreen(opener, '/native-app#job/1');
+    // Like the bevel of retro-os.
+    await app.addStyleTag({
+      content:
+        '* { --shadows-elevation2: inset 2px 0 #f00, inset -2px 0 #00f !important }',
+    });
+    await expect(app.locator('[data-dmk-navigation-view]')).toHaveCount(2);
+    const sides = [
+      { x: 0, y: 480 },
+      { x: 389, y: 480 },
+    ];
+    const before = await pixels(app, sides);
+
+    const cdp = await app.context().newCDPSession(app);
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchStart',
+      touchPoints: [{ x: 2, y: 600, id: 1 }],
+    });
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchEnd',
+      touchPoints: [],
+    });
+
+    await expect(app.locator('[data-fade-top]')).toHaveCount(2);
+    expect(await pixels(app, sides)).toEqual(before);
   });
 
   test('the page under a sheet does not move until the sheet is closed', async ({
