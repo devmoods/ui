@@ -11,12 +11,19 @@
 //   WebKit from 7626 it makes the page itself lower, and `innerHeight` with it.
 // - The page can move in the same frame as the keyboard opens, or in the next.
 
+import { isWebKit } from './safariBars';
+
 // Less than this at the bottom is a scrollbar.
 const MIN_COVERED = 20;
 // Less than this is the bar iOS shows over a hardware keyboard.
 const MIN_KEYBOARD = 120;
 
 export const FIELD = ':is(input, textarea, select, [contenteditable])';
+
+// Can be written in. Not a checkbox or a select, and not a date, which has a
+// picker and no keyboard.
+const OPENS_KEYBOARD =
+  ':read-write:not([type*="date"], [type="month"], [type="week"], [type="time"])';
 
 /** On a navigation stack that has made room for the keyboard. */
 export const OVER_KEYBOARD = 'data-over-keyboard';
@@ -25,8 +32,6 @@ export const OVER_KEYBOARD = 'data-over-keyboard';
 export interface VisibleArea {
   /** More than 0 when the browser has moved the page. */
   top: number;
-  /** Below 0 while the page bounces at its top, when `top` stays 0. */
-  bounce: number;
   height: number;
   /**
    * Where the window ends for the page, like for `bottom: 0` with
@@ -64,7 +69,6 @@ export function getVisibleArea(win: Window): VisibleArea | null {
   const covered = Math.round(fullHeight - viewport.height);
   return {
     top,
-    bounce: Math.min(0, viewport.offsetTop),
     height: viewport.height,
     windowHeight,
     windowTop: getWindowTop(win),
@@ -188,41 +192,55 @@ function isInField({ activeElement }: Document) {
  * For an element that makes room for the keyboard itself. iOS also moves the
  * whole page, to put a field that gets focus in the middle of what is left. The
  * page then jumps before we can take the element back, both when the keyboard
- * opens and when it closes.
+ * opens and when it closes. iOS does not do that for a focus with
+ * `preventScroll`.
  *
- * iOS does not do that for a focus with `preventScroll`, and asks again when
- * the field has focus already. That focus moves nothing and gives no event.
+ * So ask for it when WebKit has given the focus. `focus()` on a field that has
+ * focus already moves nothing, gives no event and leaves the cursor, but WebKit
+ * tells iOS about it. It must be in the same task as the focus, or iOS does not
+ * open the keyboard.
  */
 export function keepPageStill(element: HTMLElement) {
   const { ownerDocument: doc } = element;
-  const viewport = doc.defaultView?.visualViewport;
+  const win = doc.defaultView;
+  if (!(navigator.maxTouchPoints > 0) || !isWebKit()) {
+    return () => {};
+  }
 
-  const keepStill = (field: Element | null) => {
-    if (
-      field?.matches(FIELD) &&
-      // An event listener of the app can have moved the focus.
-      (field.getRootNode() as Document).activeElement === field &&
-      // With pinch zoom only iOS can show the field.
-      viewport?.scale === 1
-    ) {
-      (field as HTMLElement).focus({ preventScroll: true });
+  const keepStill = (nodes: EventTarget[]) => {
+    const field = nodes.find(
+      (node): node is HTMLElement =>
+        (node as Element).matches?.(OPENS_KEYBOARD) &&
+        // Not when a listener of the app has moved the focus.
+        ((node as Element).getRootNode() as Document).activeElement === node,
+    );
+    // With pinch zoom only iOS can show the field.
+    if (win?.visualViewport?.scale === 1) {
+      field?.focus({ preventScroll: true });
     }
   };
-  const onFocus = (event: FocusEvent) =>
-    keepStill(event.composedPath()[0] as Element);
+  const onEvent = (event: Event) => {
+    const path = event.composedPath();
+    if (path.includes(element)) {
+      keepStill(path);
+    }
+  };
 
-  // WebKit tells iOS about its own focus between these two events. iOS uses the
-  // first it hears before WebKit 7625, and the last from there.
-  element.addEventListener('focus', onFocus, true);
-  element.addEventListener('focusin', onFocus, true);
+  // iOS uses the last focus in a frame. In a tap, WebKit puts the cursor in the
+  // field after `focusin`, and that is one more focus. `mouseup` is after that.
+  // Before WebKit 7625 iOS uses the first, and only `focus` is early enough.
+  const events = ['focus', 'focusin', 'mouseup'];
+  events.forEach((name) => element.addEventListener(name, onEvent, true));
+  // A click handler of the app can give the field focus again. This is after it.
+  win?.addEventListener('click', onEvent);
   // With `autoFocus` it has focus before we listen.
-  if (element.contains(doc.activeElement)) {
-    keepStill(doc.activeElement);
+  if (doc.activeElement && element.contains(doc.activeElement)) {
+    keepStill([doc.activeElement]);
   }
 
   return () => {
-    element.removeEventListener('focus', onFocus, true);
-    element.removeEventListener('focusin', onFocus, true);
+    events.forEach((name) => element.removeEventListener(name, onEvent, true));
+    win?.removeEventListener('click', onEvent);
   };
 }
 

@@ -105,19 +105,14 @@ function fitOverKeyboard(element: HTMLElement) {
 
     const getTop = () => element.getBoundingClientRect().top - area.windowTop;
     const ownTop = getTop() - moved;
-    const start = Math.max(ownTop, area.top);
+    const top = Math.max(ownTop, area.top);
     const end = Math.min(ownTop + own.height, area.top + area.height);
-    const height = end - start;
+    const height = end - top;
     // Not shown, or all of it is under the keyboard.
     if (height <= 0) {
       clear();
       return;
     }
-
-    // A bounce of the page moves the end of the stack under the keyboard. So go
-    // the other way, and keep the height. Not under a header of the app, as the
-    // stack would then cover that.
-    const top = ownTop < 1 ? start + area.bounce : start;
 
     element.style.setProperty('--stack-height', `${height}px`);
     element.style.setProperty('--stack-shift', `${shift}px`);

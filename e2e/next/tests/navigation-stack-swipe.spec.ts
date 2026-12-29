@@ -581,9 +581,50 @@ const setPhone = (page: Page, height: number, moved: number) =>
     { height, moved },
   );
 
+test('a tap in a text puts the cursor there, when the page is kept still', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    for (const [key, value] of [
+      ['vendor', 'Apple Computer, Inc.'],
+      ['maxTouchPoints', 5],
+    ] as const) {
+      Object.defineProperty(Navigator.prototype, key, { get: () => value });
+    }
+
+    // Each time the field is asked for once more.
+    const { focus } = HTMLElement.prototype;
+    HTMLElement.prototype.focus = function (options) {
+      if (options?.preventScroll && document.activeElement === this) {
+        this.dataset.asked = `${Number(this.dataset.asked ?? 0) + 1}`;
+      }
+      focus.call(this, options);
+    };
+  });
+  await openPage(page);
+  const field = page.getByRole('textbox', { name: 'Message' });
+  const text = 'mmmm '.repeat(4);
+  await field.evaluate((el: HTMLInputElement, value) => {
+    el.value = value;
+  }, text);
+  const { height } = (await field.boundingBox())!;
+
+  await field.tap({ position: { x: 60, y: height / 2 } });
+
+  await expect(field).toBeFocused();
+  // On `focus`, `focusin`, `mouseup` and `click`.
+  await expect(field).toHaveAttribute('data-asked', '4');
+  const cursor = await field.evaluate((el: HTMLInputElement) => [
+    el.selectionStart!,
+    el.selectionEnd!,
+  ]);
+  expect(cursor[0]).toBeGreaterThan(0);
+  expect(cursor[0]).toBeLessThan(text.length);
+  expect(cursor[1]).toBe(cursor[0]);
+});
+
 test.describe('when iOS has moved the page', () => {
-  // Below 0 it bounces at the top.
-  for (const moved of [396, 200, 0, -70]) {
+  for (const moved of [396, 200, 0]) {
     test(`the stack fills the screen over the keyboard: ${moved}`, async ({
       page,
     }) => {

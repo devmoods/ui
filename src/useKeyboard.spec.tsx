@@ -1,11 +1,13 @@
 import { act, render, renderHook, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { type ReactNode } from 'react';
 import { renderToString } from 'react-dom/server';
 
 import { getVisibleArea } from './keyboard';
 import { MobileNavigationStack } from './MobileNavigationStack';
 import { Modal } from './Modal';
 import { useKeyboard } from './useKeyboard';
+import { useKeyboardInset } from './useKeyboardInset';
 
 const scrollIntoView = vi.fn();
 let viewport: EventTarget & {
@@ -126,7 +128,10 @@ describe('in iOS', () => {
     vi.stubGlobal('outerHeight', 768);
     vi.stubGlobal(
       'navigator',
-      Object.create(navigator, { maxTouchPoints: { value: 5 } }),
+      Object.create(navigator, {
+        maxTouchPoints: { value: 5 },
+        vendor: { value: 'Apple Computer, Inc.' },
+      }),
     );
     setPage(768, 768);
   });
@@ -931,35 +936,6 @@ describe('on an iPhone', () => {
     }
   });
 
-  test('stays over the keyboard when a drag bounces at the top of the page', () => {
-    const stack = renderOnPhone();
-    setPhone(LEFT, KEYBOARD);
-    hear('vv-resize');
-
-    for (const by of [19.66, -14.33, -70.33, -28.66, 0]) {
-      setPhone(LEFT, by);
-      hear('vv-scroll');
-
-      expect(seenAt(stack)).toEqual([0, LEFT]);
-    }
-
-    expect(parseFloat(fitOf(stack)!.shift)).toBeCloseTo(0);
-  });
-
-  test('does not cover a header of the app when the page bounces', () => {
-    render(renderStack());
-    const stack = screen.getByTestId('stack');
-    placeOnPhone(stack, 100);
-    setPhone(LEFT, 0);
-    hear('vv-resize');
-
-    setPhone(LEFT, -70);
-    hear('vv-scroll');
-
-    // The header has bounced too, and ends at 170.
-    expect(seenAt(stack)).toEqual([170, LEFT + 70]);
-  });
-
   test('scrolls the field out from under a bar when the page has moved', () => {
     render(
       <MobileNavigationStack
@@ -1003,13 +979,17 @@ describe('on an iPhone', () => {
 
   describe('the page stays still for a focus', () => {
     /**
-     * What WebKit tells iOS: true when iOS must not move the page to the field.
-     * It tells about its own focus between the `focus` and `focusin` events,
-     * and about `focus()` on a field that has focus already.
+     * What WebKit tells iOS about the focus in a field, each time true when iOS
+     * must not move the page. It tells:
+     * - about a new focus, between the `focus` and `focusin` events,
+     * - when a tap puts the cursor in the field, between `focusin` and `mouseup`,
+     * - about `focus()` on a field that has focus already.
+     * iOS uses the last of them, and before WebKit 7625 the first.
      */
     function listenAsIos() {
       const heard: boolean[] = [];
       let own = false;
+      let isTap = false;
       const { focus } = HTMLElement.prototype;
       vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(function (
         this: HTMLElement,
@@ -1023,51 +1003,210 @@ describe('on an iPhone', () => {
 
         own = isStill;
         focus.call(this, options);
+        own = false;
       });
-      const hearOwn = () => heard.push(own);
-      window.addEventListener('focusin', hearOwn, true);
+
+      const listeners = [
+        ['mousedown', true, () => (isTap = true)],
+        ['focusin', true, () => heard.push(own)],
+        ['focusin', false, () => isTap && heard.push(false)],
+        ['mouseup', false, () => (isTap = false)],
+      ] as const;
+      listeners.forEach(([name, capture, listener]) =>
+        window.addEventListener(name, listener, capture),
+      );
       onTestFinished(() =>
-        window.removeEventListener('focusin', hearOwn, true),
+        listeners.forEach(([name, capture, listener]) =>
+          window.removeEventListener(name, listener, capture),
+        ),
       );
 
       return heard;
     }
 
+    const renderForm = (content: ReactNode) =>
+      render(
+        <MobileNavigationStack
+          avoidKeyboard
+          views={[{ key: 'form', content }]}
+          onBack={vi.fn()}
+        />,
+      );
     const renderSheet = () =>
       render(
         <Modal title="New" placement="bottom" isOpen onDismiss={vi.fn()}>
           <input aria-label="Task" />
         </Modal>,
       );
+    const renderInStack = () => renderForm(<input aria-label="Task" />);
+    const tap = (field: HTMLElement) => userEvent.click(field);
+    const focusFromCode = (field: HTMLElement) =>
+      act(async () => field.focus());
 
     test.each([
-      ['a stack', 0, () => render(renderStack())],
-      ['a stack', -1, () => render(renderStack())],
-      ['a sheet', 0, renderSheet],
-      ['a sheet', -1, renderSheet],
-    ])('in %s, when iOS uses message %i', async (_name, used, renderIt) => {
-      renderIt();
-      const field = await screen.findByRole('textbox');
+      ['a tap', 'a stack', 'last', tap, renderInStack],
+      ['a tap', 'a stack', 'first', tap, renderInStack],
+      ['a tap', 'a sheet', 'last', tap, renderSheet],
+      ['a tap', 'a sheet', 'first', tap, renderSheet],
+      ['code', 'a stack', 'last', focusFromCode, renderInStack],
+      ['code', 'a sheet', 'last', focusFromCode, renderSheet],
+    ])(
+      'from %s in %s, when iOS uses the %s',
+      async (_from, _place, used, giveFocus, renderIt) => {
+        renderIt();
+        const field = await screen.findByLabelText('Task');
+        const heard = listenAsIos();
+
+        await giveFocus(field);
+
+        expect(field).toHaveFocus();
+        expect(heard.at(used === 'last' ? -1 : 0)).toBe(true);
+      },
+    );
+
+    test('from a tap on the label', async () => {
+      renderForm(
+        <>
+          <label htmlFor="task">Task</label>
+          <input id="task" />
+        </>,
+      );
       const heard = listenAsIos();
 
-      await userEvent.click(field);
+      await userEvent.click(screen.getByText('Task'));
 
-      expect(field).toHaveFocus();
-      expect(heard.at(used)).toBe(true);
+      expect(screen.getByRole('textbox')).toHaveFocus();
+      expect(heard.at(-1)).toBe(true);
+    });
+
+    test('when a click handler of the app gives the field focus again', async () => {
+      renderForm(<input onClick={(event) => event.currentTarget.focus()} />);
+      const heard = listenAsIos();
+
+      await userEvent.click(screen.getByRole('textbox'));
+
+      expect(heard.at(-1)).toBe(true);
+    });
+
+    test('when a handler of the app stops the click', async () => {
+      renderForm(<input onClick={(event) => event.stopPropagation()} />);
+      const heard = listenAsIos();
+
+      await userEvent.click(screen.getByRole('textbox'));
+
+      expect(heard.at(-1)).toBe(true);
+    });
+
+    test('but not for a click in a field outside of the stack', async () => {
+      render(
+        <>
+          <input aria-label="Outside" />
+          {renderStack()}
+        </>,
+      );
+      const heard = listenAsIos();
+
+      await userEvent.click(screen.getByLabelText('Outside'));
+
+      expect(heard).not.toContain(true);
     });
 
     test('with autoFocus, before the stack listens', () => {
       const heard = listenAsIos();
 
-      render(
-        <MobileNavigationStack
-          avoidKeyboard
-          views={[{ key: 'a', content: <input autoFocus /> }]}
-          onBack={vi.fn()}
-        />,
-      );
+      renderForm(<input autoFocus />);
 
       expect(heard.at(-1)).toBe(true);
+    });
+
+    test('in a field where all text can be edited', async () => {
+      renderForm(
+        <div contentEditable suppressContentEditableWarning>
+          <b>Bold</b>
+        </div>,
+      );
+      const heard = listenAsIos();
+
+      await userEvent.click(screen.getByText('Bold'));
+
+      expect(heard.at(-1)).toBe(true);
+    });
+
+    test('and the app hears one focus and one click, and the cursor stays', async () => {
+      const onFocus = vi.fn();
+      const onClick = vi.fn();
+      renderForm(
+        <textarea defaultValue="one two" onFocus={onFocus} onClick={onClick} />,
+      );
+      const field = screen.getByRole<HTMLTextAreaElement>('textbox');
+
+      await userEvent.pointer({
+        target: field,
+        offset: 3,
+        keys: '[MouseLeft]',
+      });
+
+      expect(field.selectionStart).toBe(3);
+      expect(field.selectionEnd).toBe(3);
+      expect(onFocus).toHaveBeenCalledOnce();
+      expect(onClick).toHaveBeenCalledOnce();
+    });
+
+    test.each([
+      ['a checkbox', <input key="a" aria-label="Task" type="checkbox" />],
+      ['a date', <input key="a" aria-label="Task" type="date" />],
+      [
+        'a date and time',
+        <input key="a" aria-label="Task" type="datetime-local" />,
+      ],
+      ['a month', <input key="a" aria-label="Task" type="month" />],
+      ['a week', <input key="a" aria-label="Task" type="week" />],
+      ['a time', <input key="a" aria-label="Task" type="time" />],
+      ['a select', <select key="a" aria-label="Task" />],
+      [
+        'a field that is only read',
+        <input key="a" aria-label="Task" readOnly />,
+      ],
+    ])('but %s is left alone, as it has no keyboard', async (_name, field) => {
+      renderForm(field);
+      const heard = listenAsIos();
+
+      await userEvent.click(screen.getByLabelText('Task'));
+
+      expect(screen.getByLabelText('Task')).toHaveFocus();
+      expect(heard).not.toContain(true);
+    });
+
+    // The user can have put the keyboard away, and iOS would open it again.
+    test('but not for a tap beside the field that has focus', async () => {
+      renderForm(
+        <>
+          <input />
+          <button type="button" onMouseDown={(e) => e.preventDefault()}>
+            Send
+          </button>
+        </>,
+      );
+      act(() => screen.getByRole('textbox').focus());
+      const heard = listenAsIos();
+
+      await userEvent.click(screen.getByRole('button', { name: 'Send' }));
+
+      expect(screen.getByRole('textbox')).toHaveFocus();
+      expect(heard).toEqual([]);
+    });
+
+    test.each([
+      ['on a computer', { maxTouchPoints: { value: 0 } }],
+      ['on Android', { vendor: { value: 'Google Inc.' } }],
+    ])('but not %s', async (_name, device) => {
+      vi.stubGlobal('navigator', Object.create(navigator, device));
+      renderInStack();
+      const heard = listenAsIos();
+
+      await userEvent.click(screen.getByRole('textbox'));
+
+      expect(heard).not.toContain(true);
     });
 
     test('but not without avoidKeyboard', async () => {
@@ -1077,20 +1216,38 @@ describe('on an iPhone', () => {
 
       await userEvent.click(screen.getByRole('textbox'));
 
-      expect(heard).toEqual([false]);
+      expect(heard).not.toContain(true);
     });
 
     test('but not with pinch zoom, when only iOS can show the field', async () => {
-      render(renderStack());
+      renderInStack();
       Object.assign(viewport, { scale: 2 });
       const heard = listenAsIos();
 
       await userEvent.click(screen.getByRole('textbox'));
 
+      expect(heard).not.toContain(true);
+    });
+
+    test('but not in a sheet that is closing', () => {
+      function Sheet({ open }: { open: boolean }) {
+        const { ref } = useKeyboardInset(true, open);
+        return (
+          <div ref={ref}>
+            <input />
+          </div>
+        );
+      }
+      const { rerender } = render(<Sheet open />);
+      rerender(<Sheet open={false} />);
+      const heard = listenAsIos();
+
+      act(() => screen.getByRole('textbox').focus());
+
       expect(heard).toEqual([false]);
     });
 
-    test('and focus stays where a listener of the app put it', async () => {
+    test('and focus stays where a listener of the app put it', () => {
       render(
         <>
           <button type="button">Other</button>
