@@ -881,6 +881,19 @@ promise from `onBack` that settles when you have updated `views` or decided
 to stay. While it is pending, further swipes wait and off-screen controls
 cannot take focus. Put a confirmation in a portal such as `Modal`.
 
+In an app on the home screen of an iPhone, without
+`apple-mobile-web-app-status-bar-style`, the page starts right under the clock.
+iOS fills the area behind the clock with one color, normally the background of
+the page, and it stays still while the views slide. So give the bars of all
+views the same color as the page there, or a slide shows an edge under the
+clock. With `global.css`, the background of a `MobilePage` has that color.
+Change it with `mobilePage.background` in the theme, which also changes the
+page, and not with `--MobilePage-background`. The bar of a `MobilePage` lets
+content that has scrolled under it shine through, so it can look different.
+Set `barAppearance="solid"` to always give it the color. When the stack starts
+at the top of the page, the dim and the shadow of a slide fade in from the top
+there, so they make no edge.
+
 With a router, derive `views` from the current location. A call such as
 `navigate(-1)` can return before the location changes. Keep the swiped
 view off screen by returning a promise that resolves when the router

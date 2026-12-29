@@ -11,6 +11,7 @@ import {
 } from 'react';
 
 import { isAtBackEdge } from './backEdge';
+import { updateFadeTop } from './stackFadeTop';
 import { useAvoidKeyboard } from './useAvoidKeyboard';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import {
@@ -202,6 +203,14 @@ export const MobileNavigationStack = withAs<MobileNavigationStackProps, 'div'>(
       };
     }, []);
 
+    // Before the slide shows the dim and the shadow. Also when a slide starts
+    // before the last one has ended, as the stack can have another place then.
+    useSafeLayoutEffect(() => {
+      if (slide) {
+        panelElements.current.forEach(updateFadeTop);
+      }
+    }, [slide]);
+
     return (
       <Component
         {...props}
@@ -371,6 +380,8 @@ function View({
       const under = getUnder();
       if (directions.length && under) {
         updateSide(under);
+        updateFadeTop(under);
+        updateFadeTop(panelRef.current!);
       }
       return directions;
     },
@@ -485,6 +496,7 @@ function View({
           </ViewPortalContext>
         </ViewActiveContext>
       </div>
+      <div className={styles.shadow} />
       <div className={styles.dim} />
     </div>
   );
