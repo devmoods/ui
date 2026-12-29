@@ -1,4 +1,10 @@
-import { act, render, renderHook, screen } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { type ReactNode } from 'react';
 import { renderToString } from 'react-dom/server';
@@ -1266,6 +1272,20 @@ describe('on an iPhone', () => {
       expect(heard).toEqual([false]);
     });
 
+    test('but not in an iframe, where we can not see the keyboard', () => {
+      const frame = document.body.appendChild(document.createElement('iframe'));
+      onTestFinished(() => frame.remove());
+      Object.assign(frame.contentWindow!, { visualViewport: viewport });
+      render(renderStack(), { container: frame.contentDocument!.body });
+      const field = frame.contentDocument!.querySelector('input')!;
+      field.focus();
+      const focus = vi.spyOn(field, 'focus');
+
+      fireEvent.mouseUp(field);
+
+      expect(focus).not.toHaveBeenCalled();
+    });
+
     test('but not when all of the app is in a shadow root', async () => {
       const host = document.body.appendChild(document.createElement('div'));
       onTestFinished(() => host.remove());
@@ -1389,6 +1409,9 @@ describe('on an iPhone', () => {
     const flipped = { transform: 'scaleY(-1)' };
     const shifted = { transform: 'matrix(1, 0, 0, 1, 0, 10)' };
     const contained = { overscrollBehaviorY: 'contain' };
+    const atEnd = { display: 'flex', justifyContent: 'flex-end' };
+    const gridAtEnd = { display: 'grid', alignContent: 'end' };
+    const centered = { display: 'grid', alignContent: 'center' };
 
     test.each([
       ['down in a list that can scroll', 100, 20, {}, false],
@@ -1402,6 +1425,10 @@ describe('on an iPhone', () => {
       ['down in a wrapped list at its end', 0, 20, wrapped, false],
       ['down in a wrapped list at its top', -300, 20, wrapped, true],
       ['down in a flipped list at its end', 0, 20, flipped, false],
+      ['down in a list held at its end', 0, 20, atEnd, false],
+      ['down in a list held at its end, further up', -100, 20, atEnd, false],
+      ['down in a grid held at its end', 0, 20, gridAtEnd, false],
+      ['down in a list in the middle', 0, 20, centered, false],
       ['down in a list that is only moved', 0, 20, shifted, true],
       ['down in a list that keeps its bounce', 0, 20, contained, false],
       ['down in a list that is cut', 100, 20, { overflowY: 'hidden' }, true],

@@ -251,7 +251,12 @@ function scrolls(element: Element, distance: number, path: Element[]) {
   if (!/auto|scroll/.test(style.overflowY)) {
     return false;
   }
-  if (/contain|none/.test(style.overscrollBehaviorY) || path.some(isTurned)) {
+  if (
+    /contain|none/.test(style.overscrollBehaviorY) ||
+    // WebKit then starts in the middle or at the end, and other browsers do not.
+    /end|center/.test(`${style.justifyContent} ${style.alignContent}`) ||
+    path.some(isTurned)
+  ) {
     return true;
   }
 

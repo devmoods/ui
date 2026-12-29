@@ -203,7 +203,8 @@ function isInField({ activeElement }: Document) {
 export function keepPageStill(element: HTMLElement) {
   const { ownerDocument: doc } = element;
   const win = doc.defaultView;
-  if (!(navigator.maxTouchPoints > 0) || !isWebKit()) {
+  // In an iframe we can not see the keyboard, so iOS must show the field.
+  if (win?.parent !== win || !(navigator.maxTouchPoints > 0) || !isWebKit()) {
     return () => {};
   }
 
