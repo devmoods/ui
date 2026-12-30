@@ -302,6 +302,56 @@ async function openModalSheet(page: Page, name: string) {
   return { finger, sheet };
 }
 
+test('a team member and the edited email stay in the sheet as it slides out', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const name = 'Ola Nordmann';
+  const { finger, sheet } = await openModalSheet(page, name);
+  const email = sheet.getByRole('textbox', { name: 'Email' });
+
+  await expect(sheet).toHaveAttribute('data-enter');
+
+  await sheet.evaluate((el) =>
+    Promise.all(el.getAnimations().map((animation) => animation.finished)),
+  );
+  await email.fill('new@example.com');
+
+  // Read the sheet when it starts moving, even on a slow test runner.
+  const closing = await sheet.evaluateHandle((el) => {
+    const sample: { title?: string; email?: string } = {};
+
+    function read(event: Event) {
+      if (
+        event.target === el &&
+        event instanceof TransitionEvent &&
+        event.propertyName === 'transform'
+      ) {
+        el.removeEventListener('transitionstart', read);
+        sample.title = el.querySelector('header')?.innerText.trim();
+        sample.email = el.querySelector('input')?.value;
+      }
+    }
+
+    el.addEventListener('transitionstart', read);
+    return sample;
+  });
+
+  await finger.tap(await centerOf(sheet.getByRole('button', { name: 'Save' })));
+
+  await expect(page.locator('[data-dmk-modal]:visible')).toHaveCount(0);
+  expect(await closing.jsonValue()).toEqual({
+    title: name,
+    email: 'new@example.com',
+  });
+
+  await finger.tap(
+    await centerOf(page.getByRole('button', { name, exact: true })),
+  );
+
+  await expect(email).toHaveValue('new@example.com');
+});
+
 async function focusNotes(page: Page) {
   const { finger, sheet } = await openModalSheet(page, 'Edit event');
   const body = sheet.locator('section').first();

@@ -4,6 +4,7 @@ import {
   act,
   fireEvent,
   render,
+  renderHook,
   screen,
   waitFor,
 } from '@testing-library/react';
@@ -14,8 +15,14 @@ import { onTestFinished } from 'vitest';
 
 import { Dialog } from './Dialog';
 import { LocaleProvider } from './LocaleProvider';
-import { Modal, useModal, useModalState, type ModalProps } from './Modal';
-import { ReviewOrder, WhatsNew } from './Modal.stories';
+import {
+  Modal,
+  useModal,
+  useModalFor,
+  useModalState,
+  type ModalProps,
+} from './Modal';
+import { Drawer, ReviewOrder, WhatsNew } from './Modal.stories';
 import { watchDialogEscape } from './testDialogEscape';
 import { nbTexts } from './texts';
 import { ThemeProvider, createTheme } from './theme';
@@ -723,6 +730,77 @@ describe('<Modal />', () => {
     expect(
       await screen.findByRole('button', { name: 'Lukk' }),
     ).toBeInTheDocument();
+  });
+});
+
+describe('useModalFor', () => {
+  test.each([0, false, '', null, undefined, () => 'a function'])(
+    'opens for %s and keeps it on dismissal',
+    (value) => {
+      const { result } = renderHook(() => useModalFor<typeof value>());
+      const { open, dismiss } = result.current;
+
+      expect(result.current.isOpen).toBe(false);
+      expect(result.current.value).toBeUndefined();
+
+      act(() => open(value));
+
+      expect(result.current.isOpen).toBe(true);
+      expect(result.current.value).toBe(value);
+
+      const key = result.current.contentKey;
+
+      act(() => {
+        dismiss();
+        dismiss();
+      });
+
+      expect(result.current.isOpen).toBe(false);
+      expect(result.current.value).toBe(value);
+      expect(result.current.contentKey).toBe(key);
+    },
+  );
+
+  test('opens for a new row even when React batches the calls', () => {
+    const { result } = renderHook(() => useModalFor<string>());
+    const { open, dismiss } = result.current;
+
+    act(() => open('Ingrid'));
+
+    const key = result.current.contentKey;
+
+    act(() => {
+      dismiss();
+      open('Ola');
+    });
+
+    expect(result.current.isOpen).toBe(true);
+    expect(result.current.value).toBe('Ola');
+    expect(result.current.contentKey).not.toBe(key);
+  });
+
+  test('reopening the same drawer discards unsaved edits', async () => {
+    const user = userEvent.setup();
+    render(<Drawer />);
+    const row = screen.getByRole('button', { name: 'Ola Nordmann' });
+
+    await user.click(row);
+
+    const email = await screen.findByRole('textbox', { name: 'Email' });
+
+    await user.clear(email);
+
+    expect(email).toHaveValue('');
+
+    await user.keyboard('{Escape}');
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    await user.click(row);
+
+    expect(await screen.findByRole('textbox', { name: 'Email' })).toHaveValue(
+      'ola@example.com',
+    );
   });
 });
 

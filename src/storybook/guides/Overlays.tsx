@@ -99,6 +99,13 @@ export function Content() {
             <ComponentLink name="Toast" />. Do not ask first.
           </li>
           <li>Do not open a modal when the page loads.</li>
+          <li>
+            When each row opens the same <ComponentLink name="Modal" />, keep it
+            mounted. With <code>useModalFor&lt;Person&gt;()</code>, call{' '}
+            <code>open(person)</code> to show a row. Use <code>isOpen</code> for
+            visibility. Calling <code>dismiss()</code> keeps the person in{' '}
+            <code>value</code> while the modal slides away.
+          </li>
         </Points>
       </Section>
     </>

@@ -17,7 +17,13 @@ import { Input } from './Input';
 import { Stack } from './Layout';
 import { LinkOverlay } from './LinkOverlay';
 import { ListGroup, ListGroupItem } from './ListGroup';
-import { Modal, type SheetAppearance, useModal, useModalState } from './Modal';
+import {
+  Modal,
+  type SheetAppearance,
+  useModal,
+  useModalFor,
+  useModalState,
+} from './Modal';
 import { Money } from './Money';
 import { Radio, RadioGroup, useRadioGroupState } from './RadioGroup';
 import { SegmentedControl } from './SegmentedControl';
@@ -748,12 +754,16 @@ const TEAM = [
  * edge and fills the height of the screen. The list behind it stays in
  * view. Swipe it toward the edge to close it. Here it is a sheet on phones,
  * with `placement={['bottom', side, side]}`. Pick a row to open it.
+ *
+ * `useModalFor` keeps the person while the drawer slides out. Try changing
+ * the email and closing without saving. The form's `key` gives you the
+ * saved address again when you open the same row.
  */
 export function Drawer() {
   const [side, setSide] = useState<'left' | 'right'>('right');
-  const [open, setOpen] = useState(false);
-  // Kept while the drawer slides out.
-  const [person, setPerson] = useState(TEAM[0]);
+  const [team, setTeam] = useState(TEAM);
+  const editor = useModalFor<(typeof TEAM)[number]>();
+  const person = editor.value;
 
   return (
     <Stack spacing="l" style={{ maxWidth: 480 }}>
@@ -768,17 +778,14 @@ export function Drawer() {
         ]}
       />
       <ListGroup aria-label="Team">
-        {TEAM.map((member) => (
+        {team.map((member) => (
           <ListGroupItem
             key={member.id}
             title={
               <LinkOverlay
                 as="button"
                 type="button"
-                onClick={() => {
-                  setPerson(member);
-                  setOpen(true);
-                }}
+                onClick={() => editor.open(member)}
               >
                 {member.name}
               </LinkOverlay>
@@ -788,26 +795,46 @@ export function Drawer() {
         ))}
       </ListGroup>
       <Modal
-        title={person.name}
+        title={person?.name}
         placement={['bottom', side, side]}
-        isOpen={open}
-        onDismiss={() => setOpen(false)}
+        isOpen={editor.isOpen}
+        onDismiss={editor.dismiss}
       >
-        <Stack spacing="l">
-          <DescriptionList divided>
-            <DescriptionItem label="Role">{person.role}</DescriptionItem>
-            <DescriptionItem label="Office">{person.office}</DescriptionItem>
-          </DescriptionList>
-          <Input
-            key={person.id}
-            label="Email"
-            type="email"
-            defaultValue={person.email}
-          />
-        </Stack>
-        <Modal.Footer>
-          <Button onClick={() => setOpen(false)}>Save</Button>
-        </Modal.Footer>
+        {person && (
+          <form
+            key={editor.contentKey}
+            onSubmit={(event) => {
+              event.preventDefault();
+              const email = String(
+                new FormData(event.currentTarget).get('email'),
+              );
+              setTeam(
+                team.map((member) =>
+                  member.id === person.id ? { ...member, email } : member,
+                ),
+              );
+              editor.dismiss();
+            }}
+          >
+            <Stack spacing="l">
+              <DescriptionList divided>
+                <DescriptionItem label="Role">{person.role}</DescriptionItem>
+                <DescriptionItem label="Office">
+                  {person.office}
+                </DescriptionItem>
+              </DescriptionList>
+              <Input
+                label="Email"
+                name="email"
+                type="email"
+                defaultValue={person.email}
+              />
+            </Stack>
+            <Modal.Footer>
+              <Button type="submit">Save</Button>
+            </Modal.Footer>
+          </form>
+        )}
       </Modal>
     </Stack>
   );
