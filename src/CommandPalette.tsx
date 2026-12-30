@@ -23,6 +23,7 @@ import { useModalStack } from './modalStack';
 import { OverlayPortal } from './OverlayPortal';
 import { searchText } from './searchText';
 import { ThemeScopeContext } from './themeScopeContext';
+import { useCloseWatcher } from './useCloseWatcher';
 import { useKeyboardInset } from './useKeyboardInset';
 import {
   PortalPlaceContext,
@@ -160,6 +161,8 @@ export function CommandPalette({
   const escape = usePopupEscape();
   const dialogRef = useRef<HTMLDivElement>(null);
   const stack = useModalStack(isOpen, dialogRef, place.finalFocus);
+  useCloseWatcher(isOpen, dialogRef, onDismiss);
+
   const inputRef = useRef<HTMLInputElement>(null);
   // The height of the screen above the on-screen keyboard, so the list
   // ends above it.

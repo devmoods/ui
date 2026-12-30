@@ -39,6 +39,7 @@ import {
   ResponsiveSidebarAppHeader,
   ResponsiveSidebarAppLayout,
 } from './ResponsiveSidebarApp';
+import { mockBack } from './testCloseWatcher';
 import { watchDialogEscape } from './testDialogEscape';
 import { createTheme } from './theme';
 import { ThemeScope } from './ThemeScope';
@@ -48,6 +49,8 @@ import { Tooltip } from './Tooltip';
 
 interface Overlay {
   name: string;
+  /** Covers the page and takes Android Back while open. */
+  modal?: boolean;
   render: () => ReactElement;
   /** Opens it like a user, and gives the popup. */
   open: (user: UserEvent) => Promise<HTMLElement>;
@@ -176,6 +179,7 @@ function onPhone() {
 const overlays: Overlay[] = [
   {
     name: 'Modal',
+    modal: true,
     render: () => (
       <WithButton>
         {(open, close) => (
@@ -193,6 +197,7 @@ const overlays: Overlay[] = [
   },
   ...(['right', 'bottom'] as const).map((placement): Overlay => ({
     name: placement === 'right' ? 'Modal drawer' : 'Modal sheet',
+    modal: true,
     render: () => (
       <WithButton>
         {(open, close) => (
@@ -215,6 +220,7 @@ const overlays: Overlay[] = [
   })),
   {
     name: 'CommandPalette',
+    modal: true,
     render: () => (
       <WithButton>
         {(open, close) => (
@@ -235,6 +241,7 @@ const overlays: Overlay[] = [
   },
   {
     name: 'Dialog',
+    modal: true,
     render: () => (
       <WithButton>
         {(open, close) => (
@@ -252,6 +259,7 @@ const overlays: Overlay[] = [
   },
   {
     name: 'ImageLightbox',
+    modal: true,
     render: () => (
       <WithButton>
         {(open, close) => (
@@ -273,6 +281,7 @@ const overlays: Overlay[] = [
   },
   {
     name: 'Confirm',
+    modal: true,
     render: () => <AskButton />,
     wrapper: ConfirmProvider,
     open: async (user) => {
@@ -283,6 +292,7 @@ const overlays: Overlay[] = [
   },
   {
     name: 'Prompt',
+    modal: true,
     render: () => <PromptButton />,
     wrapper: PromptProvider,
     open: async (user) => {
@@ -293,6 +303,7 @@ const overlays: Overlay[] = [
   },
   {
     name: 'ActionSheet',
+    modal: true,
     render: () => <ChooseButton />,
     wrapper: ActionSheetProvider,
     open: async (user) => {
@@ -304,6 +315,7 @@ const overlays: Overlay[] = [
   {
     // A popover by its button on larger screens, like the tests run.
     name: 'ActionSheet grouped',
+    modal: true,
     render: () => <ChooseButton appearance="grouped" />,
     wrapper: ActionSheetProvider,
     open: async (user) => {
@@ -449,6 +461,7 @@ const overlays: Overlay[] = [
   })),
   ...[false, true].map((sheet): Overlay => ({
     name: sheet ? 'Picker sheet' : 'Picker',
+    modal: sheet,
     render: () => (
       <Picker
         label="Open"
@@ -482,6 +495,7 @@ const overlays: Overlay[] = [
   {
     // The menu that slides in on phones.
     name: 'ResponsiveSidebarAppLayout',
+    modal: true,
     render: () => (
       onPhone(),
       (
@@ -570,6 +584,7 @@ test('every popup is checked', () => {
 describe.each(overlays)('$name', (overlay) => {
   test('stops interacting when its view is covered', async () => {
     const user = userEvent.setup();
+    const back = mockBack();
     const Provider = overlay.wrapper;
     const view = {
       key: 'home',
@@ -604,13 +619,36 @@ describe.each(overlays)('$name', (overlay) => {
     await overlay.open(user);
 
     expect(overlay.isOpen()).toBe(true);
+    expect(back.active.size).toBe(overlay.modal ? 1 : 0);
 
     await user.keyboard('{F2}');
     await waitFor(() => expect(overlay.isOpen()).toBe(false));
     await user.click(screen.getByRole('button', { name: 'Continue' }));
 
     expect(screen.getByRole('button', { name: 'Continue' })).toHaveFocus();
+    expect(back.active.size).toBe(0);
   });
+
+  if (overlay.modal) {
+    test('Android Back closes it and restores focus', async () => {
+      const user = userEvent.setup();
+      const back = mockBack();
+      render(overlay.render(), { wrapper: overlay.wrapper });
+
+      expect(back.active.size).toBe(0);
+
+      await overlay.open(user);
+
+      expect(overlay.isOpen()).toBe(true);
+
+      back.press();
+
+      await waitFor(() => expect(overlay.isOpen()).toBe(false));
+      await waitFor(() => expect((overlay.trigger ?? trigger)()).toHaveFocus());
+
+      expect(back.active.size).toBe(0);
+    });
+  }
 
   test('Escape closes it, and focus goes back to where it was', async () => {
     const user = userEvent.setup();

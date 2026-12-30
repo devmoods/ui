@@ -366,7 +366,9 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   back, also when both close at once, the `Modal` is removed or one modal
   is swapped for another. After `useConfirm` from a menu, focus goes to the
   button of the menu. The same in a shadow root, and with a modal that opens
-  again under another one. Runs in Chromium, Firefox and WebKit.
+  again under another one. In browsers with `CloseWatcher`, a platform
+  close request dismisses one dialog at a time without changing history.
+  Runs in Chromium, Firefox and WebKit.
 - `tests/toast-overlays.spec.ts`: toasts shown while a `Modal`, a native
   `<dialog>` or `ImageLightbox` is open can be clicked, popups opened from
   a toast and `useConfirm` show on top, and a toast that fades out lets

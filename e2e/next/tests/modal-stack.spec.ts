@@ -6,6 +6,57 @@ test.beforeEach(async ({ page }) => {
   await expectCleanHydration(page, '/modal-stack');
 });
 
+test('a platform close request dismisses only the top dialog and leaves history alone', async ({
+  page,
+}) => {
+  test.skip(
+    !(await page.evaluate(() => 'CloseWatcher' in window)),
+    'No platform close requests',
+  );
+
+  const history = () =>
+    page.evaluate(() => [location.href, window.history.length]);
+  const before = await history();
+  const edit = page.getByRole('button', { name: 'Edit Kari' });
+  const modal = page.getByRole('dialog', { name: 'Kari', exact: true });
+  const remove = modal.getByRole('button', { name: 'Delete' });
+  const question = page.getByRole('dialog', { name: 'Delete Kari?' });
+
+  // The browser handles Escape like Android Back if the key never reaches
+  // Ariakit. Leave its default action in place to exercise CloseWatcher.
+  const back = async () => {
+    await page.evaluate(() => {
+      window.addEventListener(
+        'keydown',
+        (event) => event.stopImmediatePropagation(),
+        {
+          capture: true,
+          once: true,
+        },
+      );
+    });
+    await page.keyboard.press('Escape');
+  };
+
+  await edit.press('Enter');
+  await remove.press('Enter');
+
+  await expect(question).toBeVisible();
+  expect(await history()).toEqual(before);
+
+  await back();
+
+  await expect(question).toBeHidden();
+  await expect(remove).toBeFocused();
+  expect(await history()).toEqual(before);
+
+  await back();
+
+  await expect(modal).toBeHidden();
+  await expect(edit).toBeFocused();
+  expect(await history()).toEqual(before);
+});
+
 for (const name of ['Kari', 'Ola']) {
   test(`a Dialog beside the open Modal of ${name} can be used`, async ({
     page,

@@ -34,6 +34,7 @@ import { SearchInput } from './SearchInput';
 import { searchText } from './searchText';
 import { ThemeScopeContext } from './themeScopeContext';
 import { getToastRegions } from './toastRegion';
+import { useCloseWatcher } from './useCloseWatcher';
 import { isDisabledField, useOnDisabled } from './useDisabledField';
 import { useKeyboardInset } from './useKeyboardInset';
 import { noOptions, useLoadedOptions } from './useLoadedOptions';
@@ -393,6 +394,8 @@ export function Picker(props: PickerProps) {
   const popoverRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
   const keyboardInset = useKeyboardInset(isSheet, open);
+  useCloseWatcher(isSheet && open, popoverRef, () => setOpen(false));
+
   const swipe = useSwipeToClose({
     enabled: isSheet && open && use(ViewActiveContext) !== false,
     onClose: () => setOpen(false),
