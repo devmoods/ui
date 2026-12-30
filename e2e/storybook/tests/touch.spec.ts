@@ -1126,6 +1126,57 @@ test('a command palette follows the visible area when the keyboard pans it', asy
   await expect(palette).toBeHidden();
 });
 
+test('a drag on a command palette over the keyboard moves only its list', async ({
+  page,
+}) => {
+  const finger = await fingers(page);
+  await page.goto('/components/CommandPalette');
+  await finger.tap(
+    await centerOf(page.getByRole('button', { name: 'Open command palette' })),
+  );
+  const palette = page.getByRole('dialog', { name: 'Commands' });
+  const search = palette.getByRole('combobox');
+  const list = palette.getByRole('listbox');
+
+  await expect(palette).toHaveCSS('transform', 'none');
+
+  await setVisualViewport(page, 300, 150);
+
+  await expect
+    .poll(() => list.evaluate((el) => el.scrollHeight - el.clientHeight))
+    .toBeGreaterThan(50);
+
+  // Chrome has no keyboard here that lets a finger move the page, as iOS does.
+  // So read if the page is told to stay.
+  await page.evaluate(() => {
+    window.addEventListener('touchmove', (event) => {
+      document.body.dataset.held = String(event.defaultPrevented);
+    });
+  });
+  const held = () => page.evaluate(() => document.body.dataset.held);
+  const field = await centerOf(search);
+
+  await finger.drag(field, { x: field.x, y: field.y + 80 });
+
+  expect(await held()).toBe('true');
+  await expect(search).toBeFocused();
+
+  const item = await centerOf(list);
+  await finger.drag(item, { x: item.x, y: item.y - 80 });
+
+  expect(await held()).toBe('false');
+  await expect
+    .poll(() => list.evaluate((el) => el.scrollTop))
+    .toBeGreaterThan(20);
+
+  await page.waitForTimeout(400);
+  await finger.tap(
+    await centerOf(palette.getByRole('button', { name: 'Close' })),
+  );
+
+  await expect(palette).toBeHidden();
+});
+
 test('a command palette highlights the first enabled match and keeps focus on Backspace in touch Safari', async ({
   page,
 }) => {

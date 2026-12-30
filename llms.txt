@@ -2999,8 +2999,9 @@ export function TaskList() {
   scrolls. In browsers with `visualViewport`, an open sheet or drawer follows the
   on-screen keyboard and scrolls the focused field into view. It also asks iOS
   not to move the page when a text field in it gets focus, so iOS does not zoom
-  in on a text field with small text. The sheet of a `Picker` and
-  `CommandPalette` do the same. Below 320px
+  in on a text field with small text. While the keyboard is open, a drag
+  straight up or down on a part of it that does not scroll does not move the
+  page. The sheet of a `Picker` and `CommandPalette` do the same. Below 320px
   of visible height it uses compact spacing. A short window still leaves
   room for the home indicator. The sheet drops that padding only when the
   keyboard shrinks the visual viewport relative to the layout viewport.

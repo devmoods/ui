@@ -169,8 +169,8 @@ const cases = [
   // ScrollToEndButton, the sizes of a sheet and usePrompt (2.2 KB),
   // nativeLook, LoadError, useModalFor, and what keeps the page still over the
   // keyboard and fades a slide under the clock in iOS, the full library
-  // gzips to ~226.46 KB.
-  { code: "export * from '@devmoods/ui';", maxGzip: 226.5 },
+  // gzips to ~226.54 KB.
+  { code: "export * from '@devmoods/ui';", maxGzip: 226.7 },
 ];
 
 // Dependencies are bundled, like in an app, so the check also sees a
