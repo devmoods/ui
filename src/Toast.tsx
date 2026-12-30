@@ -12,7 +12,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 
-import { Alert, type AlertProps } from './Alert';
+import { Alert, type AlertIntent, type AlertProps } from './Alert';
 import { Button } from './Button';
 import { useTokens } from './theme';
 import {
@@ -37,14 +37,17 @@ interface ToastOptions {
   /** Text under the title. Leave it out for a short toast, like "Saved". */
   description?: ReactNode;
   /**
-   * How long the toast shows, in ms. Default 10000. `Infinity` keeps it
-   * until the user closes it, or until five newer toasts have come.
+   * How long the toast shows, in ms. The default is the `duration` of the
+   * `ToastProvider`, or else 10000. `Infinity` keeps it until the user closes
+   * it, or until five newer toasts have come.
    */
   duration?: number;
   intent?: AlertProps['intent'];
   /** A button in the toast, like "Undo". The toast closes when it is clicked. */
   action?: ToastAction;
 }
+
+const DEFAULT_DURATION = 10000;
 
 type ToastContextValue = (toast: ToastOptions) => void;
 
@@ -146,7 +149,31 @@ function useToastRegion() {
   return { homeRef, region, place };
 }
 
-export function ToastProvider({ children }: { children: ReactNode }) {
+export interface ToastProviderProps {
+  children: ReactNode;
+  /**
+   * How long toasts show, in ms: one number for all, or a number for each
+   * `intent`, like `{ success: 4000, error: 8000 }`. What is left out is
+   * 10000. A toast with an `action` shows for at least 10000, so the user has
+   * time to reach the button. The `duration` of a toast wins.
+   */
+  duration?: number | Partial<Record<AlertIntent, number>>;
+}
+
+// How long a toast without its own `duration` shows.
+function getDefaultDuration(
+  { intent, action }: ToastOptions,
+  duration: ToastProviderProps['duration'],
+) {
+  const forIntent =
+    (typeof duration === 'number'
+      ? duration
+      : duration?.[intent || 'success']) ?? DEFAULT_DURATION;
+
+  return action ? Math.max(forIntent, DEFAULT_DURATION) : forIntent;
+}
+
+export function ToastProvider({ children, duration }: ToastProviderProps) {
   const [state, dispatch] = useReducer(reducer, []);
   const [heights, setHeights] = useState<Record<number, number>>({});
   const { homeRef, region, place } = useToastRegion();
@@ -244,6 +271,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                   provider's own props. */}
                 <ToastWithRef
                   {...toast}
+                  duration={
+                    toast.duration ?? getDefaultDuration(toast, duration)
+                  }
                   onClose={() => removeToast(toast._id)}
                   toastId={toast._id}
                   onHeight={handleToastHeight}
@@ -321,7 +351,7 @@ export function Toast({
     () => {
       setIsExiting(true);
     },
-    isPaused ? null : (duration ?? 10000),
+    isPaused ? null : (duration ?? DEFAULT_DURATION),
   );
 
   // Closes once, when the fade out ends. The browser drops a transition
