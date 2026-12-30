@@ -28,7 +28,7 @@ import { responsiveCss, responsiveToggle } from './responsiveCss';
 import { isWebKit, toSafariColor } from './safariBars';
 import { getToastRegions, toastRegionListeners } from './toastRegion';
 import { type UseBoolean, useBoolean } from './useBoolean';
-import { useCloseWatcher } from './useCloseWatcher';
+import { CloseWatcherParent, useCloseWatcher } from './useCloseWatcher';
 import { useIsStandalone } from './useIsStandalone';
 import { type ResponsiveValue, useResponsiveValue } from './useResponsiveValue';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
@@ -685,7 +685,11 @@ export function ResponsiveSidebarAppLayout({
             )}
 
             <ViewPortalContext value={registerPortal}>
-              {sidebar}
+              <CloseWatcherParent
+                value={isMobile ? sidebarRef : use(CloseWatcherParent)}
+              >
+                {sidebar}
+              </CloseWatcherParent>
             </ViewPortalContext>
           </Ariakit.FocusTrapRegion>
           {isMobile && (

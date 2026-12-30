@@ -218,7 +218,7 @@ export function CommandPalette({
     <>
       {place.needsMarker && <template ref={place.marker} />}
       {place.found && (
-        <OverlayPortal value={place.root}>
+        <OverlayPortal value={place.root} modalRef={dialogRef}>
           <Ariakit.Dialog
             lang={place.lang}
             data-mode={themeScope?.mode}

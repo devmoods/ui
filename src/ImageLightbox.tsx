@@ -1050,7 +1050,7 @@ export function ImageLightbox({
     <>
       {place.needsMarker && <template ref={place.marker} />}
       {place.found && (
-        <OverlayPortal value={place.root}>
+        <OverlayPortal value={place.root} modalRef={containerRef}>
           <Ariakit.Dialog
             ref={containerRef}
             store={dialog}

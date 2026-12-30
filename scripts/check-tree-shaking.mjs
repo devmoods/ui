@@ -167,9 +167,9 @@ const cases = [
   // the options Picker loads from a server, the row actions of ListGroup,
   // createStackHistory, MobilePage, FloatingBar, MessageInput and
   // ScrollToEndButton, the sizes of a sheet and usePrompt (2.2 KB),
-  // nativeLook, LoadError, useModalFor, Android Back for modals (~0.3 KB)
+  // nativeLook, LoadError, useModalFor, Android Back for modals (~0.4 KB)
   // and what keeps the page still over the keyboard and fades a slide under
-  // the clock in iOS, the full library gzips to ~226.72 KB.
+  // the clock in iOS, the full library gzips to ~226.87 KB.
   { code: "export * from '@devmoods/ui';", maxGzip: 227 },
 ];
 

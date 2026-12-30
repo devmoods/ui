@@ -15,6 +15,7 @@ import { onTestFinished } from 'vitest';
 
 import { Dialog } from './Dialog';
 import { LocaleProvider } from './LocaleProvider';
+import { MobileNavigationStack } from './MobileNavigationStack';
 import {
   Modal,
   useModal,
@@ -55,6 +56,128 @@ describe('Android Back', () => {
 
     expect(dismiss).not.toHaveBeenCalled();
     expect(back.active.size).toBe(1);
+
+    back.press();
+
+    expect(dismiss).toHaveBeenCalledTimes(1);
+  });
+
+  test('a nested dialog gets Back when both open in one update', async () => {
+    const back = mockBack();
+    const dismiss = vi.fn();
+    const cancel = vi.fn();
+    // Ignore focus moving between the two dialogs as they open.
+    const editor = (open: boolean, confirming = open) => (
+      <Modal title="Edit" isOpen={open} onDismiss={dismiss}>
+        <Modal
+          title="Discard?"
+          isOpen={confirming}
+          onDismiss={cancel}
+          hideOnInteractOutside={false}
+        />
+      </Modal>
+    );
+    const { rerender } = render(editor(false));
+
+    expect(back.active.size).toBe(0);
+
+    rerender(editor(true));
+
+    expect(
+      await screen.findByRole('dialog', { name: 'Discard?' }),
+    ).toBeVisible();
+    expect(back.active.size).toBe(1);
+
+    back.press();
+
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(dismiss).not.toHaveBeenCalled();
+
+    rerender(editor(true, false));
+    back.press();
+
+    expect(dismiss).toHaveBeenCalledTimes(1);
+  });
+
+  test('a nested dialog gets Back when its view becomes active again', async () => {
+    const back = mockBack();
+    const dismiss = vi.fn();
+    const cancel = vi.fn();
+    const editor = {
+      key: 'editor',
+      content: (
+        <Modal title="Edit" onDismiss={dismiss}>
+          <Modal
+            title="Discard?"
+            onDismiss={cancel}
+            hideOnInteractOutside={false}
+          />
+        </Modal>
+      ),
+    };
+    const next = {
+      key: 'next',
+      content: <button type="button">Continue</button>,
+    };
+    const stack = (covered: boolean) => (
+      <MobileNavigationStack
+        animate={false}
+        views={covered ? [editor, next] : [editor]}
+        onBack={vi.fn()}
+      />
+    );
+    const { rerender } = render(stack(false));
+
+    expect(
+      await screen.findByRole('dialog', { name: 'Discard?' }),
+    ).toBeVisible();
+
+    rerender(stack(true));
+
+    expect(back.active.size).toBe(0);
+
+    rerender(stack(false));
+
+    expect(
+      await screen.findByRole('dialog', { name: 'Discard?' }),
+    ).toBeVisible();
+    expect(back.active.size).toBe(1);
+
+    back.press();
+
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(dismiss).not.toHaveBeenCalled();
+  });
+
+  test('Back reaches the editor after Escape closes its confirmation', async () => {
+    const user = userEvent.setup();
+    const back = mockBack();
+    const dismiss = vi.fn();
+
+    function Editor() {
+      const confirm = useModal();
+      return (
+        <Modal title="Edit" onDismiss={dismiss}>
+          <button type="button" onClick={confirm.open}>
+            Discard
+          </button>
+          <Dialog
+            title="Discard?"
+            isOpen={confirm.isOpen}
+            onCancel={confirm.dismiss}
+          />
+        </Modal>
+      );
+    }
+    render(<Editor />);
+
+    await user.click(screen.getByRole('button', { name: 'Discard' }));
+    const question = await screen.findByRole('dialog', { name: 'Discard?' });
+
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(question).not.toBeVisible());
+
+    expect(dismiss).not.toHaveBeenCalled();
 
     back.press();
 

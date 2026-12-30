@@ -1,15 +1,20 @@
-import { type RefObject, use, useRef } from 'react';
+import { createContext, type RefObject, use, useRef } from 'react';
 
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { ViewActiveContext } from './viewActiveContext';
 
 type Watcher = EventTarget & { destroy(): void };
+type LayerRef = RefObject<HTMLElement | null>;
+
+// A portal keeps its React parent even when the dialogs are siblings in the DOM.
+export const CloseWatcherParent = createContext<LayerRef | null>(null);
 
 // The browser can close several watchers at once if the modals opened
 // without a tap between them. Keep just one, for the top modal in each
 // window. This includes the Picker sheet and mobile sidebar, which have
 // their own portals and focus handling outside useModalStack.
 interface Layer {
+  parent: LayerRef | null;
   watch(): void;
   stop(): void;
 }
@@ -34,10 +39,11 @@ function noteEscape(this: Window, event: KeyboardEvent) {
 /** Android Back and other platform close requests without a key press. */
 export function useCloseWatcher(
   open: boolean,
-  ref: RefObject<HTMLElement | null>,
+  ref: LayerRef,
   onDismiss: (() => void) | undefined,
 ) {
   const active = use(ViewActiveContext) !== false && open;
+  const parent = use(CloseWatcherParent);
   const dismiss = useRef(onDismiss);
   const resume = useRef<(() => void) | null>(null);
 
@@ -66,6 +72,7 @@ export function useCloseWatcher(
     stacks.set(win, stack);
     let watcher: Watcher | undefined;
     const layer: Layer = {
+      parent,
       watch() {
         resume.current = null;
         try {
@@ -97,9 +104,17 @@ export function useCloseWatcher(
       },
     };
 
-    stack.at(-1)?.stop();
-    stack.push(layer);
-    layer.watch();
+    // When both open together or a covered view returns, React can run
+    // the child's layout effect first. Leave its watcher in place.
+    const child = stack.findIndex((other) => other.parent === ref);
+    if (child === -1) {
+      stack.at(-1)?.stop();
+      stack.push(layer);
+      layer.watch();
+    } else {
+      stack.splice(child, 0, layer);
+    }
+
     return () => {
       const wasTop = stack.at(-1) === layer;
       stack.splice(stack.indexOf(layer), 1);
@@ -108,5 +123,5 @@ export function useCloseWatcher(
         stack.at(-1)?.watch();
       }
     };
-  }, [active, ref]);
+  }, [active, ref, parent]);
 }

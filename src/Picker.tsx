@@ -1192,7 +1192,10 @@ export function Picker(props: PickerProps) {
       {/* Portaled, so a parent with overflow hidden does not cut it off.
           Inside a Modal or a <dialog> it goes into it (see usePortalRoot).
           The sheet is fixed at the bottom of the screen either way. */}
-      <OverlayPortal value={portalRoot.root}>
+      <OverlayPortal
+        value={portalRoot.root}
+        modalRef={isSheet ? popoverRef : null}
+      >
         <Ariakit.ComboboxPopover
           store={store}
           ref={forkedPopoverRef}
