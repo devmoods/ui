@@ -16,10 +16,22 @@ interface Layer {
 
 const stacks = new WeakMap<Window, Layer[]>();
 
-/**
- * Android Back and other platform close requests. Escape is already
- * prevented when a field, a popup or the modal handles the key.
- */
+// A field can stop Escape before it reaches Ariakit without preventing
+// the browser's close request. Remember the key for this task, even if
+// the field closes one modal and exposes a different watcher.
+const escapes = new WeakMap<Window, number>();
+
+function noteEscape(this: Window, event: KeyboardEvent) {
+  if (event.key === 'Escape') {
+    this.clearTimeout(escapes.get(this));
+    escapes.set(
+      this,
+      this.setTimeout(() => escapes.delete(this)),
+    );
+  }
+}
+
+/** Android Back and other platform close requests without a key press. */
 export function useCloseWatcher(
   open: boolean,
   ref: RefObject<HTMLElement | null>,
@@ -62,7 +74,16 @@ export function useCloseWatcher(
           // The window can be inactive, e.g. an iframe that was removed.
           return;
         }
+        win.addEventListener('keydown', noteEscape, true);
         watcher.addEventListener('close', () => {
+          layer.stop();
+          // Leave Escape to the existing key handlers. The browser has
+          // consumed the watcher, so replace it for the next Back.
+          win.clearTimeout(escapes.get(win));
+          if (escapes.delete(win)) {
+            layer.watch();
+            return;
+          }
           // One shot even if the app keeps the modal open. Immediately
           // replacing the watcher would trap the user on this page.
           resume.current = layer.watch;
@@ -71,6 +92,7 @@ export function useCloseWatcher(
       },
       stop() {
         resume.current = null;
+        win.removeEventListener('keydown', noteEscape, true);
         watcher?.destroy();
       },
     };

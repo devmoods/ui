@@ -32,6 +32,35 @@ import { ThemeScope } from './ThemeScope';
 const defaultProps: ModalProps = {};
 
 describe('Android Back', () => {
+  test('a field that stops Escape keeps its modal open for Back', async () => {
+    const user = userEvent.setup();
+    const back = mockBack();
+    const dismiss = vi.fn();
+    render(
+      <Modal title="Edit" onDismiss={dismiss}>
+        <input
+          aria-label="Nickname"
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') {
+              event.stopPropagation();
+              // jsdom has no default close request at the end of the key press.
+              queueMicrotask(() => back.press());
+            }
+          }}
+        />
+      </Modal>,
+    );
+
+    await user.type(screen.getByRole('textbox'), 'K{Escape}');
+
+    expect(dismiss).not.toHaveBeenCalled();
+    expect(back.active.size).toBe(1);
+
+    back.press();
+
+    expect(dismiss).toHaveBeenCalledTimes(1);
+  });
+
   test('only the top modal gets Back, even if both opened together', () => {
     const back = mockBack();
     const lower = vi.fn();

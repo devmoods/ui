@@ -368,6 +368,7 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   button of the menu. The same in a shadow root, and with a modal that opens
   again under another one. In browsers with `CloseWatcher`, a platform
   close request dismisses one dialog at a time without changing history.
+  A field can stop Escape and keep the editor open for the next Back.
   Runs in Chromium, Firefox and WebKit.
 - `tests/toast-overlays.spec.ts`: toasts shown while a `Modal`, a native
   `<dialog>` or `ImageLightbox` is open can be clicked, popups opened from
