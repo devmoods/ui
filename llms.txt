@@ -3195,6 +3195,13 @@ export function TaskList() {
   `duration` is in ms (default 10000). `duration: Infinity` keeps the
   toast until the user closes it. At most five toasts show at once: a sixth
   removes the oldest, also one with `Infinity`. Toasts can be swiped away.
+  Set the time once for the whole app, on the provider:
+  `<ToastProvider duration={{ success: 4000, error: 8000 }}>`, or one number
+  for all. An intent you leave out shows for 10000, and a toast without an
+  `intent` is `success`. `duration` on one toast wins. A toast with an
+  `action` shows for at least 10000, so the user has time to reach the
+  button, unless it has its own `duration`. A `ToastProvider` inside another
+  one does not get the outer `duration`: set it there too.
   `action: { label: 'Undo', onClick }` adds a button, and the toast closes
   when it is clicked. To delete something, delete it at once and offer Undo
   in a toast, rather than asking first. Screen readers read new toasts.

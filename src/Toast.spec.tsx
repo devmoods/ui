@@ -12,7 +12,12 @@ import { useState } from 'react';
 import { compile } from 'sass';
 
 import { Popover } from './Popover';
-import { Toast, ToastProvider, useToast } from './Toast';
+import {
+  Toast,
+  ToastProvider,
+  type ToastProviderProps,
+  useToast,
+} from './Toast';
 import { WithUndo } from './Toast.stories';
 
 function renderToast(duration = 1000) {
@@ -562,6 +567,129 @@ test('<Toast /> closes after ten seconds by default', () => {
   });
 
   expect(fader.style.opacity).toBe('0');
+});
+
+describe('<ToastProvider duration />', () => {
+  type Options = Parameters<ReturnType<typeof useToast>>[0];
+  type Duration = ToastProviderProps['duration'];
+
+  function ShowToast({ options }: { options: Partial<Options> }) {
+    const toast = useToast();
+    return (
+      <button type="button" onClick={() => toast({ title: 'Hi', ...options })}>
+        Show
+      </button>
+    );
+  }
+
+  // The element that fades out.
+  function getFader() {
+    return screen.getByText('Hi').closest('[style*="touch-action"]')!
+      .parentElement as HTMLElement;
+  }
+
+  function showWith(duration: Duration, options: Partial<Options>) {
+    render(
+      <ToastProvider duration={duration}>
+        <ShowToast options={options} />
+      </ToastProvider>,
+    );
+
+    // Not userEvent, as its fake clock also moves with real time, and these
+    // tests check the exact time.
+    fireEvent.click(screen.getByRole('button', { name: 'Show' }));
+
+    return getFader();
+  }
+
+  const action = { label: 'Undo', onClick: () => {} };
+  const perIntent = { success: 4000, error: 12000 };
+
+  test.each<[string, Duration, Partial<Options>, number]>([
+    ['one number for all', 3000, { intent: 'error' }, 3000],
+    ['the number for the intent', perIntent, { intent: 'error' }, 12000],
+    ['success when the toast has no intent', perIntent, {}, 4000],
+    [
+      'the default for an intent left out',
+      perIntent,
+      { intent: 'info' },
+      10000,
+    ],
+    ['the default without a duration', undefined, {}, 10000],
+    ['zero as a number', { success: 0 }, {}, 0],
+    ['the duration of the toast first', perIntent, { duration: 2000 }, 2000],
+    ['the default at least with an action', perIntent, { action }, 10000],
+    [
+      'the default at least with an action, one number',
+      3000,
+      { action },
+      10000,
+    ],
+    [
+      'a longer time with an action',
+      perIntent,
+      { action, intent: 'error' },
+      12000,
+    ],
+    [
+      'the duration of a toast with an action first',
+      perIntent,
+      { action, duration: 2000 },
+      2000,
+    ],
+  ])('uses %s', (_, duration, options, expected) => {
+    const fader = showWith(duration, options);
+
+    if (expected > 0) {
+      act(() => {
+        vi.advanceTimersByTime(expected - 1);
+      });
+
+      expect(fader.style.opacity).toBe('1');
+    }
+
+    act(() => {
+      vi.advanceTimersByTime(1);
+    });
+
+    expect(fader.style.opacity).toBe('0');
+  });
+
+  test.each<[string, Partial<Options>]>([
+    ['without an action', {}],
+    ['with an action', { action }],
+  ])('keeps a toast until it is closed with Infinity, %s', (_, options) => {
+    const fader = showWith({ success: Infinity }, options);
+
+    act(() => {
+      vi.advanceTimersByTime(2 ** 32);
+    });
+
+    expect(fader.style.opacity).toBe('1');
+  });
+
+  test('does not start again when the provider renders with a new object', () => {
+    const app = () => (
+      <ToastProvider duration={{ success: 4000 }}>
+        <ShowToast options={{}} />
+      </ToastProvider>
+    );
+    const { rerender } = render(app());
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show' }));
+    const fader = getFader();
+
+    act(() => {
+      vi.advanceTimersByTime(3000);
+    });
+    rerender(app());
+
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+
+    expect(fader.style.opacity).toBe('0');
+  });
 });
 
 test('<Toast duration={Infinity} /> stays until it is closed', async () => {

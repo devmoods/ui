@@ -2,6 +2,7 @@ import { useState } from 'react';
 
 import { type AlertIntent } from './Alert';
 import { Button } from './Button';
+import { Stack } from './Layout';
 import { ListGroup, ListGroupItem } from './ListGroup';
 import {
   Control,
@@ -151,6 +152,53 @@ toast({
         </Button>
       </PlaygroundLayout>
     </>
+  );
+}
+
+/**
+ * Set how long toasts show once, on the `ToastProvider` of the app. Good news
+ * can go fast, and an error must stay long enough to read. A toast with an
+ * action shows for at least 10 seconds, so there is time to click it. The
+ * `duration` of one toast still wins.
+ */
+export function DurationForTheApp() {
+  return (
+    <ToastProvider duration={{ success: 4000, error: 8000 }}>
+      <SaveButtons />
+    </ToastProvider>
+  );
+}
+
+function SaveButtons() {
+  const toast = useToast();
+
+  return (
+    <Stack horizontal wrap spacing="m">
+      <Button onClick={() => toast({ title: 'Changes saved' })}>
+        Save (4 s)
+      </Button>
+      <Button
+        onClick={() =>
+          toast({
+            title: 'Could not save',
+            description: 'Check your connection and try again.',
+            intent: 'error',
+          })
+        }
+      >
+        Save without network (8 s)
+      </Button>
+      <Button
+        onClick={() =>
+          toast({
+            title: 'Message archived',
+            action: { label: 'Undo', onClick: () => {} },
+          })
+        }
+      >
+        Archive with Undo (10 s)
+      </Button>
+    </Stack>
   );
 }
 
