@@ -558,7 +558,8 @@ export function WhatsNew() {
  * `sheet` slides the modal up from the bottom. Swipe it down to close it,
  * from the top or from the content when that is scrolled to the top. Let go
  * and it moves on at the speed of the finger. Here it is a sheet on phones
- * and a normal modal from tablets up.
+ * and a normal modal from tablets up. On Android with `CloseWatcher`,
+ * try Back. It closes the sheet and leaves you on this page.
  */
 export function BottomSheet() {
   const [toggle, modalProps] = useModalState(false);
