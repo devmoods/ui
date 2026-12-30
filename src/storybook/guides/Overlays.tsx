@@ -79,6 +79,10 @@ export function Content() {
           </li>
           <li>Escape closes only the one on top.</li>
           <li>
+            On Android, Back asks the top modal or sheet to close when the
+            browser supports <code>CloseWatcher</code>. The page stays in place.
+          </li>
+          <li>
             A <code>Panel</code> or <code>Card</code> does not cut them off.
           </li>
         </Points>

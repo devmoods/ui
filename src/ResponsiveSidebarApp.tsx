@@ -28,6 +28,7 @@ import { responsiveCss, responsiveToggle } from './responsiveCss';
 import { isWebKit, toSafariColor } from './safariBars';
 import { getToastRegions, toastRegionListeners } from './toastRegion';
 import { type UseBoolean, useBoolean } from './useBoolean';
+import { CloseWatcherParent, useCloseWatcher } from './useCloseWatcher';
 import { useIsStandalone } from './useIsStandalone';
 import { type ResponsiveValue, useResponsiveValue } from './useResponsiveValue';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
@@ -313,6 +314,7 @@ export function ResponsiveSidebarAppLayout({
   const safariBarBottomRef = useRef<HTMLDivElement>(null);
   const isMobileMenuOpen = isMobile && menu.value;
   const closeMenu = menu.disable;
+  useCloseWatcher(isMobileMenuOpen, sidebarRef, closeMenu);
 
   // Routers like React Router and Next.js show the new page in a
   // transition. A tap on a menu link closes the menu in a transition too.
@@ -683,7 +685,11 @@ export function ResponsiveSidebarAppLayout({
             )}
 
             <ViewPortalContext value={registerPortal}>
-              {sidebar}
+              <CloseWatcherParent
+                value={isMobile ? sidebarRef : use(CloseWatcherParent)}
+              >
+                {sidebar}
+              </CloseWatcherParent>
             </ViewPortalContext>
           </Ariakit.FocusTrapRegion>
           {isMobile && (

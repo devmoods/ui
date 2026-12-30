@@ -2975,6 +2975,19 @@ export function TaskList() {
 
 ### Overlays
 
+On Android, when the browser sends Back to `CloseWatcher`, it asks only
+the top modal to close. This works automatically for `Modal` (including
+sheets and drawers), `Dialog`, `useConfirm`, `usePrompt`, `useActionSheet`,
+`CommandPalette`, `ImageLightbox`, a `Picker` sheet and the mobile sidebar.
+Back uses the same dismiss or cancel handler as Escape. It adds nothing
+to the URL or browser history. Menus, popovers and date pickers do not
+handle Back themselves.
+
+With `dismissDisabled` or no `onDismiss`, the modal stays open. If it
+stays open after Back, another Back can leave the page. Browsers without
+`CloseWatcher` and gestures that navigate directly, like Safari’s swipe
+back, keep their usual behavior.
+
 - `Modal`: `isOpen`, `onDismiss`, `title`. Without `onDismiss` it can only
   be closed from inside. It stays open when `onDismiss` does not change
   `isOpen`. `hideCloseButton` hides the X in the corner, but

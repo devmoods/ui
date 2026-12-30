@@ -5,17 +5,21 @@ import {
   cloneElement,
   type ReactElement,
   type Ref,
+  type RefObject,
   use,
   useState,
 } from 'react';
 
+import { CloseWatcherParent } from './useCloseWatcher';
 import { ViewActiveContext, ViewPortalContext } from './viewActiveContext';
 
 export function OverlayPortal({
   value,
+  modalRef,
   children,
 }: {
   value: HTMLElement | null;
+  modalRef?: RefObject<HTMLElement | null> | null;
   children: ReactElement<{
     portalElement?: (element: HTMLElement) => HTMLElement;
     portalRef?: Ref<HTMLElement>;
@@ -33,18 +37,20 @@ export function OverlayPortal({
   // Suspend the popup's focus trap as well as hiding it. Keep the trigger
   // and the rest of the view live for the swipe preview.
   return (
-    <Ariakit.PortalContext value={value}>
-      {active === null ? (
-        portalRef ? (
-          cloneElement(children, { portalRef })
+    <CloseWatcherParent value={modalRef ?? use(CloseWatcherParent)}>
+      <Ariakit.PortalContext value={value}>
+        {active === null ? (
+          portalRef ? (
+            cloneElement(children, { portalRef })
+          ) : (
+            children
+          )
         ) : (
-          children
-        )
-      ) : (
-        <Activity mode={active ? 'visible' : 'hidden'}>
-          {cloneElement(children, { portalElement, portalRef })}
-        </Activity>
-      )}
-    </Ariakit.PortalContext>
+          <Activity mode={active ? 'visible' : 'hidden'}>
+            {cloneElement(children, { portalElement, portalRef })}
+          </Activity>
+        )}
+      </Ariakit.PortalContext>
+    </CloseWatcherParent>
   );
 }

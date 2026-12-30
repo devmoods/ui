@@ -25,6 +25,7 @@ import { isEmptyNode } from './isEmptyNode';
 import { useModalStack } from './modalStack';
 import { OverlayPortal } from './OverlayPortal';
 import { ThemeScopeContext } from './themeScopeContext';
+import { useCloseWatcher } from './useCloseWatcher';
 import { useKeyboardInset } from './useKeyboardInset';
 import {
   PortalPlaceContext,
@@ -181,6 +182,8 @@ export function Modal({
 
   const dialogRef = useRef<HTMLDivElement>(null);
   const stack = useModalStack(isOpen, dialogRef, place.finalFocus);
+  useCloseWatcher(isOpen, dialogRef, canDismiss ? onDismiss : undefined);
+
   // A popup inside the modal gets Escape first. Without a dismiss handler
   // prevent the browser from closing the surrounding native dialog.
   useEffect(() => {
@@ -291,7 +294,7 @@ export function Modal({
     <>
       {place.needsMarker && <template ref={place.marker} />}
       {place.found && (
-        <OverlayPortal value={place.root}>
+        <OverlayPortal value={place.root} modalRef={dialogRef}>
           <Ariakit.Dialog
             lang={place.lang}
             data-mode={themeScope?.mode}

@@ -15,6 +15,7 @@ import { onTestFinished } from 'vitest';
 
 import { Dialog } from './Dialog';
 import { LocaleProvider } from './LocaleProvider';
+import { MobileNavigationStack } from './MobileNavigationStack';
 import {
   Modal,
   useModal,
@@ -23,12 +24,300 @@ import {
   type ModalProps,
 } from './Modal';
 import { Drawer, ReviewOrder, WhatsNew } from './Modal.stories';
+import { mockBack } from './testCloseWatcher';
 import { watchDialogEscape } from './testDialogEscape';
 import { nbTexts } from './texts';
 import { ThemeProvider, createTheme } from './theme';
 import { ThemeScope } from './ThemeScope';
 
 const defaultProps: ModalProps = {};
+
+describe('Android Back', () => {
+  test('a field that stops Escape keeps its modal open for Back', async () => {
+    const user = userEvent.setup();
+    const back = mockBack();
+    const dismiss = vi.fn();
+    render(
+      <Modal title="Edit" onDismiss={dismiss}>
+        <input
+          aria-label="Nickname"
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') {
+              event.stopPropagation();
+              // jsdom has no default close request at the end of the key press.
+              queueMicrotask(() => back.press());
+            }
+          }}
+        />
+      </Modal>,
+    );
+
+    await user.type(screen.getByRole('textbox'), 'K{Escape}');
+
+    expect(dismiss).not.toHaveBeenCalled();
+    expect(back.active.size).toBe(1);
+
+    back.press();
+
+    expect(dismiss).toHaveBeenCalledTimes(1);
+  });
+
+  test('a nested dialog gets Back when both open in one update', async () => {
+    const back = mockBack();
+    const dismiss = vi.fn();
+    const cancel = vi.fn();
+    // Ignore focus moving between the two dialogs as they open.
+    const editor = (open: boolean, confirming = open) => (
+      <Modal title="Edit" isOpen={open} onDismiss={dismiss}>
+        <Modal
+          title="Discard?"
+          isOpen={confirming}
+          onDismiss={cancel}
+          hideOnInteractOutside={false}
+        />
+      </Modal>
+    );
+    const { rerender } = render(editor(false));
+
+    expect(back.active.size).toBe(0);
+
+    rerender(editor(true));
+
+    expect(
+      await screen.findByRole('dialog', { name: 'Discard?' }),
+    ).toBeVisible();
+    expect(back.active.size).toBe(1);
+
+    back.press();
+
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(dismiss).not.toHaveBeenCalled();
+
+    rerender(editor(true, false));
+    back.press();
+
+    expect(dismiss).toHaveBeenCalledTimes(1);
+  });
+
+  test('a nested dialog gets Back when its view becomes active again', async () => {
+    const back = mockBack();
+    const dismiss = vi.fn();
+    const cancel = vi.fn();
+    const editor = {
+      key: 'editor',
+      content: (
+        <Modal title="Edit" onDismiss={dismiss}>
+          <Modal
+            title="Discard?"
+            onDismiss={cancel}
+            hideOnInteractOutside={false}
+          />
+        </Modal>
+      ),
+    };
+    const next = {
+      key: 'next',
+      content: <button type="button">Continue</button>,
+    };
+    const stack = (covered: boolean) => (
+      <MobileNavigationStack
+        animate={false}
+        views={covered ? [editor, next] : [editor]}
+        onBack={vi.fn()}
+      />
+    );
+    const { rerender } = render(stack(false));
+
+    expect(
+      await screen.findByRole('dialog', { name: 'Discard?' }),
+    ).toBeVisible();
+
+    rerender(stack(true));
+
+    expect(back.active.size).toBe(0);
+
+    rerender(stack(false));
+
+    expect(
+      await screen.findByRole('dialog', { name: 'Discard?' }),
+    ).toBeVisible();
+    expect(back.active.size).toBe(1);
+
+    back.press();
+
+    expect(cancel).toHaveBeenCalledTimes(1);
+    expect(dismiss).not.toHaveBeenCalled();
+  });
+
+  test('Back reaches the editor after Escape closes its confirmation', async () => {
+    const user = userEvent.setup();
+    const back = mockBack();
+    const dismiss = vi.fn();
+
+    function Editor() {
+      const confirm = useModal();
+      return (
+        <Modal title="Edit" onDismiss={dismiss}>
+          <button type="button" onClick={confirm.open}>
+            Discard
+          </button>
+          <Dialog
+            title="Discard?"
+            isOpen={confirm.isOpen}
+            onCancel={confirm.dismiss}
+          />
+        </Modal>
+      );
+    }
+    render(<Editor />);
+
+    await user.click(screen.getByRole('button', { name: 'Discard' }));
+    const question = await screen.findByRole('dialog', { name: 'Discard?' });
+
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(question).not.toBeVisible());
+
+    expect(dismiss).not.toHaveBeenCalled();
+
+    back.press();
+
+    expect(dismiss).toHaveBeenCalledTimes(1);
+  });
+
+  test('only the top modal gets Back, even if both opened together', () => {
+    const back = mockBack();
+    const lower = vi.fn();
+    const upper = vi.fn();
+    const { rerender } = render(
+      <>
+        <Modal title="Edit" onDismiss={lower} />
+        <Modal title="Discard?" onDismiss={upper} />
+      </>,
+    );
+
+    back.press();
+
+    expect(upper).toHaveBeenCalledTimes(1);
+    expect(lower).not.toHaveBeenCalled();
+    // A controlled modal can stay open. Do not trap the user on the page.
+    expect(back.active.size).toBe(0);
+
+    rerender(
+      <>
+        <Modal title="Edit" onDismiss={lower} />
+        <Modal title="Discard?" isOpen={false} onDismiss={upper} />
+      </>,
+    );
+    back.press();
+
+    expect(lower).toHaveBeenCalledTimes(1);
+  });
+
+  test.each(['with dismissDisabled', 'without onDismiss'])(
+    'a modal %s protects the one below until it can close again',
+    (mode) => {
+      const back = mockBack();
+      const lower = vi.fn();
+      const upper = vi.fn();
+      const modals = (locked: boolean) => (
+        <>
+          <Modal title="Edit" onDismiss={lower} />
+          <Modal
+            title="Save"
+            onDismiss={
+              locked && mode === 'without onDismiss' ? undefined : upper
+            }
+            dismissDisabled={locked && mode === 'with dismissDisabled'}
+          />
+        </>
+      );
+      const { rerender } = render(modals(false));
+
+      rerender(modals(true));
+
+      expect(back.active.size).toBe(1);
+
+      back.press();
+
+      expect(lower).not.toHaveBeenCalled();
+      expect(upper).not.toHaveBeenCalled();
+      expect(back.active.size).toBe(0);
+
+      rerender(modals(false));
+      back.press();
+
+      expect(upper).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  test('changing a covered modal does not put it on top', () => {
+    const back = mockBack();
+    const lower = vi.fn();
+    const upper = vi.fn();
+    const { rerender } = render(
+      <>
+        <Modal title="Edit" />
+        <Modal title="Discard?" onDismiss={upper} />
+      </>,
+    );
+
+    rerender(
+      <>
+        <Modal title="Edit" onDismiss={lower} />
+        <Modal title="Discard?" onDismiss={upper} />
+      </>,
+    );
+    back.press();
+
+    expect(upper).toHaveBeenCalledTimes(1);
+    expect(lower).not.toHaveBeenCalled();
+  });
+
+  test('calls the latest dismiss handler', () => {
+    const back = mockBack();
+    const before = vi.fn();
+    const after = vi.fn();
+    const { rerender } = render(<Modal title="Edit" onDismiss={before} />);
+
+    rerender(<Modal title="Edit" onDismiss={after} />);
+    back.press();
+
+    expect(before).not.toHaveBeenCalled();
+    expect(after).toHaveBeenCalledTimes(1);
+  });
+
+  test('releases Back on unmount', () => {
+    const back = mockBack();
+    const { unmount } = render(<Modal title="Edit" onDismiss={vi.fn()} />);
+
+    expect(back.active.size).toBe(1);
+
+    unmount();
+
+    expect(back.active.size).toBe(0);
+  });
+
+  test('Escape still works when the window cannot create a watcher', async () => {
+    const user = userEvent.setup();
+    const onDismiss = vi.fn();
+    vi.stubGlobal(
+      'CloseWatcher',
+      class {
+        constructor() {
+          throw new DOMException('Document is inactive', 'InvalidStateError');
+        }
+      },
+    );
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
+    render(<Modal title="Edit" onDismiss={onDismiss} />);
+
+    await user.keyboard('{Escape}');
+
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+});
 
 describe('<Modal />', () => {
   test('a zero title names the dialog', async () => {

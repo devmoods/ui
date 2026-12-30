@@ -37,6 +37,15 @@ function Editor({ name, dialogFirst }: { name: string; dialogFirst: boolean }) {
       <Modal title={name} isOpen={editing} onDismiss={() => setEditing(false)}>
         <Button onClick={() => setAsking(true)}>Delete</Button>
         <Button onClick={() => setSearching(true)}>Search</Button>
+        <input
+          aria-label="Nickname"
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') {
+              event.stopPropagation();
+              event.currentTarget.value = '';
+            }
+          }}
+        />
       </Modal>
       {!dialogFirst && dialog}
       <CommandPalette

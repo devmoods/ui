@@ -1,9 +1,87 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 import { expectCleanHydration } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await expectCleanHydration(page, '/modal-stack');
+});
+
+// Keep the browser's real watcher. Android Back requests a close without
+// sending any keyboard event, unlike pressing Escape on the desktop.
+async function platformBack(page: Page) {
+  test.skip(
+    !(await page.evaluate(() => 'CloseWatcher' in window)),
+    'No platform close requests',
+  );
+
+  const back = await page.evaluateHandle(() => {
+    interface Watcher {
+      requestClose(): void;
+    }
+    const win = window as typeof window & { CloseWatcher: new () => Watcher };
+    let press: () => void;
+    win.CloseWatcher = class extends win.CloseWatcher {
+      constructor() {
+        super();
+        press = () => this.requestClose();
+      }
+    };
+    return () => press();
+  });
+  return () => back.evaluate((press) => press());
+}
+
+test('a field can stop Escape without losing the editor or the next Back', async ({
+  page,
+}) => {
+  const back = await platformBack(page);
+  const edit = page.getByRole('button', { name: 'Edit Kari' });
+  const modal = page.getByRole('dialog', { name: 'Kari', exact: true });
+  const field = modal.getByRole('textbox', { name: 'Nickname' });
+  await edit.press('Enter');
+  await field.fill('K');
+
+  await field.press('Escape');
+
+  await expect(field).toHaveValue('');
+  await expect(field).toBeFocused();
+  await expect(modal).toBeVisible();
+
+  await back();
+
+  await expect(modal).toBeHidden();
+  await expect(edit).toBeFocused();
+});
+
+test('a platform close request dismisses only the top dialog and leaves history alone', async ({
+  page,
+}) => {
+  const back = await platformBack(page);
+  const history = () =>
+    page.evaluate(() => [location.href, window.history.length]);
+  const before = await history();
+  const edit = page.getByRole('button', { name: 'Edit Kari' });
+  const modal = page.getByRole('dialog', { name: 'Kari', exact: true });
+  const remove = modal.getByRole('button', { name: 'Delete' });
+  const question = page.getByRole('dialog', { name: 'Delete Kari?' });
+
+  await edit.press('Enter');
+  await remove.press('Enter');
+
+  await expect(question).toBeVisible();
+  expect(await history()).toEqual(before);
+
+  await back();
+
+  await expect(question).toBeHidden();
+  await expect(remove).toBeFocused();
+  expect(await history()).toEqual(before);
+
+  await back();
+
+  await expect(modal).toBeHidden();
+  await expect(edit).toBeFocused();
+  expect(await history()).toEqual(before);
 });
 
 for (const name of ['Kari', 'Ola']) {

@@ -10,6 +10,7 @@ import { userEvent } from '@testing-library/user-event';
 import { useState } from 'react';
 
 import { ImageLightbox, type ImageLightboxProps } from './ImageLightbox';
+import { mockBack } from './testCloseWatcher';
 
 async function renderLightbox({
   images = ['a.jpg', 'b.jpg', 'c.jpg'] as ImageLightboxProps['images'],
@@ -659,6 +660,22 @@ describe('<ImageLightbox />', () => {
     // And it can be pulled again.
     swipe(dialog, { y: 150 });
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(2));
+  });
+
+  test('Android Back does not dismiss twice while the image flies out', async () => {
+    const back = mockBack();
+    const { onClose, dialog } = await renderLightbox();
+
+    swipe(dialog, { y: 150 });
+
+    expect(dialog).toHaveAttribute('data-dismissing');
+    expect(back.active.size).toBe(1);
+
+    back.press();
+
+    expect(onClose).not.toHaveBeenCalled();
+
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
   });
 
   test('the hidden buttons and keys do nothing while the image flies out', async () => {

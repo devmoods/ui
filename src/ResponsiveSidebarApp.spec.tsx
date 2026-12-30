@@ -1,7 +1,14 @@
 import { type EventEmitter } from 'node:events';
 import path from 'node:path';
 
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import {
   Activity,
@@ -18,9 +25,10 @@ import { BrowserRouter, NavLink, Route, Routes } from 'react-router';
 import { compile } from 'sass';
 import { onTestFinished } from 'vitest';
 
+import { ConfirmProvider, useConfirm } from './Confirm';
 import { Dialog } from './Dialog';
 import { Input } from './Input';
-import { Modal } from './Modal';
+import { Modal, useModal } from './Modal';
 import { PullToRefresh } from './PullToRefresh';
 import {
   ResponsiveSidebarAppHeader,
@@ -30,6 +38,7 @@ import {
   ResponsiveSidebarAppSidebarSection,
   useResponsiveSidebarAppLayoutGlobalSidebar,
 } from './ResponsiveSidebarApp';
+import { mockBack } from './testCloseWatcher';
 import { ThemeProvider } from './theme';
 import { ToastProvider, useToast } from './Toast';
 
@@ -282,6 +291,78 @@ describe('on desktop', () => {
 
 describe('on a phone', () => {
   beforeEach(() => mockScreenWidth(400));
+
+  test('Back cancels a confirmation above a sidebar modal after rotation', async () => {
+    const user = userEvent.setup();
+    const back = mockBack();
+
+    function Editor() {
+      const editor = useModal();
+      const confirm = useConfirm();
+      return (
+        <>
+          <button type="button" onClick={editor.open}>
+            Edit
+          </button>
+          <Modal
+            title="Profile"
+            isOpen={editor.isOpen}
+            onDismiss={editor.dismiss}
+          >
+            <button
+              type="button"
+              onClick={() => void confirm({ title: 'Discard changes?' })}
+            >
+              Discard
+            </button>
+          </Modal>
+        </>
+      );
+    }
+
+    render(
+      <ThemeProvider injectCssCustomProperties={false}>
+        <ConfirmProvider>
+          <ResponsiveSidebarAppLayout
+            header={
+              <ResponsiveSidebarAppHeader logo="Logo">
+                {null}
+              </ResponsiveSidebarAppHeader>
+            }
+            sidebar={<Editor />}
+          >
+            Content
+          </ResponsiveSidebarAppLayout>
+        </ConfirmProvider>
+      </ThemeProvider>,
+    );
+
+    await openMobileMenu(user);
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    const editor = await screen.findByRole('dialog', { name: 'Profile' });
+
+    await user.click(screen.getByRole('button', { name: 'Discard' }));
+    const question = await screen.findByRole('dialog', {
+      name: 'Discard changes?',
+    });
+
+    resizeScreen(844);
+
+    expect(getMenuButtons()).toHaveLength(0);
+    expect(editor).toBeVisible();
+    expect(question).toBeVisible();
+    expect(back.active.size).toBe(1);
+
+    back.press();
+
+    await waitFor(() => expect(question).not.toBeVisible());
+
+    expect(editor).toBeVisible();
+
+    back.press();
+
+    await waitFor(() => expect(editor).not.toBeVisible());
+  });
 
   test('a late toast gets out of the inert page until its provider leaves', async () => {
     const user = userEvent.setup();
