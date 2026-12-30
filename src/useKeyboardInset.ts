@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { holdPage } from './holdPage';
 import { getVisibleArea, keepPageStill, watchVisibleArea } from './keyboard';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 
@@ -23,6 +24,8 @@ export function useKeyboardInset(isSheet: boolean, open: boolean) {
       return;
     }
 
+    let releasePage: (() => void) | null = null;
+
     const update = () => {
       // Null without a visual viewport, and with pinch zoom, which also
       // shrinks it. Leave the sheet in place then, so the user can pan around
@@ -33,10 +36,17 @@ export function useKeyboardInset(isSheet: boolean, open: boolean) {
         return;
       }
 
+      const { height, top, windowHeight, covered } = visible;
+      if (covered > 0) {
+        releasePage ??= holdPage(panel);
+      } else {
+        releasePage?.();
+        releasePage = null;
+      }
+
       // Some hosts shrink both viewports. The sheet still needs the
       // compact layout, but CSS already puts it at the right bottom edge.
       // With a keyboard it is 0 then, as the home indicator is behind it.
-      const { height, top, windowHeight, covered } = visible;
       const bottom =
         covered > 0 || Math.round(height) < windowHeight
           ? Math.max(0, windowHeight - height - top)
@@ -57,6 +67,7 @@ export function useKeyboardInset(isSheet: boolean, open: boolean) {
     return () => {
       stop();
       letPageMove();
+      releasePage?.();
     };
   }, [isSheet, open, panel]);
 

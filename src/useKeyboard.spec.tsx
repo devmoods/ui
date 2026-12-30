@@ -9,9 +9,11 @@ import userEvent from '@testing-library/user-event';
 import { type ReactNode } from 'react';
 import { renderToString } from 'react-dom/server';
 
+import { CommandPalette } from './CommandPalette';
 import { getVisibleArea } from './keyboard';
 import { MobileNavigationStack } from './MobileNavigationStack';
 import { Modal } from './Modal';
+import { Picker } from './Picker';
 import { useKeyboard } from './useKeyboard';
 import { useKeyboardInset } from './useKeyboardInset';
 
@@ -816,6 +818,7 @@ describe('on an iPhone', () => {
       'navigator',
       Object.create(navigator, {
         maxTouchPoints: { value: 5 },
+        platform: { value: 'iPhone' },
         vendor: { value: 'Apple Computer, Inc.' },
       }),
     );
@@ -1555,6 +1558,148 @@ describe('on an iPhone', () => {
       const isHeld = touch(field, 'touchmove', 200, 320, { after });
 
       expect(isHeld).toBe(expected);
+    });
+
+    describe('in a popup that stays over the keyboard', () => {
+      const palette = (isOpen = true) => (
+        <CommandPalette
+          isOpen={isOpen}
+          onDismiss={vi.fn()}
+          items={[{ id: 'home', label: 'Home' }]}
+        />
+      );
+
+      function openKeyboard() {
+        setPhone(LEFT, KEYBOARD);
+        hear('vv-resize');
+      }
+
+      async function renderPalette() {
+        const { rerender } = render(palette());
+        const field = await screen.findByRole('combobox');
+
+        return { field, rerender };
+      }
+
+      test.each([
+        ['down, and the page can go up', 20, KEYBOARD],
+        ['up, and the page can go down', -20, 100],
+      ])('CommandPalette: %s', async (_name, y, by) => {
+        const { field } = await renderPalette();
+        setPhone(LEFT, by);
+        hear('vv-resize');
+
+        const isHeld = drag(field, 0, y);
+
+        expect(isHeld).toBe(true);
+      });
+
+      test('CommandPalette with no results', async () => {
+        render(<CommandPalette isOpen onDismiss={vi.fn()} items={[]} />);
+        const empty = await screen.findByText('No results');
+        openKeyboard();
+
+        const isHeld = drag(empty, 0, 20);
+
+        expect(isHeld).toBe(true);
+      });
+
+      test('CommandPalette still scrolls its list', async () => {
+        await renderPalette();
+        const list = screen.getByRole('listbox');
+        list.style.overflowY = 'auto';
+        vi.spyOn(list, 'scrollHeight', 'get').mockReturnValue(500);
+        vi.spyOn(list, 'clientHeight', 'get').mockReturnValue(200);
+        list.scrollTop = 100;
+        openKeyboard();
+
+        const isHeld = drag(screen.getByRole('option'), 0, 20);
+
+        expect(isHeld).toBe(false);
+      });
+
+      test.each(['bottom', 'left', 'right'] as const)(
+        'Modal at the %s',
+        async (placement) => {
+          render(
+            <Modal
+              isOpen
+              onDismiss={vi.fn()}
+              title="Edit"
+              placement={placement}
+            >
+              <p>Name</p>
+            </Modal>,
+          );
+          const content = await screen.findByText('Name');
+          openKeyboard();
+
+          // Up is never a swipe to close.
+          const isHeld = drag(content, 0, -20);
+
+          expect(isHeld).toBe(true);
+        },
+      );
+
+      test('the sheet of a Picker', async () => {
+        render(
+          <Picker
+            aria-label="City"
+            sheet
+            options={[{ value: 'oslo', label: 'Oslo' }]}
+          />,
+        );
+        await userEvent.click(screen.getByRole('combobox'));
+        const option = await screen.findByRole('option', { name: 'Oslo' });
+        openKeyboard();
+
+        const isHeld = drag(option, 0, -20);
+
+        expect(isHeld).toBe(true);
+      });
+
+      test('leaves the page before the keyboard opens', async () => {
+        const { field } = await renderPalette();
+
+        const isHeld = drag(field, 0, 20);
+
+        expect(isHeld).toBe(false);
+      });
+
+      test('lets go when the keyboard closes', async () => {
+        const { field } = await renderPalette();
+        openKeyboard();
+        setPhone(PAGE, 0);
+        hear('vv-resize');
+
+        const isHeld = drag(field, 0, 20);
+
+        expect(isHeld).toBe(false);
+      });
+
+      test('holds again when the keyboard opens again', async () => {
+        const { field } = await renderPalette();
+        openKeyboard();
+        setPhone(PAGE, 0);
+        hear('vv-resize');
+        openKeyboard();
+
+        const isHeld = drag(field, 0, 20);
+
+        expect(isHeld).toBe(true);
+      });
+
+      test('lets go when it closes with the keyboard open', async () => {
+        const { field, rerender } = await renderPalette();
+        openKeyboard();
+        const dialog = screen.getByRole('dialog');
+        const remove = vi.spyOn(dialog, 'removeEventListener');
+
+        rerender(palette(false));
+
+        expect(remove).toHaveBeenCalledWith('touchmove', expect.any(Function));
+        expect(drag(field, 0, 20)).toBe(false);
+      });
     });
   });
 });
