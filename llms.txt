@@ -3310,7 +3310,9 @@ off `Modal` so it can finish its animation.
 The same hook works with `Dialog` (`isOpen`, `onCancel`). For an
 `ImageLightbox`, use `useModalFor<number>()` with `open={photo.isOpen}`,
 `onClose={photo.dismiss}`, `currentImage={photo.value ?? 0}` and
-`onImageChange={photo.open}`.
+`onImageChange={(index) => photo.isOpen && photo.open(index)}`.
+Check `isOpen` so a click on Next while the lightbox fades out cannot
+open it again.
 
 ```tsx
 import {
