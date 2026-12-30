@@ -44,17 +44,20 @@ export function useCloseWatcher(
 ) {
   const active = use(ViewActiveContext) !== false && open;
   const parent = use(CloseWatcherParent);
-  const dismiss = useRef(onDismiss);
+  const latest = useRef({ onDismiss, parent });
   const resume = useRef<(() => void) | null>(null);
 
   useSafeLayoutEffect(() => {
     // Back during a save used up the watcher. When the modal can close
     // again, restore it without moving a covered modal to the top.
-    if (!dismiss.current && onDismiss) {
+    if (!latest.current.onDismiss && onDismiss) {
       resume.current?.();
     }
-    dismiss.current = onDismiss;
-  }, [onDismiss]);
+
+    // Rotating a phone can change the parent of a modal in the sidebar.
+    // Keep its place below any confirmation already open above it.
+    latest.current = { onDismiss, parent };
+  }, [onDismiss, parent]);
 
   useSafeLayoutEffect(() => {
     if (!active) {
@@ -72,7 +75,9 @@ export function useCloseWatcher(
     stacks.set(win, stack);
     let watcher: Watcher | undefined;
     const layer: Layer = {
-      parent,
+      get parent() {
+        return latest.current.parent;
+      },
       watch() {
         resume.current = null;
         try {
@@ -94,7 +99,7 @@ export function useCloseWatcher(
           // One shot even if the app keeps the modal open. Immediately
           // replacing the watcher would trap the user on this page.
           resume.current = layer.watch;
-          dismiss.current?.();
+          latest.current.onDismiss?.();
         });
       },
       stop() {
@@ -123,5 +128,5 @@ export function useCloseWatcher(
         stack.at(-1)?.watch();
       }
     };
-  }, [active, ref, parent]);
+  }, [active, ref]);
 }
