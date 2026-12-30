@@ -95,7 +95,9 @@ runs the tests. Arguments go to `playwright test`, like
   header reaches the edges of its panel.
 - `tests/touch.spec.ts` checks that the shop sheets keep their height while
   closing on a phone. The price sheet focuses the field on each open and
-  shows USD to the right of the amount. The tests resize and pan the visual
+  shows USD to the right of the amount. The team sheet keeps the selected
+  member and edited email as it slides out and reopens with the saved email.
+  The tests resize and pan the visual
   viewport to check the focused field and sticky footer in Modal, the
   placement of Dialog and Picker sheets, and the return to normal padding
   after the keyboard closes. They check a 34px bottom safe area in a short

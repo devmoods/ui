@@ -590,3 +590,35 @@ export function useModal(initialValue: boolean = false) {
 
   return { isOpen, open, dismiss };
 }
+
+/**
+ * Open a modal for one item, like a row in a list. `value` is undefined
+ * before the first open. Dismissing keeps it until the next open, so the
+ * content stays in place while the modal slides out.
+ *
+ * To start a fresh form on every open, even for the same item, give the
+ * form inside the modal `key={editor.contentKey}`.
+ */
+export function useModalFor<T>() {
+  const [state, setState] = useState<{
+    isOpen: boolean;
+    value: T | undefined;
+    contentKey: number;
+  }>({ isOpen: false, value: undefined, contentKey: 0 });
+
+  const open = useCallback((value: T) => {
+    setState(({ contentKey }) => ({
+      isOpen: true,
+      value,
+      contentKey: contentKey + 1,
+    }));
+  }, []);
+
+  const dismiss = useCallback(() => {
+    setState((current) =>
+      current.isOpen ? { ...current, isOpen: false } : current,
+    );
+  }, []);
+
+  return { ...state, open, dismiss };
+}

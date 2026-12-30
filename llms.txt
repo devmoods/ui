@@ -337,7 +337,7 @@ export function LinkButton({
 8. Use the state hooks for simple controlled fields: `useInputState`,
    `useSelectState`, `useCheckboxState`, `useSwitchState`,
    `useRadioGroupState`, `useCheckboxGroupState`, `useCounterState`,
-   `useSliderState`, `useRatingState`, `useModal`.
+   `useSliderState`, `useRatingState`, `useModal`, `useModalFor`.
 9. Use `useQuery` for loading data and `useMutation` for changing it. Keep
    the function you give `useQuery` free of side effects. When the app needs
    a shared cache, use TanStack Query (see "Show the last answer when a page
@@ -2978,7 +2978,8 @@ export function TaskList() {
 - `Modal`: `isOpen`, `onDismiss`, `title`. Without `onDismiss` it can only
   be closed from inside. It stays open when `onDismiss` does not change
   `isOpen`. `hideCloseButton` hides the X in the corner, but
-  Escape and a click outside still close it. Use `useModal()` for the open state. `sheet` makes
+  Escape and a click outside still close it. Use `useModal()` for the open
+  state, or `useModalFor<Person>()` to open it for one person. `sheet` makes
   it a bottom sheet that slides up and can be swiped down to close, from
   the top or from the content when that is scrolled to the top.
   `sheet={[true, false, false]}` is a sheet on phones and a normal modal
@@ -3295,8 +3296,21 @@ export function Overlays() {
 }
 ```
 
-Show a row's details in a drawer, and keep the list in view. Keep the
-last row while the drawer slides out, so it does not go blank:
+Show a row's details in a drawer and keep the list in view.
+`useModalFor` starts closed with `value` set to `undefined`. Call
+`details.open(person)` to set the value and open the drawer together.
+`details.dismiss()` closes it and keeps the person until the next open.
+Leave the modal mounted and use `details.isOpen` for visibility, so the
+drawer slides out with its content.
+
+For a fresh form on every call to `open`, even for the same person, put
+`key={details.contentKey}` on the form inside the modal. Leave the key
+off `Modal` so it can finish its animation.
+
+The same hook works with `Dialog` (`isOpen`, `onCancel`). For an
+`ImageLightbox`, use `useModalFor<number>()` with `open={photo.isOpen}`,
+`onClose={photo.dismiss}`, `currentImage={photo.value ?? 0}` and
+`onImageChange={photo.open}`.
 
 ```tsx
 import {
@@ -3305,8 +3319,8 @@ import {
   ListGroup,
   ListGroupItem,
   Modal,
+  useModalFor,
 } from '@devmoods/ui';
-import { useState } from 'react';
 
 const people = [
   { id: 1, name: 'Kari Nordmann', role: 'Designer' },
@@ -3314,8 +3328,7 @@ const people = [
 ];
 
 export function People() {
-  const [open, setOpen] = useState(false);
-  const [person, setPerson] = useState(people[0]);
+  const details = useModalFor<(typeof people)[number]>();
 
   return (
     <>
@@ -3327,10 +3340,7 @@ export function People() {
               <LinkOverlay
                 as="button"
                 type="button"
-                onClick={() => {
-                  setPerson(p);
-                  setOpen(true);
-                }}
+                onClick={() => details.open(p)}
               >
                 {p.name}
               </LinkOverlay>
@@ -3340,14 +3350,14 @@ export function People() {
         ))}
       </ListGroup>
       <Modal
-        title={person.name}
+        title={details.value?.name}
         placement={['bottom', 'right', 'right']}
-        isOpen={open}
-        onDismiss={() => setOpen(false)}
+        isOpen={details.isOpen}
+        onDismiss={details.dismiss}
       >
-        {person.role}
+        {details.value?.role}
         <Modal.Footer>
-          <Button onClick={() => setOpen(false)}>Done</Button>
+          <Button onClick={details.dismiss}>Done</Button>
         </Modal.Footer>
       </Modal>
     </>
