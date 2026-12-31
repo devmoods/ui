@@ -734,31 +734,34 @@ describe('<Dialog />', () => {
       expect(reported).toEqual([error]);
     });
 
-    test('does not stay pending when formatError throws', async () => {
+    test('reports both errors when formatError throws, and does not stay pending', async () => {
       const user = userEvent.setup();
-      const onError = (event: ErrorEvent) => event.preventDefault();
-      window.addEventListener('error', onError);
+      const rejections = watchRejections();
+      const error = new Error('No network');
+      const bug = new Error('A bug in formatError');
       render(
         <Dialog
           isOpen
           title="Delete?"
-          onConfirm={() => {
-            throw new Error('No id');
-          }}
+          onConfirm={() => Promise.reject(error)}
           formatError={() => {
-            throw new Error('A bug in the app');
+            throw bug;
           }}
         />,
       );
       const confirm = await screen.findByRole('button', { name: 'Confirm' });
 
       await user.click(confirm);
-      window.removeEventListener('error', onError);
 
-      expect(screen.getByRole('alert')).toHaveTextContent(
+      expect(await screen.findByRole('alert')).toHaveTextContent(
         'Something went wrong',
       );
       expect(confirm).toHaveAttribute('data-state', 'initial');
+
+      const reported = await rejections();
+
+      expect(reported).toHaveLength(2);
+      expect(reported).toEqual(expect.arrayContaining([error, bug]));
     });
   });
 

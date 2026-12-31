@@ -114,10 +114,12 @@ export function Dialog({
       let message: ReactNode;
       try {
         message = formatError?.(error);
-      } finally {
-        // Also when formatError throws, or the button is pending forever.
-        settle({ isPending: false, message });
+      } catch (bug) {
+        // Reported on its own, so the error from onConfirm is too.
+        void Promise.reject(bug);
       }
+      settle({ isPending: false, message });
+
       // The app and its error reports get to know about it.
       throw error;
     };
