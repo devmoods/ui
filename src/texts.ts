@@ -116,6 +116,13 @@ export interface ComponentTexts {
   // Added after 2.29, so optional (see the zoom texts of ImageLightbox).
   /** The handle of a `Modal` with more than one size. It is on or off. */
   'modal.fullHeight'?: string;
+  // Added after 2.31, so optional (see the zoom texts of ImageLightbox).
+  /** The question of a `Modal` with `hasChanges`, before it closes. */
+  'modal.discardTitle'?: string;
+  'modal.discardDescription'?: string;
+  /** The buttons of the question. The first one closes the modal. */
+  'modal.discard'?: string;
+  'modal.keepEditing'?: string;
   /** The button in the bar of `MobilePage` that goes back. */
   'mobilePage.back'?: string;
   /**
@@ -368,6 +375,10 @@ export const enTexts: Required<ComponentTexts> = {
   'imageLightbox.resetZoom': 'Reset zoom ({zoom})',
 
   'modal.fullHeight': 'Full height',
+  'modal.discardTitle': 'Close without saving?',
+  'modal.discardDescription': 'Your changes will be lost.',
+  'modal.discard': 'Close without saving',
+  'modal.keepEditing': 'Keep editing',
   'mobilePage.back': 'Back',
   'listGroup.actions': 'Actions',
   'listGroup.more': 'More',
@@ -534,6 +545,10 @@ export const nbTexts: Required<ComponentTexts> = {
   'imageLightbox.resetZoom': 'Tilbakestill zoom ({zoom})',
 
   'modal.fullHeight': 'Full høyde',
+  'modal.discardTitle': 'Lukke uten å lagre?',
+  'modal.discardDescription': 'Endringene dine går tapt.',
+  'modal.discard': 'Lukk uten å lagre',
+  'modal.keepEditing': 'Fortsett å redigere',
   'mobilePage.back': 'Tilbake',
   'listGroup.actions': 'Handlinger',
   'listGroup.more': 'Mer',
@@ -700,6 +715,10 @@ export const nnTexts: Required<ComponentTexts> = {
   'imageLightbox.resetZoom': 'Tilbakestill zoom ({zoom})',
 
   'modal.fullHeight': 'Full høgd',
+  'modal.discardTitle': 'Lukke utan å lagre?',
+  'modal.discardDescription': 'Endringane dine går tapt.',
+  'modal.discard': 'Lukk utan å lagre',
+  'modal.keepEditing': 'Hald fram å redigere',
   'mobilePage.back': 'Tilbake',
   'listGroup.actions': 'Handlingar',
   'listGroup.more': 'Meir',

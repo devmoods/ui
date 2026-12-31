@@ -726,6 +726,56 @@ export function SaveInSheet() {
   );
 }
 
+/**
+ * `hasChanges` asks before the user loses what they typed. Change the text and
+ * press Escape, tap outside, swipe the sheet down or use the close button.
+ * With no changes it closes at once. While there are changes, the browser also
+ * warns when you reload the page. Save closes the sheet without a question.
+ */
+export function EditWithChanges() {
+  const modal = useModal();
+  const [saved, setSaved] = useState('Lunch with the team');
+  const [text, setText] = useState(saved);
+
+  return (
+    <Stack horizontal alignItems="center" spacing="m">
+      <Button
+        onClick={() => {
+          setText(saved);
+          modal.open();
+        }}
+      >
+        Edit expense
+      </Button>
+      <span>{saved}</span>
+      <Modal
+        title="Expense"
+        sheet={[true, false, false]}
+        isOpen={modal.isOpen}
+        onDismiss={modal.dismiss}
+        hasChanges={text !== saved}
+      >
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            setSaved(text);
+            modal.dismiss();
+          }}
+        >
+          <Input
+            label="What was it for?"
+            value={text}
+            onChange={(event) => setText(event.currentTarget.value)}
+          />
+          <Modal.Footer>
+            <Button type="submit">Save</Button>
+          </Modal.Footer>
+        </form>
+      </Modal>
+    </Stack>
+  );
+}
+
 const TEAM = [
   {
     id: 1,

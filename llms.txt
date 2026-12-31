@@ -3059,6 +3059,19 @@ back, keep their usual behavior.
     the close button do nothing, and the close button shows as disabled.
     Do not take away `onDismiss` for this, as the close button then
     disappears, and the handle too when the sheet has only one height.
+  - `hasChanges` is for any `Modal` with a form. Set it to `true` while the
+    user has typed something that is not saved. Escape, a click outside, a
+    swipe, Android Back and the close button then ask "Close without saving?"
+    first. A swipe springs back before the question comes. `onDismiss` is only
+    called when the user says yes. It needs no `ConfirmProvider`. Your own
+    buttons, like Save or Cancel, are not asked about: they close the modal
+    at once when they change `isOpen`. While the modal is open with changes,
+    the browser also warns when the page is reloaded or closed. Browsers do
+    that only after the user has touched the page, and Safari on iPhone and
+    iPad does not. Links inside the app are not stopped, so ask in your
+    router. The words are the texts `modal.discardTitle`,
+    `modal.discardDescription`, `modal.discard` and `modal.keepEditing`. To ask
+    something else, leave out `hasChanges` and use `useConfirm` in `onDismiss`.
   - `appearance="native"` is the look of a sheet in an iOS app: round
     corners at the top, a smaller title of at most two lines, and a close
     button on a soft circle. Set it for the whole app with
@@ -3390,6 +3403,57 @@ export function People() {
         <Modal.Footer>
           <Button onClick={details.dismiss}>Done</Button>
         </Modal.Footer>
+      </Modal>
+    </>
+  );
+}
+```
+
+Edit in a sheet, and ask before the user loses what they typed. Compare with
+the saved value, so the modal closes at once when nothing has changed:
+
+```tsx
+import { Button, Input, Modal, useModal } from '@devmoods/ui';
+import { useState } from 'react';
+
+export function EditNickname() {
+  const modal = useModal();
+  const [saved, setSaved] = useState('Kari');
+  const [nickname, setNickname] = useState(saved);
+
+  return (
+    <>
+      <Button
+        onClick={() => {
+          setNickname(saved);
+          modal.open();
+        }}
+      >
+        Edit nickname
+      </Button>
+      <Modal
+        title="Nickname"
+        sheet={[true, false, false]}
+        isOpen={modal.isOpen}
+        onDismiss={modal.dismiss}
+        hasChanges={nickname !== saved}
+      >
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            setSaved(nickname);
+            modal.dismiss();
+          }}
+        >
+          <Input
+            label="Nickname"
+            value={nickname}
+            onChange={(event) => setNickname(event.currentTarget.value)}
+          />
+          <Modal.Footer>
+            <Button type="submit">Save</Button>
+          </Modal.Footer>
+        </form>
       </Modal>
     </>
   );
