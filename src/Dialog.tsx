@@ -36,7 +36,8 @@ export interface DialogProps {
    * button shows as pending until the promise settles. The dialog can not
    * be cancelled then: Cancel does nothing, and Escape, a click outside and
    * a swipe do nothing. When the promise rejects, the dialog shows an error,
-   * and the user can try again or cancel.
+   * and the user can try again or cancel. The error is not caught, so your
+   * error reports get it.
    */
   onConfirm?: () => void | Promise<unknown>;
   /**
@@ -109,7 +110,7 @@ export function Dialog({
     const settle = (result: Work | null) =>
       setWork((current) => (current === started ? result : current));
 
-    const fail = (error: unknown) => {
+    const fail = (error: unknown): never => {
       let message: ReactNode;
       try {
         message = formatError?.(error);
@@ -117,20 +118,20 @@ export function Dialog({
         // Also when formatError throws, or the button is pending forever.
         settle({ isPending: false, message });
       }
+      // The app and its error reports get to know about it.
+      throw error;
     };
 
     setWork(started);
     try {
       const result = onConfirm?.();
       if (isPromiseLike(result)) {
-        Promise.resolve(result).then(() => settle(null), fail);
+        void Promise.resolve(result).then(() => settle(null), fail);
       } else {
         settle(null);
       }
     } catch (error) {
       fail(error);
-      // Still reported, like any error in an event handler.
-      throw error;
     }
   };
 

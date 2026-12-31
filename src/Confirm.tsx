@@ -20,7 +20,8 @@ export interface ConfirmOptions extends Pick<
    * What to do when the user confirms, like a request that deletes. When it
    * returns a promise, the question stays open with the button pending until
    * the promise settles. When it fails, the question shows an error, and the
-   * user can try again or cancel. The answer is `true` only when it is done.
+   * user can try again or cancel. The error is not caught, so your error
+   * reports get it. The answer is `true` only when the work is done.
    */
   onConfirm?: DialogProps['onConfirm'];
 }

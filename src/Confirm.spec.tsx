@@ -24,6 +24,7 @@ import { DropdownMenu } from './DropdownMenu';
 import { ListGroup, ListGroupItem } from './ListGroup';
 import { LocaleProvider } from './LocaleProvider';
 import { Modal } from './Modal';
+import { watchRejections } from './testRejections';
 import { convertToDarkTheme, createTheme, ThemeProvider } from './theme';
 import { ThemeScope } from './ThemeScope';
 
@@ -1007,6 +1008,7 @@ describe('with onConfirm', () => {
 
   test('shows the error, and gives true when the next try works', async () => {
     const user = userEvent.setup();
+    const rejections = watchRejections();
     const { calls, onConfirm } = createWork();
     render(
       <ConfirmProvider>
@@ -1030,10 +1032,12 @@ describe('with onConfirm', () => {
     await act(async () => calls[1].resolve());
 
     expect(answers).toEqual([true]);
+    expect(await rejections()).toEqual(['no network']);
   });
 
   test('gives false when the user cancels after it failed', async () => {
     const user = userEvent.setup();
+    const rejections = watchRejections();
     const { calls, onConfirm } = createWork();
     render(
       <ConfirmProvider>
@@ -1046,6 +1050,8 @@ describe('with onConfirm', () => {
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
 
     await waitFor(() => expect(answers).toEqual([false]));
+
+    expect(await rejections()).toEqual([new Error('No network')]);
   });
 
   test('stays open when the work throws at once', async () => {
@@ -1183,6 +1189,7 @@ describe('with onConfirm', () => {
 
   test('a new question takes the place of one that failed, without its error', async () => {
     const user = userEvent.setup();
+    const rejections = watchRejections();
     const { calls, onConfirm } = createWork();
     render(
       <ConfirmProvider>
@@ -1203,6 +1210,7 @@ describe('with onConfirm', () => {
     ).toBeVisible();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(answers).toEqual([false]);
+    expect(await rejections()).toEqual([new Error('No network')]);
   });
 
   test.each([
@@ -1212,6 +1220,7 @@ describe('with onConfirm', () => {
     'waits for the work when the provider unmounts, and tells it was %s',
     async (_, isDone) => {
       const user = userEvent.setup();
+      const rejections = watchRejections();
       const { calls, onConfirm } = createWork();
       const { unmount } = render(
         <ConfirmProvider>
@@ -1232,6 +1241,10 @@ describe('with onConfirm', () => {
       }
 
       await waitFor(() => expect(answers).toEqual([isDone]));
+
+      expect(await rejections()).toEqual(
+        isDone ? [] : [new Error('No network')],
+      );
     },
   );
 });

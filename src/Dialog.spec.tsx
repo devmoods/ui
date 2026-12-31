@@ -12,6 +12,7 @@ import { userEvent } from '@testing-library/user-event';
 
 import { Dialog } from './Dialog';
 import { watchDialogEscape } from './testDialogEscape';
+import { watchRejections } from './testRejections';
 
 describe('<Dialog />', () => {
   test('default', async () => {
@@ -127,6 +128,7 @@ describe('<Dialog />', () => {
     // Cancel when Confirm is pressed. A disabled button would lose it.
     test('Cancel keeps focus while onConfirm runs, and does nothing', async () => {
       const user = userEvent.setup();
+      const rejections = watchRejections();
       const onCancel = vi.fn();
       let reject: (error: Error) => void = () => {};
       render(
@@ -163,6 +165,7 @@ describe('<Dialog />', () => {
       await user.keyboard('{Enter}');
 
       expect(onCancel).toHaveBeenCalledTimes(1);
+      expect(await rejections()).toEqual([new Error('Network error')]);
     });
 
     test('tab to focus confirm', async () => {
@@ -320,6 +323,7 @@ describe('<Dialog />', () => {
     'is pending while a promise from another window runs, until it %s',
     async (outcome) => {
       const user = userEvent.setup();
+      const rejections = watchRejections();
       const onCancel = vi.fn();
       let settle = () => {};
       const thenable = {
@@ -347,6 +351,9 @@ describe('<Dialog />', () => {
       await user.click(cancel);
 
       expect(onCancel).toHaveBeenCalledTimes(1);
+      expect(await rejections()).toEqual(
+        outcome === 'rejects' ? [new Error('No')] : [],
+      );
     },
   );
 
@@ -415,6 +422,7 @@ describe('<Dialog />', () => {
 
   test('shows the confirm button as pending while onConfirm runs', async () => {
     const user = userEvent.setup();
+    const rejections = watchRejections();
     let resolve = () => {};
     let reject: (error: Error) => void = () => {};
     const onConfirm = vi
@@ -461,6 +469,7 @@ describe('<Dialog />', () => {
     );
 
     expect(onConfirm).toHaveBeenCalledTimes(2);
+    expect(await rejections()).toEqual([new Error('Network error')]);
   });
 
   test('opened again while an older onConfirm runs, it can be used', async () => {
@@ -512,6 +521,7 @@ describe('<Dialog />', () => {
       'shows an error in general words for %s',
       async (reason) => {
         const user = userEvent.setup();
+        const rejections = watchRejections();
         const onCancel = vi.fn();
         render(
           <Dialog
@@ -534,11 +544,13 @@ describe('<Dialog />', () => {
         await user.click(screen.getByRole('button', { name: 'Cancel' }));
 
         expect(onCancel).toHaveBeenCalledTimes(1);
+        expect(await rejections()).toEqual([reason]);
       },
     );
 
     test('shows the text from formatError', async () => {
       const user = userEvent.setup();
+      const rejections = watchRejections();
       const error = new Error('409');
       const formatError = vi.fn(() => 'The customer has open orders.');
       render(
@@ -556,12 +568,14 @@ describe('<Dialog />', () => {
         /^The customer has open orders.$/,
       );
       expect(formatError).toHaveBeenCalledExactlyOnceWith(error);
+      expect(await rejections()).toEqual([error]);
     });
 
     test.each([undefined, null, false, ''])(
       'shows the general words when formatError gives %s',
       async (message) => {
         const user = userEvent.setup();
+        const rejections = watchRejections();
         render(
           <Dialog
             isOpen
@@ -578,11 +592,13 @@ describe('<Dialog />', () => {
         expect(await screen.findByRole('alert')).toHaveTextContent(
           'Something went wrong',
         );
+        expect(await rejections()).toEqual([new Error('500')]);
       },
     );
 
     test('hides the error during a new try, and keeps focus', async () => {
       const user = userEvent.setup();
+      const rejections = watchRejections();
       const tries: ((error: Error) => void)[] = [];
       render(
         <Dialog
@@ -611,10 +627,15 @@ describe('<Dialog />', () => {
 
       expect(screen.getByRole('alert')).toBeInTheDocument();
       expect(confirm).toHaveFocus();
+      expect(await rejections()).toEqual([
+        new Error('No network'),
+        new Error('No network'),
+      ]);
     });
 
     test('has no error when it opens again', async () => {
       const user = userEvent.setup();
+      const rejections = watchRejections();
       const dialog = (isOpen: boolean) => (
         <Dialog
           title="Delete?"
@@ -634,10 +655,12 @@ describe('<Dialog />', () => {
       await screen.findByRole('button', { name: 'Confirm' });
 
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      expect(await rejections()).toEqual([new Error('No network')]);
     });
 
     test('an old try does not show its error in a dialog that opened again', async () => {
       const user = userEvent.setup();
+      const rejections = watchRejections();
       let reject: (error: Error) => void = () => {};
 
       const dialog = (isOpen: boolean) => (
@@ -655,10 +678,12 @@ describe('<Dialog />', () => {
       await act(async () => reject(new Error('No network')));
 
       expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      expect(await rejections()).toEqual([new Error('No network')]);
     });
 
     test('an error that comes after the app closed it does not show while it fades out', async () => {
       const user = userEvent.setup();
+      const rejections = watchRejections();
       let reject: (error: Error) => void = () => {};
       const formatError = vi.fn(() => 'Not deleted');
       const dialog = (isOpen: boolean) => (
@@ -679,6 +704,7 @@ describe('<Dialog />', () => {
 
       expect(formatError).toHaveBeenCalledTimes(1);
       expect(content).not.toHaveTextContent('Not deleted');
+      expect(await rejections()).toEqual([new Error('No network')]);
     });
 
     // React gives what an event handler throws to `window`.

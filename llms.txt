@@ -3077,7 +3077,8 @@ back, keep their usual behavior.
   inside `onConfirm` when the work is done. When it fails, the dialog shows
   an error over the buttons, and the user can try again or cancel. The text
   says in general words that it failed. Give `formatError` to say more: it
-  gets what was thrown and returns the text. `fetch` does not reject when the
+  gets what was thrown and returns the text. The error is not caught, so your
+  error reports get it. `fetch` does not reject when the
   server answers with an error like 404 or 500, so check `response.ok` and
   throw. Escape and a click outside call
   `onCancel`, but not while the promise runs: then Cancel does nothing (it
@@ -3099,6 +3100,7 @@ back, keep their usual behavior.
   `onDismiss`. When the user waits for a request, give it to `onConfirm`:
   the question then stays open with the button pending, and shows an error
   when the request fails, like `Dialog` does (`formatError` works here too).
+  Your error reports get the error.
   With `onConfirm`, `true` means that the work is done, and `false` that it is
   not, like when the user cancels after it failed. While it runs, the question
   can not be closed, and a new question gives `false` at once, also one asked
