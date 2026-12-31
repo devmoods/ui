@@ -4,6 +4,8 @@ import { FIELD, getVisibleArea } from './keyboard';
 const LONG_PRESS = 300;
 // A first move shorter than this does not tell where the finger goes, in px.
 const SMALL_MOVE = 3;
+// A finger can roll this far the wrong way as it lands, in px.
+const ROLL = 1;
 // Where the swipe back of Safari starts, from the sides of the screen, in px.
 const EDGE = 20;
 
@@ -67,7 +69,10 @@ export function holdPage(element: HTMLElement) {
         (Math.hypot(x, y) < SMALL_MOVE &&
           Math.min(start.x, win.innerWidth - start.x) > EDGE &&
           !inside.some(takesSideways));
-      const directions = y === 0 ? [1, -1] : [y];
+
+      // Stopping a finger that rolls down and then goes up would lock a list at
+      // its top for the whole drag.
+      const directions = Math.abs(y) < ROLL ? [1, -1] : [y];
       const canScroll = inside.some((node, index) =>
         directions.some((to) => scrolls(node, to, inside.slice(index))),
       );

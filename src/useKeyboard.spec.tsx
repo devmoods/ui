@@ -1439,6 +1439,10 @@ describe('on an iPhone', () => {
       ['up in a contained list at its end', 300, -20, contained, true],
       ['a still finger on a list at its top', 0, 0, {}, false],
       ['a still finger on a list at its end', 300, 0, {}, false],
+      ['a finger that rolls down on a list at its top', 0, 0.4, {}, false],
+      ['a finger that rolls up on a list at its end', 300, -0.4, {}, false],
+      ['a short move down in a list at its top', 0, 1, {}, true],
+      ['a short move up in a list at its end', 300, -1, {}, true],
       ['down in a list that is cut', 100, 20, { overflowY: 'hidden' }, true],
     ])('%s', (_name, scrollTop, y, style, expected) => {
       // The page can move both ways.
