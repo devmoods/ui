@@ -27,7 +27,7 @@ import { isEmptyNode } from './isEmptyNode';
 import { useModalStack } from './modalStack';
 import { OverlayPortal } from './OverlayPortal';
 import { ThemeScopeContext } from './themeScopeContext';
-import { useCloseWatcher } from './useCloseWatcher';
+import { CloseWatcherParent, useCloseWatcher } from './useCloseWatcher';
 import { useKeyboardInset } from './useKeyboardInset';
 import {
   PortalPlaceContext,
@@ -488,25 +488,28 @@ export function Modal({
       )}
 
       {/* Beside the modal and not in it, so React does not send its events
-          through the modal. Also there while closed, so it can fade out. */}
+          through the modal. Also there while closed, so it can fade out.
+          Android Back must still know that the question is on top. */}
       {hasChanges !== undefined && (
-        <Dialog
-          title={t('modal.discardTitle')}
-          description={t('modal.discardDescription')}
-          confirmLabel={t('modal.discard')}
-          cancelLabel={t('modal.keepEditing')}
-          sheet={[true, false, false]}
-          appearance={appearance}
-          isOpen={isAsking}
-          onCancel={() => setIsAsking(false)}
-          onConfirm={() => {
-            // Pressed again while the question fades out.
-            if (isAsking) {
-              setIsAsking(false);
-              onDismiss?.();
-            }
-          }}
-        />
+        <CloseWatcherParent value={dialogRef}>
+          <Dialog
+            title={t('modal.discardTitle')}
+            description={t('modal.discardDescription')}
+            confirmLabel={t('modal.discard')}
+            cancelLabel={t('modal.keepEditing')}
+            sheet={[true, false, false]}
+            appearance={appearance}
+            isOpen={isAsking}
+            onCancel={() => setIsAsking(false)}
+            onConfirm={() => {
+              // Pressed again while the question fades out.
+              if (isAsking) {
+                setIsAsking(false);
+                onDismiss?.();
+              }
+            }}
+          />
+        </CloseWatcherParent>
       )}
     </>
   );

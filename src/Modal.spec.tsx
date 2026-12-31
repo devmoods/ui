@@ -1759,6 +1759,49 @@ describe('hasChanges', () => {
     expect(question()).toBeVisible();
   });
 
+  test('Android Back closes the question when its view becomes active again', async () => {
+    const back = mockBack();
+    const onDismiss = vi.fn();
+    const editor = {
+      key: 'editor',
+      content: <Modal title="Expense" onDismiss={onDismiss} hasChanges />,
+    };
+    const next = {
+      key: 'next',
+      content: <button type="button">Continue</button>,
+    };
+    const stack = (covered: boolean) => (
+      <MobileNavigationStack
+        animate={false}
+        views={covered ? [editor, next] : [editor]}
+        onBack={vi.fn()}
+      />
+    );
+    const { rerender } = render(stack(false));
+    await screen.findByRole('dialog', { name: 'Expense' });
+
+    back.press();
+    await nextFrame();
+
+    expect(question()).toBeVisible();
+
+    rerender(stack(true));
+    await nextFrame();
+
+    expect(back.active.size).toBe(0);
+
+    rerender(stack(false));
+    await waitFor(() => expect(question()).toBeVisible());
+
+    back.press();
+
+    await waitFor(() => expect(question()).toBeNull());
+
+    expect(screen.getByRole('dialog', { name: 'Expense' })).toBeVisible();
+    expect(back.active.size).toBe(1);
+    expect(onDismiss).not.toHaveBeenCalled();
+  });
+
   test('Escape in the question closes only the question, and focus goes back', async () => {
     const user = userEvent.setup();
     // jsdom has no layout, so Ariakit finds nothing to focus.
