@@ -420,6 +420,57 @@ test('the keyboard leaves the last field and sticky footer in view as the sheet 
   await expect(sheet).toHaveCSS('bottom', '0px');
 });
 
+/** Waits until the sheet stands still, as a tap needs its real place. */
+async function slidIn(sheet: Locator) {
+  await expect(sheet).toHaveAttribute('data-enter');
+
+  await sheet.evaluate((el) =>
+    Promise.all(el.getAnimations().map((animation) => animation.finished)),
+  );
+}
+
+test('a sheet with changes springs back from a swipe and asks', async ({
+  page,
+}) => {
+  const finger = await fingers(page);
+  await page.goto('/components/Modal');
+  const edit = page.getByRole('button', { name: 'Edit expense' });
+  await edit.waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  await finger.tap(await centerOf(edit));
+  const sheet = page.getByRole('dialog', { name: 'Expense' });
+  const question = page.getByRole('dialog', { name: 'Close without saving?' });
+  const text = sheet.getByRole('textbox');
+  await slidIn(sheet);
+  await text.fill('Taxi');
+  const { x, y } = await centerOf(sheet.locator('header'));
+  const top = (await sheet.boundingBox())!.y;
+
+  await finger.drag({ x, y }, { x, y: y + 150 });
+
+  await slidIn(question);
+
+  await expect.poll(async () => (await sheet.boundingBox())!.y).toBe(top);
+
+  await finger.tap(
+    await centerOf(question.getByRole('button', { name: 'Keep editing' })),
+  );
+
+  await expect(question).toBeHidden();
+  await expect(text).toHaveValue('Taxi');
+
+  await finger.drag({ x, y }, { x, y: y + 150 });
+  await slidIn(question);
+  await finger.tap(
+    await centerOf(
+      question.getByRole('button', { name: 'Close without saving' }),
+    ),
+  );
+
+  await expect(sheet).toBeHidden();
+  await expect(question).toBeHidden();
+});
+
 test('a short sheet without a keyboard keeps its buttons above the home indicator', async ({
   page,
 }) => {

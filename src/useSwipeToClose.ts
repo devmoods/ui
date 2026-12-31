@@ -90,6 +90,11 @@ export interface UseSwipeToCloseOptions {
    */
   locked?: boolean;
   /**
+   * With `locked` and `rubberBand`: the swipe would have closed the panel. It
+   * springs back, and this can ask the user something, like sheets in iOS.
+   */
+  onLockedClose?: () => unknown;
+  /**
    * For a panel at the bottom edge with more than one height. It is dragged
    * between them, and closes from the smallest.
    */
@@ -187,6 +192,7 @@ export function useSwipeToClose({
   closeInset = 0,
   rubberBand = false,
   locked = false,
+  onLockedClose,
   sizes,
   closeFraction,
   forwardOnly = false,
@@ -643,10 +649,10 @@ export function useSwipeToClose({
     return px ? Number(px[1]) : 0;
   };
 
-  const isAllowed = (axis: 'x' | 'y', delta: number) => {
-    if (locked && delta !== 0) {
-      return false;
-    }
+  const isAllowed = (axis: 'x' | 'y', delta: number) =>
+    locked && delta !== 0 ? false : isDirection(axis, delta);
+
+  const isDirection = (axis: 'x' | 'y', delta: number) => {
     const [negative, positive]: SwipeDirection[] =
       axis === 'x' ? ['left', 'right'] : ['up', 'down'];
     return delta < 0
@@ -685,6 +691,54 @@ export function useSwipeToClose({
     isAllowed(axis, offset)
       ? offset
       : Math.sign(offset) * unresist(Math.abs(offset));
+
+  // Whether the drag would have closed the panel if it was not locked. The
+  // panel gives only a little, so this is about where the finger is.
+  const triedToClose = (
+    current: Gesture,
+    samples: Gesture['samples'],
+    now: number,
+  ) => {
+    const axis = current.axis!;
+    const [smallest] = current.heights;
+
+    const fingerAt = (offset: number) => {
+      if (smallest == null) {
+        return unclampOffset(axis, offset);
+      }
+      const below = smallest - (current.visible - offset);
+      return below > 0 ? offset - below + unresist(below) : offset;
+    };
+
+    const finger = fingerAt(current.offset);
+    const velocity = speedOf(
+      samples.map(({ time, offset }) => ({ time, offset: fingerAt(offset) })),
+      finger,
+      now,
+    );
+    if (!isDirection(axis, finger)) {
+      return false;
+    }
+    return smallest == null
+      ? isFarOrFast(axis, finger, velocity)
+      : pickSize(
+          current.visible - finger,
+          velocity,
+          Math.abs(finger),
+          current.heights,
+        ) < 0;
+  };
+
+  const isFarOrFast = (axis: 'x' | 'y', offset: number, velocity: number) => {
+    const distance = Math.abs(offset);
+    // Positive when moving away from the start, negative when moving back.
+    const outwards = velocity * Math.sign(offset);
+    return (
+      outwards > -RETURN_VELOCITY &&
+      (distance >= getSwipeDistance(axis) ||
+        (distance >= MIN_FLICK_DISTANCE && outwards >= CLOSE_VELOCITY))
+    );
+  };
 
   const canSwipeAlong = (axis: 'x' | 'y') =>
     axis === 'x'
@@ -851,9 +905,9 @@ export function useSwipeToClose({
     const recent = current.samples.filter(
       (sample) => now - sample.time <= VELOCITY_WINDOW,
     );
-    const velocity = recent.length
-      ? (current.offset - recent[0].offset) / Math.max(1, now - recent[0].time)
-      : 0;
+    const velocity = speedOf(recent, current.offset, now);
+    const isLockedClose =
+      locked && !!onLockedClose && triedToClose(current, recent, now);
 
     const distance = Math.abs(current.offset);
     const { heights } = current;
@@ -879,16 +933,15 @@ export function useSwipeToClose({
           sizes.heights[heights[target] === heights[own] ? own : target],
           velocity,
         );
+        if (isLockedClose) {
+          onLockedClose();
+        }
       }
       return;
     }
-    // Positive when moving away from the start, negative when moving back.
-    const outwards = velocity * Math.sign(current.offset);
     const shouldClose =
       isAllowed(current.axis, current.offset) &&
-      outwards > -RETURN_VELOCITY &&
-      (distance >= getSwipeDistance(current.axis) ||
-        (distance >= MIN_FLICK_DISTANCE && outwards >= CLOSE_VELOCITY));
+      isFarOrFast(current.axis, current.offset, velocity);
 
     if (distance === 0) {
       setOffset(current.axis, null);
@@ -897,6 +950,9 @@ export function useSwipeToClose({
 
     const slide = release(current.axis, current.offset, velocity, shouldClose);
     if (!shouldClose) {
+      if (isLockedClose) {
+        onLockedClose();
+      }
       return;
     }
     if (!onParkedChange) {
@@ -1049,6 +1105,12 @@ function pickSize(
   const gaps = heights.map((height) => Math.abs(height - visible));
   return gaps.indexOf(Math.min(...gaps));
 }
+
+/** From the first sample to `offset`, in px per ms. */
+const speedOf = (samples: Gesture['samples'], offset: number, now: number) =>
+  samples.length
+    ? (offset - samples[0].offset) / Math.max(1, now - samples[0].time)
+    : 0;
 
 const clamp = (value: number, min: number, max: number) =>
   Math.min(max, Math.max(min, value));

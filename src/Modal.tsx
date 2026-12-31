@@ -19,6 +19,8 @@ import { IoIosClose } from 'react-icons/io';
 import { LuX } from 'react-icons/lu';
 
 import { Backdrop } from './Backdrop';
+// Dialog is a Modal too. That is fine, as both only use the other to render.
+import { Dialog } from './Dialog';
 import { handleHoverEscape } from './hoverEscape';
 import { isComposingKey } from './isComposingKey';
 import { isEmptyNode } from './isEmptyNode';
@@ -36,6 +38,7 @@ import { type ResponsiveValue, useResponsiveValue } from './useResponsiveValue';
 import { type SheetAppearance, useSheetAppearance } from './useSheetAppearance';
 import { useSwipeToClose } from './useSwipeToClose';
 import { useText } from './useText';
+import { useUnloadWarning } from './useUnloadWarning';
 import { cx, useForkedRef } from './utils';
 import { ViewActiveContext } from './viewActiveContext';
 
@@ -111,6 +114,14 @@ export interface ModalProps extends Omit<ComponentProps<'div'>, 'title'> {
    */
   dismissDisabled?: boolean;
   /**
+   * The user has typed something that is not saved. Escape, a click outside,
+   * a swipe, Android Back and the close button then ask "Close without
+   * saving?" first, and call `onDismiss` only when the user says yes. The
+   * browser also warns before the page is reloaded or closed. Your own
+   * buttons, like Save, still close the modal at once.
+   */
+  hasChanges?: boolean;
+  /**
    * The look of a bottom sheet. `native` is like in an iOS app. Set it for the
    * whole app with `sheet.appearance` in the theme. Defaults to that, or
    * `default`. A modal in the middle of the screen gets the round corners and
@@ -134,6 +145,7 @@ export function Modal({
   placement: placementProp,
   sizes,
   dismissDisabled = false,
+  hasChanges,
   appearance,
   ref,
   ...props
@@ -182,7 +194,25 @@ export function Modal({
 
   const dialogRef = useRef<HTMLDivElement>(null);
   const stack = useModalStack(isOpen, dialogRef, place.finalFocus);
-  useCloseWatcher(isOpen, dialogRef, canDismiss ? onDismiss : undefined);
+
+  // Ask before changes are lost. The question also closes when there is
+  // nothing to ask about any more, like when the app saves or closes the modal.
+  const [isAsking, setIsAsking] = useState(false);
+  const mustAsk = isOpen && canDismiss && !!hasChanges;
+  if (isAsking && !mustAsk) {
+    setIsAsking(false);
+  }
+
+  const requestDismiss = () => {
+    if (mustAsk) {
+      setIsAsking(true);
+    } else {
+      onDismiss?.();
+    }
+  };
+
+  useUnloadWarning(isOpen && !!hasChanges, dialogRef);
+  useCloseWatcher(isOpen, dialogRef, canDismiss ? requestDismiss : undefined);
 
   // A popup inside the modal gets Escape first. Without a dismiss handler
   // prevent the browser from closing the surrounding native dialog.
@@ -248,7 +278,7 @@ export function Modal({
   const isSwipeable = isEdge && (!!onDismiss || canResize);
   const swipe = useSwipeToClose({
     enabled: isSwipeable && isOpen && use(ViewActiveContext) !== false,
-    onClose: () => onDismiss?.(),
+    onClose: requestDismiss,
     panelRef: dialogRef,
     overlayRef: backdropRef,
     directions:
@@ -256,7 +286,9 @@ export function Modal({
     // A sheet slides out past the keyboard. A drawer slides out sideways.
     closeInset: isSheet ? keyboardInset.bottom : 0,
     rubberBand: true,
-    locked: !canDismiss,
+    // With changes it springs back, and then the question comes.
+    locked: !canDismiss || mustAsk,
+    onLockedClose: mustAsk ? requestDismiss : undefined,
     sizes:
       size != null
         ? {
@@ -321,7 +353,7 @@ export function Modal({
                 return;
               }
               escape.onOpenChange(false);
-              onDismiss?.();
+              requestDismiss();
             }}
             backdrop={
               <Backdrop
@@ -453,6 +485,28 @@ export function Modal({
             </section>
           </Ariakit.Dialog>
         </OverlayPortal>
+      )}
+
+      {/* Beside the modal and not in it, so React does not send its events
+          through the modal. Also there while closed, so it can fade out. */}
+      {hasChanges !== undefined && (
+        <Dialog
+          title={t('modal.discardTitle')}
+          description={t('modal.discardDescription')}
+          confirmLabel={t('modal.discard')}
+          cancelLabel={t('modal.keepEditing')}
+          sheet={[true, false, false]}
+          appearance={appearance}
+          isOpen={isAsking}
+          onCancel={() => setIsAsking(false)}
+          onConfirm={() => {
+            // Pressed again while the question fades out.
+            if (isAsking) {
+              setIsAsking(false);
+              onDismiss?.();
+            }
+          }}
+        />
       )}
     </>
   );

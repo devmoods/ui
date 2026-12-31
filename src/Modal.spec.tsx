@@ -1665,6 +1665,317 @@ test('a fixed modal leaves the final Escape of IME composition alone', async () 
 // Ariakit updates its state in the next frame.
 const nextFrame = () => act(() => new Promise(requestAnimationFrame));
 
+describe('hasChanges', () => {
+  const question = () =>
+    screen.queryByRole('dialog', { name: 'Close without saving?' });
+
+  const open = async (props: Partial<ModalProps> = {}) => {
+    const onDismiss = vi.fn();
+    const modal = (more: Partial<ModalProps> = {}) => (
+      <Modal
+        title="Expense"
+        sheet
+        onDismiss={onDismiss}
+        hasChanges
+        {...props}
+        {...more}
+      >
+        <input aria-label="Amount" />
+      </Modal>
+    );
+    const { rerender, unmount } = render(modal());
+    const dialog = await screen.findByRole('dialog', { name: 'Expense' });
+    return {
+      dialog,
+      onDismiss,
+      unmount,
+      update: (more: Partial<ModalProps>) => rerender(modal(more)),
+    };
+  };
+
+  const swipeDown = async (distance: number) => {
+    const header = screen.getByText('Expense').closest('header')!;
+    const pointer = { pointerId: 1, isPrimary: true, clientX: 100 };
+
+    fireEvent.pointerDown(header, { ...pointer, clientY: 100 });
+    fireEvent.pointerMove(header, {
+      ...pointer,
+      clientY: 100 + distance / 2,
+    });
+    fireEvent.pointerMove(header, { ...pointer, clientY: 100 + distance });
+    fireEvent.pointerUp(header, pointer);
+
+    await nextFrame();
+  };
+
+  test.each([
+    ['Escape', () => userEvent.keyboard('{Escape}')],
+    [
+      'a click outside',
+      () => userEvent.click(document.querySelector('[data-backdrop]')!),
+    ],
+    [
+      'the close button',
+      () => userEvent.click(screen.getByRole('button', { name: 'Close' })),
+    ],
+    ['a swipe', () => swipeDown(200)],
+  ])('%s asks first', async (_, close) => {
+    const { onDismiss } = await open();
+
+    await close();
+
+    expect(question()).toHaveAccessibleDescription(
+      'Your changes will be lost.',
+    );
+    expect(onDismiss).not.toHaveBeenCalled();
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Close without saving' }),
+    );
+
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+
+    await waitFor(() => expect(question()).toBeNull());
+  });
+
+  test('Android Back asks first, and closes only the question the next time', async () => {
+    const back = mockBack();
+    const { onDismiss } = await open();
+
+    back.press();
+    await nextFrame();
+
+    expect(question()).toBeVisible();
+
+    back.press();
+
+    await waitFor(() => expect(question()).toBeNull());
+
+    expect(onDismiss).not.toHaveBeenCalled();
+
+    back.press();
+    await nextFrame();
+
+    expect(question()).toBeVisible();
+  });
+
+  test('Escape in the question closes only the question, and focus goes back', async () => {
+    const user = userEvent.setup();
+    // jsdom has no layout, so Ariakit finds nothing to focus.
+    vi.spyOn(Element.prototype, 'getClientRects').mockReturnValue([
+      {},
+    ] as unknown as DOMRectList);
+    onTestFinished(() => {
+      vi.restoreAllMocks();
+    });
+    const { dialog, onDismiss } = await open();
+    const amount = screen.getByRole('textbox', { name: 'Amount' });
+    await user.type(amount, '12');
+
+    await user.keyboard('{Escape}');
+
+    await waitFor(() =>
+      expect(
+        screen.getByRole('button', { name: 'Keep editing' }),
+      ).toHaveFocus(),
+    );
+
+    await user.keyboard('{Escape}');
+
+    await waitFor(() => expect(question()).toBeNull());
+
+    expect(dialog).toBeVisible();
+    expect(amount).toHaveValue('12');
+
+    await waitFor(() => expect(amount).toHaveFocus());
+
+    expect(onDismiss).not.toHaveBeenCalled();
+  });
+
+  test.each([false, undefined])('closes at once with %s', async (value) => {
+    const { onDismiss } = await open({ hasChanges: value });
+
+    await userEvent.keyboard('{Escape}');
+
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    expect(question()).toBeNull();
+  });
+
+  test('a swipe springs back before it asks', async () => {
+    const { dialog } = await open();
+
+    await swipeDown(200);
+
+    expect(dialog.style.transform).toBe('translateY(0px)');
+    expect(question()).toBeVisible();
+  });
+
+  test('a short, slow swipe does not ask', async () => {
+    let now = 0;
+    vi.spyOn(performance, 'now').mockImplementation(() => (now += 200));
+    onTestFinished(() => {
+      vi.restoreAllMocks();
+    });
+    await open();
+
+    await swipeDown(60);
+
+    expect(question()).toBeNull();
+  });
+
+  test.each([
+    ['left', -200, true],
+    ['left', 200, false],
+    ['right', 200, true],
+    ['right', -200, false],
+  ] as const)(
+    'a drawer on the %s swiped %i px sideways asks: %s',
+    async (placement, distance, asks) => {
+      const { onDismiss } = await open({ placement });
+      const header = screen.getByText('Expense').closest('header')!;
+      const pointer = { pointerId: 1, isPrimary: true, clientY: 100 };
+
+      fireEvent.pointerDown(header, { ...pointer, clientX: 300 });
+      fireEvent.pointerMove(header, { ...pointer, clientX: 300 + distance });
+      fireEvent.pointerUp(header, pointer);
+      await nextFrame();
+
+      expect(!!question()).toBe(asks);
+      expect(onDismiss).not.toHaveBeenCalled();
+    },
+  );
+
+  test('a swipe up does not ask', async () => {
+    await open();
+
+    await swipeDown(-200);
+
+    expect(question()).toBeNull();
+  });
+
+  test('inside a native <dialog>, Escape never closes that one', async () => {
+    const user = userEvent.setup();
+    render(
+      <dialog open data-testid="native">
+        <Modal title="Expense" onDismiss={() => {}} hasChanges />
+      </dialog>,
+    );
+    const native = watchDialogEscape(screen.getByTestId('native'));
+    await screen.findByRole('dialog', { name: 'Expense' });
+
+    await user.keyboard('{Escape}');
+
+    expect(screen.getByTestId('native')).toContainElement(question());
+
+    await user.keyboard('{Escape}');
+
+    await waitFor(() => expect(question()).toBeNull());
+
+    expect(native.closed).toEqual([false, false]);
+  });
+
+  test('does nothing while dismissDisabled is on', async () => {
+    const { onDismiss } = await open({ dismissDisabled: true });
+
+    await userEvent.keyboard('{Escape}');
+    await swipeDown(200);
+
+    expect(question()).toBeNull();
+    expect(onDismiss).not.toHaveBeenCalled();
+  });
+
+  test.each<[string, Partial<ModalProps>]>([
+    ['the changes are saved', { hasChanges: false }],
+    ['the app closes the modal', { isOpen: false }],
+    ['a save starts', { dismissDisabled: true }],
+  ])('the question goes away when %s', async (_, props) => {
+    const { onDismiss, update } = await open();
+    await userEvent.keyboard('{Escape}');
+
+    expect(question()).toBeVisible();
+
+    update(props);
+
+    await waitFor(() => expect(question()).toBeNull());
+
+    // And it does not come back by itself.
+    update({});
+    await nextFrame();
+
+    expect(question()).toBeNull();
+    expect(onDismiss).not.toHaveBeenCalled();
+  });
+
+  test('two clicks on the button close once', async () => {
+    const { onDismiss } = await open();
+    await userEvent.keyboard('{Escape}');
+    const discard = screen.getByRole('button', {
+      name: 'Close without saving',
+    });
+
+    fireEvent.click(discard);
+    fireEvent.click(discard);
+
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+
+  test('asks in Norwegian', async () => {
+    render(
+      <LocaleProvider locale="nb-NO" texts={nbTexts}>
+        <Modal title="Utlegg" onDismiss={() => {}} hasChanges />
+      </LocaleProvider>,
+    );
+    await screen.findByRole('dialog', { name: 'Utlegg' });
+
+    await userEvent.keyboard('{Escape}');
+
+    expect(
+      screen.getByRole('dialog', { name: 'Lukke uten å lagre?' }),
+    ).toBeVisible();
+  });
+
+  describe('when the page is reloaded', () => {
+    /** Whether the browser would ask. */
+    const warns = () =>
+      !window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+
+    test('the browser warns only while there are changes', async () => {
+      const { update } = await open({ hasChanges: false });
+
+      expect(warns()).toBe(false);
+
+      update({ hasChanges: true });
+
+      expect(warns()).toBe(true);
+
+      // They are not saved yet.
+      update({ hasChanges: true, dismissDisabled: true });
+
+      expect(warns()).toBe(true);
+
+      update({ hasChanges: false });
+
+      expect(warns()).toBe(false);
+    });
+
+    test('there is no warning for a closed modal', async () => {
+      const { update } = await open();
+
+      update({ isOpen: false });
+
+      expect(warns()).toBe(false);
+    });
+
+    test('there is no warning after the modal is removed', async () => {
+      const { unmount } = await open();
+
+      unmount();
+
+      expect(warns()).toBe(false);
+    });
+  });
+});
+
 describe('sizes of a sheet', () => {
   let now = 0;
 
@@ -1955,6 +2266,41 @@ describe('sizes of a sheet', () => {
 
     expect(dialog).toHaveAttribute('data-dmk-sheet-size', 'medium');
     expect(dialog.style.transform).toBe('translateY(0px)');
+  });
+
+  test.each([
+    ['dragged up', -100, 1000, false],
+    ['dragged well below the smallest size', 100, 1000, true],
+    ['flicked down', 40, 40, true],
+    ['dragged a little', 60, 1000, false],
+  ])(
+    'with changes, %s (%i px in %i ms) asks: %s',
+    async (_, distance, ms, asks) => {
+      const { dialog, onDismiss } = await openSheet({ hasChanges: true });
+
+      drag(distance, { ms }).release();
+      await nextFrame();
+
+      expect(
+        !!screen.queryByRole('dialog', { name: 'Close without saving?' }),
+      ).toBe(asks);
+      expect(dialog.style.transform).toBe('translateY(0px)');
+      expect(onDismiss).not.toHaveBeenCalled();
+    },
+  );
+
+  test('with changes, a flick from the largest size makes it smaller', async () => {
+    const { dialog } = await openSheet({
+      hasChanges: true,
+      sizes: ['large', 'medium'],
+    });
+
+    drag(100, { ms: 100 }).release();
+
+    expect(dialog).toHaveAttribute('data-dmk-sheet-size', 'medium');
+    expect(
+      screen.queryByRole('dialog', { name: 'Close without saving?' }),
+    ).toBeNull();
   });
 
   test('a size that goes away during a drag ends the drag', async () => {
