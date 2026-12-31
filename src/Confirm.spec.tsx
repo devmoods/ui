@@ -24,6 +24,7 @@ import { DropdownMenu } from './DropdownMenu';
 import { ListGroup, ListGroupItem } from './ListGroup';
 import { LocaleProvider } from './LocaleProvider';
 import { Modal } from './Modal';
+import { watchRejections } from './testRejections';
 import { convertToDarkTheme, createTheme, ThemeProvider } from './theme';
 import { ThemeScope } from './ThemeScope';
 
@@ -938,6 +939,314 @@ test('still finds the pressed button when another provider unmounts', async () =
   const question = await screen.findByRole('dialog', { name: 'Delete?' });
 
   expect(screen.getByTestId('native')).toContainElement(question);
+});
+
+describe('with onConfirm', () => {
+  // A request the test ends itself.
+  function createWork() {
+    const calls: { resolve: () => void; reject: (error: unknown) => void }[] =
+      [];
+    const onConfirm = () =>
+      new Promise<void>((resolve, reject) => {
+        calls.push({ resolve, reject });
+      });
+    return { calls, onConfirm };
+  }
+
+  async function askAndConfirm(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(screen.getByRole('button', { name: 'Ask' }));
+    const button = await screen.findByRole('button', { name: 'Confirm' });
+    await user.click(button);
+    return button;
+  }
+
+  test('stays open and pending until the work is done, then gives true', async () => {
+    const user = userEvent.setup();
+    const { calls, onConfirm } = createWork();
+    render(
+      <ConfirmProvider>
+        <Ask title="Delete?" onConfirm={onConfirm} />
+      </ConfirmProvider>,
+    );
+    const button = await askAndConfirm(user);
+
+    expect(button).toHaveAttribute('data-state', 'pending');
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await user.keyboard('{Escape}');
+
+    expect(screen.getByRole('dialog')).toBeVisible();
+    expect(answers).toEqual([]);
+
+    await act(async () => calls[0].resolve());
+
+    expect(answers).toEqual([true]);
+
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Ask' })).toHaveFocus(),
+    );
+  });
+
+  test('gives true at once when the work is not a promise', async () => {
+    const user = userEvent.setup();
+    const onConfirm = vi.fn();
+    render(
+      <ConfirmProvider>
+        <Ask title="Delete?" onConfirm={onConfirm} />
+      </ConfirmProvider>,
+    );
+
+    await askAndConfirm(user);
+
+    await waitFor(() => expect(answers).toEqual([true]));
+
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+  });
+
+  test('shows the error, and gives true when the next try works', async () => {
+    const user = userEvent.setup();
+    const rejections = watchRejections();
+    const { calls, onConfirm } = createWork();
+    render(
+      <ConfirmProvider>
+        <Ask
+          title="Delete?"
+          onConfirm={onConfirm}
+          formatError={(error) => `Not deleted: ${String(error)}`}
+        />
+      </ConfirmProvider>,
+    );
+    const button = await askAndConfirm(user);
+
+    await act(async () => calls[0].reject('no network'));
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Not deleted: no network',
+    );
+    expect(answers).toEqual([]);
+
+    await user.click(button);
+    await act(async () => calls[1].resolve());
+
+    expect(answers).toEqual([true]);
+    expect(await rejections()).toEqual(['no network']);
+  });
+
+  test('gives false when the user cancels after it failed', async () => {
+    const user = userEvent.setup();
+    const rejections = watchRejections();
+    const { calls, onConfirm } = createWork();
+    render(
+      <ConfirmProvider>
+        <Ask title="Delete?" onConfirm={onConfirm} />
+      </ConfirmProvider>,
+    );
+    await askAndConfirm(user);
+    await act(async () => calls[0].reject(new Error('No network')));
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    await waitFor(() => expect(answers).toEqual([false]));
+
+    expect(await rejections()).toEqual([new Error('No network')]);
+  });
+
+  test('stays open when the work throws at once', async () => {
+    const user = userEvent.setup();
+    const onError = (event: ErrorEvent) => event.preventDefault();
+    window.addEventListener('error', onError);
+    render(
+      <ConfirmProvider>
+        <Ask
+          title="Delete?"
+          onConfirm={() => {
+            throw new Error('No id');
+          }}
+        />
+      </ConfirmProvider>,
+    );
+
+    await askAndConfirm(user);
+    window.removeEventListener('error', onError);
+
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+    expect(answers).toEqual([]);
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    await waitFor(() => expect(answers).toEqual([false]));
+  });
+
+  test('a new question can be asked after the work threw at once', async () => {
+    const user = userEvent.setup();
+    const onError = (event: ErrorEvent) => event.preventDefault();
+    window.addEventListener('error', onError);
+    render(
+      <ConfirmProvider>
+        <Ask
+          title="Delete?"
+          onConfirm={() => {
+            throw new Error('No id');
+          }}
+        />
+        <Ask label="Ask more" title="Archive?" />
+      </ConfirmProvider>,
+    );
+    const askMore = screen.getByRole('button', { name: 'Ask more' });
+    await askAndConfirm(user);
+    window.removeEventListener('error', onError);
+
+    fireEvent.click(askMore);
+
+    expect(
+      await screen.findByRole('dialog', { name: 'Archive?' }),
+    ).toBeVisible();
+    expect(answers).toEqual([false]);
+  });
+
+  test('does the work once when it is confirmed again while it closes', async () => {
+    const user = userEvent.setup();
+    const onConfirm = vi.fn();
+    render(
+      <ConfirmProvider>
+        <Ask title="Delete?" onConfirm={onConfirm} />
+      </ConfirmProvider>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Ask' }));
+    const button = await screen.findByRole('button', { name: 'Confirm' });
+
+    // Both before React renders the closed dialog.
+    act(() => {
+      button.click();
+      button.click();
+    });
+
+    await waitFor(() => expect(answers).toEqual([true]));
+
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+  });
+
+  test('a new question gives false while the work runs', async () => {
+    const user = userEvent.setup();
+    const { calls, onConfirm } = createWork();
+    let confirm: ReturnType<typeof useConfirm>;
+    function Expose() {
+      const ask = useConfirm();
+      useEffect(() => {
+        confirm = ask;
+      });
+      return null;
+    }
+    render(
+      <ConfirmProvider>
+        <Ask title="Delete?" onConfirm={onConfirm} />
+        <Expose />
+      </ConfirmProvider>,
+    );
+    await askAndConfirm(user);
+
+    await act(async () => {
+      answers.push(await confirm({ title: 'Stay signed in?' }));
+    });
+
+    expect(answers).toEqual([false]);
+    expect(screen.getByRole('dialog', { name: 'Delete?' })).toBeVisible();
+
+    await act(async () => calls[0].resolve());
+
+    expect(answers).toEqual([false, true]);
+  });
+
+  test('a question asked by the work itself gives false, and does not stop it', async () => {
+    const user = userEvent.setup();
+    const inner: boolean[] = [];
+    function AskTwice() {
+      const confirm = useConfirm();
+      return (
+        <Ask
+          title="Delete?"
+          onConfirm={async () => {
+            inner.push(await confirm({ title: 'Really?' }));
+          }}
+        />
+      );
+    }
+    render(
+      <ConfirmProvider>
+        <AskTwice />
+      </ConfirmProvider>,
+    );
+
+    await askAndConfirm(user);
+
+    await waitFor(() => expect(answers).toEqual([true]));
+
+    expect(inner).toEqual([false]);
+  });
+
+  test('a new question takes the place of one that failed, without its error', async () => {
+    const user = userEvent.setup();
+    const rejections = watchRejections();
+    const { calls, onConfirm } = createWork();
+    render(
+      <ConfirmProvider>
+        <Ask title="Delete?" onConfirm={onConfirm} />
+        <Ask label="Ask more" title="Archive?" />
+      </ConfirmProvider>,
+    );
+    const askMore = screen.getByRole('button', { name: 'Ask more' });
+    await askAndConfirm(user);
+    await act(async () => calls[0].reject(new Error('No network')));
+
+    expect(screen.getByRole('alert')).toBeInTheDocument();
+
+    fireEvent.click(askMore);
+
+    expect(
+      await screen.findByRole('dialog', { name: 'Archive?' }),
+    ).toBeVisible();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(answers).toEqual([false]);
+    expect(await rejections()).toEqual([new Error('No network')]);
+  });
+
+  test.each([
+    ['done', true],
+    ['failed', false],
+  ])(
+    'waits for the work when the provider unmounts, and tells it was %s',
+    async (_, isDone) => {
+      const user = userEvent.setup();
+      const rejections = watchRejections();
+      const { calls, onConfirm } = createWork();
+      const { unmount } = render(
+        <ConfirmProvider>
+          <Ask title="Delete?" onConfirm={onConfirm} />
+        </ConfirmProvider>,
+      );
+      await askAndConfirm(user);
+
+      unmount();
+      await act(async () => {});
+
+      expect(answers).toEqual([]);
+
+      if (isDone) {
+        calls[0].resolve();
+      } else {
+        calls[0].reject(new Error('No network'));
+      }
+
+      await waitFor(() => expect(answers).toEqual([isDone]));
+
+      expect(await rejections()).toEqual(
+        isDone ? [] : [new Error('No network')],
+      );
+    },
+  );
 });
 
 test('useConfirm throws outside <ConfirmProvider />', () => {

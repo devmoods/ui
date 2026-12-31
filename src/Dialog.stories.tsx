@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { HiOutlineTrash } from 'react-icons/hi2';
 
-import { Alert } from './Alert';
 import { Badge } from './Badge';
 import { Button } from './Button';
 import { Card } from './Card';
@@ -260,32 +259,27 @@ export function UnsavedChanges() {
 /**
  * Confirm and wait for the server. When `onConfirm` returns a promise, the
  * confirm button shows a spinner and can not be clicked again until the
- * promise settles. Close the dialog when the save is done, and handle errors
- * inside `onConfirm`.
+ * promise settles. Close the dialog when the save is done. When it fails, the
+ * dialog shows an error, and the user can try again. `formatError` makes a
+ * text that says what went wrong.
  */
 export function WaitForSave() {
   const toast = useToast();
   const [isOpen, setOpen] = useState(false);
   const [published, setPublished] = useState(false);
-  const [fail, setFail] = useState(false);
-  const [error, setError] = useState<string>();
+  const [fail, setFail] = useState(true);
 
   async function publish() {
-    setError(undefined);
-    try {
-      // A fake request that takes two seconds.
-      await new Promise((resolve, reject) =>
-        setTimeout(
-          () => (fail ? reject(new Error('No network')) : resolve(null)),
-          2000,
-        ),
-      );
-      setPublished(true);
-      setOpen(false);
-      toast({ title: 'The recipe is published', description: null });
-    } catch (e) {
-      setError((e as Error).message);
-    }
+    // A fake request that takes two seconds.
+    await new Promise((resolve, reject) =>
+      setTimeout(
+        () => (fail ? reject(new Error('No network')) : resolve(null)),
+        2000,
+      ),
+    );
+    setPublished(true);
+    setOpen(false);
+    toast({ title: 'The recipe is published', description: null });
   }
 
   return (
@@ -300,17 +294,14 @@ export function WaitForSave() {
       <Dialog
         isOpen={isOpen}
         title="Publish “Fish soup”?"
+        description="Everyone who follows you will see the recipe."
         confirmLabel="Publish"
         onCancel={() => setOpen(false)}
         onConfirm={publish}
-      >
-        <Stack spacing="m">
-          <p>Everyone who follows you will see the recipe.</p>
-          {error && (
-            <Alert intent="error">Could not publish: {error}. Try again.</Alert>
-          )}
-        </Stack>
-      </Dialog>
+        formatError={() =>
+          'The recipe is not published. Check your network, and try again.'
+        }
+      />
     </Stack>
   );
 }

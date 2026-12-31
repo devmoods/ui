@@ -10,6 +10,7 @@ import { Stack } from './Layout';
 import { ListGroup, ListGroupItem } from './ListGroup';
 import { Modal, useModal } from './Modal';
 import { Intro } from './storybook/Playground';
+import { Switch } from './Switch';
 
 export const category = 'layout';
 
@@ -103,6 +104,60 @@ export function FromMenu() {
   return (
     <ConfirmProvider>
       <FileList />
+    </ConfirmProvider>
+  );
+}
+
+// A fake request that takes a second and a half.
+const request = (fails: boolean) =>
+  new Promise<void>((resolve, reject) =>
+    setTimeout(
+      () => (fails ? reject(new Error('No network')) : resolve()),
+      1500,
+    ),
+  );
+
+function DeleteProject() {
+  const confirm = useConfirm();
+  const [fails, setFails] = useState(true);
+  const [result, setResult] = useState<string>();
+
+  async function remove() {
+    const isDeleted = await confirm({
+      intent: 'danger',
+      title: 'Delete the project?',
+      description: 'Summer house and its 12 tasks will be deleted.',
+      confirmLabel: 'Delete project',
+      onConfirm: () => request(fails),
+    });
+    setResult(isDeleted ? 'The project was deleted.' : 'The project is kept.');
+  }
+
+  return (
+    <Stack spacing="m" alignItems="flex-start">
+      <Switch
+        checked={fails}
+        onChange={(e) => setFails(e.currentTarget.checked)}
+      >
+        Make the request fail
+      </Switch>
+      <Button variant="outlined" intent="danger" onClick={remove}>
+        Delete project
+      </Button>
+      {result && <Alert intent="info">{result}</Alert>}
+    </Stack>
+  );
+}
+
+/**
+ * Wait for the server. Give the request to `onConfirm`. The question stays
+ * open while it runs, and shows an error when it fails, so the user can try
+ * again or cancel. The answer is `true` only when the request is done.
+ */
+export function WaitForServer() {
+  return (
+    <ConfirmProvider>
+      <DeleteProject />
     </ConfirmProvider>
   );
 }

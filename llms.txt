@@ -3073,8 +3073,14 @@ back, keep their usual behavior.
   `intent="danger"` for destructive actions. `confirmLabel` and
   `cancelLabel` set the button text; let the confirm button say what it
   does ("Delete project", not "OK"). When `onConfirm` returns a promise,
-  the confirm button shows as pending until it settles; close the dialog
-  and handle errors inside `onConfirm`. Escape and a click outside call
+  the confirm button shows as pending until it settles. Close the dialog
+  inside `onConfirm` when the work is done. When it fails, the dialog shows
+  an error over the buttons, and the user can try again or cancel. The text
+  says in general words that it failed. Give `formatError` to say more: it
+  gets what was thrown and returns the text. The error is not caught, so your
+  error reports get it. `fetch` does not reject when the
+  server answers with an error like 404 or 500, so check `response.ok` and
+  throw. Escape and a click outside call
   `onCancel`, but not while the promise runs: then Cancel does nothing (it
   keeps focus), a sheet springs back when it is swiped, and the dialog can not be closed. It has no close button in the corner.
   `sheet` works as on `Modal`, and like `Modal` it keeps the colors of a `ThemeScope`.
@@ -3091,7 +3097,16 @@ back, keep their usual behavior.
   the place of the open one, which gives `false`. It is also `false` when the
   provider unmounts, so the promise always settles. It is a sheet on phones.
   Use it for simple questions, also from menus and from a `Modal`'s
-  `onDismiss`. Use `Dialog` when it must wait for the server. The question
+  `onDismiss`. When the user waits for a request, give it to `onConfirm`:
+  the question then stays open with the button pending, and shows an error
+  when the request fails, like `Dialog` does (`formatError` works here too).
+  Your error reports get the error.
+  With `onConfirm`, `true` means that the work is done, and `false` that it is
+  not, like when the user cancels after it failed. While it runs, the question
+  can not be closed, and a new question gives `false` at once, also one asked
+  inside `onConfirm`. If the provider unmounts then, the answer comes when the
+  work has ended. Work that never ends keeps the question open, so give a slow
+  request a time limit. Use `Dialog` for content like a field. The question
   opens on top of the native `<dialog>` or `[popover]` that contains the
   pressed or focused button. It keeps the language of that section and
   uses the `ThemeScope` and `LocaleProvider` around the caller, including
@@ -3405,6 +3420,45 @@ export function DeleteButton({ onDelete }: { onDelete: () => void }) {
       }}
     >
       Delete
+    </Button>
+  );
+}
+```
+
+Ask, and wait for the server. `onConfirm` sends the request, and the question
+closes when it is done:
+
+```tsx
+import { Button, useConfirm, useToast } from '@devmoods/ui';
+
+export function DeleteProjectButton({ id }: { id: string }) {
+  const confirm = useConfirm();
+  const toast = useToast();
+
+  async function remove() {
+    const isDeleted = await confirm({
+      intent: 'danger',
+      title: 'Delete the project?',
+      description: 'The project and its tasks will be deleted.',
+      confirmLabel: 'Delete project',
+      onConfirm: async () => {
+        const response = await fetch(`/api/projects/${id}`, {
+          method: 'DELETE',
+        });
+        if (!response.ok) {
+          throw new Error(`Status ${response.status}`);
+        }
+      },
+      formatError: () => 'The project was not deleted. Try again.',
+    });
+    if (isDeleted) {
+      toast({ title: 'The project is deleted' });
+    }
+  }
+
+  return (
+    <Button intent="danger" onClick={remove}>
+      Delete project
     </Button>
   );
 }

@@ -12,6 +12,7 @@ import { userEvent } from '@testing-library/user-event';
 
 import { Dialog } from './Dialog';
 import { watchDialogEscape } from './testDialogEscape';
+import { watchRejections } from './testRejections';
 
 describe('<Dialog />', () => {
   test('default', async () => {
@@ -127,6 +128,7 @@ describe('<Dialog />', () => {
     // Cancel when Confirm is pressed. A disabled button would lose it.
     test('Cancel keeps focus while onConfirm runs, and does nothing', async () => {
       const user = userEvent.setup();
+      const rejections = watchRejections();
       const onCancel = vi.fn();
       let reject: (error: Error) => void = () => {};
       render(
@@ -163,6 +165,7 @@ describe('<Dialog />', () => {
       await user.keyboard('{Enter}');
 
       expect(onCancel).toHaveBeenCalledTimes(1);
+      expect(await rejections()).toEqual([new Error('Network error')]);
     });
 
     test('tab to focus confirm', async () => {
@@ -320,6 +323,7 @@ describe('<Dialog />', () => {
     'is pending while a promise from another window runs, until it %s',
     async (outcome) => {
       const user = userEvent.setup();
+      const rejections = watchRejections();
       const onCancel = vi.fn();
       let settle = () => {};
       const thenable = {
@@ -347,6 +351,9 @@ describe('<Dialog />', () => {
       await user.click(cancel);
 
       expect(onCancel).toHaveBeenCalledTimes(1);
+      expect(await rejections()).toEqual(
+        outcome === 'rejects' ? [new Error('No')] : [],
+      );
     },
   );
 
@@ -415,6 +422,7 @@ describe('<Dialog />', () => {
 
   test('shows the confirm button as pending while onConfirm runs', async () => {
     const user = userEvent.setup();
+    const rejections = watchRejections();
     let resolve = () => {};
     let reject: (error: Error) => void = () => {};
     const onConfirm = vi
@@ -461,6 +469,7 @@ describe('<Dialog />', () => {
     );
 
     expect(onConfirm).toHaveBeenCalledTimes(2);
+    expect(await rejections()).toEqual([new Error('Network error')]);
   });
 
   test('opened again while an older onConfirm runs, it can be used', async () => {
@@ -504,6 +513,256 @@ describe('<Dialog />', () => {
     await act(async () => saves[1]());
 
     expect(confirm).toHaveAttribute('data-state', 'initial');
+  });
+
+  describe('when onConfirm fails', () => {
+    // A promise can reject with anything, also with nothing.
+    test.each([new Error('E_CONN'), 'E_CONN', 0, null, undefined])(
+      'shows an error in general words for %s',
+      async (reason) => {
+        const user = userEvent.setup();
+        const rejections = watchRejections();
+        const onCancel = vi.fn();
+        render(
+          <Dialog
+            isOpen
+            title="Delete?"
+            onCancel={onCancel}
+            onConfirm={() => Promise.reject(reason)}
+          />,
+        );
+
+        await user.click(
+          await screen.findByRole('button', { name: 'Confirm' }),
+        );
+
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+          /^Something went wrong. Try again.$/,
+        );
+        expect(screen.getByRole('button', { name: 'Confirm' })).toHaveFocus();
+
+        await user.click(screen.getByRole('button', { name: 'Cancel' }));
+
+        expect(onCancel).toHaveBeenCalledTimes(1);
+        expect(await rejections()).toEqual([reason]);
+      },
+    );
+
+    test('shows the text from formatError', async () => {
+      const user = userEvent.setup();
+      const rejections = watchRejections();
+      const error = new Error('409');
+      const formatError = vi.fn(() => 'The customer has open orders.');
+      render(
+        <Dialog
+          isOpen
+          title="Delete?"
+          onConfirm={() => Promise.reject(error)}
+          formatError={formatError}
+        />,
+      );
+
+      await user.click(await screen.findByRole('button', { name: 'Confirm' }));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        /^The customer has open orders.$/,
+      );
+      expect(formatError).toHaveBeenCalledExactlyOnceWith(error);
+      expect(await rejections()).toEqual([error]);
+    });
+
+    test.each([undefined, null, false, ''])(
+      'shows the general words when formatError gives %s',
+      async (message) => {
+        const user = userEvent.setup();
+        const rejections = watchRejections();
+        render(
+          <Dialog
+            isOpen
+            title="Delete?"
+            onConfirm={() => Promise.reject(new Error('500'))}
+            formatError={() => message}
+          />,
+        );
+
+        await user.click(
+          await screen.findByRole('button', { name: 'Confirm' }),
+        );
+
+        expect(await screen.findByRole('alert')).toHaveTextContent(
+          'Something went wrong',
+        );
+        expect(await rejections()).toEqual([new Error('500')]);
+      },
+    );
+
+    test('hides the error during a new try, and keeps focus', async () => {
+      const user = userEvent.setup();
+      const rejections = watchRejections();
+      const tries: ((error: Error) => void)[] = [];
+      render(
+        <Dialog
+          isOpen
+          title="Delete?"
+          onConfirm={() =>
+            new Promise<void>((_, reject) => {
+              tries.push(reject);
+            })
+          }
+        />,
+      );
+      const confirm = await screen.findByRole('button', { name: 'Confirm' });
+      await user.click(confirm);
+      await act(async () => tries[0](new Error('No network')));
+
+      expect(screen.getByRole('alert')).toBeInTheDocument();
+
+      await user.keyboard('{Enter}');
+
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      expect(confirm).toHaveAttribute('data-state', 'pending');
+      expect(confirm).toHaveFocus();
+
+      await act(async () => tries[1](new Error('No network')));
+
+      expect(screen.getByRole('alert')).toBeInTheDocument();
+      expect(confirm).toHaveFocus();
+      expect(await rejections()).toEqual([
+        new Error('No network'),
+        new Error('No network'),
+      ]);
+    });
+
+    test('has no error when it opens again', async () => {
+      const user = userEvent.setup();
+      const rejections = watchRejections();
+      const dialog = (isOpen: boolean) => (
+        <Dialog
+          title="Delete?"
+          isOpen={isOpen}
+          onConfirm={() => Promise.reject(new Error('No network'))}
+        />
+      );
+      const { rerender } = render(dialog(true));
+      await user.click(await screen.findByRole('button', { name: 'Confirm' }));
+      await screen.findByRole('alert');
+
+      rerender(dialog(false));
+      await waitFor(() =>
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+      );
+      rerender(dialog(true));
+      await screen.findByRole('button', { name: 'Confirm' });
+
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      expect(await rejections()).toEqual([new Error('No network')]);
+    });
+
+    test('an old try does not show its error in a dialog that opened again', async () => {
+      const user = userEvent.setup();
+      const rejections = watchRejections();
+      let reject: (error: Error) => void = () => {};
+
+      const dialog = (isOpen: boolean) => (
+        <Dialog
+          title="Delete?"
+          isOpen={isOpen}
+          onConfirm={() => new Promise<void>((_, r) => (reject = r))}
+        />
+      );
+      const { rerender } = render(dialog(true));
+      await user.click(await screen.findByRole('button', { name: 'Confirm' }));
+
+      rerender(dialog(false));
+      rerender(dialog(true));
+      await act(async () => reject(new Error('No network')));
+
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      expect(await rejections()).toEqual([new Error('No network')]);
+    });
+
+    test('an error that comes after the app closed it does not show while it fades out', async () => {
+      const user = userEvent.setup();
+      const rejections = watchRejections();
+      let reject: (error: Error) => void = () => {};
+      const formatError = vi.fn(() => 'Not deleted');
+      const dialog = (isOpen: boolean) => (
+        <Dialog
+          title="Delete?"
+          isOpen={isOpen}
+          onConfirm={() => new Promise<void>((_, r) => (reject = r))}
+          formatError={formatError}
+        />
+      );
+      const { rerender } = render(dialog(true));
+      const confirm = await screen.findByRole('button', { name: 'Confirm' });
+      await user.click(confirm);
+      const content = confirm.closest('section')!;
+
+      rerender(dialog(false));
+      await act(async () => reject(new Error('No network')));
+
+      expect(formatError).toHaveBeenCalledTimes(1);
+      expect(content).not.toHaveTextContent('Not deleted');
+      expect(await rejections()).toEqual([new Error('No network')]);
+    });
+
+    // React gives what an event handler throws to `window`.
+    test('shows an error that is thrown at once, and still reports it', async () => {
+      const user = userEvent.setup();
+      const reported: unknown[] = [];
+      const onError = (event: ErrorEvent) => {
+        event.preventDefault();
+        reported.push(event.error);
+      };
+      window.addEventListener('error', onError);
+      const error = new Error('No id');
+      render(
+        <Dialog
+          isOpen
+          title="Delete?"
+          onConfirm={() => {
+            throw error;
+          }}
+        />,
+      );
+
+      await user.click(await screen.findByRole('button', { name: 'Confirm' }));
+      window.removeEventListener('error', onError);
+
+      expect(screen.getByRole('alert')).toBeInTheDocument();
+      expect(reported).toEqual([error]);
+    });
+
+    test('reports both errors when formatError throws, and does not stay pending', async () => {
+      const user = userEvent.setup();
+      const rejections = watchRejections();
+      const error = new Error('No network');
+      const bug = new Error('A bug in formatError');
+      render(
+        <Dialog
+          isOpen
+          title="Delete?"
+          onConfirm={() => Promise.reject(error)}
+          formatError={() => {
+            throw bug;
+          }}
+        />,
+      );
+      const confirm = await screen.findByRole('button', { name: 'Confirm' });
+
+      await user.click(confirm);
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Something went wrong',
+      );
+      expect(confirm).toHaveAttribute('data-state', 'initial');
+
+      const reported = await rejections();
+
+      expect(reported).toHaveLength(2);
+      expect(reported).toEqual(expect.arrayContaining([error, bug]));
+    });
   });
 
   test('as a sheet, can be swiped away and has wide buttons', async () => {

@@ -11,6 +11,8 @@ import {
 } from 'react';
 
 import { focusedElement } from './activeElement';
+import { DialogRevisionContext } from './dialogRevisionContext';
+import { isPromiseLike } from './isPromiseLike';
 import { ListGroupAppearanceContext } from './listGroupAppearance';
 import { LocaleContext } from './localeContext';
 import { ThemeScopeContext } from './themeScopeContext';
@@ -187,6 +189,11 @@ export function DialogRequestProvider<Options, Result>({
     isOpen: boolean,
     answer: (value: Result) => void,
     revision: number,
+    /** Answers when the work is done. The question stays open until then. */
+    answerAfter: (
+      work: (() => void | Promise<unknown>) | undefined,
+      value: Result,
+    ) => void | Promise<unknown>,
   ) => ReactNode;
 }) {
   // The question stays while the dialog closes, so its text does not vanish.
@@ -197,6 +204,8 @@ export function DialogRequestProvider<Options, Result>({
   const [dialogId, setDialogId] = useState(0);
   const openQuestionRef = useRef<Question<Options, Result> | null>(null);
   const isUnmountedRef = useRef(false);
+  // The work of the open question runs.
+  const isWorkingRef = useRef(false);
 
   useEffect(() => {
     listeners += 1;
@@ -229,18 +238,68 @@ export function DialogRequestProvider<Options, Result>({
 
   // Waits until React is done, as StrictMode mounts again at once. And when
   // an Activity shows again, the layout effects of the children run before
-  // the one here, and can ask.
+  // the one here, and can ask. Work that runs can not be stopped, so the
+  // answer waits for it, and tells if it was done.
   const closeIfStillUnmounted = useCallback(() => {
     queueMicrotask(() => {
-      if (isUnmountedRef.current && openQuestionRef.current) {
+      if (
+        isUnmountedRef.current &&
+        openQuestionRef.current &&
+        !isWorkingRef.current
+      ) {
         close(openQuestionRef.current, cancelled);
       }
     });
   }, [close, cancelled]);
 
+  const answerAfter = (
+    asked: Question<Options, Result>,
+    work: (() => void | Promise<unknown>) | undefined,
+    answer: Result,
+  ) => {
+    // Pressed again while the dialog fades out. The work is not done twice.
+    if (openQuestionRef.current !== asked) {
+      return;
+    }
+
+    const stop = () => {
+      isWorkingRef.current = false;
+      // Then nobody is there to try again.
+      closeIfStillUnmounted();
+    };
+
+    const finish = () => {
+      isWorkingRef.current = false;
+      close(asked, answer);
+    };
+
+    // Before the work starts, as it can ask a question itself.
+    isWorkingRef.current = true;
+    try {
+      const result = work?.();
+      if (isPromiseLike(result)) {
+        return Promise.resolve(result).then(finish, (error: unknown) => {
+          stop();
+          throw error;
+        });
+      }
+    } catch (error) {
+      stop();
+      throw error;
+    }
+    finish();
+  };
+
   const ask = useCallback<Ask<Options, Result>>(
     (options, nextPlace) =>
       new Promise((resolve) => {
+        // The user must see how the work goes. Waiting for it could wait
+        // forever, when the work is what asks.
+        if (isWorkingRef.current) {
+          resolve(cancelled);
+          return;
+        }
+
         // Keep the original trigger when replacing content in the same
         // dialog. A different native dialog or popover needs a fresh portal.
         // askedFrom excludes closed roots from the new request.
@@ -296,12 +355,15 @@ export function DialogRequestProvider<Options, Result>({
                   <ListGroupAppearanceContext
                     value={question.listGroupAppearance}
                   >
-                    {render(
-                      question.options,
-                      isOpen,
-                      (value) => close(question, value),
-                      question.revision,
-                    )}
+                    <DialogRevisionContext value={question.revision}>
+                      {render(
+                        question.options,
+                        isOpen,
+                        (value) => close(question, value),
+                        question.revision,
+                        (work, value) => answerAfter(question, work, value),
+                      )}
+                    </DialogRevisionContext>
                   </ListGroupAppearanceContext>
                 </ViewPortalContext>
               </TextsContext>

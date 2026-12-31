@@ -75,6 +75,9 @@ export interface ComponentTexts {
 
   'dialog.confirm': string;
   'dialog.cancel': string;
+  // Added after 2.31, so optional (see the zoom texts of ImageLightbox).
+  /** Shown in `Dialog` and `useConfirm` when `onConfirm` fails. */
+  'dialog.failed'?: string;
 
   'dropdownMenu.label': string;
 
@@ -333,6 +336,7 @@ export const enTexts: Required<ComponentTexts> = {
 
   'dialog.confirm': 'Confirm',
   'dialog.cancel': 'Cancel',
+  'dialog.failed': 'Something went wrong. Try again.',
 
   'dropdownMenu.label': 'Menu',
 
@@ -498,6 +502,7 @@ export const nbTexts: Required<ComponentTexts> = {
 
   'dialog.confirm': 'Bekreft',
   'dialog.cancel': 'Avbryt',
+  'dialog.failed': 'Noe gikk galt. Prøv igjen.',
 
   'dropdownMenu.label': 'Meny',
 
@@ -663,6 +668,7 @@ export const nnTexts: Required<ComponentTexts> = {
 
   'dialog.confirm': 'Stadfest',
   'dialog.cancel': 'Avbryt',
+  'dialog.failed': 'Noko gjekk gale. Prøv igjen.',
 
   'dropdownMenu.label': 'Meny',
 
