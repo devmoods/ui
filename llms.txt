@@ -1221,7 +1221,8 @@ does not zoom in on a text field with small text either. A field in the shadow
 root of a web component is left to iOS. Use it only on a stack that fills the
 screen, as the keyboard can cover the field in a smaller one lower on the page.
 While the keyboard is open, a drag straight up or down on a part of the stack
-that does not scroll, like a header, does not move the page. The stack also sets
+that does not scroll, like a header, does not move the page. Nor does a drag up
+in a list that is at its end, or down in one at its top. The stack also sets
 `--safe-area-bottom: 0px`, as there is no home indicator over a keyboard. So
 end a bar at the bottom of a view with
 `padding-bottom: var(--safe-area-bottom, env(safe-area-inset-bottom, 0px))`.
@@ -3014,7 +3015,8 @@ back, keep their usual behavior.
   not to move the page when a text field in it gets focus, so iOS does not zoom
   in on a text field with small text. While the keyboard is open, a drag
   straight up or down on a part of it that does not scroll does not move the
-  page. The sheet of a `Picker` and `CommandPalette` do the same. Below 320px
+  page. Nor does a drag up in a list that is at its end, or down in one at its
+  top. The sheet of a `Picker` and `CommandPalette` do the same. Below 320px
   of visible height it uses compact spacing. A short window still leaves
   room for the home indicator. The sheet drops that padding only when the
   keyboard shrinks the visual viewport relative to the layout viewport.

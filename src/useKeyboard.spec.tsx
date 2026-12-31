@@ -1433,7 +1433,12 @@ describe('on an iPhone', () => {
       ['down in a grid held at its end', 0, 20, gridAtEnd, false],
       ['down in a list in the middle', 0, 20, centered, false],
       ['down in a list that is only moved', 0, 20, shifted, true],
-      ['down in a list that keeps its bounce', 0, 20, contained, false],
+      ['down in a contained list that can scroll', 100, 20, contained, false],
+      ['down in a contained list at its top', 0, 20, contained, true],
+      ['up in a contained list at its top', 0, -20, contained, false],
+      ['up in a contained list at its end', 300, -20, contained, true],
+      ['a still finger on a list at its top', 0, 0, {}, false],
+      ['a still finger on a list at its end', 300, 0, {}, false],
       ['down in a list that is cut', 100, 20, { overflowY: 'hidden' }, true],
     ])('%s', (_name, scrollTop, y, style, expected) => {
       // The page can move both ways.
@@ -1445,21 +1450,68 @@ describe('on an iPhone', () => {
       expect(isHeld).toBe(expected);
     });
 
+    // WebKit reads the answer to the first move, and that can be very short.
+    test.each([
+      ['still', 0, 0, true],
+      ['short, a bit to the side', 0.6, 0.3, true],
+      ['short, as much to the side as down', 0.5, 0.5, true],
+      ['longer, to the side', 4, 1, false],
+    ])('a first move that is %s', (_name, x, y, expected) => {
+      const stack = renderWithKeyboard();
+
+      const isHeld = drag(stack, x, y);
+
+      expect(isHeld).toBe(expected);
+    });
+
+    test.each([
+      ['a list that scrolls to the side', 'div', { overflowX: 'auto' }, 500],
+      ['a long text in a field', 'input', {}, 500],
+      ['a slider', 'input type="range"', {}, 200],
+      ['a video', 'video', {}, 200],
+    ] as const)(
+      'leaves a small move to the side on %s',
+      (_name, tag, style, width) => {
+        renderWithKeyboard();
+        const template = document.createElement('template');
+        template.innerHTML = `<${tag}>`;
+        const element = template.content.firstElementChild as HTMLElement;
+        Object.assign(element.style, style);
+        vi.spyOn(element, 'scrollWidth', 'get').mockReturnValue(width);
+        vi.spyOn(element, 'clientWidth', 'get').mockReturnValue(200);
+        screen.getByRole('textbox').after(element);
+
+        const isHeld = drag(element, 1, 0);
+
+        expect(isHeld).toBe(false);
+      },
+    );
+
+    test.each([
+      ['left', () => 5],
+      ['right', () => window.innerWidth - 5],
+    ])('leaves the swipe back of Safari from the %s', (_name, getX) => {
+      const stack = renderWithKeyboard();
+      const x = getX();
+      touch(stack, 'touchstart', x, 300);
+
+      const isHeld = touch(stack, 'touchmove', x + 1, 300);
+
+      expect(isHeld).toBe(false);
+    });
+
     test.each([
       ['down, and then up', 0, 20, 290, true],
       ['sideways, and then down', 20, 0, 340, false],
       ['still, and then down', 0, 0, 320, true],
-    ])(
-      'is decided by the first real move: %s',
-      (_name, x, y, next, expected) => {
-        const stack = renderWithKeyboard();
-        drag(stack, x, y);
+    ])('is decided by the first move: %s', (_name, x, y, next, expected) => {
+      const stack = renderWithKeyboard();
+      drag(stack, x, y);
 
-        const isHeld = touch(stack, 'touchmove', 200, next);
+      const isHeld = touch(stack, 'touchmove', 200, next);
 
-        expect(isHeld).toBe(expected);
-      },
-    );
+      expect(isHeld).toBe(expected);
+    });
 
     test('holds the page in a short list, which does not scroll', () => {
       renderWithKeyboard();
@@ -1604,19 +1656,29 @@ describe('on an iPhone', () => {
         expect(isHeld).toBe(true);
       });
 
-      test('CommandPalette still scrolls its list', async () => {
-        await renderPalette();
-        const list = screen.getByRole('listbox');
-        list.style.overflowY = 'auto';
-        vi.spyOn(list, 'scrollHeight', 'get').mockReturnValue(500);
-        vi.spyOn(list, 'clientHeight', 'get').mockReturnValue(200);
-        list.scrollTop = 100;
-        openKeyboard();
+      // The list has `overscroll-behavior: contain`.
+      test.each([
+        ['down at its top', 0, 20, true],
+        ['up at its top', 0, -20, false],
+        ['down further in', 100, 20, false],
+        ['up at its end', 300, -20, true],
+      ])(
+        'CommandPalette with a long list: %s',
+        async (_name, scrollTop, y, expected) => {
+          await renderPalette();
+          const list = screen.getByRole('listbox');
+          list.style.overflowY = 'auto';
+          list.style.overscrollBehaviorY = 'contain';
+          vi.spyOn(list, 'scrollHeight', 'get').mockReturnValue(500);
+          vi.spyOn(list, 'clientHeight', 'get').mockReturnValue(200);
+          list.scrollTop = scrollTop;
+          openKeyboard();
 
-        const isHeld = drag(screen.getByRole('option'), 0, 20);
+          const isHeld = drag(screen.getByRole('option'), 0, y);
 
-        expect(isHeld).toBe(false);
-      });
+          expect(isHeld).toBe(expected);
+        },
+      );
 
       test.each(['bottom', 'left', 'right'] as const)(
         'Modal at the %s',
