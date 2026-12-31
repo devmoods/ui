@@ -25,7 +25,7 @@ export function Content() {
             {
               need: 'Are you sure?',
               use: ['Confirm', 'Dialog'],
-              why: 'Dialog can wait for the server.',
+              why: 'Both can wait for the server. Dialog has room for fields.',
             },
             {
               need: 'One line of text, like a new name',

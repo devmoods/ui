@@ -70,7 +70,7 @@ const cases = [
   // `name`: the fixed format in a form, and saving typed text first. About
   // 0.4 KB is for Tab out of the calendar, focus and presses on a phone, and
   // a new time zone. It has the English texts of all components, so new
-  // texts make it bigger. It is ~53.7 KB.
+  // texts make it bigger. It is ~53.8 KB.
   {
     code: "export { DatePicker } from '@devmoods/ui';",
     uses: 'dist/DatePicker.js',
@@ -167,10 +167,11 @@ const cases = [
   // the options Picker loads from a server, the row actions of ListGroup,
   // createStackHistory, MobilePage, FloatingBar, MessageInput and
   // ScrollToEndButton, the sizes of a sheet and usePrompt (2.2 KB),
-  // nativeLook, LoadError, useModalFor, Android Back for modals (~0.4 KB)
-  // and what keeps the page still over the keyboard and fades a slide under
-  // the clock in iOS, the full library gzips to ~226.96 KB.
-  { code: "export * from '@devmoods/ui';", maxGzip: 227 },
+  // nativeLook, LoadError, useModalFor, Android Back for modals (~0.4 KB),
+  // the work and the error in Dialog and useConfirm (~0.3 KB), and what keeps
+  // the page still over the keyboard and fades a slide under the clock in iOS,
+  // the full library gzips to ~227.3 KB.
+  { code: "export * from '@devmoods/ui';", maxGzip: 227.5 },
 ];
 
 // Dependencies are bundled, like in an app, so the check also sees a

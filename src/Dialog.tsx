@@ -1,6 +1,9 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { use, useRef, useState, type ReactNode } from 'react';
 
+import { Alert } from './Alert';
 import { Button } from './Button';
+import { DialogRevisionContext } from './dialogRevisionContext';
+import { isEmptyNode } from './isEmptyNode';
 import { isPromiseLike } from './isPromiseLike';
 import { Stack } from './Layout';
 import { Modal, type ModalProps } from './Modal';
@@ -32,10 +35,16 @@ export interface DialogProps {
    * Called when the user confirms. When it returns a promise, the confirm
    * button shows as pending until the promise settles. The dialog can not
    * be cancelled then: Cancel does nothing, and Escape, a click outside and
-   * a swipe do nothing. Handle errors inside it, for example by showing a
-   * message.
+   * a swipe do nothing. When the promise rejects, the dialog shows an error,
+   * and the user can try again or cancel.
    */
   onConfirm?: () => void | Promise<unknown>;
+  /**
+   * The text to show when `onConfirm` fails. It gets what was thrown, which
+   * can be anything. Without it, or when it gives nothing, the text says in
+   * general words that it failed.
+   */
+  formatError?: (error: unknown) => ReactNode;
   /** Text on the confirm button. Say what happens, like "Delete customer". */
   confirmLabel?: ReactNode;
   /** Text on the cancel button. */
@@ -53,6 +62,12 @@ export interface DialogProps {
   initialFocusRef?: ModalProps['initialFocusRef'];
 }
 
+// What the last press on Confirm led to.
+interface Work {
+  isPending: boolean;
+  message?: ReactNode;
+}
+
 export function Dialog({
   intent = 'none',
   title,
@@ -60,6 +75,7 @@ export function Dialog({
   isOpen,
   onCancel,
   onConfirm,
+  formatError,
   confirmLabel,
   cancelLabel,
   children,
@@ -72,29 +88,49 @@ export function Dialog({
   const t = useText();
   const isSheet = useResponsiveValue(sheet);
   const cancelRef = useRef<HTMLButtonElement>(null);
-  const [isPending, setPending] = useState(false);
+  const [work, setWork] = useState<Work | null>(null);
+  const isPending = work?.isPending ?? false;
+
   // onConfirm can close the dialog before its promise settles. Opened again,
-  // it asks a new question, and the old promise does not count.
-  const latestRun = useRef(0);
-  const [wasOpen, setWasOpen] = useState(isOpen);
-  if (isOpen !== wasOpen) {
-    setWasOpen(isOpen);
-    if (isOpen) {
-      setPending(false);
+  // it asks a new question, and the old promise does not count. An error
+  // stays while the dialog closes, so it does not change size.
+  const revision = use(DialogRevisionContext);
+  const [asked, setAsked] = useState({ isOpen, revision });
+  if (isOpen !== asked.isOpen || revision !== asked.revision) {
+    setAsked({ isOpen, revision });
+    if (isOpen || isPending) {
+      setWork(null);
     }
   }
 
   const confirm = () => {
-    const run = ++latestRun.current;
-    const result = onConfirm?.();
-    if (isPromiseLike(result)) {
-      setPending(true);
-      const done = () => {
-        if (run === latestRun.current) {
-          setPending(false);
-        }
-      };
-      Promise.resolve(result).then(done, done);
+    const started: Work = { isPending: true };
+
+    const settle = (result: Work | null) =>
+      setWork((current) => (current === started ? result : current));
+
+    const fail = (error: unknown) => {
+      let message: ReactNode;
+      try {
+        message = formatError?.(error);
+      } finally {
+        // Also when formatError throws, or the button is pending forever.
+        settle({ isPending: false, message });
+      }
+    };
+
+    setWork(started);
+    try {
+      const result = onConfirm?.();
+      if (isPromiseLike(result)) {
+        Promise.resolve(result).then(() => settle(null), fail);
+      } else {
+        settle(null);
+      }
+    } catch (error) {
+      fail(error);
+      // Still reported, like any error in an event handler.
+      throw error;
     }
   };
 
@@ -116,6 +152,12 @@ export function Dialog({
       hideCloseButton
     >
       {children}
+
+      {work && !work.isPending && (
+        <Alert intent="error" style={{ marginTop: 'var(--spacing-m)' }}>
+          {isEmptyNode(work.message) ? t('dialog.failed') : work.message}
+        </Alert>
+      )}
 
       <Stack
         horizontal

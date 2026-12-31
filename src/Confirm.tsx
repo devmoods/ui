@@ -10,12 +10,19 @@ import { createNamedContext } from './utils';
 
 export interface ConfirmOptions extends Pick<
   DialogProps,
-  'intent' | 'confirmLabel' | 'cancelLabel' | 'appearance'
+  'intent' | 'confirmLabel' | 'cancelLabel' | 'appearance' | 'formatError'
 > {
   /** The question, like "Delete the project?" */
   title: ReactNode;
   /** What happens when the user confirms. */
   description?: ReactNode;
+  /**
+   * What to do when the user confirms, like a request that deletes. When it
+   * returns a promise, the question stays open with the button pending until
+   * the promise settles. When it fails, the question shows an error, and the
+   * user can try again or cancel. The answer is `true` only when it is done.
+   */
+  onConfirm?: DialogProps['onConfirm'];
 }
 
 type Confirm = (options: ConfirmOptions) => Promise<boolean>;
@@ -33,13 +40,19 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
       cancelled={false}
       // The description is read out when the dialog opens, like the text
       // of `confirm()`.
-      render={(dialogProps, isOpen, answer) => (
+      render={(
+        { onConfirm, ...dialogProps },
+        isOpen,
+        answer,
+        _revision,
+        answerAfter,
+      ) => (
         <Dialog
           {...dialogProps}
           sheet={[true, false, false]}
           isOpen={isOpen}
           onCancel={() => answer(false)}
-          onConfirm={() => answer(true)}
+          onConfirm={() => answerAfter(onConfirm, true)}
         />
       )}
     >
@@ -52,6 +65,10 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
  * Asks the user to confirm, in place of `window.confirm()`. Resolves to
  * `true` when the user confirms, and `false` when they cancel. It is also
  * `false` when a new question takes its place, or the provider unmounts.
+ *
+ * With `onConfirm`, the question stays open until the work is done. Then
+ * `true` says that it was done. While it runs, no other question can take its
+ * place: a new one gets `false` at once.
  *
  * The question shows where it was asked from: on top of a native
  * `<dialog>` or `[popover]` with the button that was just pressed, or the
