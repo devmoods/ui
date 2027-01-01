@@ -19,6 +19,7 @@ import {
   Toggles,
   jsx,
 } from './storybook/Playground';
+import { useThemeFonts } from './storybook/themeFonts';
 import { themes, type ThemeKey } from './storybook/themes';
 import { Switch } from './Switch';
 import { convertToDarkTheme, createTheme } from './theme';
@@ -105,6 +106,9 @@ const PICKER_THEMES: { key: ThemeKey; name: string }[] = [
 export function ThemePreviews() {
   const titleId = useId();
   const [selected, setSelected] = useState<string>('fjord');
+
+  // ThemeScope does not load fonts, so the app does.
+  useThemeFonts(PICKER_THEMES.map(({ key }) => key));
 
   return (
     <Stack spacing="s">

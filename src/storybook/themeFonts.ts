@@ -2,11 +2,17 @@ import { useEffect } from 'react';
 
 import { type ThemeKey } from './themes';
 
+// The stylesheet of this one is about 200 KB, also with gzip.
+const notoSansTC = 'Noto+Sans+TC:wght@300;400;500;600;700;900';
+
 /**
- * Extra Google Fonts for the additional storybook presets, loaded on demand
- * instead of blocking first paint in `index.html`.
+ * Google Fonts that only some themes use, loaded on demand instead of blocking
+ * first paint in `index.html`.
  */
 export const themeFontSpecs: Partial<Record<ThemeKey, readonly string[]>> = {
+  matcha: ['Zen+Maru+Gothic:wght@400;500;700'],
+  snittfart: [notoSansTC],
+  untzuntz: [notoSansTC],
   'pit-lane': ['Racing+Sans+One'],
   'melon-soda': ['DynaPuff:wght@700'],
   'star-chart': ['Cinzel:wght@500;700'],
