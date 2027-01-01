@@ -1213,6 +1213,15 @@ test('a drag on a command palette over the keyboard moves only its list', async 
   await expect(search).toBeFocused();
 
   const item = await centerOf(list);
+
+  // The list is at its top, so only the page could move.
+  expect(await list.evaluate((el) => el.scrollTop)).toBe(0);
+
+  await page.evaluate(() => delete document.body.dataset.held);
+  await finger.drag(item, { x: item.x, y: item.y + 80 });
+
+  expect(await held()).toBe('true');
+
   await finger.drag(item, { x: item.x, y: item.y - 80 });
 
   expect(await held()).toBe('false');
