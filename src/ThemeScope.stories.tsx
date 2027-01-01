@@ -107,7 +107,7 @@ export function ThemePreviews() {
   const titleId = useId();
   const [selected, setSelected] = useState<string>('fjord');
 
-  // ThemeScope does not load fonts, so the app does.
+  // ThemeScope does not load fonts. This helper of the demo site does.
   useThemeFonts(PICKER_THEMES.map(({ key }) => key));
 
   return (
