@@ -4,13 +4,25 @@ import { resolve } from 'node:path';
 import { render } from '@testing-library/react';
 import { afterEach, describe, expect, test } from 'vitest';
 
-import { presetThemes } from './theme-presets';
 import { loadThemeFonts, themeFontSpecs, useThemeFonts } from './themeFonts';
-import { type ThemeKey } from './themes';
+import { type ThemeKey, themes } from './themes';
+
+import { ThemePreviews } from '../ThemeScope.stories';
 
 function FontLoader({ keys }: { keys: ThemeKey | readonly ThemeKey[] }) {
   useThemeFonts(keys);
   return null;
+}
+
+/** The name of a font from a part of a Google Fonts URL. */
+const toFamily = (spec: string) => spec.split(':')[0].replace(/\+/g, ' ');
+
+function getIndexFamilies() {
+  const html = readFileSync(resolve(process.cwd(), 'index.html'), 'utf8');
+
+  return Array.from(html.matchAll(/family=([^&"]+)/g), (match) =>
+    toFamily(match[1]),
+  );
 }
 
 afterEach(() => {
@@ -141,35 +153,53 @@ describe('themeFonts', () => {
     );
   });
 
-  test('every web font used by presetThemes is loaded by index.html or themeFontSpecs', () => {
-    const html = readFileSync(resolve(process.cwd(), 'index.html'), 'utf8');
-    const htmlFamilies = new Set(
-      Array.from(html.matchAll(/family=([^:&"]+)/g), (match) =>
-        match[1].replace(/\+/g, ' '),
-      ),
+  test('loads the big stylesheets only for the themes that use them', () => {
+    const blocking = getIndexFamilies();
+
+    expect(blocking).not.toContain('Noto Sans TC');
+    expect(blocking).not.toContain('Zen Maru Gothic');
+
+    loadThemeFonts('matcha');
+    loadThemeFonts('snittfart');
+    // Shares the font with the theme before it.
+    loadThemeFonts('untzuntz');
+    const links = document.head.querySelectorAll<HTMLLinkElement>(
+      'link[data-storybook-fonts]',
     );
 
-    for (const [key, theme] of Object.entries(presetThemes)) {
-      const lazyFamilies = new Set(
-        (themeFontSpecs[key as ThemeKey] ?? []).map((spec) =>
-          spec.split(':')[0].replace(/\+/g, ' '),
-        ),
-      );
-
-      for (const raw of [theme.tokens.fonts.base, theme.tokens.fonts.heading]) {
-        const primary = raw
-          .split(',')[0]
-          .trim()
-          .replace(/^['"]|['"]$/g, '');
-        if (primary === 'system-ui' || primary.startsWith('var(')) {
-          continue;
-        }
-
-        expect(
-          htmlFamilies.has(primary) || lazyFamilies.has(primary),
-          `Font "${primary}" in preset "${key}" must be in index.html or themeFontSpecs`,
-        ).toBe(true);
-      }
-    }
+    expect(Array.from(links, (link) => link.getAttribute('href'))).toEqual([
+      'https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700&display=swap',
+      'https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;600;700;900&display=swap',
+    ]);
   });
+
+  test('the theme previews in the ThemeScope story load their fonts', () => {
+    render(<ThemePreviews />);
+    const links = document.head.querySelectorAll('link[data-storybook-fonts]');
+
+    expect(links).toHaveLength(1);
+    expect(links[0].getAttribute('href')).toContain('Zen+Maru+Gothic');
+  });
+
+  test.each(Object.keys(themes) as ThemeKey[])(
+    'the web fonts of the theme %s are loaded by index.html or themeFontSpecs',
+    (key) => {
+      const { fonts } = themes[key].tokens;
+      const loaded = [
+        ...getIndexFamilies(),
+        ...(themeFontSpecs[key] ?? []).map(toFamily),
+      ];
+
+      const webFonts = [fonts.base, fonts.heading]
+        .map((font) =>
+          font
+            .split(',')[0]
+            .trim()
+            .replace(/^['"]|['"]$/g, ''),
+        )
+        .filter((font) => !/^(system-ui$|-apple-system$|var\()/.test(font));
+
+      expect(loaded).toEqual(expect.arrayContaining(webFonts));
+    },
+  );
 });
