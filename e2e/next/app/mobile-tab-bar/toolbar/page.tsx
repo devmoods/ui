@@ -16,7 +16,9 @@ export default function MobileTabBarToolbarPage() {
         toolbar={<Input aria-label="Comment" name="comment" />}
       >
         {Array.from({ length: 40 }, (_, index) => (
-          <p key={index}>Row {index + 1}</p>
+          <p key={index}>
+            <a href={`#row-${index + 1}`}>Row {index + 1}</a>
+          </p>
         ))}
       </MobilePage>
       <MobileTabBar>

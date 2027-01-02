@@ -472,3 +472,23 @@ for (const isLate of [false, true]) {
       .toBeLessThan(BAR);
   });
 }
+
+test('a link that gets focus is not behind a toolbar over it', async ({
+  page,
+}) => {
+  await expectCleanHydration(page, '/mobile-tab-bar/toolbar');
+  const toolbar = page.locator('section > div').last();
+  const links = page.locator('section').getByRole('link');
+
+  // The links get focus like from the keyboard. Safari does not go to them with
+  // Tab.
+  await page.keyboard.press('Shift');
+
+  for (const link of (await links.all()).slice(0, 20)) {
+    await link.focus();
+
+    await expect
+      .poll(async () => (await boxOf(link)).bottom - (await boxOf(toolbar)).top)
+      .toBeLessThanOrEqual(0);
+  }
+});

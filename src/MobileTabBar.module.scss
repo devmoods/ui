@@ -11,8 +11,9 @@ $room: calc(42px + 14px * var(--typography-scale, 1) + #{$safe-area});
 $bottom-page: ':where([data-dmk-page-bottom], :has([data-dmk-page-bottom], [data-dmk-floating]:focus-within))';
 
 // What is before the bar. Not a popup, which Ariakit puts last in the body, and
-// so before a bar that is right in the body and shows later.
-$page: ":has(~ .place):not([id^='portal/'])";
+// so before a bar that is right in the body and shows later. `:where`, so the
+// focus margin of MobilePage still wins over the one here.
+$page: ":has(~ .place):where(:not([id^='portal/']))";
 
 // The height of the bar, with what is under it. On the element around the page
 // and the bar, as the page gets another `--safe-area-bottom`. 0 on the screens
