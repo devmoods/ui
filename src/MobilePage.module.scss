@@ -45,8 +45,9 @@
   flex-direction: column;
   box-sizing: border-box;
   min-width: 0;
-  min-height: 100vh;
-  min-height: 100dvh;
+  // A MobileTabBar after the page takes the rest.
+  min-height: calc(100vh - var(--MobileTabBar-room, 0px));
+  min-height: calc(100dvh - var(--MobileTabBar-room, 0px));
   padding-bottom: var(--MobilePage-keyboard);
   background: var(--MobilePage-background);
 
@@ -62,24 +63,25 @@
 
 // The home indicator is behind the keyboard.
 .root[data-keyboard] {
-  --safe-area-bottom: 0px;
+  // Also over what a MobileTabBar sets.
+  --safe-area-bottom: 0px !important;
 }
 
 // In a view of a navigation stack also before the component has measured,
 // so the server HTML is right.
 .inBox,
 :global([data-dmk-navigation-view]) > .root {
-  min-height: 100%;
+  min-height: calc(100% - var(--MobileTabBar-room, 0px));
 }
 
 .contentScrolls {
-  height: 100vh;
-  height: 100dvh;
+  height: calc(100vh - var(--MobileTabBar-room, 0px));
+  height: calc(100dvh - var(--MobileTabBar-room, 0px));
   min-height: 0;
 
   &.inBox,
   :global([data-dmk-navigation-view]) > & {
-    height: 100%;
+    height: calc(100% - var(--MobileTabBar-room, 0px));
     min-height: 0;
   }
 }
@@ -137,7 +139,7 @@
 
 .pageScrolls > .toolbar {
   position: sticky;
-  bottom: var(--MobilePage-keyboard);
+  bottom: calc(var(--MobilePage-keyboard) + var(--MobileTabBar-room, 0px));
 }
 
 // Only when there is content under them. When the content scrolls itself it
@@ -302,7 +304,8 @@
   :where(:focus-visible) {
     scroll-margin-top: calc(var(--MobilePage-bar) + 8px);
     scroll-margin-bottom: calc(
-      var(--MobilePage-toolbar) + var(--MobilePage-keyboard) + 8px
+      var(--MobilePage-toolbar) + var(--MobilePage-keyboard) +
+        var(--MobileTabBar-room, 0px) + 8px
     );
   }
 }
@@ -321,8 +324,10 @@
     var(--MobilePage-safeLeft);
   overflow: clip;
 
-  // It ends over the toolbar, so a FloatingBar in it is not lifted.
+  // It ends over the toolbar and the MobileTabBar, so a FloatingBar in it is
+  // not lifted.
   --MobilePage-toolbar: 0px;
+  --MobileTabBar-room: 0px;
 
   // The room is made, so what is in here must not make it again.
   > * {

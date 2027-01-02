@@ -2,11 +2,9 @@ import styles from './FloatingPlace.module.scss';
 
 import { type ReactNode, useRef } from 'react';
 
+import { useInertWhileAway } from './useInertWhileAway';
 import { useSafeLayoutEffect } from './useSafeLayoutEffect';
 import { cx } from './utils';
-
-// How often to see if it has faded away, in ms.
-const FADE_CHECK = 100;
 
 /**
  * Where FloatingBar and FloatingButton are: at the bottom of the page, over
@@ -80,39 +78,15 @@ export function FloatingPlace({
     };
   }, []);
 
-  // CSS hides it while a text field has focus, but only after it has faded.
-  // Tab must not reach it before that. Only the CSS knows which fields count.
-  useSafeLayoutEffect(() => {
-    const place = ref.current!;
-    const root = place.getRootNode();
-    let timer: ReturnType<typeof setInterval> | undefined;
-
-    const update = () => {
-      const style = getComputedStyle(place);
-      const isFading =
-        style.getPropertyValue('--FloatingPlace-isAway').trim() === '1' &&
-        style.visibility !== 'hidden';
-
-      place.inert = isFading;
-      clearInterval(timer);
-      if (isFading) {
-        // There is no event when a field with focus is removed.
-        timer = setInterval(update, FADE_CHECK);
-      }
-    };
-    root.addEventListener('focusin', update);
-    root.addEventListener('focusout', update);
-
-    return () => {
-      root.removeEventListener('focusin', update);
-      root.removeEventListener('focusout', update);
-      clearInterval(timer);
-      place.inert = false;
-    };
-  }, []);
+  useInertWhileAway(ref);
 
   return (
-    <div ref={ref} className={cx(styles.place, styles[side])}>
+    // `data-dmk-floating` is read by MobileTabBar.
+    <div
+      ref={ref}
+      className={cx(styles.place, styles[side])}
+      data-dmk-floating=""
+    >
       <div className={styles.inner}>{children}</div>
     </div>
   );

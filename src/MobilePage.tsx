@@ -190,6 +190,9 @@ export const MobilePage = withAs<MobilePageProps, 'section'>(
           barAppearance === 'solid' && styles.solid,
           className,
         )}
+        // Read by MobileTabBar. Something is right at the bottom of the page,
+        // and must be right over the keyboard while the user types.
+        data-dmk-page-bottom={hasToolbar || !pageScrolls ? '' : undefined}
       >
         {pageScrolls && <span className={styles.pageStart} aria-hidden />}
         <header className={styles.bar}>

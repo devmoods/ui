@@ -43,6 +43,7 @@ export * from './Logo';
 export * from './MessageInput';
 export * from './MobileNavigationStack';
 export * from './MobilePage';
+export * from './MobileTabBar';
 export * from './stackHistory';
 export * from './useKeyboard';
 export * from './Modal';

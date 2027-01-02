@@ -1,6 +1,6 @@
 import { type Locator, type Page, expect, test } from '@playwright/test';
 
-import { expectCleanHydration } from './helpers';
+import { expectCleanHydration, openKeyboard } from './helpers';
 
 test.use({
   viewport: { width: 390, height: 844 },
@@ -13,32 +13,6 @@ const rectOf = (element: Locator) =>
     const { top, bottom, left, right, height } = el.getBoundingClientRect();
     return { top, bottom, left, right, height };
   });
-
-// The keyboard in iOS covers the window and does not make it smaller. Only
-// the visual viewport tells.
-async function openKeyboard(
-  page: Page,
-  keyboard: number,
-  scale = 1,
-  offsetTop = 0,
-) {
-  await page.evaluate(
-    (viewport) => {
-      for (const [key, value] of Object.entries(viewport)) {
-        Object.defineProperty(window.visualViewport!, key, {
-          configurable: true,
-          value,
-        });
-      }
-      Object.defineProperty(window.visualViewport!, 'pageTop', {
-        configurable: true,
-        get: () => window.scrollY + window.visualViewport!.offsetTop,
-      });
-      window.visualViewport!.dispatchEvent(new Event('resize'));
-    },
-    { height: 844 - keyboard, offsetTop, scale },
-  );
-}
 
 const tapStatusBar = (page: Page) =>
   page.evaluate(() => {

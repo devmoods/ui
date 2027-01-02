@@ -1,3 +1,5 @@
+@use 'typing' as *;
+
 @media (prefers-reduced-motion: no-preference) {
   .place {
     --FloatingPlace-slide: 0.32s;
@@ -27,10 +29,12 @@
   --FloatingPlace-padding: 0px;
   // The same when it is the page itself that scrolls, or else 0.
   --FloatingPlace-scrollPadding: 0px;
-  // The height of the toolbar of a MobilePage, which it is lifted over. The
-  // page sets it to 0 when its content scrolls, as the toolbar does not cover
-  // that.
-  --FloatingPlace-toolbar: var(--MobilePage-toolbar, 0px);
+  // The height of the toolbar of a MobilePage and of a MobileTabBar, which it
+  // is lifted over. The page sets them to 0 when its content scrolls, as they
+  // do not cover that.
+  --FloatingPlace-toolbar: calc(
+    var(--MobilePage-toolbar, 0px) + var(--MobileTabBar-room, 0px)
+  );
   // From the bottom of the screen to where the room starts. More than the
   // room when the page has a lot of padding.
   --FloatingPlace-end: max(
@@ -117,19 +121,17 @@
 // What gets focus from the keyboard must not end up behind the bar. Not for
 // the bar itself, as the page would scroll when a button in it gets focus.
 :has(> .place) :focus-visible:not(.place *) {
-  scroll-margin-bottom: calc(104px + var(--MobilePage-toolbar, 0px));
+  scroll-margin-bottom: calc(
+    104px + var(--MobilePage-toolbar, 0px) + var(--MobileTabBar-room, 0px)
+  );
 }
 
-// Away while the user types, as the keyboard takes most of the screen.
-// `visibility` also takes it out of the tab order, and `inert` in the
-// component does it until it has faded. `:read-write` is a field
-// for text, also `contenteditable`, but not a checkbox.
-//
-// Not for a field in the bar itself. A field in one view of a navigation
-// stack does not count for the bar in another.
-@mixin away {
-  // Read by the component.
-  --FloatingPlace-isAway: 1;
+// Away while the user types. `visibility` also takes it out of the tab order,
+// and `useInertWhileAway` does it until it has faded. Not for a field in the
+// bar itself.
+@include while-typing('.place:not(:focus-within)') {
+  // Read by useInertWhileAway.
+  --dmk-isAway: 1;
 
   transform: var(--FloatingPlace-away, none);
   visibility: hidden;
@@ -143,30 +145,4 @@
     opacity: 0;
     pointer-events: none;
   }
-}
-
-// A field in a dialog or a menu over the page does not count either. The page
-// is hidden behind it anyway, and focus must be able to go back to the button
-// that opened it.
-//
-// `:where` and not `:is`, as the build makes `:not(dialog)` of
-// `:not(:is(dialog) *)`.
-$field: ':read-write:focus';
-$view: ':global([data-dmk-navigation-view])';
-$layer: ':where(dialog, [popover], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"])';
-
-:root:has(#{$field}):not(:has(#{$layer} #{$field}))
-  .place:not(:focus-within, #{$view} *, #{$layer} *) {
-  @include away;
-}
-
-#{$view}:has(#{$field}):not(:has(#{$layer} #{$field}))
-  .place:not(:focus-within) {
-  @include away;
-}
-
-// A sheet or a dialog works like a page.
-#{$layer}:has(#{$field}):not(:has(#{$layer} #{$field}))
-  .place:not(:focus-within, #{$layer} #{$view} *) {
-  @include away;
 }
