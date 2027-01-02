@@ -9,7 +9,8 @@ $fade-end: 56px;
 
 :where(.root) {
   position: relative;
-  height: 100dvh;
+  // A MobileTabBar after the stack takes the rest.
+  height: calc(100dvh - var(--MobileTabBar-room, 0px));
   overflow: clip;
   isolation: isolate;
   background: var(--mobile-page-background, var(--colors-surface));
@@ -31,6 +32,8 @@ $fade-end: 56px;
 .view {
   // For stackFadeTop.ts, which also sets `data-fade-top`.
   --MobileNavigationStack-safeTop: env(safe-area-inset-top, 0px);
+  // A view ends over a MobileTabBar that is after the stack.
+  --MobileTabBar-room: 0px;
 
   position: absolute;
   inset: 0;

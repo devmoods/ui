@@ -149,6 +149,13 @@ const cases = [
     without: ['dist/theme.js', '@ariakit'],
     maxGzip: 6.2,
   },
+  // Most of it is the English texts of all components.
+  {
+    code: "export { MobileTabBar, MobileTabBarItem } from '@devmoods/ui';",
+    uses: 'dist/MobileTabBar.js',
+    without: ['dist/theme.js', 'dist/Button.js', '@ariakit'],
+    maxGzip: 4.7,
+  },
   // The field, its spinner and the English texts of all components.
   {
     code: "export { MessageInput } from '@devmoods/ui';",
@@ -169,10 +176,10 @@ const cases = [
   // ScrollToEndButton, the sizes of a sheet and usePrompt (2.2 KB),
   // nativeLook, LoadError, useModalFor, Android Back for modals (~0.4 KB),
   // the work and the error in Dialog and useConfirm (~0.3 KB), the question of
-  // a Modal with changes (~0.8 KB), and what keeps the page still over the
-  // keyboard and fades a slide under the clock in iOS, the full library gzips
-  // to ~228.1 KB.
-  { code: "export * from '@devmoods/ui';", maxGzip: 228.3 },
+  // a Modal with changes (~0.8 KB), what keeps the page still over the
+  // keyboard and fades a slide under the clock in iOS, and MobileTabBar
+  // (~0.5 KB), the full library gzips to ~228.6 KB.
+  { code: "export * from '@devmoods/ui';", maxGzip: 228.8 },
 ];
 
 // Dependencies are bundled, like in an app, so the check also sees a

@@ -125,6 +125,9 @@ export interface ComponentTexts {
   'modal.keepEditing'?: string;
   /** The button in the bar of `MobilePage` that goes back. */
   'mobilePage.back'?: string;
+  // Added after 2.31, so optional.
+  /** The name of a `MobileTabBar`, for screen readers. */
+  'mobileTabBar.label'?: string;
   /**
    * The button that opens the menu of a `ListGroupItem` with `actions`. The
    * title of the row is read after it.
@@ -380,6 +383,7 @@ export const enTexts: Required<ComponentTexts> = {
   'modal.discard': 'Close without saving',
   'modal.keepEditing': 'Keep editing',
   'mobilePage.back': 'Back',
+  'mobileTabBar.label': 'Main pages',
   'listGroup.actions': 'Actions',
   'listGroup.more': 'More',
 
@@ -550,6 +554,7 @@ export const nbTexts: Required<ComponentTexts> = {
   'modal.discard': 'Lukk uten å lagre',
   'modal.keepEditing': 'Fortsett å redigere',
   'mobilePage.back': 'Tilbake',
+  'mobileTabBar.label': 'Hovedsider',
   'listGroup.actions': 'Handlinger',
   'listGroup.more': 'Mer',
 
@@ -720,6 +725,7 @@ export const nnTexts: Required<ComponentTexts> = {
   'modal.discard': 'Lukk utan å lagre',
   'modal.keepEditing': 'Hald fram å redigere',
   'mobilePage.back': 'Tilbake',
+  'mobileTabBar.label': 'Hovudsider',
   'listGroup.actions': 'Handlingar',
   'listGroup.more': 'Meir',
 

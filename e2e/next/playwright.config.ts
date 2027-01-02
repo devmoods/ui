@@ -56,7 +56,7 @@ export default defineConfig({
     // Safari scrolls sticky bars and reports the end of a scroll area in its
     // own way, so the MobilePage tests run in WebKit too.
     // Sticky elements and focus after a tap differ between browsers, so the
-    // floating bar and the message field run in all three.
+    // floating bar, the tab bar and the message field run in all three.
     // Browsers differ in their events and state for Back and Forward, so the
     // stack history test runs in all three.
     // Safari waits for every stylesheet before it uses any, so the test with
@@ -83,6 +83,7 @@ export default defineConfig({
         'upload-list.spec.ts',
         'form-values.spec.ts',
         'floating.spec.ts',
+        'mobile-tab-bar.spec.ts',
         'message-input.spec.ts',
         'stack-history.spec.ts',
       ],
@@ -115,6 +116,7 @@ export default defineConfig({
         'upload-list.spec.ts',
         'form-values.spec.ts',
         'floating.spec.ts',
+        'mobile-tab-bar.spec.ts',
         'message-input.spec.ts',
         'stack-history.spec.ts',
         'navigation-stack-focus.spec.ts',

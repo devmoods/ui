@@ -1,0 +1,260 @@
+@use 'press' as *;
+@use 'typing' as *;
+
+$safe-area: var(--safe-area-bottom, env(safe-area-inset-bottom, 0px));
+// The icon and its name, and the home indicator.
+$room: calc(42px + 14px * var(--typography-scale, 1) + #{$safe-area});
+
+// A page with something right at its bottom, see MobilePage.tsx.
+$bottom-page: ':where([data-dmk-page-bottom], :has([data-dmk-page-bottom]))';
+
+// How much the bar takes from the page before it: `--MobileTabBar-room`. Set on
+// the element around both, as the page gets another `--safe-area-bottom`.
+//
+// 0 on the screens where the bar does not show. `--dmk-bp-0` to `--dmk-bp-2`
+// pick the one for the screen (_breakpoints.scss).
+:has(> .place) {
+  --MobileTabBar-on0: 0px;
+  --MobileTabBar-on1: 0px;
+  --MobileTabBar-on2: 0px;
+  --MobileTabBar-room: var(--dmk-bp-0, var(--MobileTabBar-on0))
+    var(--dmk-bp-1, var(--MobileTabBar-on1))
+    var(--dmk-bp-2, var(--MobileTabBar-on2));
+  // The bar is over the home indicator, so the page needs no room for it. Any
+  // room makes this 0.
+  --MobileTabBar-safeArea: max(
+    0px,
+    calc(#{$safe-area} - 100 * var(--MobileTabBar-room))
+  );
+}
+
+@each $screen in 0, 1, 2 {
+  :has(> .place[data-screens~='#{$screen}']) {
+    --MobileTabBar-on#{$screen}: #{$room};
+  }
+}
+
+:has(~ .place) {
+  --safe-area-bottom: var(--MobileTabBar-safeArea);
+
+  // What gets focus from the keyboard must not end up behind the bar. MobilePage
+  // and FloatingBar have a margin of their own.
+  :where(:focus-visible) {
+    scroll-margin-bottom: calc(var(--MobileTabBar-room) + 8px);
+  }
+}
+
+// The room at the end of the page, so its last row can be scrolled clear of
+// the bar.
+.place {
+  --MobileTabBar-slide: 0s;
+
+  flex-shrink: 0;
+  height: $room;
+
+  @media (prefers-reduced-motion: no-preference) {
+    --MobileTabBar-slide: 0.32s;
+  }
+}
+
+// A view of a navigation stack scrolls fixed elements away, so there the room
+// is sticky and has the bar in it. `top` pushes it to the bottom of a short
+// page.
+:global([data-dmk-navigation-view]) .place {
+  position: sticky;
+  top: calc(100% - #{$room});
+  bottom: 0;
+  z-index: var(--z-index-6);
+  // The bar must not make the view longer when it slides away.
+  overflow: clip;
+}
+
+.bar {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: var(--z-index-6);
+  display: flex;
+  justify-content: center;
+  box-sizing: border-box;
+  height: $room;
+  padding: 0 max(4px, var(--safe-area-right, env(safe-area-inset-right, 0px)))
+    $safe-area max(4px, var(--safe-area-left, env(safe-area-inset-left, 0px)));
+  border-top: 0.5px solid var(--colors-border);
+  // The same as the bars of a MobilePage.
+  background: color-mix(
+    in srgb,
+    var(--mobile-page-background, var(--colors-surface)) 86%,
+    transparent
+  );
+  -webkit-backdrop-filter: blur(22px) saturate(155%);
+  backdrop-filter: blur(22px) saturate(155%);
+  transition:
+    transform var(--MobileTabBar-slide) cubic-bezier(0.32, 0.72, 0, 1),
+    visibility 0s;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+
+  :global([data-dmk-navigation-view]) & {
+    position: static;
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    background: var(--mobile-page-background, var(--colors-surface));
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+.item {
+  // From the bottom, as the name is first for screen readers.
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column-reverse;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 168px;
+  margin: 0;
+  padding: 0 2px;
+  border: 0;
+  border-radius: var(--border-radius-m);
+  appearance: none;
+  background: none;
+  // Muted, but the bar is see-through, so not as much as on the page.
+  color: color-mix(
+    in srgb,
+    var(--colors-primary-text) 85%,
+    var(--colors-gray-50)
+  );
+  font: inherit;
+  font-size: calc(11px * var(--typography-scale, 1));
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+  cursor: var(--cursor-pointer);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+
+  &:focus-visible {
+    outline: solid var(--focus-ring-width) var(--focus-ring-color);
+    outline-offset: calc(-1 * var(--focus-ring-width) - 1px);
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      text-decoration: none;
+
+      > .icon {
+        background: color-mix(in srgb, currentColor 8%, transparent);
+      }
+    }
+  }
+
+  &:active:not(#{$dragged}) > .icon {
+    background: color-mix(in srgb, currentColor 14%, transparent);
+  }
+}
+
+.label {
+  overflow: hidden;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// The round field behind the icon.
+.item > .icon {
+  --notification-badge-size: 18px;
+  --Badge-fontSize: 11px;
+
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  max-width: 100%;
+  height: 28px;
+  border-radius: 14px;
+}
+
+// At the corner of the icon, and not of the field around it. Lower than that, to
+// be clear of the edge of the bar.
+.item > .icon > :global([data-dot]) {
+  top: 7px;
+  right: calc(50% - 11px);
+}
+
+.picture {
+  display: flex;
+  font-size: 24px;
+
+  > svg {
+    width: 1em;
+    height: 1em;
+  }
+}
+
+.activeIcon {
+  display: none;
+}
+
+// `aria-current={isActive}` gives "false" on the others.
+.item[aria-current]:not([aria-current='false']) {
+  // Readable on the gray that is behind the icon. The fallback is for themes
+  // made before `activeText`.
+  color: var(--colors-active-text, var(--colors-primary));
+  font-weight: 700;
+
+  > .icon {
+    background: var(--colors-gray-20);
+  }
+
+  .restIcon {
+    display: none;
+  }
+
+  .activeIcon {
+    display: flex;
+  }
+
+  @media (forced-colors: active) {
+    > .icon {
+      forced-color-adjust: none;
+      background: Highlight;
+      color: HighlightText;
+    }
+  }
+}
+
+// Away while the user types.
+@include while-typing('.place') {
+  // Read by useInertWhileAway.
+  --dmk-isAway: 1;
+
+  visibility: hidden;
+  transition: visibility 0s var(--MobileTabBar-slide);
+
+  > .bar {
+    transform: translateY(100%);
+    visibility: hidden;
+    transition:
+      transform var(--MobileTabBar-slide) cubic-bezier(0.32, 0.72, 0, 1),
+      visibility 0s var(--MobileTabBar-slide);
+  }
+}
+
+// A toolbar, or a page that scrolls inside itself, is then right over the
+// keyboard. Other pages keep the room, or the field would move when it gets
+// focus at the end of the page.
+@include while-typing('#{$bottom-page}:has(~ .place)') {
+  --MobileTabBar-room: 0px;
+  --safe-area-bottom: inherit;
+}
+
+@include while-typing('#{$bottom-page} ~ .place') {
+  height: 0;
+}

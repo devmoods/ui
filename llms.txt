@@ -1398,6 +1398,99 @@ export function NotesPage() {
 }
 ```
 
+### The main pages of an app on a phone
+
+`MobileTabBar` is a bar at the bottom of the screen, with links to the three to
+five main pages of an app. Each `MobileTabBarItem` has an `icon`, a short name
+and maybe a `count`.
+
+- It shows only on phones, also in the server HTML. Give larger screens a menu
+  of their own with the same links. `show` picks other screens, like
+  `show={[true, true, false]}` for tablets too, or `show` for all.
+- Put it last, after the page and not in it. It makes its own room there, so
+  give the page no extra padding for it. It keeps over the home indicator, and
+  slides away while a text field on the page has focus. A field in a `Modal`
+  does not hide it.
+- Set `aria-current="page"` on the item for the page that shows. `NavLink` in
+  React Router does it by itself: `<MobileTabBarItem as={NavLink} to="/">`.
+  `activeIcon` is the icon to show then, like a filled one.
+- `count` shows a number on the icon, `99+` when it is over 99, and nothing for
+  `0`. Screen readers hear "4 new" after the name. Set `countLabel` for another
+  text, like "4 messages".
+- The bar is a `nav` with the name "Main pages" (from the texts). Set
+  `aria-label` for another name.
+- In a `MobileNavigationStack`, put it in the first view, after the
+  `MobilePage`: `content: <>{page}<MobileTabBar>…</MobileTabBar></>`. A page
+  that opens over the first one then covers the bar. With a router, leave the
+  bar out on the pages that should not have it.
+- The `toolbar` of a `MobilePage`, `FloatingBar` and `FloatingButton` are right
+  over it.
+- It does not keep open pages or the scroll position for each link. To go to the
+  top with a tap on the page that shows, call `scrollPageToTop()` in `onClick`,
+  as in the example. It works with `MobilePage`. On other pages use
+  `window.scrollTo({ top: 0 })`.
+- Do not use it with `ResponsiveSidebarAppLayout`, which has a menu for phones.
+
+```tsx
+'use client';
+
+import {
+  MobilePage,
+  MobileTabBar,
+  MobileTabBarItem,
+  scrollPageToTop,
+} from '@devmoods/ui';
+import { useState } from 'react';
+import {
+  HiBell,
+  HiHome,
+  HiOutlineBell,
+  HiOutlineHome,
+  HiOutlineUser,
+  HiUser,
+} from 'react-icons/hi2';
+
+const tabs = [
+  { name: 'Home', icon: <HiOutlineHome />, activeIcon: <HiHome /> },
+  { name: 'News', icon: <HiOutlineBell />, activeIcon: <HiBell /> },
+  { name: 'Profile', icon: <HiOutlineUser />, activeIcon: <HiUser /> },
+];
+
+export function AppWithTabs() {
+  // With a router, use its links and its path instead.
+  const [current, setCurrent] = useState('Home');
+  const unread = current === 'News' ? 0 : 4;
+
+  return (
+    <>
+      <MobilePage key={current} title={current} largeTitle>
+        <p>This is the page {current}.</p>
+      </MobilePage>
+      <MobileTabBar>
+        {tabs.map(({ name, icon, activeIcon }) => (
+          <MobileTabBarItem
+            key={name}
+            as="button"
+            icon={icon}
+            activeIcon={activeIcon}
+            count={name === 'News' ? unread : 0}
+            aria-current={name === current ? 'page' : undefined}
+            onClick={() => {
+              if (name === current) {
+                scrollPageToTop();
+              }
+              setCurrent(name);
+            }}
+          >
+            {name}
+          </MobileTabBarItem>
+        ))}
+      </MobileTabBar>
+    </>
+  );
+}
+```
+
 ### Writing and reading messages
 
 `MessageInput` is the field where the user writes a message, with a round
@@ -1498,6 +1591,8 @@ These parts are made to be used together. This is how they fit:
 - **Each page** is a `MobilePage`. The first has `largeTitle`, and the ones
   over it `onBack`. What the user does most goes in `toolbar`. A chat has
   `scroll="content"`, `MessageInput` in the toolbar and `useStickToEnd`.
+- **The main pages**, when there are more than one, have a `MobileTabBar` after
+  them in the first view, so the pages over them cover it.
 - **Lists** are `ListGroup` with a `header`. A row that opens a page has a
   `LinkOverlay` and `chevron`. `actions` are for swiping, and `marker` for the
   rows that wait for the user.

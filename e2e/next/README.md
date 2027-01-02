@@ -332,6 +332,13 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   `sizes`, a swipe moves only the row, a drag up or down only the sheet, and
   the finger that opened the menu moves neither. In a `PullToRefresh` that
   finger does not refresh. Touch and keys, in Chromium.
+- `tests/mobile-tab-bar.spec.ts`: `MobileTabBar` stays at the bottom when the
+  window or a view of `MobileNavigationStack` scrolls, also on a short page, over
+  a 34px home indicator. It does not cover the last row or a link with focus,
+  and a page that opens covers it. `FloatingButton` and the toolbar of a
+  `MobilePage` are right over it. It is away while a text field has focus, and
+  the toolbar is then at the bottom. It makes no room on screens where it does
+  not show. In all three browsers.
 - `tests/floating.spec.ts`: `FloatingBar` and `FloatingButton` stay on one
   line at the bottom, when the window, a view of `MobileNavigationStack` or an
   element with a fixed height scrolls, on a page with padding, also when it

@@ -58,6 +58,8 @@ export const pageList = [
   '/mobile-page/sheet',
   '/mobile-page/stack',
   '/mobile-page/thread',
+  '/mobile-tab-bar',
+  '/mobile-tab-bar/stack',
   '/modal-stack',
   '/navigation-stack',
   '/navigation-stack-focus',

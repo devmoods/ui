@@ -1,0 +1,33 @@
+// For bars at the bottom that are away while the user types, as the keyboard
+// takes most of the screen. `:read-write` is a field for text, also
+// `contenteditable`, but not a checkbox.
+//
+// A field in one view of a navigation stack does not count for the bar in
+// another.
+//
+// A field in a dialog or a menu over the page does not count either. The page
+// is hidden behind it anyway, and focus must be able to go back to the button
+// that opened it.
+//
+// `:where` and not `:is`, as the build makes `:not(dialog)` of
+// `:not(:is(dialog) *)`.
+$field: ':read-write:focus';
+$view: ':global([data-dmk-navigation-view])';
+$layer: ':where(dialog, [popover], [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"])';
+
+@mixin while-typing($target) {
+  :root:has(#{$field}):not(:has(#{$layer} #{$field}))
+    #{$target}:not(#{$view} *, #{$layer} *) {
+    @content;
+  }
+
+  #{$view}:has(#{$field}):not(:has(#{$layer} #{$field})) #{$target} {
+    @content;
+  }
+
+  // A sheet or a dialog works like a page.
+  #{$layer}:has(#{$field}):not(:has(#{$layer} #{$field}))
+    #{$target}:not(#{$layer} #{$view} *) {
+    @content;
+  }
+}
