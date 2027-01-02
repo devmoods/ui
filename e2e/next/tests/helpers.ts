@@ -82,3 +82,31 @@ export async function pageLuminance(page: Page) {
     ),
   );
 }
+
+/**
+ * The keyboard in iOS covers the window and does not make it smaller. Only
+ * the visual viewport tells.
+ */
+export async function openKeyboard(
+  page: Page,
+  keyboard: number,
+  scale = 1,
+  offsetTop = 0,
+) {
+  await page.evaluate(
+    (viewport) => {
+      for (const [key, value] of Object.entries(viewport)) {
+        Object.defineProperty(window.visualViewport!, key, {
+          configurable: true,
+          value,
+        });
+      }
+      Object.defineProperty(window.visualViewport!, 'pageTop', {
+        configurable: true,
+        get: () => window.scrollY + window.visualViewport!.offsetTop,
+      });
+      window.visualViewport!.dispatchEvent(new Event('resize'));
+    },
+    { height: page.viewportSize()!.height - keyboard, offsetTop, scale },
+  );
+}

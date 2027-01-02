@@ -1,11 +1,12 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
 
-import { expectCleanHydration } from './helpers';
+import { expectCleanHydration, openKeyboard } from './helpers';
 
 const HEIGHT = 700;
 // 42px, and a line of 14px for the name.
 const BAR = 56;
 const HOME_INDICATOR = 34;
+const KEYBOARD = 300;
 
 test.use({ viewport: { width: 390, height: HEIGHT } });
 
@@ -360,3 +361,41 @@ test.describe('in the first view of a navigation stack', () => {
     expect(await extra(page)).toBe(0);
   });
 });
+
+for (const [name, path, tab, label] of [
+  ['in the window', '/mobile-tab-bar/toolbar', null, 'Comment'],
+  ['in a stack', '/mobile-tab-bar/stack', 'Toolbar', 'Comment'],
+  ['in a stack, in a chat', '/mobile-tab-bar/stack', 'Chat', 'Message'],
+] as const) {
+  test(`a toolbar is right over the keyboard, with no room for the home indicator: ${name}`, async ({
+    page,
+  }) => {
+    await expectCleanHydration(page, path);
+
+    if (tab) {
+      await bar(page).getByRole('button', { name: tab }).click();
+    }
+    const field = page.getByRole('textbox', { name: label });
+    const toolbar = page.locator('section > div').last();
+
+    await expect
+      .poll(async () => (await boxOf(toolbar)).bottom)
+      .toBe(HEIGHT - BAR - HOME_INDICATOR);
+
+    await field.focus();
+    await openKeyboard(page, KEYBOARD);
+
+    await expect
+      .poll(async () => (await boxOf(toolbar)).bottom)
+      .toBe(HEIGHT - KEYBOARD);
+    await expect(toolbar).toHaveCSS('padding-bottom', '8px');
+    await expect(bar(page)).toBeHidden();
+
+    await field.blur();
+    await openKeyboard(page, 0);
+
+    await expect
+      .poll(async () => (await boxOf(toolbar)).bottom)
+      .toBe(HEIGHT - BAR - HOME_INDICATOR);
+  });
+}
