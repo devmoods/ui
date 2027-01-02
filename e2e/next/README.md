@@ -337,7 +337,9 @@ To run again without building the library: `cd e2e/next && pnpm build && pnpm te
   a 34px home indicator. It does not cover the last row or a link with focus,
   and a page that opens covers it. `FloatingButton` and the toolbar of a
   `MobilePage` are right over it. It is away while a text field has focus, and
-  the toolbar is then at the bottom, or right over the keyboard. It makes no room on screens where it does
+  the toolbar, or a `FloatingBar` with the field in it, is then right over the
+  keyboard. A `Modal` gets no room for it, also when the bar is right in the
+  body. It makes no room on screens where it does
   not show. In all three browsers.
 - `tests/floating.spec.ts`: `FloatingBar` and `FloatingButton` stay on one
   line at the bottom, when the window, a view of `MobileNavigationStack` or an

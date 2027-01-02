@@ -5,26 +5,31 @@ $safe-area: var(--safe-area-bottom, env(safe-area-inset-bottom, 0px));
 // The icon and its name, and the home indicator.
 $room: calc(42px + 14px * var(--typography-scale, 1) + #{$safe-area});
 
-// A page with something right at its bottom, see MobilePage.tsx.
-$bottom-page: ':where([data-dmk-page-bottom], :has([data-dmk-page-bottom]))';
+// A page with something right at its bottom while the user types: a toolbar or
+// content that scrolls itself (MobilePage.tsx), or a FloatingBar with the field
+// in it.
+$bottom-page: ':where([data-dmk-page-bottom], :has([data-dmk-page-bottom], [data-dmk-floating]:focus-within))';
 
-// How much the bar takes from the page before it: `--MobileTabBar-room`. Set on
-// the element around both, as the page gets another `--safe-area-bottom`.
-//
-// 0 on the screens where the bar does not show. `--dmk-bp-0` to `--dmk-bp-2`
-// pick the one for the screen (_breakpoints.scss).
+// What is before the bar. Not a popup, which Ariakit puts last in the body, and
+// so before a bar that is right in the body and shows later.
+$page: ":has(~ .place):not([id^='portal/'])";
+
+// The height of the bar, with what is under it. On the element around the page
+// and the bar, as the page gets another `--safe-area-bottom`. 0 on the screens
+// where the bar does not show. `--dmk-bp-0` to `--dmk-bp-2` pick the one for
+// the screen (_breakpoints.scss).
 :has(> .place) {
   --MobileTabBar-on0: 0px;
   --MobileTabBar-on1: 0px;
   --MobileTabBar-on2: 0px;
-  --MobileTabBar-room: var(--dmk-bp-0, var(--MobileTabBar-on0))
+  --MobileTabBar-height: var(--dmk-bp-0, var(--MobileTabBar-on0))
     var(--dmk-bp-1, var(--MobileTabBar-on1))
     var(--dmk-bp-2, var(--MobileTabBar-on2));
   // The bar is over the home indicator, so the page needs no room for it. Any
-  // room makes this 0.
+  // height makes this 0.
   --MobileTabBar-safeArea: max(
     0px,
-    calc(#{$safe-area} - 100 * var(--MobileTabBar-room))
+    calc(#{$safe-area} - 100 * var(--MobileTabBar-height))
   );
 }
 
@@ -34,7 +39,10 @@ $bottom-page: ':where([data-dmk-page-bottom], :has([data-dmk-page-bottom]))';
   }
 }
 
-:has(~ .place) {
+// Only the page knows `--MobileTabBar-room`, how much the bar takes from it. What
+// is around both can be the body, and then it has the popups too.
+#{$page} {
+  --MobileTabBar-room: var(--MobileTabBar-height);
   --safe-area-bottom: var(--MobileTabBar-safeArea);
 
   // What gets focus from the keyboard must not end up behind the bar. MobilePage
@@ -247,8 +255,8 @@ $bottom-page: ':where([data-dmk-page-bottom], :has([data-dmk-page-bottom]))';
   }
 }
 
-// A toolbar, or a page that scrolls inside itself, is then right over the
-// keyboard. Other pages keep the room, or the field would move when it gets
+// What is right at the bottom of the page is then right over the keyboard. Other
+// pages keep the room, or the field would move when it gets
 // focus at the end of the page.
 @include while-typing('#{$bottom-page}:has(~ .place)') {
   --MobileTabBar-room: 0px;

@@ -81,7 +81,12 @@ export function FloatingPlace({
   useInertWhileAway(ref);
 
   return (
-    <div ref={ref} className={cx(styles.place, styles[side])}>
+    // `data-dmk-floating` is read by MobileTabBar.
+    <div
+      ref={ref}
+      className={cx(styles.place, styles[side])}
+      data-dmk-floating=""
+    >
       <div className={styles.inner}>{children}</div>
     </div>
   );

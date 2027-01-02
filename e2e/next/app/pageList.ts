@@ -59,6 +59,7 @@ export const pageList = [
   '/mobile-page/stack',
   '/mobile-page/thread',
   '/mobile-tab-bar',
+  '/mobile-tab-bar/body',
   '/mobile-tab-bar/stack',
   '/mobile-tab-bar/toolbar',
   '/modal-stack',

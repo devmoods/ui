@@ -1,6 +1,7 @@
 'use client';
 import {
   Button,
+  FloatingBar,
   FloatingButton,
   Input,
   MobileNavigationStack,
@@ -10,7 +11,7 @@ import {
 } from '@devmoods/ui';
 import { type CSSProperties, useState } from 'react';
 
-const tabs = ['List', 'Short', 'Plain', 'Toolbar', 'Chat'];
+const tabs = ['List', 'Short', 'Plain', 'Filter', 'Toolbar', 'Chat'];
 
 // The pages of an app in the first view of a stack, on a phone with a home
 // indicator.
@@ -40,6 +41,14 @@ export default function MobileTabBarStackPage() {
       </MobilePage>
     ),
     Plain: <p key="plain">Only a text</p>,
+    Filter: (
+      <MobilePage key="filter" title="Filter">
+        {rows}
+        <FloatingBar as="nav" aria-label="Filter">
+          <Input aria-label="Filter rows" name="filter" />
+        </FloatingBar>
+      </MobilePage>
+    ),
     Toolbar: (
       <MobilePage
         key="toolbar"

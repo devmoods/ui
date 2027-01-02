@@ -399,3 +399,76 @@ for (const [name, path, tab, label] of [
       .toBe(HEIGHT - BAR - HOME_INDICATOR);
   });
 }
+
+test('a FloatingBar with the field is as far over the keyboard as without it', async ({
+  page,
+}) => {
+  await expectCleanHydration(page, '/mobile-tab-bar/stack');
+  await bar(page).getByRole('button', { name: 'Filter' }).click();
+  const field = page.getByRole('textbox', { name: 'Filter rows' });
+  const floating = page.getByRole('navigation', { name: 'Filter' });
+
+  await expect
+    .poll(async () => (await boxOf(floating)).bottom)
+    .toBe(HEIGHT - BAR - HOME_INDICATOR - 16);
+
+  await field.focus();
+  await openKeyboard(page, KEYBOARD);
+
+  await expect(bar(page)).toBeHidden();
+  await expect
+    .poll(async () => (await boxOf(floating)).bottom)
+    .toBe(HEIGHT - KEYBOARD - 16);
+
+  // Also at the end of the page.
+  await page
+    .locator('[data-dmk-navigation-view]')
+    .evaluate((element) => element.scrollTo(0, 100_000));
+
+  await expect
+    .poll(async () => (await boxOf(floating)).bottom)
+    .toBe(HEIGHT - KEYBOARD - 16);
+});
+
+for (const isLate of [false, true]) {
+  test(`it makes no room in a Modal when it is right in the body${isLate ? ', after the modal' : ''}`, async ({
+    page,
+  }) => {
+    await expectCleanHydration(page, '/mobile-tab-bar/body');
+    await page.evaluate((isLast) => {
+      document.documentElement.style.setProperty('--safe-area-bottom', '34px');
+
+      // Where React puts it when the app shows it later.
+      if (isLast) {
+        document.body.append(
+          document.querySelector('nav[aria-label="Main pages"]')!
+            .parentElement!,
+        );
+      }
+    }, isLate);
+    await page.getByRole('button', { name: 'Open' }).click();
+    const floating = page.getByRole('navigation', { name: 'Note' });
+
+    await expect(floating).toBeVisible();
+
+    const values = await floating.evaluate((element) => {
+      const style = getComputedStyle(element);
+
+      return {
+        room: style.getPropertyValue('--MobileTabBar-room').trim() || '0px',
+        safeArea: style.getPropertyValue('--safe-area-bottom').trim(),
+      };
+    });
+
+    expect(values.room).toBe('0px');
+
+    // Over the home indicator, and not over a tab bar.
+    await expect
+      .poll(async () => {
+        const { bottom } = await boxOf(floating);
+
+        return HEIGHT - bottom;
+      })
+      .toBeLessThan(BAR);
+  });
+}
